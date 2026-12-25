@@ -7,7 +7,7 @@ const sizes = {
   lg: 'size-14 rounded-control p-2',
 }
 
-export type EmulatorLogoSize = keyof typeof sizes
+type EmulatorLogoSize = keyof typeof sizes
 
 interface Props {
   name: string

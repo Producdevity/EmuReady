@@ -23,6 +23,7 @@ export function useReportComments(reportType: ListingType, reportId: string) {
     reportType === 'handheld' ? utils.listings.getComments : utils.pcListings.getComments
   const [sortBy, setSort] = useState<CommentSort>('newest')
   const [pages, setPages] = useState(1)
+  const [postedCommentId, setPostedCommentId] = useState<string>()
 
   const threadQuery = router.getComments.useQuery(
     { reportId, sortBy, limit: pages * COMMENT_PAGE_SIZE, offset: 0 },
@@ -41,18 +42,27 @@ export function useReportComments(reportType: ListingType, reportId: string) {
   const pinComment = router.pinComment.useMutation(onSuccess)
   const unpinComment = router.unpinComment.useMutation(onSuccess)
 
+  function changeSort(next: CommentSort) {
+    setSort(next)
+    setPages(1)
+  }
+
+  async function create(comment: NewReportComment) {
+    const posted = await createComment.mutateAsync({ reportId, ...comment })
+    setPostedCommentId(posted.id)
+    if (!comment.parentId) changeSort('newest')
+  }
+
   return {
     thread: threadQuery.data,
     isLoading: threadQuery.isPending,
     isLoadingMore: threadQuery.isFetching && threadQuery.isPlaceholderData,
     sortBy,
-    setSortBy: (next: CommentSort) => {
-      setSort(next)
-      setPages(1)
-    },
+    setSortBy: changeSort,
     loadMore: () => setPages((current) => current + 1),
     refresh,
-    create: (comment: NewReportComment) => createComment.mutateAsync({ reportId, ...comment }),
+    create,
+    postedCommentId,
     edit: (edit: { commentId: string; content: string }) => editComment.mutateAsync(edit),
     remove: (commentId: string) => deleteComment.mutateAsync({ commentId }),
     vote: (commentId: string, value: boolean) => voteComment.mutateAsync({ commentId, value }),

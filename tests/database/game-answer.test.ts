@@ -1,7 +1,6 @@
 import { afterAll, beforeAll, describe, expect, it } from 'vitest'
-import { DRIVER_VERSION_FIELD_NAME } from '@/constants/customFields'
+import { DRIVER_VERSION_FIELD_NAME, EMULATOR_VERSION_FIELD_NAME } from '@/constants/customFields'
 import { createGameReportsRouter } from '@/features/reports/game-reports/server/game-reports.router'
-import { EMULATOR_VERSION_FIELD_NAME } from '@/schemas/submissionRisk'
 import { gameAnswers, gameReportLists } from '@/server/api/reports-composition'
 import { ApprovalStatus, CustomFieldType, type User } from '@orm/client'
 import { createRepositoryFixtures } from './repository.fixtures'

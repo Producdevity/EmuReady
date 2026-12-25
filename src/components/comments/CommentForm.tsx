@@ -1,7 +1,7 @@
 'use client'
 
 import { SignInButton, useUser } from '@clerk/nextjs'
-import { MessageSquare } from 'lucide-react'
+import { MessageSquare, Type } from 'lucide-react'
 import { type KeyboardEvent, type SubmitEvent, useState } from 'react'
 import { Button } from '@/components/ui'
 import { useSubmitWithHumanVerification } from '@/features/human-verification/client'
@@ -35,6 +35,7 @@ export function CommentForm(props: Props) {
   const { user } = useUser()
   const submitWithHumanVerification = useSubmitWithHumanVerification()
   const [content, setContent] = useState(editingComment?.content ?? '')
+  const [isFormatting, setIsFormatting] = useState(false)
   const [isOpen, setIsOpen] = useState(Boolean(editingComment ?? parentId))
 
   if (!user) {
@@ -101,6 +102,7 @@ export function CommentForm(props: Props) {
 
   function close() {
     setContent('')
+    setIsFormatting(false)
     setIsOpen(false)
   }
 
@@ -118,13 +120,25 @@ export function CommentForm(props: Props) {
         value={content}
         onChange={setContent}
         placeholder={parentId ? 'Write a reply' : 'Write a comment'}
-        rows={3}
+        rows={2}
+        isGrowing
+        isToolbarHidden={!isFormatting}
         maxLength={props.maxLength}
         disabled={isSaving}
         size={parentId ? 'sm' : undefined}
         onKeyDown={handleKeyDown}
       />
-      <div className="mt-3 flex justify-end gap-3">
+      <div className="mt-2 flex items-center gap-2.5">
+        <Button
+          variant="ghost"
+          size="sm"
+          icon={Type}
+          aria-pressed={isFormatting}
+          onClick={() => setIsFormatting(!isFormatting)}
+          className="mr-auto"
+        >
+          Format
+        </Button>
         <Button
           variant="secondary"
           size="sm"

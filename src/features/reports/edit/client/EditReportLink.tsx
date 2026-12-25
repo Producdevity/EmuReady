@@ -1,12 +1,11 @@
 'use client'
 
-import { useUser } from '@clerk/nextjs'
 import { Pencil } from 'lucide-react'
 import Link from 'next/link'
 import { Button } from '@/components/ui'
 import { editReportHref } from '@/data/report-kinds'
-import { api } from '@/lib/api'
 import { type ListingType } from '@/schemas/common'
+import { useReportEditAccess } from './useReportEditAccess'
 
 interface Props {
   reportType: ListingType
@@ -14,14 +13,8 @@ interface Props {
 }
 
 export function EditReportLink(props: Props) {
-  const { user } = useUser()
-  const router = props.reportType === 'handheld' ? api.listings : api.pcListings
-  const accessQuery = router.canEdit.useQuery(
-    { id: props.reportId },
-    { enabled: Boolean(user), refetchOnWindowFocus: true },
-  )
-
-  if (!user || accessQuery.isError || !accessQuery.data?.canEdit) return null
+  const access = useReportEditAccess(props.reportType, props.reportId)
+  if (!access?.canEdit) return null
 
   return (
     <Button asChild variant="secondary" size="sm" icon={Pencil}>

@@ -15,6 +15,7 @@ import {
 import { useAdminFilters, useAdminTable } from '@/hooks/admin'
 import { api } from '@/lib/api'
 import { hasPermission, PERMISSIONS } from '@/utils/permission-system'
+import { pluralize } from '@/utils/text'
 import { PermissionCategory } from '@orm'
 import { PermissionDialog } from './components/PermissionDialog'
 import { PermissionList } from './components/PermissionList'
@@ -69,7 +70,7 @@ export default function AdminPermissionsClientPage() {
         </>
       }
       facts={[
-        { value: all?.length, label: 'permissions' },
+        { value: all?.length, label: pluralize('permission', all?.length) },
         { value: systemCount, label: 'built in' },
         {
           value: all && systemCount !== undefined ? all.length - systemCount : undefined,

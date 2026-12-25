@@ -11,7 +11,7 @@ export class ReportRatingsService {
   constructor(private readonly reports: Pick<ReportCountsRepository, 'ratingScale' | 'byRating'>) {}
 
   async counts(filters: ReportRatingFilters, showNsfw: boolean): Promise<ReportRatings> {
-    const key = [filters.deviceId, filters.emulatorId, showNsfw].join(':')
+    const key = [filters.gameId, filters.deviceId, filters.emulatorId, showNsfw].join(':')
     const cached = reportRatingsCache.get(key)
     if (cached) return cached
 

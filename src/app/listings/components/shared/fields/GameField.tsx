@@ -29,7 +29,7 @@ export function GameField(props: Props) {
         'This game waits for review.'
       ) : (
         <>
-          Not in the list?{' '}
+          Game missing?{' '}
           <Link href="/games/new/search/v2" className="font-medium text-accent hover:underline">
             Add a game
           </Link>

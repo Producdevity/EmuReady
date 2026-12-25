@@ -86,7 +86,7 @@ export function GameEditForm(props: Props) {
         className="space-y-4.5"
       >
         <Card className="space-y-5">
-          <div className="grid gap-5 sm:grid-cols-2">
+          <div className="grid grid-cols-1 gap-5 sm:grid-cols-2">
             <FormField label="Title" error={errors.title?.message} isRequired>
               {(field) => <Input {...field} {...register('title')} />}
             </FormField>

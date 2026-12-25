@@ -101,6 +101,17 @@ describe('CommentForm', () => {
     expect(screen.getByRole('button', { name: 'Write a comment' })).toBeInTheDocument()
   })
 
+  it('shows the formatting buttons on request', async () => {
+    const user = userEvent.setup()
+    renderForm()
+    await openEditor()
+    expect(screen.queryByRole('button', { name: 'Bold' })).not.toBeInTheDocument()
+
+    await user.click(screen.getByRole('button', { name: 'Format' }))
+
+    expect(screen.getByRole('button', { name: 'Bold' })).toBeVisible()
+  })
+
   it('does not submit when Enter is pressed without a modifier key', async () => {
     const user = userEvent.setup()
     const onSubmit = vi.fn().mockResolvedValue(undefined)

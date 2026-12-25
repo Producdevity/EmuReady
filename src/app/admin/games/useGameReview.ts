@@ -26,6 +26,14 @@ export function useGameReview() {
     ])
   }
 
+  async function submit(game: ReviewedGame, status: GameDecision) {
+    if (game.status === ApprovalStatus.PENDING) {
+      await review.mutateAsync({ id: game.id, status })
+    } else {
+      await changeStatus.mutateAsync({ gameId: game.id, newStatus: status })
+    }
+  }
+
   async function decide(game: ReviewedGame, status: GameDecision) {
     const isApproval = status === ApprovalStatus.APPROVED
     if (!isApproval) {
@@ -39,11 +47,7 @@ export function useGameReview() {
     }
     const succeeded = await runWithToast(
       async () => {
-        if (game.status === ApprovalStatus.PENDING) {
-          await review.mutateAsync({ id: game.id, status })
-        } else {
-          await changeStatus.mutateAsync({ gameId: game.id, newStatus: status })
-        }
+        await submit(game, status)
         return `${game.title} ${isApproval ? 'approved' : 'rejected'}.`
       },
       `Failed to ${isApproval ? 'approve' : 'reject'} the game`,
@@ -52,5 +56,5 @@ export function useGameReview() {
     return succeeded
   }
 
-  return { decide, refresh, isDeciding: review.isPending || changeStatus.isPending }
+  return { decide, submit, refresh, isDeciding: review.isPending || changeStatus.isPending }
 }

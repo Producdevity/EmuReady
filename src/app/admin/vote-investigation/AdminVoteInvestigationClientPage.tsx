@@ -91,7 +91,7 @@ export default function AdminVoteInvestigationClientPage() {
               </Link>
             </Button>
             {getUserActions(viewer, user).canBan && (
-              <Button variant="secondary" icon={Ban} onClick={() => setIsBanning(true)}>
+              <Button variant="danger" icon={Ban} onClick={() => setIsBanning(true)}>
                 Ban user
               </Button>
             )}

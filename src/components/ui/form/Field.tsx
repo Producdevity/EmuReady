@@ -10,13 +10,15 @@ interface Props {
   error?: string
   /** For a control that names itself, such as a radio group: a label can't point at it. */
   isGroup?: boolean
+  /** Puts the control next to the label where there is room. */
+  isRow?: boolean
   className?: string
   children: ReactNode
 }
 
 /** Pass the result of `getFieldControlProps` to the control inside. */
 export function Field(props: Props) {
-  const labelClassName = 'mb-2 block font-medium'
+  const labelClassName = cn('block font-medium', !props.isRow && 'mb-2')
   const label = (
     <>
       {props.label}
@@ -29,28 +31,53 @@ export function Field(props: Props) {
     </>
   )
 
-  return (
-    <div className={cn('min-w-0', props.className)}>
-      {props.isGroup ? (
-        <p aria-hidden className={labelClassName}>
-          {label}
-        </p>
-      ) : (
-        <label htmlFor={props.id} className={labelClassName}>
-          {label}
-        </label>
-      )}
+  const labelElement = props.isGroup ? (
+    <p aria-hidden className={labelClassName}>
+      {label}
+    </p>
+  ) : (
+    <label htmlFor={props.id} className={labelClassName}>
+      {label}
+    </label>
+  )
+  const hint = props.hint && (
+    <p id={`${props.id}-hint`} className={cn('text-sm text-soft', !props.isRow && 'mt-2')}>
+      {props.hint}
+    </p>
+  )
+  const control = (
+    <>
       {props.children}
       {props.error && (
         <p id={`${props.id}-error`} className="mt-2 text-sm text-danger">
           {props.error}
         </p>
       )}
-      {props.hint && (
-        <p id={`${props.id}-hint`} className="mt-2 text-sm text-soft">
-          {props.hint}
-        </p>
-      )}
+    </>
+  )
+
+  if (props.isRow) {
+    return (
+      <div
+        className={cn(
+          'grid items-center gap-x-5 gap-y-2.5 sm:grid-cols-[minmax(0,1fr)_minmax(0,19rem)]',
+          props.className,
+        )}
+      >
+        <div className="min-w-0">
+          {labelElement}
+          {hint}
+        </div>
+        <div className="min-w-0">{control}</div>
+      </div>
+    )
+  }
+
+  return (
+    <div className={cn('min-w-0', props.className)}>
+      {labelElement}
+      {control}
+      {hint}
     </div>
   )
 }

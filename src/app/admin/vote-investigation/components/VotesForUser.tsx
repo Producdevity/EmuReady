@@ -3,7 +3,7 @@ import { VoteRow } from '@/app/admin/components/votes/VoteRow'
 import { AdminFacts, AdminListView } from '@/components/admin'
 import { Button, List, Section } from '@/components/ui'
 import { api } from '@/lib/api'
-import { formatCountLabel } from '@/utils/text'
+import { formatCountLabel, pluralize } from '@/utils/text'
 import { VoteShareRow } from './VoteShareRow'
 
 const VOTERS_PER_PAGE = 10
@@ -34,15 +34,22 @@ export function VotesForUser(props: Props) {
     <>
       <AdminFacts
         facts={[
-          { value: summary?.totalVotes, label: 'votes received' },
+          {
+            value: summary?.totalVotes,
+            label: `${pluralize('vote', summary?.totalVotes)} received`,
+          },
           { value: summary?.upvotes, label: 'Yes' },
           { value: summary?.downvotes, label: 'No' },
-          { value: query.data?.pagination.total, label: 'voters' },
+          {
+            value: query.data?.pagination.total,
+            label: pluralize('voter', query.data?.pagination.total),
+          },
           { value: summary?.largestVoterVotes, label: 'most from one user' },
         ]}
       />
-      <div className="grid items-start gap-x-7 gap-y-11 desk:grid-cols-2">
+      <div className="grid grid-cols-1 items-start gap-x-7 gap-y-11 desk:grid-cols-2">
         <Section title="Voters">
+          <p className="-mt-2 mb-3 text-sm text-soft">Users with the most No votes come first.</p>
           <AdminListView
             rows={voters}
             query={query}

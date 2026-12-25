@@ -17,6 +17,8 @@ export const buttonVariants = cva(
           'bg-fill text-on-fill shadow-fill hover:bg-fill-pressed active:bg-fill-pressed active:shadow-fill-pressed',
         secondary: raised,
         danger: cn(raised, 'text-danger'),
+        /** Confirms in a dialog what cannot be undone. */
+        destructive: 'bg-danger-fill text-white shadow-raised',
         ghost: 'hover:bg-accent-soft active:bg-accent-soft aria-pressed:text-accent',
         link: 'text-accent underline-offset-4 hover:underline',
       },
@@ -36,6 +38,7 @@ export const buttonVariants = cva(
 
 interface Props {
   isLoading?: boolean
+  loadingText?: string
   isFullWidth?: boolean
   asChild?: boolean
   icon?: LucideIcon
@@ -53,6 +56,7 @@ export function Button(props: ButtonProps) {
     type,
     asChild,
     isLoading,
+    loadingText,
     isFullWidth,
     icon: Icon,
     children,
@@ -82,7 +86,7 @@ export function Button(props: ButtonProps) {
       {isLoading ? (
         <>
           <LoadingIcon />
-          {variant !== 'ghost' && <span key="loading">Loading...</span>}
+          {variant !== 'ghost' && <span key="loading">{loadingText ?? 'Loading...'}</span>}
         </>
       ) : (
         <>

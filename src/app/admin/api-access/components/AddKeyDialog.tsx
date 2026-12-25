@@ -66,7 +66,7 @@ export function AddKeyDialog(props: Props) {
       onClose={props.onClose}
       onSubmit={submit}
     >
-      <div className="grid gap-4 sm:grid-cols-2">
+      <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
         <FormField
           label="User"
           isRequired
@@ -75,6 +75,7 @@ export function AddKeyDialog(props: Props) {
           {(field) => (
             <Autocomplete
               {...field}
+              aria-label="User"
               value={owner?.id}
               selectedOption={owner}
               options={userOptions}

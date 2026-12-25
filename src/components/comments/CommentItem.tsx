@@ -2,7 +2,7 @@
 
 import { useUser } from '@clerk/nextjs'
 import Link from 'next/link'
-import { useId, useState } from 'react'
+import { useState } from 'react'
 import {
   Avatar,
   Badge,
@@ -11,11 +11,12 @@ import {
   RoleBadge,
   TranslatableMarkdown,
 } from '@/components/ui'
+import { cn } from '@/lib/utils'
 import { CommentMenu } from './CommentMenu'
 import { CommentVotes } from './CommentVotes'
 import { type AnyComment, type CommentContext } from './types'
 
-const OPEN_REPLIES_LIMIT = 3
+const SHOWN_REPLIES = 3
 
 interface Props {
   comment: AnyComment
@@ -28,98 +29,107 @@ interface Props {
 export function CommentItem(props: Props) {
   const { comment, context } = props
   const { user } = useUser()
-  const repliesId = useId()
   const replies = 'replies' in comment ? comment.replies : []
   const [isEditing, setIsEditing] = useState(false)
   const [isReplying, setIsReplying] = useState(false)
-  const [areRepliesOpen, setAreRepliesOpen] = useState(replies.length <= OPEN_REPLIES_LIMIT)
+  const [areAllRepliesShown, setAreAllRepliesShown] = useState(false)
+  const shownReplies = areAllRepliesShown ? replies : replies.slice(0, SHOWN_REPLIES)
+  const hiddenReplyCount = replies.length - shownReplies.length
 
   const isDeleted = comment.deletedAt !== null
   const isPinned = context.pinnedCommentId === comment.id
   const author = comment.user
   const authorHref = `/users/${author.id}`
 
-  if (isEditing) {
-    return context.renderForm({
-      editingComment: comment,
-      onSuccess: () => {
-        setIsEditing(false)
-        context.onRefresh()
-      },
-      onCancel: () => setIsEditing(false),
-    })
-  }
-
   return (
-    <article>
+    <article
+      className={cn(
+        context.postedCommentId === comment.id &&
+          'transition-[opacity,translate] duration-220 ease-spring starting:translate-y-2.5 starting:opacity-0',
+      )}
+    >
       <div
         id={props.isPinnedCopy ? `pinned-comment-${comment.id}` : `comment-${comment.id}`}
         className="flex scroll-mt-24 gap-3.5"
       >
-        <Link href={authorHref} aria-hidden tabIndex={-1} className="shrink-0 self-start">
-          <Avatar name={author.name} src={author.profileImage} size={props.isReply ? 'sm' : 'md'} />
-        </Link>
-        <div className="min-w-0 flex-1">
-          <div className="flex items-start gap-2">
-            <p className="mr-auto flex min-w-0 flex-wrap items-center gap-x-2 gap-y-1">
-              <Link href={authorHref} className="font-semibold wrap-anywhere hover:text-accent">
-                {author.name ?? 'Anonymous'}
-              </Link>
-              {context.ownerId === author.id && (
-                <Badge size="sm" variant="primary">
-                  OP
-                </Badge>
-              )}
-              {author.role && <RoleBadge role={author.role} />}
-              {isPinned && !props.isPinnedCopy && <Badge size="sm">Pinned</Badge>}
-              <span className="text-soft">
-                <LocalizedDate date={comment.createdAt} format="timeAgo" />
-              </span>
-              {comment.isEdited && <span className="text-soft">(edited)</span>}
-            </p>
-            {!isDeleted && (
-              <CommentMenu comment={comment} context={context} onEdit={() => setIsEditing(true)} />
-            )}
-          </div>
-
-          {isDeleted ? (
-            <p className="text-soft italic">This comment has been deleted.</p>
-          ) : (
-            <TranslatableMarkdown content={comment.content} preserveWhitespace={false} />
-          )}
-
-          <div className="mt-1 -ml-2 flex flex-wrap items-center gap-x-2">
-            {!isDeleted && (
-              <CommentVotes
-                score={comment.score ?? 0}
-                userVote={comment.userVote ?? null}
-                isSignedIn={Boolean(user)}
-                onVote={(isUpvote) => context.onVote(comment.id, isUpvote)}
+        {isDeleted ? (
+          <p className="text-sm text-soft">
+            Deleted comment, <LocalizedDate date={comment.createdAt} format="date" />
+          </p>
+        ) : (
+          <>
+            <Link href={authorHref} aria-hidden tabIndex={-1} className="shrink-0 self-start">
+              <Avatar
+                name={author.name}
+                src={author.profileImage}
+                size={props.isReply ? 'sm' : 'md'}
               />
-            )}
-            {user && !isDeleted && (
-              <Button
-                variant="ghost"
-                size="sm"
-                aria-expanded={isReplying}
-                onClick={() => setIsReplying(!isReplying)}
-              >
-                Reply
-              </Button>
-            )}
-            {replies.length > 0 && (
-              <Button
-                variant="ghost"
-                size="sm"
-                aria-expanded={areRepliesOpen}
-                aria-controls={repliesId}
-                onClick={() => setAreRepliesOpen(!areRepliesOpen)}
-              >
-                {`${areRepliesOpen ? 'Hide' : 'Show'} ${replies.length} ${replies.length === 1 ? 'reply' : 'replies'}`}
-              </Button>
-            )}
-          </div>
-        </div>
+            </Link>
+            <div className="min-w-0 flex-1">
+              <div className="flex items-start gap-2">
+                <p className="mr-auto flex min-w-0 flex-wrap items-center gap-x-2 gap-y-1">
+                  <Link href={authorHref} className="font-semibold wrap-anywhere hover:text-accent">
+                    {author.name ?? 'Anonymous'}
+                  </Link>
+                  {context.ownerId === author.id && (
+                    <Badge size="sm" variant="primary">
+                      OP
+                    </Badge>
+                  )}
+                  {author.role && <RoleBadge role={author.role} />}
+                  {isPinned && !props.isPinnedCopy && <Badge size="sm">Pinned</Badge>}
+                  <span className="text-soft">
+                    <LocalizedDate date={comment.createdAt} format="timeAgo" />
+                  </span>
+                  {comment.isEdited && <span className="text-soft">(edited)</span>}
+                </p>
+                {!isEditing && (
+                  <CommentMenu
+                    comment={comment}
+                    context={context}
+                    onEdit={() => setIsEditing(true)}
+                  />
+                )}
+              </div>
+
+              {isEditing ? (
+                <div className="mt-2">
+                  {context.renderForm({
+                    editingComment: comment,
+                    onSuccess: () => {
+                      setIsEditing(false)
+                      context.onRefresh()
+                    },
+                    onCancel: () => setIsEditing(false),
+                  })}
+                </div>
+              ) : (
+                <>
+                  <TranslatableMarkdown content={comment.content} preserveWhitespace={false} />
+
+                  <div className="mt-1 -ml-2 flex flex-wrap items-center gap-x-2">
+                    <CommentVotes
+                      score={comment.score ?? 0}
+                      userVote={comment.userVote ?? null}
+                      isSignedIn={Boolean(user)}
+                      onVote={(isUpvote) => context.onVote(comment.id, isUpvote)}
+                    />
+                    {user && (
+                      <Button
+                        variant="ghost"
+                        size="sm"
+                        aria-expanded={isReplying}
+                        onClick={() => setIsReplying(!isReplying)}
+                      >
+                        Reply
+                      </Button>
+                    )}
+                  </div>
+                </>
+              )}
+            </div>
+          </>
+        )}
       </div>
 
       {isReplying && (
@@ -128,7 +138,7 @@ export function CommentItem(props: Props) {
             parentId: comment.id,
             onSuccess: () => {
               setIsReplying(false)
-              setAreRepliesOpen(true)
+              setAreAllRepliesShown(true)
               context.onRefresh()
             },
             onCancel: () => setIsReplying(false),
@@ -137,13 +147,19 @@ export function CommentItem(props: Props) {
       )}
 
       {replies.length > 0 && (
-        <ul id={repliesId} hidden={!areRepliesOpen} className="mt-3 space-y-4 pl-6 sm:pl-14">
-          {areRepliesOpen &&
-            replies.map((reply) => (
-              <li key={reply.id}>
-                <CommentItem comment={reply} context={context} isReply />
-              </li>
-            ))}
+        <ul className="mt-3 space-y-4 pl-6 sm:pl-14">
+          {shownReplies.map((reply) => (
+            <li key={reply.id}>
+              <CommentItem comment={reply} context={context} isReply />
+            </li>
+          ))}
+          {hiddenReplyCount > 0 && (
+            <li>
+              <Button variant="link" size="sm" onClick={() => setAreAllRepliesShown(true)}>
+                {`Show ${hiddenReplyCount} more ${hiddenReplyCount === 1 ? 'reply' : 'replies'}`}
+              </Button>
+            </li>
+          )}
         </ul>
       )}
     </article>

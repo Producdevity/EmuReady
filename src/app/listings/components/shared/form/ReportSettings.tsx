@@ -1,75 +1,126 @@
 'use client'
 
-import { ChevronDown } from 'lucide-react'
-import { type ReactNode } from 'react'
-import { useFormContext } from 'react-hook-form'
-import {
-  CustomFieldRenderer,
-  type RenderedCustomField,
-} from '@/app/listings/components/shared/CustomFieldRenderer'
-import { Card } from '@/components/ui'
-import { formatCountLabel } from '@/utils/text'
+import { Plus } from 'lucide-react'
+import { type ReactNode, useEffect, useMemo, useState } from 'react'
+import { useFormContext, useWatch } from 'react-hook-form'
+import { type RenderedCustomField } from '@/app/listings/components/shared/CustomFieldRenderer'
+import { Autocomplete, Card, Section, SegmentedControl } from '@/components/ui'
 import { getAnswerName } from './report-errors'
 import { type ReportResultValues } from './report-form.types'
-import { countChangedSettings, type GroupedSettings, type SettingAnswers } from './setting-groups'
+import { ReportSettingRow } from './ReportSettingRow'
+import { groupSettings, isChangedSetting, isListedSetting, type Setting } from './setting-groups'
+import { showReportField } from './showReportField'
 
-interface Props extends GroupedSettings<RenderedCustomField> {
+interface Props {
   title: string
-  answers: SettingAnswers
+  settings: readonly RenderedCustomField[]
+  /** Says where the values come from. */
+  origin?: ReactNode
   actions?: ReactNode
 }
 
-const GRID_CLASS_NAME = 'grid gap-x-5 gap-y-5 sm:grid-cols-2'
-
 export function ReportSettings(props: Props) {
-  const { control, formState } = useFormContext<ReportResultValues>()
+  const form = useFormContext<ReportResultValues>()
+  const answers = useWatch({ control: form.control, name: 'customFieldValues' })
+  const [isAllShown, setIsAllShown] = useState(false)
+  const [added, setAdded] = useState<readonly string[]>([])
 
-  function renderSettings(settings: Props['shown']) {
-    return settings.map(({ index, field }) => (
-      <CustomFieldRenderer
-        key={field.id}
-        fieldDef={field}
-        fieldName={getAnswerName(index)}
-        control={control}
-        errorMessage={formState.errors.customFieldValues?.[index]?.value?.message}
+  const groups = useMemo(() => groupSettings(props.settings), [props.settings])
+  const all = groups.flatMap((group) => group.settings)
+  const errors = form.formState.errors.customFieldValues
+  const listed = all.filter(
+    (setting) =>
+      isListedSetting(setting, answers) ||
+      added.includes(setting.field.id) ||
+      Boolean(errors?.[setting.index]),
+  )
+
+  // The picker gives the focus back to its button first.
+  const lastAdded = all.find((setting) => setting.field.id === added.at(-1))
+  const lastAddedName = lastAdded && getAnswerName(lastAdded.index)
+  useEffect(() => {
+    if (!lastAddedName) return
+    const timer = setTimeout(() => showReportField(lastAddedName))
+    return () => clearTimeout(timer)
+  }, [lastAddedName])
+
+  if (all.length === 0) return null
+
+  function reset({ index, field }: Setting<RenderedCustomField>) {
+    setAdded((current) => current.filter((id) => id !== field.id))
+    form.setValue(getAnswerName(index), field.defaultValue ?? null, {
+      shouldDirty: true,
+      shouldValidate: form.formState.isSubmitted,
+    })
+  }
+
+  function renderRow(setting: Setting<RenderedCustomField>) {
+    const canReset = added.includes(setting.field.id) || isChangedSetting(setting, answers)
+
+    return (
+      <ReportSettingRow
+        key={setting.field.id}
+        setting={setting}
+        onReset={canReset ? () => reset(setting) : undefined}
       />
-    ))
+    )
   }
 
   return (
-    <Card>
-      <div className="mb-4 flex flex-wrap items-center justify-between gap-3">
-        <h2 className="text-section">{props.title}</h2>
-        {props.actions}
-      </div>
-      <div className={GRID_CLASS_NAME}>{renderSettings(props.shown)}</div>
-      {props.groups.length > 0 && (
-        <div className="mt-4 -mb-2 divide-y divide-line">
-          {props.groups.map((group) => {
-            const changed = countChangedSettings(group.settings, props.answers)
-
-            return (
-              <details key={group.id} className="group">
-                <summary className="flex min-h-16 cursor-pointer list-none items-center gap-3 py-2.5 hover:text-accent [&::-webkit-details-marker]:hidden">
-                  <span className="min-w-0 flex-1">
-                    <span className="block font-semibold">{group.name}</span>
-                    <span className="block text-sm text-soft">
-                      {`${formatCountLabel('setting', group.settings.length)}, ${changed} changed`}
-                    </span>
-                  </span>
-                  <ChevronDown
-                    aria-hidden
-                    className="size-5 shrink-0 transition-transform group-open:rotate-180"
-                  />
-                </summary>
-                <div className={`${GRID_CLASS_NAME} pt-1 pb-5`}>
-                  {renderSettings(group.settings)}
-                </div>
-              </details>
-            )
-          })}
-        </div>
-      )}
-    </Card>
+    <Section
+      title={props.title}
+      actions={
+        <SegmentedControl
+          label="Settings shown"
+          options={[
+            { value: 'changed', label: 'Changed', count: listed.length },
+            { value: 'all', label: 'All', count: all.length },
+          ]}
+          value={isAllShown ? 'all' : 'changed'}
+          onChange={(shown) => setIsAllShown(shown === 'all')}
+        />
+      }
+    >
+      <Card className="divide-y divide-line py-1 desk:py-1.5">
+        {(props.origin || props.actions) && (
+          <div className="flex flex-wrap items-center gap-3 py-3.5">
+            <div className="mr-auto text-soft">{props.origin}</div>
+            {props.actions}
+          </div>
+        )}
+        {isAllShown ? (
+          groups.map((group) => (
+            <div key={group.id} className="py-3.5">
+              <h3 className="font-semibold">{group.name}</h3>
+              <div className="divide-y divide-line">{group.settings.map(renderRow)}</div>
+            </div>
+          ))
+        ) : (
+          <>
+            {listed.map(renderRow)}
+            {listed.length < all.length && (
+              <div className="py-3.5">
+                <Autocomplete
+                  aria-label="Add a changed setting"
+                  value={null}
+                  onChange={(id) => id && setAdded([...added.filter((other) => other !== id), id])}
+                  options={all
+                    .filter((setting) => !listed.includes(setting))
+                    .map(({ field }) => ({
+                      id: field.id,
+                      name: field.label,
+                      description: field.category?.name,
+                    }))}
+                  leftIcon={<Plus aria-hidden className="size-5" />}
+                  placeholder="Add a changed setting"
+                  searchPlaceholder={`Search ${all.length} settings`}
+                  emptyMessage={<p>No setting found.</p>}
+                />
+              </div>
+            )}
+          </>
+        )}
+      </Card>
+    </Section>
   )
 }

@@ -1,23 +1,19 @@
 'use client'
 
-import {
-  type CompatibilityCustomFieldValue,
-  CompatibilityReportCustomFieldValue,
-} from '@/components/compatibility/custom-fields'
-import { Button, Section } from '@/components/ui'
+import { Card, CopyButton, Section, SegmentedControl } from '@/components/ui'
+import { isDetailField } from '@/constants/customFields'
 import storageKeys from '@/data/storageKeys'
 import { useLocalStorage } from '@/hooks'
-import { cn } from '@/lib/utils'
 import { BooleanPreferenceSchema } from '@/schemas/preferences'
-import { copyToClipboard } from '@/utils/copyToClipboard'
 import { isCustomFieldValueEmpty } from '@/utils/custom-fields'
 import { formatCustomFieldValue, isDefaultValue } from '@/utils/format-custom-field-value'
 import { sortCustomFieldsByCategory } from '@/utils/sortCustomFields'
 import { formatCountLabel } from '@/utils/text'
-import { CustomFieldType } from '@orm'
+import { type DetailedReport } from './report'
+import { ReportSettingRows } from './ReportSettingRows'
 
 interface Props {
-  fieldValues: (CompatibilityCustomFieldValue & { id: string })[]
+  fieldValues: DetailedReport['customFieldValues']
 }
 
 export function ReportSettings(props: Props) {
@@ -27,16 +23,19 @@ export function ReportSettings(props: Props) {
     BooleanPreferenceSchema,
   )
 
-  const settings = props.fieldValues.filter(({ value }) => !isCustomFieldValueEmpty(value))
+  const settings = props.fieldValues.filter(
+    ({ value, customFieldDefinition }) =>
+      !isDetailField(customFieldDefinition.name) && !isCustomFieldValueEmpty(value),
+  )
   if (settings.length === 0) return null
 
   const changed = settings.filter((setting) => !isDefaultValue(setting))
-  const canFilter = changed.length > 0 && changed.length < settings.length
-  const isFiltered = canFilter && prefersChanged
-  const groups = sortCustomFieldsByCategory(isFiltered ? changed : settings)
+  const defaultCount = settings.length - changed.length
+  const isFiltered = defaultCount > 0 && prefersChanged
+  const groups = sortCustomFieldsByCategory(settings)
 
-  function copySettings() {
-    const text = groups
+  function getSettingsText() {
+    return sortCustomFieldsByCategory(isFiltered && changed.length > 0 ? changed : settings)
       .map((group) =>
         [
           group.categoryName,
@@ -47,63 +46,53 @@ export function ReportSettings(props: Props) {
         ].join('\n'),
       )
       .join('\n\n')
-    copyToClipboard(text, 'settings')
   }
 
   return (
     <Section
-      title={
-        isFiltered
-          ? formatCountLabel('changed setting', changed.length)
-          : `${canFilter ? 'All ' : ''}${formatCountLabel('setting', settings.length)}`
-      }
+      title="Settings"
       actions={
-        <div className="flex flex-wrap gap-3">
-          <Button variant="secondary" size="sm" onClick={copySettings}>
-            Copy settings
-          </Button>
-          {canFilter && (
-            <Button variant="secondary" size="sm" onClick={() => setPrefersChanged(!isFiltered)}>
-              {isFiltered ? `Show all ${settings.length}` : 'Show changed only'}
-            </Button>
-          )}
-        </div>
+        defaultCount > 0 && (
+          <SegmentedControl
+            label="Settings shown"
+            options={[
+              { value: 'changed', label: 'Changed', count: changed.length },
+              { value: 'all', label: 'All', count: settings.length },
+            ]}
+            value={isFiltered ? 'changed' : 'all'}
+            onChange={(shown) => setPrefersChanged(shown === 'changed')}
+          />
+        )
       }
     >
-      <div className="space-y-6">
-        {groups.map((group) => (
-          <div key={group.categoryId}>
-            <h3 className="mb-2.5 font-semibold">{group.categoryName}</h3>
-            <dl className="grid rounded-card bg-card-face py-1.5 shadow-raised sm:grid-cols-2">
-              {group.fields.map((setting) => {
-                const isMarked = canFilter && !isFiltered && !isDefaultValue(setting)
-                const isLongText = setting.customFieldDefinition.type === CustomFieldType.TEXTAREA
-
-                return (
-                  <div
-                    key={setting.id}
-                    className={cn(
-                      'px-5 py-2',
-                      isLongText ? 'sm:col-span-2' : 'flex items-baseline justify-between gap-5',
-                    )}
-                  >
-                    <dt className="text-soft">{setting.customFieldDefinition.label}</dt>
-                    <dd
-                      className={cn(
-                        'min-w-0 font-semibold wrap-anywhere',
-                        !isLongText && 'text-right',
-                        isMarked && 'text-accent',
-                      )}
-                    >
-                      <CompatibilityReportCustomFieldValue fieldValue={setting} />
-                      {isMarked && <span className="sr-only"> (changed)</span>}
-                    </dd>
-                  </div>
-                )
-              })}
-            </dl>
-          </div>
-        ))}
+      {isFiltered && changed.length === 0 ? (
+        <Card>{`${settings.length === 1 ? 'The setting has its' : `All ${settings.length} settings have their`} default value.`}</Card>
+      ) : isFiltered ? (
+        <Card className="py-2 desk:py-2">
+          <ReportSettingRows settings={changed} isWide={changed.length > 3} />
+        </Card>
+      ) : (
+        <Card className="space-y-4">
+          {groups.map((group) => (
+            <div key={group.categoryId}>
+              <h3 className="mb-1 font-semibold">{group.categoryName}</h3>
+              <ReportSettingRows settings={group.fields} isMarked={defaultCount > 0} isWide />
+            </div>
+          ))}
+        </Card>
+      )}
+      <div className="mt-4 flex flex-wrap items-center justify-end gap-3">
+        {isFiltered && changed.length > 0 && (
+          <p className="mr-auto pl-1 text-[0.9375rem] text-soft max-desk:basis-full">
+            {`The other ${defaultCount === 1 ? 'setting has its' : `${formatCountLabel('setting', defaultCount)} have their`} default value.`}
+          </p>
+        )}
+        <CopyButton
+          label="Copy settings"
+          doneLabel="Copied"
+          getText={getSettingsText}
+          className="min-w-37 max-desk:flex-1"
+        />
       </div>
     </Section>
   )

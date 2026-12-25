@@ -27,6 +27,7 @@
   --color-success: var(--success);
   --color-warning: var(--warning);
   --color-danger: var(--danger);
+  --color-danger-fill: var(--danger-fill);
   --color-overlay: var(--overlay);
   --color-toast: var(--toast);
   --color-on-toast: var(--on-toast);
@@ -159,6 +160,19 @@
     }
   }
 
+  --animate-row-leave: row-leave 0.2s cubic-bezier(0.4, 0, 1, 1) forwards;
+
+  @keyframes row-leave {
+    from {
+      max-height: 8rem;
+    }
+    to {
+      max-height: 0;
+      min-height: 0;
+      opacity: 0;
+    }
+  }
+
   @keyframes fade-in-up {
     from {
       opacity: 0;
@@ -218,6 +232,10 @@
   :focus-visible {
     outline: 3px solid var(--accent);
     outline-offset: 3px;
+  }
+
+  h1:focus {
+    outline: none;
   }
 
   @media (prefers-reduced-motion: reduce) {

@@ -4,7 +4,7 @@ import { CatalogPage } from '@/app/admin/components/catalog'
 import { useAdminTable } from '@/hooks/admin'
 import { api } from '@/lib/api'
 import { SoCSortField } from '@/schemas/soc'
-import { formatCountLabel } from '@/utils/text'
+import { formatCountLabel, pluralize } from '@/utils/text'
 import { Prisma } from '@orm'
 import { SocForm } from './components/SocForm'
 
@@ -43,7 +43,7 @@ export default function AdminSoCsClientPage() {
         stats.isError
           ? undefined
           : [
-              { value: stats.data?.total, label: 'chips' },
+              { value: stats.data?.total, label: pluralize('chip', stats.data?.total) },
               { value: stats.data?.withDevices, label: 'with devices' },
               { value: stats.data?.withoutDevices, label: 'without devices' },
             ]

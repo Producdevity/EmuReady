@@ -2,15 +2,17 @@ import { CheckCircle, XCircle, AlertTriangle, Info } from 'lucide-react'
 import { type ReactNode } from 'react'
 import { type ExternalToast, toast as sonnerToast } from 'sonner'
 
-const DEFAULT_TOAST_OPTIONS: ExternalToast = {
-  duration: 3000,
-}
+const DURATION_MS = 2600
+/** Leaves time to press Undo. */
+const DURATION_WITH_ACTION_MS = 6000
 
 interface ToastOptions {
-  /** A toast with the same id takes the place of the earlier one. */
+  /** A toast with the same ID takes its place, and `dismiss` closes it. */
   id?: string
   onAutoClose?: () => void
   onDismiss?: () => void
+  /** At the bottom by default. */
+  position?: ExternalToast['position']
   duration?: number
   action?: { label: string; onClick: () => void }
   description?: ReactNode
@@ -38,7 +40,7 @@ const toastMap: Record<ToastType, (message: ToastTitle, options?: ExternalToast)
 
 function show(type: ToastType, message: ReactNode, options?: ToastOptions) {
   const finalOptions: ExternalToast = {
-    ...DEFAULT_TOAST_OPTIONS,
+    duration: options?.action ? DURATION_WITH_ACTION_MS : DURATION_MS,
     ...options,
     icon: iconMap[type],
   }
@@ -63,6 +65,9 @@ const toast = {
   },
   message: (message: ReactNode, options?: ToastOptions) => {
     show('message', message, options)
+  },
+  dismiss: (id: string) => {
+    sonnerToast.dismiss(id)
   },
 }
 

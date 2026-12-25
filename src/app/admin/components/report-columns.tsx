@@ -1,5 +1,6 @@
+import { RatingMark } from '@/app/admin/components/RatingMark'
 import { type AdminColumn, type AdminTitleColumn, StatusBadge } from '@/components/admin'
-import { LocalizedDate, PerformanceBadge } from '@/components/ui'
+import { LocalizedDate } from '@/components/ui'
 import { type PerformanceRank } from '@/types/api'
 import { type ApprovalStatus } from '@orm'
 import { AdminUserLink } from './AdminUserLink'
@@ -23,6 +24,7 @@ export interface AdminReport {
 
 export function getGameColumn<TReport extends AdminReport>(
   getHref: (report: TReport) => string,
+  getDetail: (report: TReport) => string = (report) => report.game.system.name,
 ): AdminTitleColumn<TReport> {
   return {
     key: 'game',
@@ -32,7 +34,7 @@ export function getGameColumn<TReport extends AdminReport>(
     sortField: 'game.title',
     getTitle: (report) => ({
       title: report.game.title,
-      detail: report.game.system.name,
+      detail: getDetail(report),
       leading: <GameCover game={report.game} />,
       href: getHref(report),
     }),
@@ -63,14 +65,7 @@ export const RATING_COLUMN: AdminColumn<AdminReport> = {
   label: 'Rating',
   width: 7,
   sortField: 'performance.rank',
-  render: (report) => (
-    <PerformanceBadge
-      rank={report.performance.rank}
-      label={report.performance.label}
-      description={report.performance.description}
-      className="justify-start"
-    />
-  ),
+  render: (report) => <RatingMark performance={report.performance} />,
 }
 
 export const USER_COLUMN: AdminColumn<AdminReport> = {

@@ -59,6 +59,15 @@ export interface VotePatternAnalysis {
   flags: VotePatternFlag[]
 }
 
+interface VoteTally {
+  downvotes: number
+  totalVotes: number
+}
+
+function mostDownvotesFirst(a: VoteTally, b: VoteTally) {
+  return b.downvotes - a.downvotes || b.totalVotes - a.totalVotes
+}
+
 export async function getUserVotes(prisma: PrismaClient, params: GetUserVotesInput) {
   const { userId, voteType, listingType, sortField, sortDirection, includeNullified } = params
   const pagination = resolvePagination(params)
@@ -317,7 +326,7 @@ export async function getVotesOnAuthorListings(
     voterMap.set(v.userId, existing)
   }
 
-  const allVoters = [...voterMap.values()].sort((a, b) => b.downvotes - a.downvotes)
+  const allVoters = [...voterMap.values()].sort(mostDownvotesFirst)
   const total = allVoters.length
   const paginatedVoters = allVoters.slice(pagination.skip, pagination.skip + pagination.take)
 
@@ -443,7 +452,7 @@ export async function analyzeVotePatterns(
       downvotes: data.downvotes,
       concentration: totalVotes > 0 ? Math.round((data.total / totalVotes) * 10000) / 100 : 0,
     }))
-    .sort((a, b) => b.downvotes - a.downvotes)
+    .sort(mostDownvotesFirst)
     .slice(0, 20)
 
   const flags: VotePatternFlag[] = []

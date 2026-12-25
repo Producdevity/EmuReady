@@ -113,6 +113,7 @@ export function SteamLookup() {
             {(field) => (
               <Autocomplete
                 {...field}
+                aria-label="Emulator"
                 value={emulator?.id}
                 selectedOption={emulator}
                 options={emulatorOptions}

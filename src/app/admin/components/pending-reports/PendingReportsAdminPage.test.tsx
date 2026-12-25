@@ -1,4 +1,4 @@
-import { render, screen, waitFor, within } from '@testing-library/react'
+import { fireEvent, render, screen, waitFor, within } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
 import { beforeEach, describe, expect, it, vi } from 'vitest'
 import AdminApprovalsClientPage from '@/app/admin/approvals/AdminApprovalsClientPage'
@@ -9,18 +9,24 @@ import toast from '@/lib/toast'
 import { REVIEW_RISK_FILTERS } from '@/schemas/submissionRisk'
 import { createApiWrapper } from '@/test/api'
 import { PERMISSIONS } from '@/utils/permission-system'
-import { PcOs, Role } from '@orm'
+import { ApprovalStatus, PcOs, Role } from '@orm'
 
+const { push } = vi.hoisted(() => ({ push: vi.fn<(href: string) => void>() }))
 vi.mock('next/navigation', () => ({
   useSearchParams: () => new URLSearchParams(window.location.search),
-  useRouter: () => ({ replace: vi.fn(), push: vi.fn() }),
+  useRouter: () => ({ replace: vi.fn(), push }),
 }))
 vi.mock('@/lib/toast', () => ({
-  default: { success: vi.fn(), error: vi.fn(), warning: vi.fn() },
+  default: { success: vi.fn(), error: vi.fn(), warning: vi.fn(), dismiss: vi.fn() },
 }))
 
 const reportId = '00000000-0000-4000-a000-000000000001'
 const brand = { name: 'Brand' }
+
+/** A decision waits for a few seconds, and is sent at once when the page is left. */
+function leavePage() {
+  fireEvent(window, new Event('beforeunload'))
+}
 
 function pendingReport() {
   return {
@@ -97,7 +103,10 @@ describe.each(kinds)('$kind report approvals', (kind) => {
 
   beforeEach(() => {
     window.history.replaceState(null, '', '/admin/approvals')
+    window.localStorage.clear()
     vi.mocked(toast.success).mockReset()
+    vi.mocked(toast.warning).mockReset()
+    push.mockReset()
     pending.mockReset().mockReturnValue(queueOf(kind.report))
     approve.mockReset().mockReturnValue({ id: reportId, status: 'REJECTED', processedAt: null })
     reject.mockReset().mockReturnValue({ id: reportId, status: 'REJECTED', processedAt: null })
@@ -143,26 +152,89 @@ describe.each(kinds)('$kind report approvals', (kind) => {
     for (const value of kind.hardware) {
       expect(screen.getByText(value)).toBeInTheDocument()
     }
-    expect(screen.getByRole('link', { name: 'Edit' })).toHaveAttribute('href', kind.editHref)
+    await userEvent.click(screen.getByRole('button', { name: 'More for Test Game' }))
+    expect(await screen.findByRole('link', { name: 'Edit report' })).toHaveAttribute(
+      'href',
+      kind.editHref,
+    )
   })
 
   it('keeps editing from a developer, who may only approve and reject', async () => {
     show([])
 
     expect(await screen.findByRole('button', { name: 'Approve' })).toBeInTheDocument()
-    expect(screen.queryByRole('link', { name: 'Edit' })).not.toBeInTheDocument()
+    await userEvent.click(screen.getByRole('button', { name: 'More for Test Game' }))
+    expect(await screen.findByRole('link', { name: 'View report' })).toBeInTheDocument()
+    expect(screen.queryByRole('link', { name: 'Edit report' })).not.toBeInTheDocument()
   })
 
-  it('rejects one report with the reason the moderator gives', async () => {
+  it('rejects with the chosen reason and the note', async () => {
     const user = userEvent.setup()
     show()
 
     await user.click(await screen.findByRole('button', { name: 'Reject' }))
-    await user.type(screen.getByPlaceholderText('Reason for rejection...'), 'Wrong emulator')
-    await user.click(screen.getByRole('button', { name: 'Confirm Rejection' }))
+    await user.type(
+      screen.getByRole('textbox', { name: 'Note for the user, optional' }),
+      'It says 1.0',
+    )
+    await user.click(screen.getByRole('button', { name: 'Missing information' }))
 
-    await waitFor(() => expect(reject).toHaveBeenCalledWith({ reportId, notes: 'Wrong emulator' }))
-    expect(toast.success).toHaveBeenCalledWith(`${kind.kind} Report rejected.`)
+    expect(screen.queryByRole('heading', { name: 'Test Game' })).not.toBeInTheDocument()
+    expect(reject).not.toHaveBeenCalled()
+    leavePage()
+    await waitFor(() =>
+      expect(reject).toHaveBeenCalledExactlyOnceWith({
+        reportId,
+        notes: 'Missing information. It says 1.0',
+      }),
+    )
+  })
+
+  it('rejects with only a note', async () => {
+    const user = userEvent.setup()
+    show()
+
+    await user.click(await screen.findByRole('button', { name: 'Reject' }))
+    await user.type(
+      screen.getByRole('textbox', { name: 'Note for the user, optional' }),
+      'Wrong emulator',
+    )
+    await user.click(screen.getByRole('button', { name: 'Reject with only this note' }))
+    leavePage()
+
+    await waitFor(() =>
+      expect(reject).toHaveBeenCalledExactlyOnceWith({ reportId, notes: 'Wrong emulator' }),
+    )
+  })
+
+  it('works with the keyboard', async () => {
+    const user = userEvent.setup()
+    show()
+    await screen.findByRole('heading', { name: 'Test Game' })
+
+    await user.keyboard('x')
+    expect(screen.getByRole('checkbox', { name: 'Select Test Game' })).toBeChecked()
+    await user.keyboard('e')
+    expect(push).toHaveBeenCalledExactlyOnceWith(kind.editHref)
+
+    await user.keyboard('a')
+    expect(screen.queryByRole('heading', { name: 'Test Game' })).not.toBeInTheDocument()
+    await user.keyboard('z')
+    expect(await screen.findByRole('heading', { name: 'Test Game' })).toBeInTheDocument()
+
+    await user.keyboard('r1')
+    leavePage()
+    await waitFor(() => expect(reject).toHaveBeenCalledExactlyOnceWith({ reportId, notes: 'Spam' }))
+    expect(approve).not.toHaveBeenCalled()
+  })
+
+  it('ignores the keys once they are turned off', async () => {
+    const user = userEvent.setup()
+    show()
+    await user.click(await screen.findByRole('button', { name: 'Turn off keyboard shortcuts' }))
+    await user.keyboard('a')
+
+    expect(screen.getByRole('heading', { name: 'Test Game' })).toBeInTheDocument()
   })
 
   it('says so when approving rejects the report because its author is banned', async () => {
@@ -170,16 +242,36 @@ describe.each(kinds)('$kind report approvals', (kind) => {
     show()
 
     await user.click(await screen.findByRole('button', { name: 'Approve' }))
+    leavePage()
 
     await waitFor(() =>
-      expect(toast.success).toHaveBeenCalledWith(
-        `${kind.kind} Report rejected automatically because its author is banned.`,
+      expect(toast.warning).toHaveBeenCalledExactlyOnceWith(
+        'Test Game was rejected automatically because its author is banned.',
       ),
     )
   })
 
-  it('asks before it approves a report with a warning', async () => {
+  it('puts a report back when the decision could not be sent', async () => {
     const user = userEvent.setup()
+    approve.mockImplementationOnce(() => {
+      throw new Error('No connection')
+    })
+    show()
+
+    await user.click(await screen.findByRole('button', { name: 'Approve' }))
+    leavePage()
+
+    const problem = await screen.findByRole('alert')
+    expect(problem).toHaveTextContent('Approval not sentTest Game. No connection')
+    expect(await screen.findByRole('heading', { name: 'Test Game' })).toBeInTheDocument()
+    await user.click(screen.getByRole('button', { name: 'Send again' }))
+    await waitFor(() => expect(approve).toHaveBeenCalledTimes(2))
+    await waitFor(() => expect(screen.queryByRole('alert')).not.toBeInTheDocument())
+  })
+
+  it('shows the warning before a report is approved anyway', async () => {
+    const user = userEvent.setup()
+    approve.mockReturnValue({ id: reportId, status: ApprovalStatus.APPROVED, processedAt: null })
     pending.mockReturnValue(
       queueOf({
         ...kind.report,
@@ -191,9 +283,10 @@ describe.each(kinds)('$kind report approvals', (kind) => {
     )
     show()
 
-    await user.click(await screen.findByRole('button', { name: 'Approve' }))
-    expect(approve).not.toHaveBeenCalled()
-    await user.click(await screen.findByRole('button', { name: 'Approve Anyway' }))
+    expect(await screen.findByText('Check before you approve')).toBeInTheDocument()
+    expect(screen.queryByRole('button', { name: 'Approve' })).not.toBeInTheDocument()
+    await user.click(screen.getByRole('button', { name: 'Approve anyway' }))
+    leavePage()
 
     await waitFor(() => expect(approve).toHaveBeenCalledWith({ reportId }))
   })

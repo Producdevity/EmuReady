@@ -6,7 +6,7 @@ import { FilterSelect } from '@/components/ui'
 import { useAdminFilters, useAdminTable } from '@/hooks/admin'
 import { api } from '@/lib/api'
 import { BadgeSortField } from '@/schemas/badge'
-import { formatCountLabel } from '@/utils/text'
+import { formatCountLabel, pluralize } from '@/utils/text'
 import { Prisma } from '@orm'
 import { BadgeDot } from './components/BadgeDot'
 import { BadgeForm } from './components/BadgeForm'
@@ -52,7 +52,7 @@ export default function AdminBadgesClientPage() {
       title="Badges"
       noun="badge"
       facts={[
-        { value: stats?.total, label: 'badges' },
+        { value: stats?.total, label: pluralize('badge', stats?.total) },
         { value: stats?.active, label: 'active' },
         { value: stats?.inactive, label: 'off' },
         { value: stats?.totalAssignments, label: 'given to users' },

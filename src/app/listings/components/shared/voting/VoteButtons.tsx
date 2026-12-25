@@ -1,14 +1,20 @@
 'use client'
 
 import { SignInButton, useUser } from '@clerk/nextjs'
-import { CircleHelp, ThumbsDown, ThumbsUp } from 'lucide-react'
+import { Info, ThumbsDown, ThumbsUp } from 'lucide-react'
+import Link from 'next/link'
 import { startTransition, useOptimistic, useState } from 'react'
-import { Button, Card } from '@/components/ui'
+import { Button, Card, TickingNumber } from '@/components/ui'
+import { REPORT_KINDS } from '@/data/report-kinds'
 import { type ReportType, trackEvent } from '@/lib/analytics'
+import { cn } from '@/lib/utils'
 import { toggleVote, type VoteState } from '@/utils/vote'
 import VotingHelpModal from './VotingHelpModal'
 
 interface Props {
+  gameId: string
+  /** Authors see the votes on their own report without the question. */
+  isOwnReport: boolean
   currentVote: boolean | null
   upVoteCount: number
   totalVotes: number
@@ -16,6 +22,7 @@ interface Props {
   onVote: (value: boolean) => Promise<unknown>
   isLoading: boolean
   reportType: ReportType
+  className?: string
 }
 
 export function VoteButtons(props: Props) {
@@ -42,66 +49,82 @@ export function VoteButtons(props: Props) {
   }
 
   return (
-    <Card className="mt-4">
-      <div className="flex items-start justify-between gap-3">
-        <div>
-          <h2 className="font-semibold">Was this report helpful?</h2>
-          <p className="text-soft">{describeVotes(votes)}</p>
+    <Card className={cn('flex flex-wrap items-center gap-x-5 gap-y-3.5', props.className)}>
+      <div className="min-w-0 flex-1 max-desk:basis-full">
+        <div className="flex items-center gap-1">
+          <h2 className="font-semibold">
+            {props.isOwnReport ? 'Votes' : 'Was this report helpful?'}
+          </h2>
+          <Button
+            variant="ghost"
+            size="icon"
+            aria-label="How votes work"
+            title="How votes work"
+            onClick={() => setIsHelpOpen(true)}
+            className="-my-2 size-10 text-soft"
+          >
+            <Info aria-hidden className="size-4.5" />
+          </Button>
         </div>
-        <Button
-          variant="ghost"
-          size="icon"
-          aria-label="How votes work"
-          title="How votes work"
-          onClick={() => setIsHelpOpen(true)}
-          className="-mt-2 -mr-2 text-soft"
-        >
-          <CircleHelp aria-hidden />
-        </Button>
+        <p className="text-soft">
+          {votes.totalVotes === 0 ? (
+            'No votes.'
+          ) : (
+            <>
+              <TickingNumber value={votes.upVotes}>
+                {`${votes.upVotes} of ${votes.totalVotes}`}
+              </TickingNumber>{' '}
+              <span>{`${votes.totalVotes === 1 ? 'user' : 'users'} found it helpful.`}</span>
+            </>
+          )}
+          {votes.vote !== null && <span>{` You voted ${votes.vote ? 'Yes' : 'No'}.`}</span>}
+          {votes.vote === false && (
+            <>
+              {' '}
+              <Link
+                href={`${REPORT_KINDS[props.reportType].path}/new?gameId=${props.gameId}`}
+                className="font-semibold text-accent hover:underline"
+              >
+                Add a report with your result
+              </Link>
+            </>
+          )}
+        </p>
       </div>
 
-      <div className="mt-4 flex flex-wrap items-center gap-3">
-        <Button
-          variant="secondary"
-          icon={ThumbsUp}
-          onClick={() => handleVote(true)}
-          disabled={!user || props.isLoading}
-          aria-pressed={votes.vote === true}
-          className="max-desk:flex-1"
-        >
-          Yes
-        </Button>
-        <Button
-          variant="secondary"
-          icon={ThumbsDown}
-          onClick={() => handleVote(false)}
-          disabled={!user || props.isLoading}
-          aria-pressed={votes.vote === false}
-          className="max-desk:flex-1"
-        >
-          No
-        </Button>
-        {isLoaded && !user && (
-          <p className="text-soft max-desk:basis-full">
-            <SignInButton mode="modal">
-              <button
-                type="button"
-                className="cursor-pointer font-semibold text-accent hover:underline"
-              >
-                Sign in
-              </button>
-            </SignInButton>{' '}
-            to vote
-          </p>
-        )}
-      </div>
+      {!props.isOwnReport &&
+        (isLoaded && !user ? (
+          <SignInButton mode="modal">
+            <Button variant="secondary" className="max-desk:flex-1">
+              Sign in to vote
+            </Button>
+          </SignInButton>
+        ) : (
+          <div className="flex gap-3 max-desk:flex-1">
+            <Button
+              variant="secondary"
+              icon={ThumbsUp}
+              onClick={() => handleVote(true)}
+              disabled={!user || props.isLoading}
+              aria-pressed={votes.vote === true}
+              className="max-desk:flex-1"
+            >
+              Yes
+            </Button>
+            <Button
+              variant="secondary"
+              icon={ThumbsDown}
+              onClick={() => handleVote(false)}
+              disabled={!user || props.isLoading}
+              aria-pressed={votes.vote === false}
+              className="max-desk:flex-1"
+            >
+              No
+            </Button>
+          </div>
+        ))}
 
       <VotingHelpModal isOpen={isHelpOpen} onClose={() => setIsHelpOpen(false)} />
     </Card>
   )
-}
-
-function describeVotes(votes: VoteState): string {
-  if (votes.totalVotes === 0) return 'No votes.'
-  return `${votes.upVotes} of ${votes.totalVotes} ${votes.totalVotes === 1 ? 'user' : 'users'} found it helpful.`
 }

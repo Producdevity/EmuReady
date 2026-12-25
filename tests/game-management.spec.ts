@@ -28,27 +28,24 @@ test.describe('Game Management', () => {
   test.describe('Admin Games Management', () => {
     test.use({ storageState: 'tests/.auth/admin.json' })
 
-    test('should access admin games management page', async ({ page }) => {
-      await page.goto('/admin/games')
-      await page.waitForLoadState('domcontentloaded')
-
-      await expect(page.getByRole('heading', { name: /games management/i })).toBeVisible()
-
-      const stats = page.locator('text=/total games|used in reports|rejected/i')
-      await expect(stats.first()).toBeVisible()
-
-      await expect(page.getByPlaceholder(/search games by title/i)).toBeVisible()
-      await expect(page.locator('table')).toBeVisible()
+    test.beforeEach(async ({ page }) => {
+      await page.goto('/admin/games', { waitUntil: 'domcontentloaded' })
+      await expect(page.getByRole('heading', { level: 1, name: 'Games' })).toBeVisible()
     })
 
-    test('should search games in admin panel', async ({ page }) => {
-      await page.goto('/admin/games')
-      await page.waitForLoadState('domcontentloaded')
+    test('lists the games with their status', async ({ page }) => {
+      await expect(page.getByRole('table', { name: 'Games' })).toBeVisible()
+      for (const label of ['games?', 'approved', 'waiting', 'rejected']) {
+        await expect(
+          page.getByRole('listitem').filter({ hasText: new RegExp(`^[\\d,]+ ${label}$`) }),
+        ).toBeVisible()
+      }
+    })
 
-      const searchInput = page.getByPlaceholder(/search games by title/i)
-      await searchInput.fill('mario')
+    test('finds games by title', async ({ page }) => {
+      await page.getByRole('main').getByRole('searchbox', { name: 'Search games' }).fill('mario')
 
-      const rows = page.locator('table tbody tr')
+      const rows = page.getByRole('table', { name: 'Games' }).locator('tbody').getByRole('row')
       await expectEveryRowToMatch(rows, /mario/i)
     })
   })

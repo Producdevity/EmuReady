@@ -36,6 +36,7 @@ interface Props<TFieldValues extends FieldValues> {
   fieldName: FieldPath<TFieldValues>
   control: Control<TFieldValues, unknown, unknown>
   errorMessage?: string
+  isRow?: boolean
 }
 
 export function CustomFieldRenderer<TFieldValues extends FieldValues>(props: Props<TFieldValues>) {
@@ -44,6 +45,7 @@ export function CustomFieldRenderer<TFieldValues extends FieldValues>(props: Pro
     fieldName: props.fieldName,
     control: props.control,
     errorMessage: props.errorMessage,
+    isRow: props.isRow,
     rules: {
       validate: (value: unknown) =>
         !props.fieldDef.isRequired ||

@@ -1,8 +1,15 @@
-import { ChevronLeft } from 'lucide-react'
+import { ChevronLeft, ChevronRight } from 'lucide-react'
 import { type ReactNode, useEffect, useRef } from 'react'
 import { Button } from '@/components/ui'
 import { WIDE_QUERY } from '@/data/breakpoints'
 import { cn } from '@/lib/utils'
+
+export interface SplitViewSteps {
+  /** For example "4 of 38". */
+  text: string
+  onPrevious?: () => void
+  onNext?: () => void
+}
 
 interface Props {
   list: ReactNode
@@ -12,6 +19,7 @@ interface Props {
   openId: string | null
   onBack: () => void
   backLabel: string
+  steps?: SplitViewSteps
 }
 
 export function SplitView(props: Props) {
@@ -29,6 +37,8 @@ export function SplitView(props: Props) {
       <div className={cn('min-w-0', isOpen && 'max-desk:hidden')}>{props.list}</div>
       <div
         ref={detailRef}
+        // The buttons of a queue take the place of the page menu at the bottom of a phone.
+        data-bottom-bar={isOpen && props.steps ? true : undefined}
         tabIndex={-1}
         className={cn(
           'min-w-0 scrollbar-hide outline-none desk:sticky desk:top-[calc(var(--header-height)+0.5rem)] desk:-m-4 desk:max-h-[calc(100dvh-var(--header-height)-0.5rem)] desk:overflow-y-auto desk:p-4',
@@ -36,15 +46,34 @@ export function SplitView(props: Props) {
         )}
       >
         {isOpen && (
-          <Button
-            variant="secondary"
-            size="sm"
-            icon={ChevronLeft}
-            onClick={props.onBack}
-            className="mb-5 desk:hidden"
-          >
-            {props.backLabel}
-          </Button>
+          <div className="mb-4 flex items-center gap-3 desk:hidden">
+            <Button variant="secondary" size="sm" icon={ChevronLeft} onClick={props.onBack}>
+              {props.backLabel}
+            </Button>
+            {props.steps && (
+              <>
+                <p className="mr-auto text-soft tabular-nums">{props.steps.text}</p>
+                <Button
+                  variant="secondary"
+                  size="icon"
+                  onClick={props.steps.onPrevious}
+                  disabled={!props.steps.onPrevious}
+                  aria-label="Previous"
+                >
+                  <ChevronLeft aria-hidden />
+                </Button>
+                <Button
+                  variant="secondary"
+                  size="icon"
+                  onClick={props.steps.onNext}
+                  disabled={!props.steps.onNext}
+                  aria-label="Next"
+                >
+                  <ChevronRight aria-hidden />
+                </Button>
+              </>
+            )}
+          </div>
         )}
         {props.detail}
       </div>

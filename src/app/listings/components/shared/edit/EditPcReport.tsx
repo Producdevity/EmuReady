@@ -1,10 +1,10 @@
 'use client'
 
 import { AddReportSkeleton } from '@/app/listings/components/shared/create/AddReportSkeleton'
+import { ReportLoadError } from '@/app/listings/components/shared/ReportLoadError'
 import { type ReportEditAccess } from '@/features/reports/edit/shared/report-edit.schemas'
 import { api } from '@/lib/api'
 import { EditPcReportForm } from './EditPcReportForm'
-import { EditReportError } from './EditReportError'
 import { useReportEdit } from './useReportEdit'
 
 interface Props {
@@ -21,7 +21,7 @@ export function EditPcReport(props: Props) {
 
   if (reportQuery.error) {
     return (
-      <EditReportError
+      <ReportLoadError
         reportType="pc"
         reportId={props.reportId}
         message={reportQuery.error.message}

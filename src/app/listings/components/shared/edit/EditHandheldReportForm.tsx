@@ -48,7 +48,7 @@ export function EditHandheldReportForm(props: Props) {
         reportType="handheld"
         report={report}
         game={props.game}
-        hardware={[{ label: 'Device', value: brandedName(report.device) }]}
+        hardware={[brandedName(report.device)]}
         access={props.access}
         isSaving={props.isSaving}
         onSubmit={form.handleSubmit((values) => props.onSave(values))}

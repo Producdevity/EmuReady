@@ -69,6 +69,7 @@ export function DeveloperDialog(props: Props) {
           {(field) => (
             <Autocomplete
               {...field}
+              aria-label="User"
               options={userOptions}
               value={userId}
               onChange={setUserId}
@@ -82,6 +83,7 @@ export function DeveloperDialog(props: Props) {
         {(field) => (
           <Autocomplete
             {...field}
+            aria-label="Emulator"
             options={emulatorOptions}
             value={emulatorId}
             onChange={setEmulatorId}

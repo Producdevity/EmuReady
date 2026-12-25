@@ -7,7 +7,7 @@ import { type ReportError } from './report-errors'
 
 interface Props {
   errors: readonly ReportError[]
-  /** Every new attempt to send the form brings the errors back into view. */
+  /** Every new attempt to send the form shows the errors again, or goes to the only one. */
   submitCount: number
   onShowField: (name: string) => void
 }
@@ -16,7 +16,10 @@ export function ReportErrorSummary(props: Props) {
   const summaryRef = useRef<HTMLDivElement>(null)
 
   const focusErrors = useEffectEvent(() => {
-    if (props.errors.length > 0) summaryRef.current?.focus()
+    const [first, ...others] = props.errors
+    if (!first) return
+    if (others.length > 0) summaryRef.current?.focus()
+    else props.onShowField(first.name)
   })
   useEffect(() => {
     focusErrors()

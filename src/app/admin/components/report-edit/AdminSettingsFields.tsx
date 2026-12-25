@@ -31,7 +31,7 @@ export function AdminSettingsFields<TFieldValues extends FieldValues>(props: Pro
   return (
     <Card>
       <h2 className="mb-4 text-section">{`${emulatorName ?? 'Emulator'} settings`}</h2>
-      <div className="grid gap-5 sm:grid-cols-2">
+      <div className="grid grid-cols-1 gap-5 sm:grid-cols-2">
         {shown.map((index) => (
           <CustomFieldRenderer
             key={fields[index].id}

@@ -11,32 +11,28 @@ test.describe('Trust System', () => {
     })
   })
 
-  test.describe('Admin Trust Logs', () => {
+  test.describe('Admin trust log', () => {
     test.use({ storageState: 'tests/.auth/super_admin.json' })
-
-    test('should access trust system logs page', async ({ page }) => {
+    test.beforeEach(async ({ page }) => {
       await page.goto('/admin/trust-logs', { waitUntil: 'domcontentloaded' })
-
-      await expect(page.getByRole('heading', { name: /trust system logs/i })).toBeVisible()
-      await expect(page.getByPlaceholder(/search users/i)).toBeVisible()
+      await expect(page.getByRole('heading', { level: 1, name: 'Trust log' })).toBeVisible()
     })
 
-    test('should display trust logs table', async ({ page }) => {
-      await page.goto('/admin/trust-logs', { waitUntil: 'domcontentloaded' })
-
-      const table = page.locator('table')
-      await expect(table).toBeVisible()
-
-      const headerText = await page.locator('thead').textContent()
-      expect(headerText?.toLowerCase()).toMatch(/user/)
-      expect(headerText?.toLowerCase()).toMatch(/action/)
+    test('lists the entries with a search and filters', async ({ page }) => {
+      await expect(page.getByRole('searchbox', { name: 'Search user' })).toBeVisible()
+      await expect(page.getByRole('combobox', { name: 'Action' })).toBeVisible()
+      await expect(
+        page.getByRole('list', { name: 'Trust log' }).getByRole('listitem').first(),
+      ).toBeVisible()
     })
 
-    test('should show Run Monthly Bonus button', async ({ page }) => {
-      await page.goto('/admin/trust-logs', { waitUntil: 'domcontentloaded' })
+    test('asks before it runs the monthly bonus', async ({ page }) => {
+      await page.getByRole('button', { name: 'Run monthly bonus' }).click()
 
-      const monthlyBonusButton = page.getByRole('button', { name: /run monthly bonus/i })
-      await expect(monthlyBonusButton).toBeVisible()
+      const question = page.getByRole('alertdialog', { name: /^Run the monthly bonus for / })
+      await expect(question.getByRole('button', { name: 'Run bonus' })).toBeVisible()
+      await question.getByRole('button', { name: 'Cancel' }).click()
+      await expect(question).toBeHidden()
     })
   })
 })

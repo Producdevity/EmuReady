@@ -1,57 +1,62 @@
 import Link from 'next/link'
-import { type ReactNode } from 'react'
+import { DetailList, DetailRow } from '@/components/ui'
 import {
-  Avatar,
-  BannedUserBadge,
-  DetailList,
-  DetailRow,
-  LocalizedDate,
-  VerifiedDeveloperBadge,
-} from '@/components/ui'
-import { EMULATOR_VERSION_FIELD_NAME } from '@/schemas/submissionRisk'
-import { type DetailedReport } from './report'
+  AVERAGE_FPS_FIELD_NAME,
+  DRIVER_VERSION_FIELD_NAME,
+  EMULATOR_VERSION_FIELD_NAME,
+  GAME_VERSION_FIELD_NAME,
+  MEDIA_URL_FIELD_NAME,
+  YOUTUBE_FIELD_NAME,
+} from '@/constants/customFields'
+import { REPORT_KINDS } from '@/data/report-kinds'
+import { isCustomFieldValueEmpty } from '@/utils/custom-fields'
+import { formatCustomFieldValue } from '@/utils/format-custom-field-value'
+import { type ReportPart } from './report'
+import { ReportFactLink } from './ReportFactLink'
 
-interface Props {
-  report: DetailedReport
-  hardware: ReactNode
-}
+export function ReportFacts(props: ReportPart) {
+  const { customFieldValues, emulator, game } = props.report
 
-export function ReportFacts(props: Props) {
-  const { author, emulator, developerVerifications } = props.report
-  const version = props.report.customFieldValues.find(
-    (fieldValue) => fieldValue.customFieldDefinition.name === EMULATOR_VERSION_FIELD_NAME,
-  )?.value
+  function getFact(name: string): string | null {
+    const answer = customFieldValues.find((value) => value.customFieldDefinition.name === name)
+    return answer && !isCustomFieldValueEmpty(answer.value) ? formatCustomFieldValue(answer) : null
+  }
+
+  const version = getFact(EMULATOR_VERSION_FIELD_NAME)
+  const driver = getFact(DRIVER_VERSION_FIELD_NAME)
+  const gameVersion = getFact(GAME_VERSION_FIELD_NAME)
+  const averageFps = getFact(AVERAGE_FPS_FIELD_NAME)
+  const media = getFact(MEDIA_URL_FIELD_NAME)
+  const video = getFact(YOUTUBE_FIELD_NAME)
 
   return (
-    <DetailList className="mt-4">
-      {props.hardware}
+    <DetailList>
       <DetailRow label="Emulator">
         <Link href={`/emulators?emulatorId=${emulator.id}`} className="hover:text-accent">
-          {typeof version === 'string' ? `${emulator.name} ${version}` : emulator.name}
+          {version ? `${emulator.name} ${version}` : emulator.name}
         </Link>
       </DetailRow>
-      <DetailRow label="Author">
-        <span className="flex flex-wrap items-center justify-end gap-x-2 gap-y-1">
-          <Avatar name={author?.name} src={author?.profileImage} size="sm" />
-          {author ? (
-            <Link href={`/users/${author.id}`} className="hover:text-accent">
-              {author.name ?? 'Anonymous'}
-            </Link>
-          ) : (
-            'Anonymous'
-          )}
-          <BannedUserBadge isBanned={author?.isBanned ?? false} />
-          {props.report.isVerifiedDeveloper && <VerifiedDeveloperBadge showText />}
-        </span>
-      </DetailRow>
-      {developerVerifications.map((verification) => (
-        <DetailRow key={verification.id} label="Verified by">
-          <span className="text-success">{verification.developer.name ?? 'Unknown Developer'}</span>
-          <span className="block text-sm font-normal text-soft">
-            Developer, <LocalizedDate date={verification.verifiedAt} format="date" />
-          </span>
+      {driver && <DetailRow label="Driver">{driver}</DetailRow>}
+      {gameVersion && <DetailRow label="Game version">{gameVersion}</DetailRow>}
+      {averageFps && <DetailRow label="Average FPS">{averageFps}</DetailRow>}
+      {media && (
+        <DetailRow label="Screenshots, blog post">
+          <ReportFactLink href={media} />
         </DetailRow>
-      ))}
+      )}
+      {video && (
+        <DetailRow label="YouTube">
+          <ReportFactLink href={video} />
+        </DetailRow>
+      )}
+      <DetailRow label="System">
+        <Link
+          href={`${REPORT_KINDS[props.reportType].path}?systemIds=${game.system.id}`}
+          className="hover:text-accent"
+        >
+          {game.system.name}
+        </Link>
+      </DetailRow>
     </DetailList>
   )
 }

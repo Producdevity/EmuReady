@@ -1,9 +1,19 @@
-import { isCustomFieldValueEmpty, needsAnswer } from '@/utils/custom-fields'
+import { isDetailField } from '@/constants/customFields'
+import {
+  type CustomFieldOptionUI,
+  isCustomFieldValueEmpty,
+  needsAnswer,
+} from '@/utils/custom-fields'
+import { isDefaultValue } from '@/utils/format-custom-field-value'
 import { sortCustomFieldsByCategory } from '@/utils/sortCustomFields'
+import { type CustomFieldType } from '@orm'
 
 export interface SettingField {
   id: string
+  name: string
+  type: CustomFieldType
   isRequired: boolean
+  parsedOptions?: CustomFieldOptionUI[]
   defaultValue?: unknown
   categoryId?: string | null
   categoryOrder?: number
@@ -11,56 +21,57 @@ export interface SettingField {
   category?: { name: string; displayOrder: number } | null
 }
 
-/** The index is the place of the setting in the form values. */
-interface Setting<TField> {
+/** The index is the place of the field in the form values. */
+export interface Setting<TField> {
   index: number
   field: TField
 }
 
-interface SettingGroup<TField> {
+export interface SettingGroup<TField> {
   id: string
   name: string
   settings: Setting<TField>[]
 }
 
-export interface GroupedSettings<TField> {
-  shown: Setting<TField>[]
-  groups: SettingGroup<TField>[]
-}
-
-/** The first category and every setting without a default stay in view, the rest can be opened. */
+/** The settings of the emulator by category, without the fields that describe the report. */
 export function groupSettings<TField extends SettingField>(
   fields: readonly TField[],
-): GroupedSettings<TField> {
-  const [first, ...others] = sortCustomFieldsByCategory(
-    fields.map((field, index) => ({ index, field, customFieldDefinition: field })),
-  )
-  const isAlwaysShown = (setting: Setting<TField>) =>
-    !setting.field.categoryId || needsAnswer(setting.field)
+): SettingGroup<TField>[] {
+  return sortCustomFieldsByCategory(
+    fields
+      .map((field, index) => ({ index, field, customFieldDefinition: field }))
+      .filter(({ field }) => !isDetailField(field.name)),
+  ).map((category) => ({
+    id: category.categoryId,
+    name: category.categoryName,
+    settings: category.fields,
+  }))
+}
 
-  return {
-    shown: [
-      ...(first?.fields ?? []),
-      ...others.flatMap((category) => category.fields.filter(isAlwaysShown)),
-    ],
-    groups: others
-      .map((category): SettingGroup<TField> => ({
-        id: category.categoryId,
-        name: category.categoryName,
-        settings: category.fields.filter((setting) => !isAlwaysShown(setting)),
-      }))
-      .filter((group) => group.settings.length > 0),
-  }
+export function findDetailSettings<TField extends SettingField>(
+  fields: readonly TField[],
+  names: readonly string[],
+): Setting<TField>[] {
+  return names.flatMap((name) => {
+    const index = fields.findIndex((field) => field.name === name)
+    return index === -1 ? [] : [{ index, field: fields[index] }]
+  })
 }
 
 export type SettingAnswers = readonly { value?: unknown }[] | null | undefined
 
-export function countChangedSettings(
-  settings: readonly Setting<SettingField>[],
+export function isChangedSetting(
+  { index, field }: Setting<SettingField>,
   answers: SettingAnswers,
-): number {
-  return settings.filter(({ index, field }) => {
-    const value = answers?.[index]?.value
-    return !isCustomFieldValueEmpty(value) && value !== field.defaultValue
-  }).length
+): boolean {
+  const value = answers?.[index]?.value
+  return (
+    !isCustomFieldValueEmpty(value) &&
+    !isDefaultValue({ value, customFieldDefinition: { ...field, options: field.parsedOptions } })
+  )
+}
+
+/** Changed settings, and those the report can't do without. */
+export function isListedSetting(setting: Setting<SettingField>, answers: SettingAnswers): boolean {
+  return needsAnswer(setting.field) || isChangedSetting(setting, answers)
 }

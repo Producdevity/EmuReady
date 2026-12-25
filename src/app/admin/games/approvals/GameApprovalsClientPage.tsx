@@ -1,8 +1,11 @@
 'use client'
 
+import { useRouter } from 'next/navigation'
 import { useState } from 'react'
 import { z } from 'zod'
 import { GameCover } from '@/app/admin/components/GameCover'
+import { FailedDecisions, ShortcutsLine, useReviewQueue } from '@/app/admin/components/queue'
+import { ADMIN_ROUTES } from '@/app/admin/config/routes'
 import { useGameReview } from '@/app/admin/games/useGameReview'
 import { AdminPage, AdminToolbar, BulkBar, SplitList } from '@/components/admin'
 import {
@@ -13,13 +16,7 @@ import {
   SegmentedControl,
   useConfirmDialog,
 } from '@/components/ui'
-import {
-  useAdminFilters,
-  useAdminTable,
-  useOpenEntry,
-  useSelection,
-  useSortSelect,
-} from '@/hooks/admin'
+import { useAdminFilters, useAdminTable, useSelection, useSortSelect } from '@/hooks/admin'
 import { api } from '@/lib/api'
 import { GameSortField } from '@/schemas/game'
 import { hasPermission, PERMISSIONS } from '@/utils/permission-system'
@@ -79,7 +76,6 @@ export default function GameApprovalsClientPage() {
   const query = isPending ? pendingQuery : reviewedQuery
   const games: ReviewedGame[] | undefined = query.data?.games
   const sortSelect = useSortSelect(table, GameSortField.options)
-  const openEntry = useOpenEntry(games)
   const selection = useSelection(
     [filters.status, table.page, table.sortField, table.sortDirection, table.debouncedSearch].join(
       '|',
@@ -89,12 +85,21 @@ export default function GameApprovalsClientPage() {
   const bulkReject = api.games.bulkRejectGames.useMutation()
   const [isBulkRunning, setIsBulkRunning] = useState(false)
 
-  async function decide(
-    game: ReviewedGame,
-    status: typeof ApprovalStatus.APPROVED | typeof ApprovalStatus.REJECTED,
-  ) {
-    if (await review.decide(game, status)) openEntry.openNextAfter(game.id)
-  }
+  const router = useRouter()
+  const canEdit = hasPermission(viewer?.permissions, PERMISSIONS.EDIT_GAMES)
+  const queue = useReviewQueue({
+    entries: games,
+    pagination: query.data?.pagination,
+    getTitle: (game) => game.title,
+    send: async (game, decision) => {
+      await review.submit(game, decision.status)
+      return undefined
+    },
+    refresh: review.refresh,
+    selection: isPending ? selection : undefined,
+    onEdit: canEdit ? (game) => router.push(`${ADMIN_ROUTES.GAMES}/${game.id}`) : undefined,
+  })
+  const { openEntry } = queue
 
   async function decideSelected(isApproval: boolean) {
     const label = `${isApproval ? 'Approve' : 'Reject'} ${formatCountLabel('game', selection.ids.length)}`
@@ -149,8 +154,10 @@ export default function GameApprovalsClientPage() {
     >
       <SplitList
         label="Games"
-        backLabel="Game approvals"
-        entries={games}
+        backLabel="List"
+        entries={queue.rows}
+        leavingIds={queue.leavingIds}
+        steps={queue.steps}
         query={query}
         pagination={query.data?.pagination}
         onPageChange={table.setPage}
@@ -162,11 +169,14 @@ export default function GameApprovalsClientPage() {
             : EMPTY[filters.status]
         }
         toolbar={
-          <AdminToolbar
-            search={{ value: table.search, onChange: table.setSearch, label: 'Search games' }}
-          >
-            <FilterSelect label="Sort" options={SORTS} {...sortSelect} />
-          </AdminToolbar>
+          <>
+            <FailedDecisions {...queue.failures} />
+            <AdminToolbar
+              search={{ value: table.search, onChange: table.setSearch, label: 'Search games' }}
+            >
+              <FilterSelect label="Sort" options={SORTS} {...sortSelect} />
+            </AdminToolbar>
+          </>
         }
         renderRow={(game) => ({
           title: game.title,
@@ -182,37 +192,34 @@ export default function GameApprovalsClientPage() {
               )}
             </>
           ),
+          problem: queue.getProblem(game.id),
         })}
         bulkBar={
-          <BulkBar
-            selectedIds={selection.ids}
-            pageIds={(games ?? []).map((game) => game.id)}
-            onChange={selection.set}
-            getUrl={(id) => `/games/${id}`}
-          >
-            <Button size="sm" onClick={() => void decideSelected(true)} isLoading={isBulkRunning}>
-              Approve selected
-            </Button>
-            <Button
-              variant="danger"
-              size="sm"
-              onClick={() => void decideSelected(false)}
-              disabled={isBulkRunning}
+          <>
+            <ShortcutsLine isOn={queue.shortcuts.isOn} onToggle={queue.shortcuts.toggle} />
+            <BulkBar
+              selectedIds={selection.ids}
+              pageIds={(games ?? []).map((game) => game.id)}
+              onChange={selection.set}
+              getUrl={(id) => `/games/${id}`}
             >
-              Reject selected
-            </Button>
-          </BulkBar>
+              <Button size="sm" onClick={() => void decideSelected(true)} isLoading={isBulkRunning}>
+                Approve selected
+              </Button>
+              <Button
+                variant="danger"
+                size="sm"
+                onClick={() => void decideSelected(false)}
+                disabled={isBulkRunning}
+              >
+                Reject selected
+              </Button>
+            </BulkBar>
+          </>
         }
         detail={
           current && (
-            <GameReviewCard
-              key={current.id}
-              game={current}
-              canEdit={hasPermission(viewer?.permissions, PERMISSIONS.EDIT_GAMES)}
-              isDeciding={review.isDeciding}
-              onApprove={() => void decide(current, ApprovalStatus.APPROVED)}
-              onReject={() => void decide(current, ApprovalStatus.REJECTED)}
-            />
+            <GameReviewCard key={current.id} game={current} canEdit={canEdit} bar={queue.bar} />
           )
         }
       />

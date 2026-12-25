@@ -22,6 +22,8 @@ export interface AdminPageProps {
 }
 
 export function AdminPage(props: AdminPageProps) {
+  const hasActions = Boolean(props.badge) || Boolean(props.actions)
+
   return (
     <>
       {props.back && (
@@ -41,7 +43,7 @@ export function AdminPage(props: AdminPageProps) {
               {props.subtitle && <p className="mt-1 wrap-anywhere text-soft">{props.subtitle}</p>}
             </div>
           </div>
-          {(props.badge ?? props.actions) && (
+          {hasActions && (
             <div className="flex max-w-full flex-wrap items-center gap-3">
               {props.badge}
               {props.actions}

@@ -7,11 +7,6 @@ import { type ApprovalStatus } from '@orm'
 
 export type ReviewDecision = typeof ApprovalStatus.APPROVED | typeof ApprovalStatus.REJECTED
 
-export interface OpenReview<TReport> {
-  report: TReport
-  decision: ReviewDecision
-}
-
 interface HardwareBrandModel {
   brand: { name: string }
   modelName: string

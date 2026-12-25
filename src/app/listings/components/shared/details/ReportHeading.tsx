@@ -1,38 +1,58 @@
 import Link from 'next/link'
-import { ApprovalStatusBadge, Cover, LocalizedDate } from '@/components/ui'
+import {
+  ApprovalStatusBadge,
+  Avatar,
+  BannedUserBadge,
+  Cover,
+  LocalizedDate,
+  VerifiedDeveloperBadge,
+} from '@/components/ui'
 import { REPORT_KINDS } from '@/data/report-kinds'
 import getGameImageUrl from '@/utils/images/getGameImageUrl'
+import { ApprovalStatus } from '@orm'
 import { type ReportPart } from './report'
+import { ReportVerifications } from './ReportVerifications'
 
 interface Props extends ReportPart {
   isStatusShown: boolean
 }
 
 export function ReportHeading(props: Props) {
-  const { game, createdAt, status } = props.report
-  const kind = REPORT_KINDS[props.reportType]
+  const { author, createdAt, game, status } = props.report
 
   return (
-    <div className="mb-5 flex items-center gap-4.5">
+    <div className="flex items-start gap-3.5 desk:gap-4.5">
       <Cover title={game.title} src={getGameImageUrl(game)} size="md" preload />
       <div className="min-w-0">
         <p className="text-soft">
-          {kind.label}, <LocalizedDate date={createdAt} format="date" />
+          {REPORT_KINDS[props.reportType].label}, <LocalizedDate date={createdAt} format="date" />
         </p>
-        <h1 className="text-[1.625rem] leading-[1.2] font-semibold text-balance wrap-anywhere">
+        <h1 className="mt-0.5 text-[1.625rem] leading-[1.2] font-semibold text-balance wrap-anywhere">
           <Link href={`/games/${game.id}`} className="hover:text-accent">
             {game.title}
           </Link>
         </h1>
-        <p className="mt-0.5 flex flex-wrap items-center gap-x-3 gap-y-1">
-          <Link
-            href={`${kind.path}?systemIds=${game.system.id}`}
-            className="text-soft hover:text-accent"
-          >
-            {game.system.name}
-          </Link>
-          {props.isStatusShown && <ApprovalStatusBadge status={status} showText />}
-        </p>
+        <div className="mt-2 flex flex-wrap items-center gap-x-3.5 gap-y-1.5">
+          <span className="flex min-w-0 flex-wrap items-center gap-x-2 gap-y-1">
+            <Avatar name={author?.name} src={author?.profileImage} size="sm" />
+            {author ? (
+              <Link href={`/users/${author.id}`} className="font-medium hover:text-accent">
+                {author.name ?? 'Anonymous'}
+              </Link>
+            ) : (
+              'Anonymous'
+            )}
+            <BannedUserBadge isBanned={author?.isBanned ?? false} />
+            {props.report.isVerifiedDeveloper && <VerifiedDeveloperBadge showText />}
+          </span>
+          <ReportVerifications
+            emulatorName={props.report.emulator.name}
+            verifications={props.report.developerVerifications}
+          />
+          {props.isStatusShown && status !== ApprovalStatus.PENDING && (
+            <ApprovalStatusBadge status={status} showText />
+          )}
+        </div>
       </div>
     </div>
   )

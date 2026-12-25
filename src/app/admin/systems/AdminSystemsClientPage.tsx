@@ -4,7 +4,7 @@ import { CatalogPage } from '@/app/admin/components/catalog'
 import { useAdminTable } from '@/hooks/admin'
 import { api } from '@/lib/api'
 import { SystemSortField } from '@/schemas/system'
-import { formatCountLabel } from '@/utils/text'
+import { formatCountLabel, pluralize } from '@/utils/text'
 import { Prisma } from '@orm'
 import { SystemForm } from './components/SystemForm'
 
@@ -41,7 +41,7 @@ export default function AdminSystemsClientPage() {
         stats.isError
           ? undefined
           : [
-              { value: stats.data?.total, label: 'systems' },
+              { value: stats.data?.total, label: pluralize('system', stats.data?.total) },
               { value: stats.data?.withGames, label: 'with games' },
               { value: stats.data?.withoutGames, label: 'without games' },
             ]

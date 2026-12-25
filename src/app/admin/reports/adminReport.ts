@@ -10,7 +10,7 @@ const ADMIN_REPORT_KIND = {
   PC: 'pc',
 } as const
 
-export const REPORT_TYPES = [
+const REPORT_TYPES = [
   { value: ADMIN_REPORT_KIND.HANDHELD, label: `${REPORT_KINDS.handheld.label}s` },
   { value: ADMIN_REPORT_KIND.PC, label: `${REPORT_KINDS.pc.label}s` },
 ] as const
