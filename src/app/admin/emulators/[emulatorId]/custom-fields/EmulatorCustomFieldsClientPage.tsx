@@ -197,6 +197,7 @@ export default function EmulatorCustomFieldsClientPage(props: Props) {
         <UseTemplatesDialog
           emulatorId={emulator.id}
           usedNames={new Set(settings.map((setting) => setting.name))}
+          onAdded={refresh}
           onClose={() => setIsUsingTemplates(false)}
         />
       )}

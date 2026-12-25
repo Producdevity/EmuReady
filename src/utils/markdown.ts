@@ -60,6 +60,7 @@ const ALLOWED_TAGS = [
   'b',
   'i',
   'u',
+  's',
   'strike',
   'del',
   'h1',
@@ -162,6 +163,7 @@ export function hasMarkdownSyntax(text: string): boolean {
   const markdownPatterns = [
     /\*\*.*?\*\*/,
     /\*.*?\*/,
+    /~~.*?~~/,
     /`.*?`/,
     /^#{1,6}\s/m,
     /^\s*[-*+]\s/m,

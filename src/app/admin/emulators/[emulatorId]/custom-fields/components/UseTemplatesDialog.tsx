@@ -14,6 +14,7 @@ interface Props {
   emulatorId: string
   /** The internal names the emulator has. */
   usedNames: ReadonlySet<string>
+  onAdded: () => Promise<void>
   onClose: () => void
 }
 
@@ -25,7 +26,6 @@ function describeField(field: { label: string; type: CustomFieldType; isRequired
 export function UseTemplatesDialog(props: Props) {
   const { emulatorId, usedNames } = props
   const [chosenIds, setChosenIds] = useState<string[]>([])
-  const utils = api.useUtils()
   const templates = api.customFieldTemplates.get.useQuery()
   const applyTemplates = api.customFieldTemplates.applyToEmulator.useMutation({
     onSuccess: async (result) => {
@@ -35,10 +35,7 @@ export function UseTemplatesDialog(props: Props) {
           ...(result.skippedFields > 0 ? [`${result.skippedFields} skipped`] : []),
         ].join(', '),
       )
-      await Promise.all([
-        utils.customFieldDefinitions.getByEmulator.invalidate({ emulatorId }),
-        utils.customFieldCategories.getByEmulator.invalidate({ emulatorId }),
-      ])
+      await props.onAdded()
       props.onClose()
     },
   })
