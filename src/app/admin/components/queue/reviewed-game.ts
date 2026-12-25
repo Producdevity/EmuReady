@@ -12,6 +12,6 @@ export interface ReviewedGame {
   metadata?: unknown
   isErotic: boolean
   submittedAt: Date | null
-  system: { name: string; key?: string | null; tgdbPlatformId?: number | null }
+  system: { id: string; name: string; key?: string | null; tgdbPlatformId?: number | null }
   submitter?: { id: string; name: string | null; email?: string } | null
 }

@@ -1,5 +1,6 @@
 import { Button } from '@/components/ui'
 import { KeyHint } from './KeyHint'
+import { getShortcutsLabel } from './shortcuts-label'
 
 const KEYS = [
   { name: 'J', action: 'next' },
@@ -29,7 +30,7 @@ export function ShortcutsLine(props: Props) {
         </ul>
       )}
       <Button variant="link" onClick={props.onToggle} className="h-8 px-0 text-sm">
-        {props.isOn ? 'Turn off keyboard shortcuts' : 'Turn on keyboard shortcuts'}
+        {getShortcutsLabel(props.isOn)}
       </Button>
     </div>
   )

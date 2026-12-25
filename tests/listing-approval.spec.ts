@@ -47,7 +47,7 @@ test.describe('Report approvals', () => {
     const rows = await openApprovals(page)
     await expect(rows.first()).toBeVisible()
 
-    for (const label of ['Device', 'Emulator', 'User', 'Sent']) {
+    for (const label of ['Device', 'Emulator', 'User', 'Submitted']) {
       await expect(page.getByRole('term').filter({ hasText: label }).first()).toBeVisible()
     }
     await expect(page.getByRole('button', { name: /^Approve( anyway)?$/ })).toBeVisible()

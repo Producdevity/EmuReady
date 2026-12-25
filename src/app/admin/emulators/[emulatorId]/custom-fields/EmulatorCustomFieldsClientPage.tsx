@@ -141,6 +141,7 @@ export default function EmulatorCustomFieldsClientPage(props: Props) {
           openId={openEntry.openId}
           onBack={openEntry.close}
           backLabel={`${emulator.name} settings`}
+          detailId={current?.id}
           list={
             <SettingsBoard
               emulatorId={emulator.id}

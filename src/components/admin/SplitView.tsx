@@ -15,6 +15,7 @@ interface Props {
   list: ReactNode
   /** The open entry, or the first one where both stand side by side. */
   detail: ReactNode
+  detailId: string | undefined
   /** The entry the person opened. On a phone it takes the place of the list. */
   openId: string | null
   onBack: () => void
@@ -25,6 +26,7 @@ interface Props {
 export function SplitView(props: Props) {
   const isOpen = props.openId !== null
   const detailRef = useRef<HTMLDivElement>(null)
+  const shownId = useRef(props.detailId)
 
   useEffect(() => {
     if (!props.openId || window.matchMedia(WIDE_QUERY).matches) return
@@ -32,8 +34,17 @@ export function SplitView(props: Props) {
     detailRef.current?.focus()
   }, [props.openId])
 
+  useEffect(() => {
+    if (shownId.current === props.detailId) return
+    const isFocusLost = shownId.current !== undefined && document.activeElement === document.body
+    shownId.current = props.detailId
+    if (!detailRef.current || !window.matchMedia(WIDE_QUERY).matches) return
+    detailRef.current.scrollTop = 0
+    if (isFocusLost) detailRef.current.focus({ preventScroll: true })
+  }, [props.detailId])
+
   return (
-    <div className="grid items-start gap-7 desk:grid-cols-[minmax(0,1fr)_minmax(0,1.05fr)]">
+    <div className="grid items-start gap-7 desk:grid-cols-[minmax(0,1fr)_minmax(0,1.2fr)] xl:grid-cols-[minmax(0,1fr)_minmax(0,1.05fr)]">
       <div className={cn('min-w-0', isOpen && 'max-desk:hidden')}>{props.list}</div>
       <div
         ref={detailRef}

@@ -1,3 +1,4 @@
+import { useDecisionQueues, usePendingCount } from '@/app/admin/components/queue'
 import { type AdminCountKey, type AdminViewer } from '@/app/admin/config/menu'
 import { CACHE_DURATIONS, POLLING_INTERVALS } from '@/data/constants'
 import { api } from '@/lib/api'
@@ -28,10 +29,25 @@ export function useAdminMenuCounts(viewer: AdminViewer): Partial<Record<AdminCou
   const ownHandheld = api.listings.getPending.useQuery({ page: 1, limit: 1 }, developer)
   const ownPc = api.pcListings.getPending.useQuery({ page: 1, limit: 1 }, developer)
 
+  const queues = useDecisionQueues()
+  const pendingHandheld = usePendingCount(
+    queues.handheld,
+    isDeveloper
+      ? { ...ownHandheld, count: ownHandheld.data?.pagination.total }
+      : { ...handheld, count: handheld.data?.pending },
+  )
+  const pendingPc = usePendingCount(
+    queues.pc,
+    isDeveloper
+      ? { ...ownPc, count: ownPc.data?.pagination.total }
+      : { ...pc, count: pc.data?.pending },
+  )
+  const pendingGames = usePendingCount(queues.games, { ...games, count: games.data?.pending })
+
   return {
-    handheldApprovals: isDeveloper ? ownHandheld.data?.pagination.total : handheld.data?.pending,
-    pcApprovals: isDeveloper ? ownPc.data?.pagination.total : pc.data?.pending,
-    gameApprovals: games.data?.pending,
+    handheldApprovals: pendingHandheld,
+    pcApprovals: pendingPc,
+    gameApprovals: pendingGames,
     flags:
       handheldFlags.data && pcFlags.data
         ? handheldFlags.data.pending + pcFlags.data.pending

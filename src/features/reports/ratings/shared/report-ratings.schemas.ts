@@ -11,15 +11,22 @@ export const GetReportRatingsSchema = z
   .object({
     gameId: z.uuid().optional(),
     deviceId: z.uuid().optional(),
+    socId: z.uuid().optional(),
     emulatorId: z.uuid().optional(),
   })
   .prefault({})
+
+export const GetPcReportRatingsSchema = z.union([
+  z.object({ gpuId: z.uuid() }),
+  z.object({ cpuId: z.uuid() }),
+])
 
 export const ReportRatingsSchema = z.array(
   z.object({ rank: z.number().int(), label: z.string(), count: z.number().int() }),
 )
 
 export type ReportRatingFilters = z.output<typeof GetReportRatingsSchema>
+export type PcReportRatingFilters = z.output<typeof GetPcReportRatingsSchema>
 export type ReportRatings = z.output<typeof ReportRatingsSchema>
 
 export const GetWellRatedGamesSchema = z

@@ -1,10 +1,18 @@
 'use client'
 
 import { useRouter } from 'next/navigation'
-import { useState } from 'react'
 import { z } from 'zod'
 import { GameCover } from '@/app/admin/components/GameCover'
-import { FailedDecisions, ShortcutsLine, useReviewQueue } from '@/app/admin/components/queue'
+import {
+  FailedDecisions,
+  isApproval,
+  type ReviewDecision,
+  type ReviewedGame,
+  ShortcutsLine,
+  useDecisionQueues,
+  usePendingCount,
+  useReviewQueue,
+} from '@/app/admin/components/queue'
 import { ADMIN_ROUTES } from '@/app/admin/config/routes'
 import { useGameReview } from '@/app/admin/games/useGameReview'
 import { AdminPage, AdminToolbar, BulkBar, SplitList } from '@/components/admin'
@@ -18,13 +26,13 @@ import {
 } from '@/components/ui'
 import { useAdminFilters, useAdminTable, useSelection, useSortSelect } from '@/hooks/admin'
 import { api } from '@/lib/api'
+import { SENT_WHEN_PAGE_CLOSES } from '@/lib/request-context'
+import { isTRPCNotFoundError } from '@/lib/trpc-client-errors'
 import { GameSortField } from '@/schemas/game'
 import { hasPermission, PERMISSIONS } from '@/utils/permission-system'
-import { runWithToast } from '@/utils/runWithToast'
 import { formatCountLabel } from '@/utils/text'
 import { ApprovalStatus, Prisma } from '@orm'
 import { GameReviewCard } from './components/GameReviewCard'
-import { type ReviewedGame } from './components/reviewed-game'
 
 const FiltersSchema = z.object({
   status: z.enum(ApprovalStatus).catch(ApprovalStatus.PENDING),
@@ -42,6 +50,8 @@ const EMPTY: Record<ApprovalStatus, { title: string; detail?: string }> = {
   [ApprovalStatus.APPROVED]: { title: 'No approved games' },
   [ApprovalStatus.REJECTED]: { title: 'No rejected games' },
 }
+
+const getTitle = (game: ReviewedGame) => game.title
 
 export default function GameApprovalsClientPage() {
   const table = useAdminTable({
@@ -81,28 +91,65 @@ export default function GameApprovalsClientPage() {
       '|',
     ),
   )
-  const bulkApprove = api.games.bulkApproveGames.useMutation()
-  const bulkReject = api.games.bulkRejectGames.useMutation()
-  const [isBulkRunning, setIsBulkRunning] = useState(false)
-
+  const server = utils.client.games
+  const decisions = useDecisionQueues().games
   const router = useRouter()
   const canEdit = hasPermission(viewer?.permissions, PERMISSIONS.EDIT_GAMES)
+
+  async function send(selected: readonly ReviewedGame[], decision: ReviewDecision) {
+    const [game, ...others] = selected
+    if (!game) return undefined
+    if (others.length > 0) {
+      const input = { gameIds: selected.map((entry) => entry.id) }
+      const decidedCount = isApproval(decision)
+        ? (await server.bulkApproveGames.mutate(input, SENT_WHEN_PAGE_CLOSES)).approvedCount
+        : (await server.bulkRejectGames.mutate(input, SENT_WHEN_PAGE_CLOSES)).rejectedCount
+      const skippedCount = selected.length - decidedCount
+      return skippedCount > 0
+        ? `${formatCountLabel('game', skippedCount)} already decided before.`
+        : undefined
+    }
+    if (game.status === ApprovalStatus.PENDING) {
+      await server.approveGame.mutate(
+        { id: game.id, status: decision.status },
+        SENT_WHEN_PAGE_CLOSES,
+      )
+    } else {
+      await server.updateStatus.mutate(
+        { gameId: game.id, newStatus: decision.status },
+        SENT_WHEN_PAGE_CLOSES,
+      )
+    }
+    return undefined
+  }
+
   const queue = useReviewQueue({
+    queue: decisions,
     entries: games,
     pagination: query.data?.pagination,
-    getTitle: (game) => game.title,
-    send: async (game, decision) => {
-      await review.submit(game, decision.status)
-      return undefined
-    },
-    refresh: review.refresh,
-    selection: isPending ? selection : undefined,
+    dataUpdatedAt: query.dataUpdatedAt,
+    onPageChange: table.setPage,
+    noun: 'game',
+    getTitle,
+    send,
+    getStatus: (game) =>
+      server.byId.query({ id: game.id }).then(
+        (found) => found.status,
+        (error: unknown) => {
+          if (isTRPCNotFoundError(error)) return null
+          throw error
+        },
+      ),
+    refresh: () => Promise.all([review.refresh(), utils.games.byId.invalidate()]),
+    selection,
+    canSelect: isPending,
     onEdit: canEdit ? (game) => router.push(`${ADMIN_ROUTES.GAMES}/${game.id}`) : undefined,
   })
   const { openEntry } = queue
 
-  async function decideSelected(isApproval: boolean) {
-    const label = `${isApproval ? 'Approve' : 'Reject'} ${formatCountLabel('game', selection.ids.length)}`
+  async function decideSelected(status: ReviewDecision['status']) {
+    const isApproving = status === ApprovalStatus.APPROVED
+    const label = `${isApproving ? 'Approve' : 'Reject'} ${formatCountLabel('game', selection.ids.length)}`
     const titles = (games ?? [])
       .filter((game) => selection.ids.includes(game.id))
       .map((game) => game.title)
@@ -110,22 +157,16 @@ export default function GameApprovalsClientPage() {
       title: `${label}?`,
       description: titles.join(', '),
       confirmText: label,
-      confirmVariant: isApproval ? undefined : 'danger',
+      confirmVariant: isApproving ? undefined : 'danger',
     })
-    if (!confirmed) return
-
-    setIsBulkRunning(true)
-    const mutation = isApproval ? bulkApprove : bulkReject
-    const succeeded = await runWithToast(
-      async () => (await mutation.mutateAsync({ gameIds: selection.ids })).message,
-      `Failed to ${isApproval ? 'approve' : 'reject'} the selected games`,
-    )
-    await Promise.all([review.refresh(), utils.games.byId.invalidate()])
-    setIsBulkRunning(false)
-    if (succeeded) selection.set([])
+    if (confirmed) queue.decideSelected({ status })
   }
 
   const stats = statsQuery.data
+  const pending = usePendingCount(decisions, {
+    count: stats?.pending,
+    dataUpdatedAt: statsQuery.dataUpdatedAt,
+  })
   const { current } = openEntry
 
   return (
@@ -142,7 +183,7 @@ export default function GameApprovalsClientPage() {
           options={[
             {
               value: ApprovalStatus.PENDING,
-              label: stats ? `Waiting ${stats.pending.toLocaleString('en')}` : 'Waiting',
+              label: pending === undefined ? 'Waiting' : `Waiting ${pending.toLocaleString('en')}`,
             },
             { value: ApprovalStatus.APPROVED, label: 'Approved' },
             { value: ApprovalStatus.REJECTED, label: 'Rejected' },
@@ -164,13 +205,14 @@ export default function GameApprovalsClientPage() {
         openEntry={openEntry}
         selection={isPending ? selection : undefined}
         empty={
-          table.debouncedSearch
+          queue.nextPage ??
+          (table.debouncedSearch
             ? { title: 'No games found', detail: 'Try another search.' }
-            : EMPTY[filters.status]
+            : EMPTY[filters.status])
         }
         toolbar={
           <>
-            <FailedDecisions {...queue.failures} />
+            <FailedDecisions {...queue.failures} noun="game" getTitle={getTitle} />
             <AdminToolbar
               search={{ value: table.search, onChange: table.setSearch, label: 'Search games' }}
             >
@@ -203,14 +245,13 @@ export default function GameApprovalsClientPage() {
               onChange={selection.set}
               getUrl={(id) => `/games/${id}`}
             >
-              <Button size="sm" onClick={() => void decideSelected(true)} isLoading={isBulkRunning}>
+              <Button size="sm" onClick={() => void decideSelected(ApprovalStatus.APPROVED)}>
                 Approve selected
               </Button>
               <Button
                 variant="danger"
                 size="sm"
-                onClick={() => void decideSelected(false)}
-                disabled={isBulkRunning}
+                onClick={() => void decideSelected(ApprovalStatus.REJECTED)}
               >
                 Reject selected
               </Button>
@@ -219,7 +260,17 @@ export default function GameApprovalsClientPage() {
         }
         detail={
           current && (
-            <GameReviewCard key={current.id} game={current} canEdit={canEdit} bar={queue.bar} />
+            <>
+              {!queue.isCurrentFailed && (
+                <FailedDecisions
+                  {...queue.failures}
+                  noun="game"
+                  getTitle={getTitle}
+                  className="desk:hidden"
+                />
+              )}
+              <GameReviewCard key={current.id} game={current} canEdit={canEdit} bar={queue.bar} />
+            </>
           )
         }
       />

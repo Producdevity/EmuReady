@@ -23,3 +23,8 @@ export function getAppErrorData(error: unknown): Record<string, unknown> | null 
   if (!isTRPCClientError<AppRouter>(error)) return null
   return error.data?.appError ?? null
 }
+
+/** The message of the server, or null when it did not answer. */
+export function getServerAnswer(error: unknown): string | null {
+  return isTRPCClientError<AppRouter>(error) && error.data ? error.message : null
+}

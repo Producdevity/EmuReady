@@ -1,4 +1,4 @@
-import { render, screen, waitFor, within } from '@testing-library/react'
+import { fireEvent, render, screen, waitFor, within } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
 import { beforeEach, describe, expect, it, vi } from 'vitest'
 import { ConfirmDialogProvider } from '@/components/ui'
@@ -29,7 +29,7 @@ function game(id: string, title: string) {
     tgdbGameId: null,
     isErotic: false,
     submittedAt: new Date('2026-12-20T10:00:00Z'),
-    system: { name: 'Nintendo GameCube', key: 'gamecube' },
+    system: { id: 'system', name: 'Nintendo GameCube', key: 'gamecube' },
     submitter: { id: 'user', name: 'kofi', email: 'kofi@example.org' },
   }
 }
@@ -53,6 +53,16 @@ function show(query = '') {
           pagination: { total: 2, pages: 1, page: 1, limit: 20 },
         }),
         'games.approveGame': review,
+        'games.matchTitles': () => ({
+          matches: [
+            {
+              candidates: [
+                { id: 'first', title: 'Pikmin', handheldReportCount: 0 },
+                { id: 'known', title: 'Pikmin 2', handheldReportCount: 3 },
+              ],
+            },
+          ],
+        }),
         'games.bulkRejectGames': bulkReject,
       }),
     },
@@ -61,7 +71,7 @@ function show(query = '') {
 
 beforeEach(() => {
   review.mockReset().mockReturnValue({})
-  bulkReject.mockReset().mockReturnValue({ message: '2 games rejected' })
+  bulkReject.mockReset().mockReturnValue({ rejectedCount: 2 })
 })
 
 describe('game approvals', () => {
@@ -78,6 +88,16 @@ describe('game approvals', () => {
         id: 'first',
         status: ApprovalStatus.APPROVED,
       }),
+    )
+  })
+
+  it('shows approved games with a similar title, without the game itself', async () => {
+    show('?open=first')
+    const similar = await screen.findByRole('list', { name: 'Games with a similar title' })
+    expect(within(similar).getAllByRole('link')).toHaveLength(1)
+    expect(within(similar).getByRole('link', { name: /Pikmin 2/ })).toHaveAttribute(
+      'href',
+      '/games/known',
     )
   })
 
@@ -100,6 +120,8 @@ describe('game approvals', () => {
     const question = await screen.findByRole('alertdialog', { name: 'Reject 2 games?' })
     expect(question).toHaveTextContent('Pikmin, Chibi-Robo')
     await userEvent.click(within(question).getByRole('button', { name: 'Reject 2 games' }))
+    expect(bulkReject).not.toHaveBeenCalled()
+    fireEvent(window, new Event('pagehide'))
     await waitFor(() =>
       expect(bulkReject).toHaveBeenCalledExactlyOnceWith({ gameIds: ['first', 'second'] }),
     )

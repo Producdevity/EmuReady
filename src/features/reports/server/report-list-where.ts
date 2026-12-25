@@ -166,3 +166,12 @@ export function pcReportListWhere(
     AND: [...sharedConditions(filters, hiddenUserIds), ...(search ? [search] : [])],
   }
 }
+
+export function publicPcReportsWhere(showNsfw?: boolean): Prisma.PcListingWhereInput {
+  return pcReportListWhere({
+    approvalStatus: ApprovalStatus.APPROVED,
+    viewer: ANONYMOUS_VIEWER,
+    includeWindowsGames: true,
+    showNsfw,
+  })
+}

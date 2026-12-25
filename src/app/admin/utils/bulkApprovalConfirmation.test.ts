@@ -1,53 +1,58 @@
 import { describe, expect, it, vi } from 'vitest'
 import { confirmBulkApproval } from './bulkApprovalConfirmation'
 
-const NO_RISK = { highestSeverity: null }
-const HIGH_RISK = { highestSeverity: 'high' } as const
+const risk = {
+  listingId: '00000000-0000-4000-a000-000000000001',
+  highestSeverity: 'high',
+  signals: [
+    {
+      type: 'PLACEHOLDER_EMULATOR_VERSION',
+      severity: 'high',
+      label: 'Placeholder version',
+      description: 'The emulator version is not a real one.',
+    },
+  ],
+} as const
+
+function report(title: string, name: string) {
+  return { game: { title }, author: { id: name, name } }
+}
 
 describe('confirmBulkApproval', () => {
-  it.each([
-    { authorRiskProfile: NO_RISK, submissionRiskProfile: HIGH_RISK },
-    { authorRiskProfile: HIGH_RISK, submissionRiskProfile: NO_RISK },
-    { authorRiskProfile: HIGH_RISK },
-  ])('names the users behind selected reports with a warning: %j', async (risk) => {
+  it('names every report with a warning and why', async () => {
     const confirm = vi.fn().mockResolvedValue(true)
 
     const isConfirmed = await confirmBulkApproval(
       [
-        { id: '1', author: { name: 'LunaPad' }, ...risk },
-        { id: '2', author: { name: 'tarn' } },
-        { id: '3', author: { name: 'not selected' }, ...risk },
+        {
+          ...report('Skate 3', 'LunaPad'),
+          submissionRiskProfile: { ...risk, signals: [...risk.signals] },
+        },
+        report('Cuphead', 'tarn'),
       ],
-      ['1', '2'],
       confirm,
       'handheld report',
     )
 
     expect(isConfirmed).toBe(true)
-    expect(confirm).toHaveBeenCalledWith(
-      expect.objectContaining({
-        title: 'Approve 2 handheld reports?',
-        details: [
-          { label: 'With a risk warning', value: '1', tone: 'danger' },
-          { label: 'Sent by', value: 'LunaPad' },
-        ],
-      }),
-    )
+    expect(confirm).toHaveBeenCalledExactlyOnceWith({
+      title: 'Approve 2 handheld reports?',
+      description: '1 handheld report has a warning. Reports of banned users are rejected instead.',
+      details: [{ label: 'LunaPad', value: 'Skate 3: Placeholder version' }],
+      confirmText: 'Approve 2 handheld reports',
+    })
   })
 
-  it('shows no warning when no selected report has one', async () => {
+  it('shows no warning when no report has one', async () => {
     const confirm = vi.fn().mockResolvedValue(false)
 
-    const isConfirmed = await confirmBulkApproval(
-      [{ id: '1', authorRiskProfile: NO_RISK, submissionRiskProfile: NO_RISK }],
-      ['1'],
-      confirm,
-      'PC report',
-    )
-
-    expect(isConfirmed).toBe(false)
+    expect(await confirmBulkApproval([report('Cuphead', 'tarn')], confirm, 'PC report')).toBe(false)
     expect(confirm).toHaveBeenCalledWith(
-      expect.objectContaining({ title: 'Approve 1 PC report?', details: undefined }),
+      expect.objectContaining({
+        title: 'Approve 1 PC report?',
+        description: 'Reports of banned users are rejected instead.',
+        details: [],
+      }),
     )
   })
 })
