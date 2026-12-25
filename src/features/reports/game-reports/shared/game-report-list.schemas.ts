@@ -1,4 +1,4 @@
-import { z } from 'zod'
+import * as z from 'zod'
 import { GpuFilterIdSchema } from '@/features/reports/shared/pc-graphics'
 import { SignedInt32Schema } from '@/schemas/common'
 import { PaginationResultSchema } from '@/schemas/pagination'

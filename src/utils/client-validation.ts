@@ -1,6 +1,6 @@
-import { z, type ZodType } from 'zod'
+import * as z from 'zod'
 
-export function validateClientData<T>(data: unknown, schema: ZodType<T>, fallback: T): T {
+export function validateClientData<T>(data: unknown, schema: z.ZodType<T>, fallback: T): T {
   const result = schema.safeParse(data)
 
   if (result.success) return result.data

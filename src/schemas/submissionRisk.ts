@@ -1,4 +1,4 @@
-import { z } from 'zod'
+import * as z from 'zod'
 import { Severity } from './common'
 
 export const SUBMISSION_RISK_SIGNAL_TYPES = {

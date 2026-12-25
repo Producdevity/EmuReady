@@ -3,7 +3,7 @@
 import { Ban, User } from 'lucide-react'
 import Link from 'next/link'
 import { useState } from 'react'
-import { z } from 'zod'
+import * as z from 'zod'
 import { ADMIN_ROUTES } from '@/app/admin/config/routes'
 import { BanUserDialog } from '@/app/admin/user-bans/components/BanUserDialog'
 import { useAdminUser } from '@/app/admin/users/useAdminUser'

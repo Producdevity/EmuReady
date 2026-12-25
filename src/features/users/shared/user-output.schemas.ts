@@ -1,4 +1,4 @@
-import { z } from 'zod'
+import * as z from 'zod'
 import { MutationSuccessSchema } from '@/schemas/common'
 import { PaginationResultSchema } from '@/schemas/pagination'
 import { ApprovalStatus, PcOs, Role, TailwindColor, TrustAction } from '@orm'

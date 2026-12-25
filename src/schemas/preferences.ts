@@ -1,4 +1,4 @@
-import { z } from 'zod'
+import * as z from 'zod'
 
 export const BooleanPreferenceSchema = z.boolean()
 export const NullableStringPreferenceSchema = z.string().nullable()

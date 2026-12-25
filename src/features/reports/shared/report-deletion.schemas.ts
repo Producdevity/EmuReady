@@ -1,4 +1,4 @@
-import { z } from 'zod'
+import * as z from 'zod'
 import { ReportDeletionReason } from '@orm'
 
 /** What staff see. Authors get `AuthorDeletionNoticeSchema`. */

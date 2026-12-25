@@ -1,4 +1,4 @@
-import { z } from 'zod'
+import * as z from 'zod'
 import { TGDB_GAME_IMAGE_TYPES } from '@/types/tgdb'
 
 export const SearchGameImagesSchema = z.object({

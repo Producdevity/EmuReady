@@ -1,4 +1,4 @@
-import { z } from 'zod'
+import * as z from 'zod'
 import { RANGE_FALLBACK } from '@/features/emulators/shared/custom-field-attributes.schemas'
 import { JsonValueSchema } from '@/schemas/common'
 import {

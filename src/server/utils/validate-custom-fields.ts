@@ -1,5 +1,5 @@
 import { isDeepStrictEqual } from 'node:util'
-import { z } from 'zod'
+import * as z from 'zod'
 import { RANGE_FALLBACK } from '@/features/emulators/shared/custom-field-attributes.schemas'
 import { AppError, ResourceError } from '@/lib/errors'
 import { validateData } from '@/server/utils/validation'

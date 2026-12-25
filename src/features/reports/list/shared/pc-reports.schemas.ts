@@ -1,4 +1,4 @@
-import { z } from 'zod'
+import * as z from 'zod'
 import { ReportAuthorSchema } from '@/features/reports/shared/report-parts.schemas'
 import { PaginationResultSchema, refinePaginationOffset } from '@/schemas/pagination'
 import { PcOs, Role } from '@orm'

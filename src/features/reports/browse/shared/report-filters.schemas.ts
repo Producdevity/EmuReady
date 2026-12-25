@@ -1,4 +1,4 @@
-import { z } from 'zod'
+import * as z from 'zod'
 import { RATING_COUNT } from '@/data/ratings'
 import { GpuFilterIdSchema } from '@/features/reports/shared/pc-graphics'
 import { MAX_INT32 } from '@/schemas/common'

@@ -1,4 +1,4 @@
-import { z } from 'zod'
+import * as z from 'zod'
 import { JsonValueSchema, SignedInt32Schema } from '@/schemas/common'
 import { PcOs } from '@orm'
 

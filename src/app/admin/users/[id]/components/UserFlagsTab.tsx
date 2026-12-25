@@ -1,5 +1,5 @@
 import { useState } from 'react'
-import { z } from 'zod'
+import * as z from 'zod'
 import { AdminListView, AdminToolbar, StatusBadge } from '@/components/admin'
 import { Cover, FilterSelect, List, ListRow, LocalizedDate } from '@/components/ui'
 import { REPORT_KINDS, reportHref } from '@/data/report-kinds'

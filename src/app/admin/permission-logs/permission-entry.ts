@@ -1,4 +1,4 @@
-import { z } from 'zod'
+import * as z from 'zod'
 import { type RouterOutput } from '@/types/trpc'
 import { formatUserRole } from '@/utils/format'
 import { formatCountLabel } from '@/utils/text'

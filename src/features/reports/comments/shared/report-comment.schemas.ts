@@ -1,4 +1,4 @@
-import { z } from 'zod'
+import * as z from 'zod'
 import { CHAR_LIMITS, PAGINATION } from '@/data/constants'
 import { ReportTargetSchema } from '@/features/reports/shared/report.schemas'
 import { PublicAuthorSchema } from '@/schemas/common'

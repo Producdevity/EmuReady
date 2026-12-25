@@ -1,4 +1,4 @@
-import { z } from 'zod'
+import * as z from 'zod'
 import { ReportAnswersSchema } from '@/features/reports/shared/report-input.schemas'
 import { ApprovalStatus, PcOs } from '@orm'
 import { DEFAULT_PC_HARDWARE } from './pc-hardware'
