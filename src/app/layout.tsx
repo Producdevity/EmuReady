@@ -22,7 +22,6 @@ import ServiceWorkerRegistrar from './ServiceWorkerRegistrar'
 export const viewport: Viewport = {
   width: 'device-width',
   initialScale: 1,
-  maximumScale: 5,
   themeColor: [
     { media: '(prefers-color-scheme: light)', color: '#e9edf3' },
     { media: '(prefers-color-scheme: dark)', color: '#1b1f27' },

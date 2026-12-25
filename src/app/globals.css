@@ -206,6 +206,7 @@
   }
 
   html {
+    -webkit-tap-highlight-color: transparent;
     scrollbar-width: thin;
     scrollbar-color: var(--dot) transparent;
     scroll-padding-top: calc(var(--header-height) + 1rem);
@@ -223,6 +224,14 @@
   :focus-visible {
     outline: 3px solid var(--accent);
     outline-offset: 3px;
+  }
+
+  @media (hover: none) {
+    :where(a[href], button, summary, label:has(input), [role='option'], [role='menuitem']):where(
+        :not(:disabled)
+      ):active {
+      opacity: 0.65;
+    }
   }
 
   h1:focus {
