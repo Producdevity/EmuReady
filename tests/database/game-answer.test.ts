@@ -83,6 +83,18 @@ describe('the answer for a device', () => {
     expect(await ask(elsewhere)).toMatchObject({ scope: 'all', verdict: { rank: 8, total: 2 } })
   })
 
+  it('says when the newest report of the device and of all devices was added', async () => {
+    const gameId = (await fixtures.createGame()).id
+    const [older, newer] = [new Date('2026-03-01'), new Date('2026-05-04')]
+    await report(good, { gameId, deviceId }, { createdAt: older })
+    await report(bad, { gameId, deviceId: otherId }, { createdAt: newer })
+
+    expect(await callerFor(null).answer({ gameId, type: 'handheld', deviceId })).toMatchObject({
+      verdict: { newestAt: older },
+      allDevices: { newestAt: newer },
+    })
+  })
+
   it('counts approved reports of authors who are not banned', async () => {
     const gameId = (await fixtures.createGame()).id
     const banned = await fixtures.createUser()

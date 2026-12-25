@@ -1,3 +1,4 @@
+import { ReportFacts } from '@/components/listings/ReportFacts'
 import { Button, Verdict } from '@/components/ui'
 import { type GameAnswer } from '@/features/reports/game-reports/shared/game-answer.schemas'
 import { formatCountLabel } from '@/utils/text'
@@ -19,8 +20,8 @@ export function DeviceVerdict(props: Props) {
     <section className="flex min-w-0 flex-col items-start">
       <h2 className="text-sm text-soft">{verdictTitle(answer, type)}</h2>
       <Verdict label={verdict.label} rank={verdict.rank}>
-        <span className="text-ink tabular-nums">
-          {`${verdict.count.toLocaleString('en')} of ${formatCountLabel('report', verdict.total)}`}
+        <span className="text-ink">
+          <ReportFacts {...verdict} />
         </span>
       </Verdict>
       {device && scope !== 'device' && (

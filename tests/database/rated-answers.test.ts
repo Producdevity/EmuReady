@@ -89,6 +89,25 @@ describe('games that run well', () => {
   })
 })
 
+it.each(['handheld', 'pc'] as const)('says when the newest %s report was added', async (type) => {
+  const { id: gameId } = await fixtures.createGame()
+  const cpuId = (await fixtures.createCpu()).id
+  const device = (await fixtures.createDevice()).id
+  for (const day of ['2026-03-01', '2026-05-04', '2026-04-02']) {
+    const options = { authorId: author.id, createdAt: new Date(day) }
+    await (type === 'handheld'
+      ? fixtures.createListing(good, { gameId, deviceId: device }, options)
+      : fixtures.createPcListing(good, { gameId, cpuId }, options))
+  }
+
+  const answer =
+    type === 'handheld' ? ratings.counts({ deviceId: device }) : ratings.pcCounts({ cpuId })
+
+  expect((await answer).filter((rating) => rating.count > 0)).toEqual([
+    { rank: 1, label: good.performance.label, count: 3, newestAt: new Date('2026-05-04') },
+  ])
+})
+
 it('counts the reports of a device by system and names the best emulator', async () => {
   const device = (await fixtures.createDevice()).id
   const rival = await fixtures.createReportCatalog()

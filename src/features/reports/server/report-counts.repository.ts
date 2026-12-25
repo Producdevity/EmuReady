@@ -57,6 +57,23 @@ export class ReportCountsRepository extends PrismaRepository {
     }))
   }
 
+  /** When the newest report of each rating was added. */
+  async newestByRating(scope: ReportScope): Promise<ReadonlyMap<number, Date | null>> {
+    const groups =
+      scope.type === 'handheld'
+        ? await this.prisma.listing.groupBy({
+            by: ['performanceId'],
+            where: scope.where,
+            _max: { createdAt: true },
+          })
+        : await this.prisma.pcListing.groupBy({
+            by: ['performanceId'],
+            where: scope.where,
+            _max: { createdAt: true },
+          })
+    return new Map(groups.map((group) => [group.performanceId, group._max.createdAt]))
+  }
+
   /** Counts per game or emulator, which both kinds have. */
   by(column: SharedColumn, scope: ReportScope): Promise<ReportGroup<string | null>[]> {
     return scope.type === 'handheld'

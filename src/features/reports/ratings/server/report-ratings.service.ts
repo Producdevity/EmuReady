@@ -15,7 +15,12 @@ import { reportRatingsCache } from '@/server/utils/cache/instances'
 import { type PrismaClient } from '@orm/client'
 
 export class ReportRatingsService {
-  constructor(private readonly reports: Pick<ReportCountsRepository, 'ratingScale' | 'byRating'>) {}
+  constructor(
+    private readonly reports: Pick<
+      ReportCountsRepository,
+      'ratingScale' | 'byRating' | 'newestByRating'
+    >,
+  ) {}
 
   counts(filters: ReportRatingFilters, showNsfw: boolean): Promise<ReportRatings> {
     const { socId, ...columns } = filters
@@ -47,15 +52,17 @@ export class ReportRatingsService {
     const cached = reportRatingsCache.get(key)
     if (cached) return cached
 
-    const [scale, groups] = await Promise.all([
+    const [scale, groups, newest] = await Promise.all([
       this.reports.ratingScale(),
       this.reports.byRating(scope),
+      this.reports.newestByRating(scope),
     ])
     const counts = new Map(groups.map((group) => [group.performanceId, group.count]))
     const ratings = scale.map(({ id, rank, label }) => ({
       rank,
       label,
       count: counts.get(id) ?? 0,
+      newestAt: newest.get(id) ?? null,
     }))
     reportRatingsCache.set(key, ratings)
     return ratings

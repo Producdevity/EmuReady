@@ -83,8 +83,13 @@ function renderPage(page: ReactNode, path: string) {
     'reportRatings.counts': (input) => {
       const hasReports = !JSON.stringify(input).includes(pocketId)
       return [
-        { rank: 1, label: 'Perfect', count: hasReports ? 9 : 0 },
-        { rank: 3, label: 'Playable', count: hasReports ? 3 : 0 },
+        {
+          rank: 1,
+          label: 'Perfect',
+          count: hasReports ? 9 : 0,
+          newestAt: hasReports ? new Date(2024, 0, 11) : null,
+        },
+        { rank: 3, label: 'Playable', count: hasReports ? 3 : 0, newestAt: null },
       ]
     },
     'reportRatings.wellRatedGames': () => ({ scope: 'all', hardwareName: null, games: [] }),
@@ -205,7 +210,9 @@ describe('DevicesPage', () => {
     renderPage(<DevicesPage />, `/devices?search=ayn&deviceId=${odinId}`)
 
     expect(await screen.findByRole('heading', { level: 2, name: 'AYN Odin 2' })).toBeVisible()
-    expect(await screen.findByText(/of 12 reports say Great or better/)).toHaveTextContent('9')
+    expect((await screen.findByText('9 of 12')).parentElement).toHaveTextContent(
+      '9 of 12 reports, newest Jan 2024',
+    )
     expect(screen.getByRole('link', { name: 'View reports' })).toHaveAttribute(
       'href',
       `/listings?deviceIds=${odinId}`,

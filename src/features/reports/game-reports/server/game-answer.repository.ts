@@ -21,6 +21,7 @@ export interface AnswerTally {
   emulatorId: string
   performanceId: number
   count: number
+  newestAt: Date | null
 }
 
 export class GameAnswerRepository extends PrismaRepository {
@@ -33,8 +34,13 @@ export class GameAnswerRepository extends PrismaRepository {
       by: ['deviceId', 'emulatorId', 'performanceId'],
       where: handheldAnswerWhere(scope),
       _count: { _all: true },
+      _max: { createdAt: true },
     })
-    return groups.map(({ _count, ...group }) => ({ ...group, count: _count._all }))
+    return groups.map(({ _count, _max, ...group }) => ({
+      ...group,
+      count: _count._all,
+      newestAt: _max.createdAt,
+    }))
   }
 
   async pcTallies(scope: AnswerScope): Promise<AnswerTally[]> {
@@ -42,8 +48,14 @@ export class GameAnswerRepository extends PrismaRepository {
       by: ['emulatorId', 'performanceId'],
       where: pcAnswerWhere(scope),
       _count: { _all: true },
+      _max: { createdAt: true },
     })
-    return groups.map(({ _count, ...group }) => ({ ...group, deviceId: null, count: _count._all }))
+    return groups.map(({ _count, _max, ...group }) => ({
+      ...group,
+      deviceId: null,
+      count: _count._all,
+      newestAt: _max.createdAt,
+    }))
   }
 
   device(id: string) {

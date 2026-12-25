@@ -4,10 +4,10 @@ import {
   type ReportRatingFilters,
   type ReportRatings,
 } from '@/features/reports/ratings/shared/report-ratings.schemas'
-import { WORST_GOOD_RANK } from '@/features/reports/shared/good-ratings'
+import { summarizeRatings } from '@/features/reports/ratings/shared/summarize-ratings'
 import { api } from '@/lib/api'
 
-/** Approved Handheld Reports per rating, all of them, and how many say Great or better. */
+/** Approved Handheld Reports per rating, with what most of them say. */
 export function useReportRatings(filters: ReportRatingFilters, enabled = true) {
   const { data: counts, isError } = api.reportRatings.counts.useQuery(filters, {
     enabled,
@@ -23,10 +23,6 @@ export function usePcReportRatings(filters: PcReportRatingFilters) {
 }
 
 function summarize(counts: ReportRatings | undefined, isError: boolean) {
-  const good = counts?.filter((rating) => rating.rank <= WORST_GOOD_RANK)
-  return { counts, total: sumCounts(counts), good: sumCounts(good), isError }
-}
-
-function sumCounts(ratings: { count: number }[] | undefined) {
-  return ratings?.reduce((sum, rating) => sum + rating.count, 0)
+  const summary = counts && summarizeRatings(counts)
+  return { counts, summary, total: summary?.total, isError }
 }

@@ -78,12 +78,14 @@ function appQueryClient() {
   return queryClient
 }
 
+const newestAt = new Date(2024, 0, 11)
+
 function answer(overrides: Partial<GameAnswerOutput> = {}): GameAnswerOutput {
   return {
     device: { id: odinId, name: 'AYN Odin 2', chip: 'Snapdragon 8 Gen 2' },
     scope: 'device',
-    verdict: { rank: 1, label: 'Perfect', count: 3, total: 5 },
-    allDevices: { rank: 2, label: 'Great', count: 80, total: 192 },
+    verdict: { rank: 1, label: 'Perfect', count: 3, total: 5, newestAt },
+    allDevices: { rank: 2, label: 'Great', count: 80, total: 192, newestAt },
     emulator: {
       id: edenId,
       name: 'Eden',
@@ -306,7 +308,9 @@ describe('GameAnswer', () => {
     renderGameReports({ ...page, 'gameReports.answer': read }, `?deviceIds=${odinId}`)
 
     expect(await screen.findByRole('heading', { name: 'On AYN Odin 2' })).toBeVisible()
-    expect(screen.getByText('3 of 5 reports')).toBeVisible()
+    expect(screen.getByRole('heading', { name: 'On AYN Odin 2' }).parentElement).toHaveTextContent(
+      '3 of 5 reports, newest Jan 2024',
+    )
     expect(screen.getByText('25 of 29 reports Great or better')).toBeVisible()
     expect(screen.getByRole('link', { name: 'View report by quietfox' })).toHaveAttribute(
       'href',
