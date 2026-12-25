@@ -3,6 +3,7 @@
 import { useEffect, useEffectEvent, useRef } from 'react'
 import { Button, EmptyState, ListSkeleton, Skeleton } from '@/components/ui'
 import { api } from '@/lib/api'
+import { scrollToElement } from '@/utils/scroll-to-element'
 import { GameReportTypeTabs } from './GameReportTypeTabs'
 import { HandheldGameReports } from './HandheldGameReports'
 import { PcGameReports } from './PcGameReports'
@@ -64,7 +65,7 @@ export function GameReports(props: Props) {
 
   function handlePageChange(page: number) {
     state.setPage(page)
-    topRef.current?.scrollIntoView({ behavior: 'smooth', block: 'start' })
+    scrollToElement(topRef.current, 'start')
   }
 
   return (
