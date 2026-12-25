@@ -3,18 +3,28 @@
 import Link from 'next/link'
 import { trackEvent } from '@/lib/analytics'
 import { api } from '@/lib/api'
+import { CountPlaceholder } from './CountPlaceholder'
 
 const linkClassName = 'text-ink underline decoration-edge underline-offset-4 hover:text-accent'
 
 export function HomeIntro() {
-  const { data } = api.listings.statistics.useQuery()
-  const reports = data && (data.listings + data.pcListings).toLocaleString('en')
+  const { data, isPending } = api.listings.statistics.useQuery()
+
+  function renderCount(count: number | undefined, size: string) {
+    if (count !== undefined) return `${count.toLocaleString('en')} `
+    return isPending ? (
+      <>
+        <CountPlaceholder size={size} />{' '}
+      </>
+    ) : null
+  }
 
   return (
     <div>
       <h1 className="text-hero text-balance">Check if a game runs on your device</h1>
       <p className="mt-3 max-w-xl text-[1.0625rem] leading-relaxed text-soft desk:mt-4.5 desk:text-lg">
-        {reports ? `${reports} Compatibility Reports` : 'Compatibility Reports'} from players for{' '}
+        {renderCount(data && data.listings + data.pcListings, '00,000')}
+        Compatibility Reports from players for{' '}
         <Link
           href="/games"
           className={linkClassName}
@@ -25,7 +35,8 @@ export function HomeIntro() {
             })
           }
         >
-          {data ? `${data.games.toLocaleString('en')} games` : 'games'}
+          {renderCount(data?.games, '0,000')}
+          games
         </Link>
         , on{' '}
         <Link
@@ -38,9 +49,8 @@ export function HomeIntro() {
             })
           }
         >
-          {data
-            ? `${data.devices.toLocaleString('en')} handhelds and phones`
-            : 'handhelds and phones'}
+          {renderCount(data?.devices, '000')}
+          handhelds and phones
         </Link>
         , and on{' '}
         <Link
