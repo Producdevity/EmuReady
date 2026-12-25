@@ -2,6 +2,7 @@ import { useState } from 'react'
 import { type ReportFilterControls } from '@/features/reports/browse/client/filters/useReportFilters'
 import { type SettingField } from '@/features/reports/browse/shared/report-browse.schemas'
 import { api } from '@/lib/api'
+import { groupBy } from '@/utils/array'
 import { formatCountLabel, normalizeString } from '@/utils/text'
 import { panelHeadingClassName } from './panel-classes'
 import { PanelError } from './PanelError'
@@ -56,7 +57,7 @@ export function SettingsPanel(props: Props) {
     if (found.length === 0) {
       return <p className="px-4 py-2 text-soft">{`No settings found for “${search.trim()}”.`}</p>
     }
-    return [...Map.groupBy(found, (field) => field.category)].map(([category, categoryFields]) => (
+    return [...groupBy(found, (field) => field.category)].map(([category, categoryFields]) => (
       <section key={category} aria-label={category}>
         <h3 className={panelHeadingClassName}>{category}</h3>
         <ul className="inset-lines">

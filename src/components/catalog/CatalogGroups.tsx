@@ -1,4 +1,5 @@
 import { type ReactNode } from 'react'
+import { groupBy } from '@/utils/array'
 import { CatalogGroup } from './CatalogGroup'
 import { getFirstLetter } from './first-letter'
 
@@ -14,7 +15,7 @@ interface Props<TItem> {
 }
 
 export function CatalogGroups<TItem>(props: Props<TItem>) {
-  const groups = Map.groupBy(props.items, props.getHeading)
+  const groups = groupBy(props.items, props.getHeading)
 
   return (
     <div className="space-y-6">
