@@ -75,6 +75,7 @@ export function AddKeyDialog(props: Props) {
           {(field) => (
             <Autocomplete
               {...field}
+              aria-label="User"
               value={owner?.id}
               selectedOption={owner}
               options={userOptions}

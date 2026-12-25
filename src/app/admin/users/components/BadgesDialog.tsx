@@ -115,6 +115,7 @@ export function BadgesDialog(props: Props) {
           {(field) => (
             <Autocomplete
               {...field}
+              aria-label="Badge"
               options={badgeOptions}
               value={badgeId}
               onChange={setBadgeId}
