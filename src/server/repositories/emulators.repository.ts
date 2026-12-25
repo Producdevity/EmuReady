@@ -108,10 +108,6 @@ export class EmulatorsRepository extends BaseRepository {
       systems: EmulatorsRepository.SYSTEM_SELECTION,
       verifiedDevelopers: EmulatorsRepository.VERIFIED_DEVELOPER_SELECTION,
     } satisfies Prisma.EmulatorInclude,
-
-    forDeletion: {
-      _count: { select: { listings: true, pcListings: true } },
-    } satisfies Prisma.EmulatorInclude,
   } as const
 
   static readonly selects = {
@@ -235,18 +231,19 @@ export class EmulatorsRepository extends BaseRepository {
     )
   }
 
-  async delete(id: string): Promise<void> {
+  /** Every report counts, also a waiting, rejected or deleted one. */
+  async reportCounts(id: string): Promise<{ listings: number; pcListings: number }> {
     const emulator = await this.prisma.emulator.findUnique({
       where: { id },
-      include: EmulatorsRepository.includes.forDeletion,
+      select: { _count: { select: { listings: true, pcListings: true } } },
     })
-
     if (!emulator) throw ResourceError.emulator.notFound()
+    return emulator._count
+  }
 
-    const totalListings = emulator._count.listings + emulator._count.pcListings
-    if (totalListings > 0) {
-      throw ResourceError.emulator.inUse(totalListings)
-    }
+  async delete(id: string): Promise<void> {
+    const { listings, pcListings } = await this.reportCounts(id)
+    if (listings + pcListings > 0) throw ResourceError.emulator.inUse(listings + pcListings)
 
     await this.handleDatabaseOperation(
       () => this.prisma.emulator.delete({ where: { id } }),

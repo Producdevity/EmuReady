@@ -8,6 +8,7 @@ import {
   CreateEmulatorSchema,
   DeleteEmulatorSchema,
   EmulatorOutputSchema,
+  EmulatorReportCountsOutputSchema,
   EmulatorsOutputSchema,
   EmulatorStatsOutputSchema,
   GetEmulatorByIdSchema,
@@ -100,6 +101,11 @@ export const emulatorsRouter = createTRPCRouter({
       await createEmulatorService(ctx.prisma).update(ctx.session.user, input)
       return createMutationSuccess()
     }),
+
+  reportCounts: manageEmulatorsProcedure
+    .input(GetEmulatorByIdSchema)
+    .output(EmulatorReportCountsOutputSchema)
+    .query(({ ctx, input }) => new EmulatorsRepository(ctx.prisma).reportCounts(input.id)),
 
   delete: manageEmulatorsProcedure
     .input(DeleteEmulatorSchema)

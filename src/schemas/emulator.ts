@@ -101,6 +101,11 @@ export const EmulatorOutputSchema = EmulatorListItemSchema.extend({
   }),
 })
 
+export const EmulatorReportCountsOutputSchema = z.object({
+  listings: z.number().int(),
+  pcListings: z.number().int(),
+})
+
 export const EmulatorStatsOutputSchema = z.object({
   total: z.number().int(),
   withListings: z.number().int(),

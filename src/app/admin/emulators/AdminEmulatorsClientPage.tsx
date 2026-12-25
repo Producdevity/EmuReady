@@ -16,8 +16,10 @@ import { ActionMenuItem, ActionMenuLink, Button, useConfirmDialog } from '@/comp
 import storageKeys from '@/data/storageKeys'
 import { useAdminTable } from '@/hooks/admin'
 import { api } from '@/lib/api'
+import toast from '@/lib/toast'
 import { EmulatorSortField } from '@/schemas/emulator'
 import { type RouterOutput } from '@/types/trpc'
+import getErrorMessage from '@/utils/getErrorMessage'
 import { hasPermission, PERMISSIONS, roleIncludesRole } from '@/utils/permission-system'
 import { runWithToast } from '@/utils/runWithToast'
 import { formatCountLabel, pluralize } from '@/utils/text'
@@ -26,6 +28,22 @@ import { AddEmulatorDialog } from './components/AddEmulatorDialog'
 import { EmulatorAddresses } from './components/EmulatorAddresses'
 
 type AdminEmulator = RouterOutput['emulators']['getForAdmin']['emulators'][number]
+
+type ReportCounts = RouterOutput['emulators']['reportCounts']
+
+interface EmulatorInUse {
+  name: string
+  reports: ReportCounts
+}
+
+function describeReports({ listings, pcListings }: ReportCounts) {
+  return [
+    listings > 0 && formatCountLabel('Handheld Report', listings),
+    pcListings > 0 && formatCountLabel('PC Report', pcListings),
+  ]
+    .filter(Boolean)
+    .join(' and ')
+}
 
 const COLUMNS: AdminColumn<AdminEmulator>[] = [
   {
@@ -80,7 +98,7 @@ export default function AdminEmulatorsClientPage() {
   )
   const deleteEmulator = api.emulators.delete.useMutation()
   const [isAdding, setIsAdding] = useState(false)
-  const [emulatorInUse, setEmulatorInUse] = useState<AdminEmulator | null>(null)
+  const [emulatorInUse, setEmulatorInUse] = useState<EmulatorInUse | null>(null)
 
   const titleColumn = useMemo<AdminTitleColumn<AdminEmulator>>(
     () => ({
@@ -103,7 +121,16 @@ export default function AdminEmulatorsClientPage() {
   )
 
   async function remove(emulator: AdminEmulator) {
-    if (emulator._count.listings > 0) return setEmulatorInUse(emulator)
+    let reports: ReportCounts
+    try {
+      reports = await utils.emulators.reportCounts.fetch({ id: emulator.id }, { staleTime: 0 })
+    } catch (error) {
+      toast.error(`The reports of ${emulator.name} could not be counted: ${getErrorMessage(error)}`)
+      return
+    }
+    if (reports.listings + reports.pcListings > 0) {
+      return setEmulatorInUse({ name: emulator.name, reports })
+    }
     const confirmed = await confirm({
       title: `Delete ${emulator.name}?`,
       description: `Its settings are deleted too. ${getDeleteNote('emulator')}`,
@@ -189,7 +216,7 @@ export default function AdminEmulatorsClientPage() {
       {isAdding && <AddEmulatorDialog onClose={() => setIsAdding(false)} />}
       {emulatorInUse && (
         <CannotDeleteDialog name={emulatorInUse.name} onClose={() => setEmulatorInUse(null)}>
-          {`${formatCountLabel('Handheld Report', emulatorInUse._count.listings)} use this emulator. An emulator with reports stays.`}
+          {`${describeReports(emulatorInUse.reports)} for this emulator. An emulator with reports stays. Reports that wait, were rejected or were deleted count too.`}
         </CannotDeleteDialog>
       )}
     </AdminPage>
