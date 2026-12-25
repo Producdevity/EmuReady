@@ -29,7 +29,7 @@ import { SearchNameRow } from './SearchNameRow'
 import { useSiteSearch } from './useSiteSearch'
 
 interface Props {
-  location: 'navbar' | 'home'
+  location: 'navbar' | 'home' | 'not_found'
   /** `floating` opens the results over the page, `inline` pushes down what follows. */
   results: 'floating' | 'inline'
   ref?: Ref<HTMLInputElement>
@@ -63,7 +63,10 @@ export function SiteSearchField(props: Props) {
   const { games, gameCount, devices, emulators, isSearching } = search
   const sections: SuggestionSection[] = [
     {
-      title: gameCount > games.length ? `Games, ${games.length} of ${gameCount}` : 'Games',
+      title:
+        gameCount > games.length
+          ? `Games, ${games.length} of ${gameCount.toLocaleString('en')}`
+          : 'Games',
       rows: games.map((game) => ({
         href: `/games/${game.id}`,
         content: <GameSearchRow game={game} />,
@@ -192,7 +195,7 @@ export function SiteSearchField(props: Props) {
                     href: allGamesHref,
                     content: (
                       <>
-                        <span className="truncate">{`All ${gameCount} games that match “${term}”`}</span>
+                        <span className="truncate">{`All ${gameCount.toLocaleString('en')} games that match “${term}”`}</span>
                         <ArrowRight aria-hidden className="size-4 shrink-0" />
                       </>
                     ),
