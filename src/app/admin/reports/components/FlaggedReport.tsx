@@ -1,9 +1,9 @@
 import { ChevronRight } from 'lucide-react'
 import Link from 'next/link'
 import { GameCover } from '@/app/admin/components/GameCover'
-import { RatingMark } from '@/app/admin/components/RatingMark'
 import { type AdminReportWithDetails } from '@/app/admin/reports/adminReport'
 import { StatusBadge } from '@/components/admin'
+import { RatingMark } from '@/components/ui'
 import { ApprovalStatus } from '@orm'
 
 interface Props {

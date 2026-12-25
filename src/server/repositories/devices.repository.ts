@@ -435,7 +435,7 @@ export class DevicesRepository extends BaseRepository {
       modelName,
       brandName: brand.name,
       brandId: brand.id,
-      socName: soc && `${soc.manufacturer} ${soc.name}`,
+      socName: soc?.name ?? null,
       recentListingCount: counts.get(id) ?? 0,
     }))
     return trending.toSorted((a, b) => b.recentListingCount - a.recentListingCount).slice(0, limit)

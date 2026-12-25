@@ -1,6 +1,5 @@
-import { RatingMark } from '@/app/admin/components/RatingMark'
 import { StatusBadge } from '@/components/admin'
-import { Cover, ListRow } from '@/components/ui'
+import { Cover, ListRow, RatingMark } from '@/components/ui'
 import { reportHref } from '@/data/report-kinds'
 import { type ListingType } from '@/schemas/common'
 import { type ApprovalStatus } from '@orm'

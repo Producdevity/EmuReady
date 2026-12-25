@@ -1,5 +1,5 @@
 import { type ReactNode } from 'react'
-import { Card, Cover, PerformanceBadge } from '@/components/ui'
+import { Card, Cover, RatingMark } from '@/components/ui'
 
 export interface ReportSummary {
   title: string | undefined
@@ -27,7 +27,7 @@ export function ReportAside(props: Props) {
           <p className="text-sm text-soft">{parts.filter(Boolean).join(', ')}</p>
         </div>
         {props.rating ? (
-          <PerformanceBadge rank={props.rating.rank} label={props.rating.label} />
+          <RatingMark performance={props.rating} />
         ) : (
           <p className="shrink-0 text-sm text-soft">No rating</p>
         )}

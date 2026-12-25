@@ -19,7 +19,7 @@ export function GameReportsList<Report extends GameReportRow>(props: Props<Repor
         aria-hidden
         className={cn(
           getReportRowClassName(props.canEdit),
-          'hidden pb-2 text-sm text-soft @min-[46rem]:grid',
+          'hidden pb-2 text-sm text-soft @min-[50rem]:grid',
         )}
       >
         <span>{props.hardwareLabel}</span>

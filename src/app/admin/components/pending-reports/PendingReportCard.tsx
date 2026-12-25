@@ -3,7 +3,6 @@ import { type ReactNode } from 'react'
 import { AdminUserLink } from '@/app/admin/components/AdminUserLink'
 import { GameCover } from '@/app/admin/components/GameCover'
 import { DecisionBar, type DecisionBarState } from '@/app/admin/components/queue'
-import { RatingMark } from '@/app/admin/components/RatingMark'
 import { PlainDetails, plainDetailsClassName } from '@/components/admin'
 import {
   getHighestReviewRiskSeverity,
@@ -11,7 +10,14 @@ import {
   ReviewSettings,
   type ReviewSource,
 } from '@/components/compatibility/review'
-import { ActionMenuLink, Card, DetailRow, LocalizedDate, MarkdownRenderer } from '@/components/ui'
+import {
+  ActionMenuLink,
+  Card,
+  DetailRow,
+  LocalizedDate,
+  MarkdownRenderer,
+  RatingMark,
+} from '@/components/ui'
 import { RiskNotice } from './RiskNotice'
 
 interface Props {

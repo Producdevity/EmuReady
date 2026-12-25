@@ -16,7 +16,6 @@ import {
   usePendingCount,
   useReviewQueue,
 } from '@/app/admin/components/queue'
-import { RatingMark } from '@/app/admin/components/RatingMark'
 import { type ReportStats } from '@/app/admin/components/report-stats'
 import { ADMIN_ROUTES } from '@/app/admin/config/routes'
 import { confirmBulkApproval } from '@/app/admin/utils'
@@ -36,7 +35,13 @@ import {
   REJECTION_REASONS,
   type ReviewSource,
 } from '@/components/compatibility/review'
-import { Button, FilterSelect, SegmentedControl, useConfirmDialog } from '@/components/ui'
+import {
+  Button,
+  FilterSelect,
+  RatingMark,
+  SegmentedControl,
+  useConfirmDialog,
+} from '@/components/ui'
 import { REPORT_KINDS, reportHref } from '@/data/report-kinds'
 import { useSortSelect } from '@/hooks/admin'
 import { type ReportType } from '@/lib/analytics'

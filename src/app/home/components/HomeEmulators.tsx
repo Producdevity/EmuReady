@@ -57,7 +57,7 @@ export function HomeEmulators() {
                 <EmulatorLogo name={emulator.name} logo={emulator.logo} />
                 <span className="min-w-0 flex-1">
                   <span className="block font-semibold wrap-anywhere">{emulator.name}</span>
-                  <span className="block truncate text-sm text-soft">
+                  <span className="line-clamp-2 text-sm text-soft">
                     {getSystemsLabel(emulator.systems)}
                   </span>
                 </span>

@@ -10,7 +10,7 @@ import {
   ListRow,
   ListSkeleton,
   LoadError,
-  PerformanceBadge,
+  RatingMark,
   Section,
   SegmentedControl,
 } from '@/components/ui'
@@ -91,13 +91,7 @@ export function HomeNewestReports() {
                   )}
                 </>
               }
-              trailing={
-                <PerformanceBadge
-                  rank={report.performance.rank}
-                  label={report.performance.label}
-                  description={report.performance.description}
-                />
-              }
+              trailing={<RatingMark performance={report.performance} />}
             />
           ))}
         </List>

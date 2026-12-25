@@ -1,6 +1,5 @@
-import { RatingMark } from '@/app/admin/components/RatingMark'
 import { type AdminColumn, type AdminTitleColumn, StatusBadge } from '@/components/admin'
-import { LocalizedDate } from '@/components/ui'
+import { LocalizedDate, RatingMark } from '@/components/ui'
 import { type PerformanceRank } from '@/types/api'
 import { type ApprovalStatus } from '@orm'
 import { AdminUserLink } from './AdminUserLink'
@@ -30,7 +29,7 @@ export function getGameColumn<TReport extends AdminReport>(
   return {
     key: 'game',
     label: 'Game',
-    width: 13,
+    width: 12.5,
     grow: 1.5,
     sortField: 'game.title',
     getTitle: (report) => ({
@@ -55,7 +54,7 @@ export const SYSTEM_COLUMN: AdminColumn<AdminReport> = {
 export const EMULATOR_COLUMN: AdminColumn<AdminReport> = {
   key: 'emulator',
   label: 'Emulator',
-  width: 7,
+  width: 8,
   grow: 0.8,
   sortField: 'emulator.name',
   render: (report) => report.emulator.name,
@@ -64,7 +63,7 @@ export const EMULATOR_COLUMN: AdminColumn<AdminReport> = {
 export const RATING_COLUMN: AdminColumn<AdminReport> = {
   key: 'performance',
   label: 'Rating',
-  width: 7,
+  width: 5.5,
   sortField: 'performance.rank',
   render: (report) => <RatingMark performance={report.performance} />,
 }
@@ -81,7 +80,7 @@ export const USER_COLUMN: AdminColumn<AdminReport> = {
 export const STATUS_COLUMN: AdminColumn<AdminReport> = {
   key: 'status',
   label: 'Status',
-  width: 6.5,
+  width: 5.75,
   sortField: 'status',
   inRow: 'trailing',
   render: (report) => <StatusBadge status={report.status} />,
@@ -90,7 +89,7 @@ export const STATUS_COLUMN: AdminColumn<AdminReport> = {
 export const CREATED_COLUMN: AdminColumn<AdminReport> = {
   key: 'createdAt',
   label: 'Created',
-  width: 7,
+  width: 6,
   sortField: 'createdAt',
   render: (report) => <LocalizedDate date={report.createdAt} format="date" />,
 }

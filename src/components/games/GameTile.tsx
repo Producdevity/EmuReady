@@ -40,9 +40,7 @@ export function GameTile(props: Props) {
         {game.title}
       </span>
       {props.systemName && (
-        <span className="mt-0.5 block truncate text-sm leading-5 text-soft">
-          {props.systemName}
-        </span>
+        <span className="mt-0.5 line-clamp-2 text-sm leading-5 text-soft">{props.systemName}</span>
       )}
       <span className="mt-0.5 block text-sm leading-5 text-soft tabular-nums">
         {rating?.label && (

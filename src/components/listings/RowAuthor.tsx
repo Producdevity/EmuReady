@@ -1,22 +1,23 @@
 import Link from 'next/link'
-import { BannedUserBadge } from '@/components/ui/BannedUserBadge'
+import { BannedUserBadge, VerifiedDeveloperBadge } from '@/components/ui'
 
 interface Props {
   author: { id: string; name: string | null; isBanned: boolean } | null
+  isVerifiedDeveloper: boolean
 }
 
-export function ReportAuthor(props: Props) {
-  const author = props.author
+export function RowAuthor(props: Props) {
+  const { author } = props
   if (!author) return <span className="text-soft">Anonymous</span>
-
   return (
-    <span className="inline-flex min-w-0 items-center gap-2">
+    <span className="flex min-w-0 items-center gap-1.5">
       <Link
         href={`/users/${author.id}`}
-        className="-my-1 min-w-0 py-1 wrap-anywhere text-accent hover:underline"
+        className="relative z-1 line-clamp-2 min-w-0 wrap-anywhere hover:text-accent hover:underline"
       >
         {author.name ?? 'Anonymous'}
       </Link>
+      {props.isVerifiedDeveloper && <VerifiedDeveloperBadge size="sm" className="shrink-0" />}
       <BannedUserBadge
         isBanned={author.isBanned}
         label="BANNED"

@@ -1,5 +1,7 @@
 import Link from 'next/link'
 import { type ReactNode } from 'react'
+import { ReportDate } from '@/components/listings/ReportDate'
+import { RowAuthor } from '@/components/listings/RowAuthor'
 import { RowTooltip } from '@/components/listings/RowTooltip'
 import { Cover, EditButton, LocalizedDate, RatingRail } from '@/components/ui'
 import { PC_OS_LABELS } from '@/data/pc-os'
@@ -9,8 +11,6 @@ import { HelpfulVotes } from './HelpfulVotes'
 import { RatingName } from './RatingName'
 import { type ReportColumnKey } from './report-columns'
 import { getEmulatorVersion, getHardware, type ReportRow } from './report-row'
-import { ReportDate } from './ReportDate'
-import { RowAuthor } from './RowAuthor'
 import { TwoLines } from './TwoLines'
 import { VerifiedMark } from './VerifiedMark'
 
@@ -76,7 +76,7 @@ export function ReportCell(props: Props) {
     case 'rating':
       return (
         <span className="block">
-          <span className="mb-1 flex items-center gap-1.5 font-medium">
+          <span className="mb-1 flex items-center gap-1.5 font-semibold">
             <RatingName report={report} href={props.href} />
             <VerifiedMark report={report} href={props.href} />
           </span>
@@ -86,7 +86,7 @@ export function ReportCell(props: Props) {
     case 'helpful':
       return <HelpfulVotes report={report} />
     case 'user':
-      return <RowAuthor report={report} />
+      return <RowAuthor author={report.author} isVerifiedDeveloper={report.isVerifiedDeveloper} />
     case 'date':
       return (
         <RowTooltip

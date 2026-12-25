@@ -1,5 +1,5 @@
 import Link from 'next/link'
-import { Cover, LocalizedDate, RatingRail } from '@/components/ui'
+import { Cover, LocalizedDate, RatingMark } from '@/components/ui'
 import { reportHref } from '@/data/report-kinds'
 import { type RouterOutput } from '@/types/trpc'
 import { brandedName, graphicsLabel } from '@/utils/hardware-label'
@@ -52,12 +52,7 @@ export function FeedRow(props: Props) {
           <span>, {report.emulator.name}</span>
         </p>
       </div>
-      <div className="w-22 shrink-0">
-        <p title={report.performance.description ?? undefined} className="font-semibold">
-          {report.performance.label}
-        </p>
-        <RatingRail rank={report.performance.rank} className="mt-0.5" />
-      </div>
+      <RatingMark performance={report.performance} />
     </li>
   )
 }

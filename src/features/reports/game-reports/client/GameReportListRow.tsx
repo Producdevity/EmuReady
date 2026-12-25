@@ -3,9 +3,10 @@
 import { MessageSquare } from 'lucide-react'
 import Link from 'next/link'
 import { EmulatorLogo } from '@/components/icons'
-import { ReportAuthor } from '@/components/listings/ReportAuthor'
+import { ReportDate } from '@/components/listings/ReportDate'
+import { RowAuthor } from '@/components/listings/RowAuthor'
 import { RowTooltip } from '@/components/listings/RowTooltip'
-import { EditButton, LocalizedDate, RatingRail, VerifiedDeveloperBadge } from '@/components/ui'
+import { EditButton, LocalizedDate, RatingRail } from '@/components/ui'
 import { adminEditReportHref, reportHref } from '@/data/report-kinds'
 import { type GameReportRow } from '@/features/reports/game-reports/shared/game-report-list.schemas'
 import { cn } from '@/lib/utils'
@@ -42,13 +43,12 @@ export function GameReportListRow(props: Props) {
         {hardware.details && <p className="text-sm text-soft">{hardware.details}</p>}
       </div>
 
-      <div className="relative flex min-w-0 items-center gap-2 justify-self-start @max-[46rem]:row-start-2">
+      <div className="relative flex min-w-0 items-center gap-2 justify-self-start @max-[50rem]:row-start-2">
         <EmulatorLogo name={report.emulator.name} logo={report.emulator.logo} size="sm" />
-        <span className="min-w-0 wrap-anywhere">{report.emulator.name}</span>
-        {report.isVerifiedDeveloper && <VerifiedDeveloperBadge size="sm" />}
+        <span className="min-w-0 wrap-break-word">{report.emulator.name}</span>
       </div>
 
-      <div className="col-start-2 row-start-1 @min-[46rem]:col-start-3">
+      <div className="col-start-2 row-start-1 @min-[50rem]:col-start-3">
         <p className="font-semibold">
           {report.performance.description ? (
             <RowTooltip href={href} text={report.performance.description}>
@@ -65,20 +65,20 @@ export function GameReportListRow(props: Props) {
         {report.voteCount > 0 ? (
           <>
             <span className="font-medium text-ink">{`${report.upVotes} of ${report.voteCount}`}</span>{' '}
-            <span className="@min-[46rem]:sr-only">found this helpful</span>
+            <span className="@min-[50rem]:sr-only">found this helpful</span>
           </>
         ) : (
           'No votes'
         )}
       </p>
 
-      <div className="relative min-w-0 justify-self-start text-sm wrap-anywhere">
-        <ReportAuthor author={report.author} />
+      <div className="min-w-0 justify-self-start">
+        <RowAuthor author={report.author} isVerifiedDeveloper={report.isVerifiedDeveloper} />
       </div>
 
       <div className="text-sm text-soft">
         <RowTooltip href={href} text={<LocalizedDate date={report.createdAt} format="dateTime" />}>
-          <LocalizedDate date={report.createdAt} format="date" />
+          <ReportDate date={report.createdAt} />
         </RowTooltip>
         {report.commentCount > 0 && (
           <span className="flex items-center gap-1">
@@ -90,7 +90,7 @@ export function GameReportListRow(props: Props) {
       </div>
 
       {props.canEdit && (
-        <div className="relative justify-self-end @max-[46rem]:col-start-2">
+        <div className="relative justify-self-end @max-[50rem]:col-start-2">
           <EditButton href={adminEditReportHref(type, report.id)} title="Edit report" />
         </div>
       )}

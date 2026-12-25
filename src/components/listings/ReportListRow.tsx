@@ -1,6 +1,6 @@
 import Link from 'next/link'
 import { type ReactNode } from 'react'
-import { Cover, RatingRail } from '@/components/ui'
+import { Cover, RatingMark } from '@/components/ui'
 import { type PerformanceRank } from '@/types/api'
 import { getGameCoverUrl } from '@/utils/images/getGameCoverUrl'
 
@@ -48,14 +48,7 @@ export function ReportListRow(props: Props) {
       {props.meta && (
         <div className="shrink-0 text-right text-sm text-soft max-sm:hidden">{props.meta}</div>
       )}
-      {performance && (
-        <div className="w-18.5 shrink-0 sm:w-22">
-          <p title={performance.description ?? undefined} className="font-semibold">
-            {performance.label}
-          </p>
-          <RatingRail rank={performance.rank} className="mt-0.5 w-full" />
-        </div>
-      )}
+      {performance && <RatingMark performance={performance} />}
       {props.children && <div className="relative shrink-0">{props.children}</div>}
       {props.actions && (
         <div className="relative flex w-full items-center gap-2.5 max-sm:*:data-[slot=button]:flex-1 sm:w-auto sm:shrink-0">

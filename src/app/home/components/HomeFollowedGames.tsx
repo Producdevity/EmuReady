@@ -2,7 +2,7 @@
 
 import { useUser } from '@clerk/nextjs'
 import Link from 'next/link'
-import { Cover, EmptyState, List, ListRow, PerformanceBadge, Section } from '@/components/ui'
+import { Cover, EmptyState, List, ListRow, RatingMark, Section } from '@/components/ui'
 import { api } from '@/lib/api'
 import getGameImageUrl from '@/utils/images/getGameImageUrl'
 import { formatCountLabel } from '@/utils/text'
@@ -33,7 +33,7 @@ export function HomeFollowedGames() {
               leading={<Cover title={game.title} src={getGameImageUrl(game)} size="sm" />}
               title={game.title}
               detail={`${formatCountLabel('new report', newReportCount)} this week`}
-              trailing={rating && <PerformanceBadge rank={rating.rank} label={rating.label} />}
+              trailing={rating && <RatingMark performance={rating} />}
             />
           ))}
         </List>

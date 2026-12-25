@@ -3,7 +3,7 @@
 import { Check, Plus } from 'lucide-react'
 import Link from 'next/link'
 import { ReportLoadError } from '@/app/listings/components/shared/ReportLoadError'
-import { Button, Card, Cover, RatingRail } from '@/components/ui'
+import { Button, Card, Cover, RatingMark } from '@/components/ui'
 import { REPORT_KINDS, reportHref } from '@/data/report-kinds'
 import { api } from '@/lib/api'
 import { getLoadErrorReason, getServerAnswer } from '@/lib/trpc-client-errors'
@@ -54,10 +54,7 @@ export function ReportAdded(props: Props) {
             <p className="font-semibold wrap-anywhere">{report.game.title}</p>
             <p className="text-sm text-soft">{`${hardware}, ${report.emulator.name}`}</p>
           </div>
-          <div className="shrink-0">
-            <p className="mb-1.5 font-semibold">{report.performance.label}</p>
-            <RatingRail rank={report.performance.rank} />
-          </div>
+          <RatingMark performance={report.performance} />
         </div>
         <ReportSteps status={report.status} createdAt={report.createdAt} />
         <div className="mt-7 flex flex-wrap justify-center gap-3">

@@ -54,7 +54,7 @@ const SHARED_COLUMNS: ReportColumn[] = [
   { key: 'emulator', label: 'Emulator', sort: 'emulator', minWidth: 90, share: 1 },
   RATING,
   { key: 'helpful', label: 'Helpful', sort: 'helpful', minWidth: 84 },
-  { key: 'user', label: 'User', sort: 'user', minWidth: 78, share: 0.6 },
+  { key: 'user', label: 'User', sort: 'user', minWidth: 78, share: 1 },
   DATE,
 ]
 

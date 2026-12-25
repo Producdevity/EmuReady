@@ -1,5 +1,7 @@
 import Link from 'next/link'
 import { type ReactNode } from 'react'
+import { ReportDate } from '@/components/listings/ReportDate'
+import { RowAuthor } from '@/components/listings/RowAuthor'
 import { Cover, EditButton, List, RatingRail } from '@/components/ui'
 import { adminEditReportHref, reportHref } from '@/data/report-kinds'
 import { useArrowFocus } from '@/hooks/useArrowFocus'
@@ -9,8 +11,6 @@ import getGameImageUrl from '@/utils/images/getGameImageUrl'
 import { HelpfulVotes } from './HelpfulVotes'
 import { type ReportListViewer } from './report-columns'
 import { getHardware, type ReportRow } from './report-row'
-import { ReportDate } from './ReportDate'
-import { RowAuthor } from './RowAuthor'
 import { VerifiedMark } from './VerifiedMark'
 
 interface Props {
@@ -51,7 +51,7 @@ export function ReportCards(props: Props) {
                   <p>{`${report.game.system.name}, ${report.emulator.name}`}</p>
                 </div>
                 <div className="w-19 shrink-0 text-base text-ink">
-                  <p className="mb-1 flex items-center gap-1 leading-5 font-medium">
+                  <p className="mb-1 flex items-center gap-1 leading-5 font-semibold">
                     {report.performance.label}
                     <VerifiedMark report={report} href={href} />
                   </p>
@@ -59,7 +59,10 @@ export function ReportCards(props: Props) {
                 </div>
               </div>
               <div className="mt-0.5 flex min-h-5 items-center gap-3">
-                <RowAuthor report={report} />
+                <RowAuthor
+                  author={report.author}
+                  isVerifiedDeveloper={report.isVerifiedDeveloper}
+                />
                 <HelpfulVotes report={report} />
                 <ReportDate date={report.createdAt} />
                 {viewer !== 'signedOut' && (
