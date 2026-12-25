@@ -147,6 +147,7 @@ describe('game page Handheld Reports', () => {
         isVerifiedDeveloper: true,
         successRate: calculateWilsonScore(9, 1),
         voteCount: 10,
+        upVotes: 9,
         commentCount: 1,
       },
     ])

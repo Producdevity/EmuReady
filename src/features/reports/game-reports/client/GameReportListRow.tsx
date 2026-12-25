@@ -4,19 +4,12 @@ import { MessageSquare } from 'lucide-react'
 import Link from 'next/link'
 import { EmulatorLogo } from '@/components/icons'
 import { ReportAuthor } from '@/components/listings/ReportAuthor'
-import {
-  EditButton,
-  LocalizedDate,
-  RatingRail,
-  SuccessRateBar,
-  VerifiedDeveloperBadge,
-} from '@/components/ui'
+import { EditButton, LocalizedDate, RatingRail, VerifiedDeveloperBadge } from '@/components/ui'
 import { REPORT_KINDS, reportHref } from '@/data/report-kinds'
 import { type GameReportRow } from '@/features/reports/game-reports/shared/game-report-list.schemas'
 import { useEmulatorLogos } from '@/hooks'
 import { cn } from '@/lib/utils'
 import { type ListingType } from '@/schemas/common'
-import { formatCountLabel } from '@/utils/text'
 import { getReportRowClassName } from './game-report-columns'
 
 export interface Hardware {
@@ -67,16 +60,16 @@ export function GameReportListRow(props: Props) {
         <RatingRail rank={report.performance.rank} className="mt-0.5" />
       </div>
 
-      <div className="text-sm text-soft">
+      <p className="text-sm text-soft">
         {report.voteCount > 0 ? (
           <>
-            <SuccessRateBar rate={report.successRate * 100} voteCount={report.voteCount} compact />
-            <span className="mt-1 block">{formatCountLabel('vote', report.voteCount)}</span>
+            <span className="font-medium text-ink">{`${report.upVotes} of ${report.voteCount}`}</span>{' '}
+            <span className="@min-[46rem]:sr-only">found this helpful</span>
           </>
         ) : (
           'No votes'
         )}
-      </div>
+      </p>
 
       <div className="relative min-w-0 justify-self-start text-sm">
         <ReportAuthor author={report.author} />
