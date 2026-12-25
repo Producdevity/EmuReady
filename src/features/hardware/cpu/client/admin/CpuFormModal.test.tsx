@@ -1,6 +1,6 @@
 import { fireEvent, render, screen, waitFor } from '@testing-library/react'
-import { beforeAll, beforeEach, describe, expect, it, vi } from 'vitest'
-import type { CpuFormModal as CpuFormModalComponent } from './CpuFormModal'
+import { beforeEach, describe, expect, it, vi } from 'vitest'
+import { CpuFormModal } from './CpuFormModal'
 import type { CpuDetail } from '@/features/hardware/cpu/shared/cpu.types'
 
 const apiMocks = vi.hoisted(() => ({
@@ -27,8 +27,6 @@ vi.mock('@/lib/api', () => ({
   },
 }))
 
-let CpuFormModal: typeof CpuFormModalComponent
-
 const BRAND_ID = '00000000-0000-4000-a000-000000000002'
 const CPU_ID = '00000000-0000-4000-a000-000000000001'
 
@@ -43,10 +41,6 @@ const cpu = {
 } satisfies CpuDetail
 
 describe('CpuFormModal', () => {
-  beforeAll(async () => {
-    ;({ CpuFormModal } = await import('./CpuFormModal'))
-  })
-
   beforeEach(() => {
     vi.clearAllMocks()
     apiMocks.createMutateAsync.mockResolvedValue(cpu)
