@@ -3,6 +3,7 @@ import { RATING_COUNT } from '@/data/ratings'
 import { GpuFilterIdSchema } from '@/features/reports/shared/pc-graphics'
 import { MAX_INT32 } from '@/schemas/common'
 import { PcOs } from '@orm'
+import { MAX_SETTING_KEY_LENGTH } from './setting-key'
 
 export const MAX_FILTER_VALUES = 100
 export const MAX_SEARCH_LENGTH = 200
@@ -13,7 +14,7 @@ const MemorySchema = z.number().int().positive().max(MAX_INT32).nullable().defau
 const SettingFilterSchema = z.object({
   fieldId: z.uuid(),
   /** Keys made by `settingKey`, so different spellings of one answer count as one value. */
-  values: z.array(z.string().min(1)).min(1).max(MAX_FILTER_VALUES),
+  values: z.array(z.string().min(1).max(MAX_SETTING_KEY_LENGTH)).min(1).max(MAX_FILTER_VALUES),
 })
 export type SettingFilter = z.output<typeof SettingFilterSchema>
 

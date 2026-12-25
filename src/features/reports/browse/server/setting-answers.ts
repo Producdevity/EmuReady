@@ -1,6 +1,6 @@
-import { formatCustomFieldValue } from '@/components/compatibility/custom-fields/formatCustomFieldValue'
 import { settingKey } from '@/features/reports/browse/shared/setting-key'
 import { isCustomFieldValueEmpty } from '@/utils/custom-fields'
+import { formatCustomFieldValue } from '@/utils/format-custom-field-value'
 import { type SettingFieldRecord } from './persistence/report-settings.prisma'
 
 export interface SettingAnswer {

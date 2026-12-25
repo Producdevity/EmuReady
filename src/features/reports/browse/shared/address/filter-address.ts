@@ -6,6 +6,7 @@ import {
   type ReportFilters,
   type SettingFilter,
 } from '@/features/reports/browse/shared/report-filters.schemas'
+import { MAX_SETTING_KEY_LENGTH } from '@/features/reports/browse/shared/setting-key'
 import { GpuFilterIdSchema } from '@/features/reports/shared/pc-graphics'
 import { MAX_INT32 } from '@/schemas/common'
 import { PcOs } from '@orm'
@@ -59,8 +60,9 @@ function readSettings(params: URLSearchParams): SettingFilter[] {
     const fieldId = IdSchema.safeParse(entry.slice(0, separator))
     if (!fieldId.success) continue
     const values = settings.get(fieldId.data) ?? new Set()
-    for (const value of entry.slice(separator + 1).split(',')) {
-      if (value) values.add(decodeText(value))
+    for (const encoded of entry.slice(separator + 1).split(',')) {
+      const value = decodeText(encoded)
+      if (value && value.length <= MAX_SETTING_KEY_LENGTH) values.add(value)
     }
     if (values.size > 0) settings.set(fieldId.data, values)
   }

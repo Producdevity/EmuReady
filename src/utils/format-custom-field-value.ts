@@ -4,7 +4,17 @@ import {
   isListedDriverValue,
 } from '@/features/custom-fields/driver/shared/driver-version'
 import { CustomFieldType } from '@orm'
-import { type CompatibilityCustomFieldValue } from './types'
+
+interface CustomFieldAnswer {
+  value: unknown
+  customFieldDefinition: {
+    type: CustomFieldType
+    name?: string | null
+    options?: unknown
+    rangeDecimals?: number | null
+    rangeUnit?: string | null
+  }
+}
 
 interface SelectOption {
   value: string
@@ -49,7 +59,7 @@ function toRangeNumber(value: unknown): number | null {
   return Number(value)
 }
 
-export function formatCustomFieldValue(fieldValue: CompatibilityCustomFieldValue): string {
+export function formatCustomFieldValue(fieldValue: CustomFieldAnswer): string {
   const { value, customFieldDefinition: field } = fieldValue
 
   switch (field.type) {

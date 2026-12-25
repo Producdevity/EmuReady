@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { settingKey } from './setting-key'
+import { MAX_SETTING_KEY_LENGTH, settingKey } from './setting-key'
 
 describe('settingKey', () => {
   it.each([
@@ -18,5 +18,9 @@ describe('settingKey', () => {
     ['rev3', 're3'],
   ])('keeps %j and %j apart', (first, second) => {
     expect(settingKey(first)).not.toBe(settingKey(second))
+  })
+
+  it('shortens a long answer to a key that the filter accepts', () => {
+    expect(settingKey('x'.repeat(MAX_SETTING_KEY_LENGTH + 1))).toHaveLength(MAX_SETTING_KEY_LENGTH)
   })
 })

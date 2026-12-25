@@ -4,6 +4,7 @@ import {
   type ReportFilters,
   ReportFiltersSchema,
 } from '@/features/reports/browse/shared/report-filters.schemas'
+import { MAX_SETTING_KEY_LENGTH } from '@/features/reports/browse/shared/setting-key'
 import { INTEGRATED_GRAPHICS_ID } from '@/features/reports/shared/pc-graphics'
 import { PcOs } from '@orm'
 import { addressQuery } from './address-params'
@@ -99,6 +100,13 @@ describe('filters in the address', () => {
     expect(read('minMemory=0&maxMemory=99999999999&os=BEOS', 'pc')).toEqual(
       ReportFiltersSchema.parse({ type: 'pc' }),
     )
+  })
+
+  it('leaves out a setting value that no report can have', () => {
+    const tooLong = 'x'.repeat(MAX_SETTING_KEY_LENGTH + 1)
+    expect(read(`emulatorIds=${a}&settings=${a}:${tooLong},on`).settings).toEqual([
+      { fieldId: a, values: ['on'] },
+    ])
   })
 
   it('keeps settings only with exactly one emulator', () => {

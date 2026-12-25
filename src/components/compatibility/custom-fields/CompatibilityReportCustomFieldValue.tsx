@@ -1,5 +1,5 @@
+import { formatCustomFieldValue } from '@/utils/format-custom-field-value'
 import { CustomFieldType } from '@orm'
-import { formatCustomFieldValue } from './formatCustomFieldValue'
 import { type CompatibilityCustomFieldValue } from './types'
 
 interface Props {
