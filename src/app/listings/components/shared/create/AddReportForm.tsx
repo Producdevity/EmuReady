@@ -146,8 +146,14 @@ export function AddReportForm(props: Props) {
         onFocusCapture={report.onFocus}
         actions={
           <div className="space-y-3">
-            <Button type="submit" size="lg" isFullWidth isLoading={form.formState.isSubmitting}>
-              Send report
+            <Button
+              type="submit"
+              size="lg"
+              isFullWidth
+              isLoading={form.formState.isSubmitting}
+              loadingText="Submitting"
+            >
+              Submit report
             </Button>
             {draftSaving.status && (
               <DraftNotice

@@ -162,7 +162,7 @@ function submittedReport(kind: Kind, request: Request) {
 }
 
 function submitButton(page: Page) {
-  return page.getByRole('button', { name: 'Send report' })
+  return page.getByRole('button', { name: 'Submit report' })
 }
 
 /** Without a last report the form starts empty. */

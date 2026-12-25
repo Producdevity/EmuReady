@@ -51,7 +51,9 @@ export function GameTile(props: Props) {
             {', '}
           </>
         )}
-        {props.reportCount === 0 ? 'No reports' : formatCountLabel('report', props.reportCount)}
+        <span className="whitespace-nowrap">
+          {props.reportCount === 0 ? 'No reports' : formatCountLabel('report', props.reportCount)}
+        </span>
       </span>
       {props.children}
     </Link>

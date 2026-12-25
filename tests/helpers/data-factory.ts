@@ -137,7 +137,7 @@ export async function createHandheldListing(page: Page): Promise<void> {
   await expect(notesField).toBeVisible()
   await notesField.fill(`E2E test handheld listing ${randomUUID()}`)
 
-  const submitBtn = page.getByRole('button', { name: 'Send report' })
+  const submitBtn = page.getByRole('button', { name: 'Submit report' })
   await submitBtn.click()
 
   await expect(page).toHaveURL(/\/listings\/[^/]+\/added$/)
@@ -232,7 +232,7 @@ async function submitPcListingForm(page: Page): Promise<'created' | 'already-exi
       response.request().method() === 'POST',
   )
 
-  await page.getByRole('button', { name: 'Send report' }).click()
+  await page.getByRole('button', { name: 'Submit report' }).click()
 
   const response = await responsePromise
   if (response.status() === 409) return 'already-exists'

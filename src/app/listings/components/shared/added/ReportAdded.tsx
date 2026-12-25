@@ -39,7 +39,7 @@ export function ReportAdded(props: Props) {
             className="size-7.5 transition-[opacity,scale] delay-120 duration-320 ease-spring starting:scale-50 starting:opacity-0"
           />
         </span>
-        <h1 className="mt-3.5 text-title">Report sent</h1>
+        <h1 className="mt-3.5 text-title">Report submitted</h1>
         <div className="mt-5.5 mb-6.5 flex items-center gap-4 rounded-control bg-well p-4 text-left shadow-sunken">
           <Cover title={report.game.title} src={getGameImageUrl(report.game)} size="sm" />
           <div className="min-w-0 flex-1">

@@ -209,7 +209,7 @@ it.each([
   ['pc', `/pc-listings/${fieldId(40)}/added`],
 ] as const)('says what happens next after a %s report is sent', async (kind, href) => {
   await prepareForm(kind)
-  fireEvent.click(screen.getByRole('button', { name: 'Send report' }))
+  fireEvent.click(screen.getByRole('button', { name: 'Submit report' }))
 
   await waitFor(() => expect(mocks.push).toHaveBeenCalledExactlyOnceWith(href))
 })
@@ -226,7 +226,7 @@ describe.each(['handheld', 'pc'] as const)('%s last emulator settings', (kind) =
     expect(getFeature('Off')).toBeChecked()
     expect(screen.getByRole('slider', { name: 'Scale slider' })).toHaveValue('0')
     expect(getNote()).toHaveValue('Keep these report notes')
-    fireEvent.click(screen.getByRole('button', { name: 'Send report' }))
+    fireEvent.click(screen.getByRole('button', { name: 'Submit report' }))
     const mutation = kind === 'handheld' ? mocks.handheld : mocks.pc
     await waitFor(() => expect(mutation).toHaveBeenCalledOnce())
     expect(mutation).toHaveBeenCalledWith(
@@ -256,7 +256,7 @@ describe.each(['handheld', 'pc'] as const)('%s last emulator settings', (kind) =
     expect(screen.getByRole('spinbutton', { name: 'Scale' })).toHaveValue(null)
     expect(screen.getByRole('combobox', { name: 'Backend' })).toHaveDisplayValue('Not set')
     fireEvent.click(getFeature('Off'))
-    fireEvent.click(screen.getByRole('button', { name: 'Send report' }))
+    fireEvent.click(screen.getByRole('button', { name: 'Submit report' }))
     const mutation = kind === 'handheld' ? mocks.handheld : mocks.pc
     await waitFor(() => expect(mutation).toHaveBeenCalledOnce())
     expect(mutation).toHaveBeenCalledWith(
@@ -278,7 +278,7 @@ describe.each(['handheld', 'pc'] as const)('%s last emulator settings', (kind) =
     const group = screen.getByRole('radiogroup', { name: 'Enable feature' })
     expect(within(group).queryByRole('radio', { name: 'Not set' })).not.toBeInTheDocument()
     expect(within(group).queryByRole('radio', { checked: true })).not.toBeInTheDocument()
-    fireEvent.click(screen.getByRole('button', { name: 'Send report' }))
+    fireEvent.click(screen.getByRole('button', { name: 'Submit report' }))
     expect(await screen.findAllByText('Enable feature is required')).toHaveLength(2)
     expect(kind === 'handheld' ? mocks.handheld : mocks.pc).not.toHaveBeenCalled()
   })
@@ -330,7 +330,7 @@ describe.each(['handheld', 'pc'] as const)('%s last emulator settings', (kind) =
     await showAllSettings()
     expect(await screen.findByLabelText('Other setting 21')).toHaveValue('')
     fireEvent.change(screen.getByLabelText('Other setting 24'), { target: { value: 'New' } })
-    fireEvent.click(screen.getByRole('button', { name: 'Send report' }))
+    fireEvent.click(screen.getByRole('button', { name: 'Submit report' }))
     const mutation = kind === 'handheld' ? mocks.handheld : mocks.pc
     await waitFor(() => expect(mutation).toHaveBeenCalledOnce())
     expect(mutation).toHaveBeenCalledWith(
@@ -354,7 +354,7 @@ describe.each(['handheld', 'pc'] as const)('%s last emulator settings', (kind) =
     fireEvent.change(screen.getByLabelText('Emulator Version'), {
       target: { value: 'Submitted version' },
     })
-    fireEvent.click(screen.getByRole('button', { name: 'Send report' }))
+    fireEvent.click(screen.getByRole('button', { name: 'Submit report' }))
     await waitFor(() => expect(mutation).toHaveBeenCalledOnce())
     expect(storage.getItem(settingsKey)).toBeNull()
     fireEvent.change(screen.getByLabelText('Emulator Version'), {
@@ -388,7 +388,7 @@ describe.each(['handheld', 'pc'] as const)('%s last emulator settings', (kind) =
     fireEvent.change(screen.getByLabelText('Emulator Version'), {
       target: { value: 'Failed version' },
     })
-    fireEvent.click(screen.getByRole('button', { name: 'Send report' }))
+    fireEvent.click(screen.getByRole('button', { name: 'Submit report' }))
     await waitFor(() => expect(toast.error).toHaveBeenCalled())
     expect(JSON.parse(storage.getItem(settingsKey) ?? '{}')).toEqual(previous)
     expect(mocks.push).not.toHaveBeenCalled()
@@ -401,7 +401,7 @@ describe.each(['handheld', 'pc'] as const)('%s last emulator settings', (kind) =
     })
     const warn = vi.spyOn(console, 'warn').mockImplementation(() => {})
     try {
-      fireEvent.click(screen.getByRole('button', { name: 'Send report' }))
+      fireEvent.click(screen.getByRole('button', { name: 'Submit report' }))
       await waitFor(() => expect(mocks.push).toHaveBeenCalled())
       expect(toast.error).not.toHaveBeenCalled()
       expect(toast.warning).toHaveBeenCalledWith(
@@ -583,7 +583,7 @@ it('lists what is missing, in the order of the page, with a way to each field', 
     expect(screen.getByRole('combobox', { name: 'Game' })).toHaveTextContent(game.title),
   )
   await screen.findByRole('slider', { name: 'Rating' })
-  fireEvent.click(screen.getByRole('button', { name: 'Send report' }))
+  fireEvent.click(screen.getByRole('button', { name: 'Submit report' }))
 
   const summary = await screen.findByRole('alert')
   await waitFor(() => expect(summary).toHaveFocus())
@@ -639,12 +639,12 @@ describe('starting from the last report', () => {
       'Not chosen',
     )
 
-    fireEvent.click(screen.getByRole('button', { name: 'Send report' }))
+    fireEvent.click(screen.getByRole('button', { name: 'Submit report' }))
     await waitFor(() => expect(screen.getByRole('slider', { name: 'Rating' })).toHaveFocus())
     expect(mocks.handheld).not.toHaveBeenCalled()
 
     fireEvent.click(screen.getByRole('slider', { name: 'Rating' }))
-    fireEvent.click(screen.getByRole('button', { name: 'Send report' }))
+    fireEvent.click(screen.getByRole('button', { name: 'Submit report' }))
     await waitFor(() => expect(mocks.handheld).toHaveBeenCalledOnce())
     expect(mocks.handheld).toHaveBeenCalledWith(
       expect.objectContaining({
@@ -751,7 +751,7 @@ describe('drafts', () => {
   it('is gone once the report is sent', async () => {
     await prepareForm('handheld')
     await screen.findByRole('button', { name: 'Discard draft' })
-    fireEvent.click(screen.getByRole('button', { name: 'Send report' }))
+    fireEvent.click(screen.getByRole('button', { name: 'Submit report' }))
     await waitFor(() => expect(mocks.push).toHaveBeenCalled())
     expect(storage.getItem(`${storageKeys.newListing.draft}:${userId}:handheld`)).toBe('null')
   })

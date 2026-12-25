@@ -10,7 +10,7 @@ interface Props {
 }
 
 export const reportAddedMetadata: Metadata = {
-  title: 'Report sent',
+  title: 'Report submitted',
   robots: { index: false },
 }
 
