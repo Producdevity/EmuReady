@@ -2,6 +2,7 @@ import { WIDE_QUERY } from '@/data/breakpoints'
 import { logger } from '@/lib/logger'
 import toast from '@/lib/toast'
 import { getServerAnswer } from '@/lib/trpc-client-errors'
+import { groupBy } from '@/utils/array'
 import { formatCountLabel } from '@/utils/text'
 import { type ApprovalStatus } from '@orm'
 import { getNotSentText, getStatusWord, type ReviewDecision } from './review-decision'
@@ -142,7 +143,7 @@ export class DecisionQueue<TEntry extends QueueEntry> {
   /** Without an entry it sends everything that failed. */
   readonly sendAgain = async (entryId?: string) => {
     const again = this.state.failed.filter((item) => !entryId || item.entry.id === entryId)
-    const groups = Map.groupBy(
+    const groups = groupBy(
       again,
       ({ decision }) => `${decision.status}:${decision.notes ?? ''}`,
     ).values()

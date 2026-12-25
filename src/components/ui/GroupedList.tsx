@@ -1,4 +1,5 @@
 import { type ReactNode, useId } from 'react'
+import { groupBy } from '@/utils/array'
 import { List } from './List'
 
 interface Props<TItem> {
@@ -12,7 +13,7 @@ interface Props<TItem> {
 /** Lists under small headings, such as the days of a timeline. */
 export function GroupedList<TItem>(props: Props<TItem>) {
   const id = useId()
-  const groups = [...Map.groupBy(props.items, props.getHeading)]
+  const groups = [...groupBy(props.items, props.getHeading)]
 
   return (
     <div className="space-y-6">

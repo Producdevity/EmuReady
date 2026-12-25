@@ -9,7 +9,8 @@ const LONGEST_WAIT = ms.seconds(3)
  * Clerk has renewed the token. So no answer has to be thrown away and asked for again.
  */
 export function createSessionGate(initialSession: string | null | undefined) {
-  const opened = Promise.withResolvers<void>()
+  let release = () => {}
+  const opened = new Promise<void>((resolve) => (release = resolve))
   const sentSessions = new Set<string | null | undefined>()
   let isOpen = initialSession !== undefined
 
@@ -17,10 +18,7 @@ export function createSessionGate(initialSession: string | null | undefined) {
     async pass() {
       if (isOpen) return
       if (readSentSession(document.cookie) === undefined) {
-        await Promise.race([
-          opened.promise,
-          new Promise((resolve) => setTimeout(resolve, LONGEST_WAIT)),
-        ])
+        await Promise.race([opened, new Promise((resolve) => setTimeout(resolve, LONGEST_WAIT))])
         if (isOpen) return
       }
       sentSessions.add(readSentSession(document.cookie))
@@ -29,7 +27,7 @@ export function createSessionGate(initialSession: string | null | undefined) {
     open(session: string | null) {
       if (isOpen) return { hasOtherAnswers: false }
       isOpen = true
-      opened.resolve()
+      release()
       return { hasOtherAnswers: [...sentSessions].some((sent) => sent !== session) }
     },
   }

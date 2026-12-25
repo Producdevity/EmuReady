@@ -1,4 +1,5 @@
 import { type ReactNode, useId } from 'react'
+import { groupBy } from '@/utils/array'
 import { useLocalizedDate } from '@/utils/date'
 
 interface Props<TItem> {
@@ -21,7 +22,7 @@ export function MonthList<TItem extends { createdAt: Date }>(props: Props<TItem>
     )
   }
 
-  return [...Map.groupBy(props.items, (item) => formatMonthYear(item.createdAt))].map(
+  return [...groupBy(props.items, (item) => formatMonthYear(item.createdAt))].map(
     ([month, items], index) => (
       <section key={month} aria-labelledby={`${id}-${index}`}>
         <h2

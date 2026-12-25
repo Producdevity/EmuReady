@@ -21,7 +21,7 @@ export function HeaderSearch() {
       if (event.key.toLowerCase() !== 'k' || !(event.ctrlKey || event.metaKey)) return
       event.preventDefault()
       const field = fieldRef.current
-      if (!field?.checkVisibility()) return setIsDialogOpen(true)
+      if (!field?.offsetParent) return setIsDialogOpen(true)
       if (document.activeElement === field) return
       returnRef.current =
         document.activeElement instanceof HTMLElement ? document.activeElement : null

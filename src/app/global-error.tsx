@@ -54,6 +54,9 @@ const STYLES = `
     background: light-dark(#2747ff, #4a62f0);
     color: #ffffff;
   }
+  @supports not (color: light-dark(#fff, #000)) {
+    .crash .main-action { border-color: currentcolor; color: inherit; }
+  }
   .crash :focus-visible { outline: 3px solid light-dark(#2747ff, #9db0ff); outline-offset: 2px; }
 `
 

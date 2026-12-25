@@ -16,5 +16,9 @@ export function ReportFactLink(props: Props) {
 }
 
 function getHost(href: string): string {
-  return URL.canParse(href) ? new URL(href).hostname.replace(/^www\./, '') : href
+  try {
+    return new URL(href).hostname.replace(/^www\./, '')
+  } catch {
+    return href
+  }
 }
