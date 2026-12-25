@@ -11,17 +11,20 @@ import type { Locator, Page } from '@playwright/test'
 
 const ACTOR_EMAIL = 'user@emuready.com'
 
-async function expectLatestTrustActions(page: Page, actions: string[]) {
-  await page.goto('/admin/trust-logs', { waitUntil: 'domcontentloaded' })
-  await page.getByPlaceholder(/search users/i).fill(ACTOR_EMAIL)
+async function openTrustLog(page: Page, search?: string) {
+  const query = search ? `?search=${encodeURIComponent(search)}` : ''
+  await page.goto(`/admin/trust-logs${query}`, { waitUntil: 'domcontentloaded' })
+  await expect(page.getByRole('heading', { level: 1, name: 'Trust log' })).toBeVisible()
+  return page.getByRole('list', { name: 'Trust log' }).getByRole('listitem')
+}
 
-  const rows = page.locator('table tbody tr')
+async function expectLatestTrustActions(page: Page, actions: string[]) {
+  const entries = await openTrustLog(page, ACTOR_EMAIL)
+
   await expect
     .poll(async () => {
-      const latest = (await rows.allInnerTexts()).slice(0, actions.length)
-      return actions.every((action) =>
-        latest.some((row) => row.includes(ACTOR_EMAIL) && row.includes(action)),
-      )
+      const latest = (await entries.allInnerTexts()).slice(0, actions.length)
+      return actions.every((action) => latest.some((entry) => entry.includes(action)))
     })
     .toBe(true)
 }
@@ -87,7 +90,7 @@ test.describe('Trust Effects E2E — Self-Contained', () => {
     let pcListingUrl = ''
 
     await withContext(browser, 'tests/.auth/super_admin.json', async (page) => {
-      await resetUserTrustScore(page, 'user@emuready')
+      await resetUserTrustScore(page, ACTOR_EMAIL)
     })
 
     await withContext(browser, 'tests/.auth/user.json', async (page) => {
@@ -198,22 +201,13 @@ test.describe('Trust Effects E2E — Self-Contained', () => {
     })
   })
 
-  test('trust logs table shows action data with weights', async ({ browser }) => {
+  test('the trust log shows the points and the user of an entry', async ({ browser }) => {
     await withContext(browser, 'tests/.auth/super_admin.json', async (page) => {
-      await page.goto('/admin/trust-logs', { waitUntil: 'domcontentloaded' })
-      await expect(page.getByText(/loading/i)).toBeHidden()
+      const entry = (await openTrustLog(page)).first()
+      await expect(entry).toContainText(/[+-]\d+/)
 
-      const table = page.locator('table')
-      await expect(table).toBeVisible()
-
-      const headerText = await page.locator('thead').textContent()
-      expect(headerText?.toLowerCase()).toContain('action')
-      expect(headerText?.toLowerCase()).toContain('weight')
-
-      const rows = page.locator('table tbody tr')
-      expect(await rows.count()).toBeGreaterThan(0)
-
-      await expect(rows.first()).toContainText(/[+-]?\d+/)
+      await entry.getByRole('button').click()
+      await expect(entry.getByRole('term').filter({ hasText: 'Trust now' })).toBeVisible()
     })
   })
 })

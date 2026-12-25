@@ -1,65 +1,59 @@
 import { test, expect } from './fixtures'
 
-test.describe('Admin Permissions Tests - Requires Admin Role', () => {
+test.describe('Admin permissions', () => {
   test.use({ storageState: 'tests/.auth/super_admin.json' })
   test.beforeEach(async ({ page }) => {
     await page.goto('/admin/permissions', { waitUntil: 'domcontentloaded' })
-    await expect(page).toHaveURL(/\/admin\/permissions/)
-
-    await expect(page.locator('table').first()).toBeVisible()
+    await expect(page.getByRole('heading', { level: 1, name: 'Permissions' })).toBeVisible()
+    await expect(page.getByRole('table').first()).toBeVisible()
   })
 
-  test('should display permissions management page with table', async ({ page }) => {
-    const table = page.locator('table').first()
-    await expect(table).toBeVisible()
+  test('shows which role has which permission', async ({ page }) => {
+    const table = page.getByRole('table').first()
 
-    const headers = table.locator('thead th')
-    const headerTexts = await headers.allTextContents()
-    const headerString = headerTexts.join(' ').toLowerCase()
-
-    expect(headerString).toMatch(/label|permission|key/i)
-
-    const rows = table.locator('tbody tr')
-    const rowCount = await rows.count()
-    expect(rowCount).toBeGreaterThan(0)
-
-    await expect(rows.first()).toBeVisible()
+    for (const name of ['Permission', 'User', 'Moderator', 'Super Admin']) {
+      await expect(table.getByRole('columnheader', { name, exact: true })).toBeVisible()
+    }
+    await expect(table.getByRole('checkbox').first()).toBeVisible()
   })
 
-  test('should edit role permissions', async ({ page }) => {
-    const editButtons = page.locator('button[title="Edit Permission"]')
-    await expect(editButtons.first()).toBeVisible()
-    expect(await editButtons.count()).toBeGreaterThan(0)
+  test('collects changes and asks before it saves them', async ({ page }) => {
+    const box = page.getByRole('checkbox', { name: /^Moderator: / }).first()
+    const wasAllowed = await box.isChecked()
+    await box.click()
+    await expect(box).toBeChecked({ checked: !wasAllowed })
 
-    await editButtons.first().click()
+    await page.getByRole('button', { name: 'Save changes' }).click()
+    const dialog = page.getByRole('dialog', { name: 'Save 1 change?' })
+    await expect(dialog).toContainText('Moderator')
+    await dialog.getByRole('button', { name: 'Keep editing' }).click()
 
-    const permissionsModal = page.locator('[role="dialog"]')
-    await expect(permissionsModal).toBeVisible()
-
-    const formFields = permissionsModal.locator('input, textarea, select')
-    const fieldCount = await formFields.count()
-    expect(fieldCount).toBeGreaterThan(0)
-
-    const cancelButton = permissionsModal.locator('button').filter({ hasText: /cancel/i })
-    await expect(cancelButton).toBeVisible()
-    await cancelButton.click()
+    await page.getByRole('button', { name: 'Cancel' }).click()
+    await expect(box).toBeChecked({ checked: wasAllowed })
   })
 
-  test('should create custom permissions', async ({ page }) => {
-    const addButton = page.locator('button').filter({ hasText: /add permission/i })
-    await expect(addButton).toBeVisible()
+  test('opens the form of a permission', async ({ page }) => {
+    await page.getByRole('tab', { name: 'List' }).click()
+    await page
+      .getByRole('button', { name: /^Actions for / })
+      .first()
+      .click()
+    await page.getByRole('button', { name: 'Edit', exact: true }).click()
 
-    await addButton.click()
+    const dialog = page.getByRole('dialog', { name: /^Edit / })
+    await expect(dialog.getByRole('textbox', { name: 'Name' })).not.toHaveValue('')
+    await expect(dialog.getByRole('textbox', { name: 'Key' })).toBeDisabled()
+    await dialog.getByRole('button', { name: 'Cancel' }).click()
+    await expect(dialog).toBeHidden()
+  })
 
-    const dialog = page.locator('[role="dialog"]')
-    await expect(dialog).toBeVisible()
+  test('says what is missing in a new permission', async ({ page }) => {
+    await page.getByRole('button', { name: 'Add permission' }).click()
+    const dialog = page.getByRole('dialog', { name: 'Add permission' })
 
-    const formFields = dialog.locator('input, textarea, select')
-    const fieldCount = await formFields.count()
-    expect(fieldCount).toBeGreaterThan(0)
-
-    const cancelButton = dialog.locator('button').filter({ hasText: /cancel/i })
-    await expect(cancelButton).toBeVisible()
-    await cancelButton.click()
+    await dialog.getByRole('button', { name: 'Add permission' }).click()
+    await expect(dialog.getByText('Enter a name.')).toBeVisible()
+    await dialog.getByRole('button', { name: 'Cancel' }).click()
+    await expect(dialog).toBeHidden()
   })
 })

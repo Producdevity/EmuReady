@@ -19,11 +19,11 @@ async function scrollToEnd(surface: Locator) {
   })
 }
 
-async function openDeviceModal(page: Page) {
+async function openDeviceForm(page: Page) {
   await page.goto('/admin/devices', { waitUntil: 'domcontentloaded' })
-  await expect(page.locator('table tbody tr').first()).toBeVisible()
-  await page.getByRole('button', { name: /add device/i }).click()
-  return page.getByRole('dialog').filter({ hasText: 'Model Name' })
+  await expect(page.getByRole('list', { name: 'Devices' })).toBeVisible()
+  await page.getByRole('button', { name: 'Add device' }).click()
+  return page.getByRole('form', { name: 'Add device' })
 }
 
 test.describe('Pickers on a phone', () => {
@@ -71,17 +71,17 @@ test.describe('Pickers on a phone', () => {
     await expect(search).toHaveCSS('font-size', '16px')
   })
 
-  test('works inside an admin modal', async ({ page }) => {
-    const modal = await openDeviceModal(page)
-    const surface = await openPicker(page, 'SoC (Optional)')
+  test('works in an admin form', async ({ page }) => {
+    const form = await openDeviceForm(page)
+    const surface = await openPicker(page, 'Chip, optional')
     expect(await getBox(surface)).toEqual({ x: 0, y: 0, ...PHONE })
 
     const option = await searchPicker(surface, 'Snapdragon 8 Gen 2')
     const name = await option.innerText()
     await option.click()
     await expect(surface).toBeHidden()
-    await expect(getPicker(page, 'SoC (Optional)')).toContainText(name.trim())
-    await expect(modal).toBeVisible()
+    await expect(getPicker(page, 'Chip, optional')).toContainText(name.trim())
+    await expect(form).toBeVisible()
   })
 })
 

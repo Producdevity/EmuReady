@@ -101,6 +101,14 @@ function imageInput(page: Page, name: ImageName): Locator {
   return page.getByRole('textbox', { name: `${name} address`, exact: true })
 }
 
+async function openImage(page: Page, name: ImageName): Promise<Locator> {
+  await page
+    .getByRole('radiogroup', { name: 'Image to edit' })
+    .getByRole('radio', { name, exact: true })
+    .click()
+  return imageInput(page, name)
+}
+
 async function openEditDialog(page: Page): Promise<Locator> {
   await page.getByRole('button', { name: 'More for this game' }).click()
   await page.getByRole('button', { name: 'Edit game' }).click()
@@ -116,22 +124,19 @@ test.describe('Game image selectors', () => {
     test('validates, saves, and clears cover, boxart, and banner image URLs', async ({ page }) => {
       await withGameFixture(async (game) => {
         await page.goto(`/admin/games/${game.id}`, { waitUntil: 'domcontentloaded' })
-        await expect(page.getByRole('heading', { name: `Edit Game: ${game.title}` })).toBeVisible()
+        await expect(page.getByRole('heading', { level: 1, name: game.title })).toBeVisible()
+        const save = page.getByRole('button', { name: 'Save changes' })
 
-        const coverInput = imageInput(page, 'Cover')
-        const boxartInput = imageInput(page, 'Box art')
-        const bannerInput = imageInput(page, 'Banner')
+        await expect(await openImage(page, 'Cover')).toHaveValue(ORIGINAL_COVER_URL)
 
-        await expect(coverInput).toHaveValue(ORIGINAL_COVER_URL)
-
-        await coverInput.fill('http://example.com/not-allowed.jpg')
+        await imageInput(page, 'Cover').fill('http://example.com/not-allowed.jpg')
         await expect(page.getByText('Image URL must use HTTPS.')).toBeVisible()
 
-        await coverInput.fill(STEAM_COVER_URL)
-        await boxartInput.fill(ARBITRARY_BOXART_URL)
-        await bannerInput.fill(GOG_BANNER_URL)
-
-        await page.getByRole('button', { name: 'Save Changes' }).click()
+        await imageInput(page, 'Cover').fill(STEAM_COVER_URL)
+        await (await openImage(page, 'Box art')).fill(ARBITRARY_BOXART_URL)
+        await (await openImage(page, 'Banner')).fill(GOG_BANNER_URL)
+        await expect(page.getByText('3 changes')).toBeVisible()
+        await save.click()
 
         await expect
           .poll(() => getGameImageValues(game.id))
@@ -142,13 +147,12 @@ test.describe('Game image selectors', () => {
           })
 
         await page.reload({ waitUntil: 'domcontentloaded' })
-        await expect(coverInput).toHaveValue(STEAM_COVER_URL)
-        await expect(boxartInput).toHaveValue(ARBITRARY_BOXART_URL)
-        await expect(bannerInput).toHaveValue(GOG_BANNER_URL)
-
-        await boxartInput.clear()
-        await bannerInput.clear()
-        await page.getByRole('button', { name: 'Save Changes' }).click()
+        await expect(await openImage(page, 'Cover')).toHaveValue(STEAM_COVER_URL)
+        await expect(await openImage(page, 'Box art')).toHaveValue(ARBITRARY_BOXART_URL)
+        await imageInput(page, 'Box art').clear()
+        await expect(await openImage(page, 'Banner')).toHaveValue(GOG_BANNER_URL)
+        await imageInput(page, 'Banner').clear()
+        await save.click()
 
         await expect
           .poll(() => getGameImageValues(game.id))
