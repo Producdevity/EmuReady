@@ -1,6 +1,7 @@
 import { type SelectChoice } from '@/components/ui'
 import { useUrlParams } from '@/hooks/useUrlParams'
 import { useUrlSearch } from '@/hooks/useUrlSearch'
+import { getPageParam, setPageParam, setUrlParam } from '@/utils/url-params'
 
 interface Options<TOrder extends string> {
   path: string
@@ -26,14 +27,14 @@ export function useCatalogUrl<TOrder extends string>(options: Options<TOrder>) {
 
   function getDetailHref(id: string | null) {
     const next = new URLSearchParams(params)
-    setParam(next, options.detailParam, id)
+    setUrlParam(next, options.detailParam, id)
     const query = next.toString()
     return query ? `${options.path}?${query}` : options.path
   }
 
   function setFilter(name: string, value: string | null) {
     changeParams((next) => {
-      setParam(next, name, value)
+      setUrlParam(next, name, value)
       next.delete('page')
     })
   }
@@ -51,15 +52,9 @@ export function useCatalogUrl<TOrder extends string>(options: Options<TOrder>) {
     orders: options.orders,
     order,
     setOrder: (value: TOrder) => setFilter('order', value === defaultOrder.value ? null : value),
-    page: Math.max(1, Math.trunc(Number(params.get('page'))) || 1),
-    setPage: (page: number) =>
-      changeParams((next) => setParam(next, 'page', page > 1 ? String(page) : null)),
+    page: getPageParam(params),
+    setPage: (page: number) => changeParams((next) => setPageParam(next, page)),
     getFilter: (name: string) => params.get(name),
     setFilter,
   }
-}
-
-function setParam(params: URLSearchParams, name: string, value: string | null) {
-  if (value) params.set(name, value)
-  else params.delete(name)
 }

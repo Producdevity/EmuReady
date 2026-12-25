@@ -14,7 +14,7 @@ import { type CustomFieldDefinitionWithOptions } from '@/utils/custom-field-vali
 import { getCustomFieldFormValues, hasAnswerPerField } from '@/utils/custom-fields'
 import { type CustomFieldAnswers, type NewReportForm } from './report-create.types'
 import { useConfigImport } from './useConfigImport'
-import { type LastReports } from './useLastReport'
+import { type LastReports } from './useLastReports'
 
 interface Params {
   form: NewReportForm

@@ -14,6 +14,8 @@ import { andWhere } from '@/server/utils/user-block-filters'
 import { ApprovalStatus, NotificationType, Prisma } from '@orm/client'
 import {
   HANDHELD_REPORT_HISTORY_SELECT,
+  LAST_HANDHELD_REPORT_SELECT,
+  LAST_PC_REPORT_SELECT,
   OWN_HANDHELD_REPORT_SELECT,
   OWN_PC_REPORT_SELECT,
   PC_REPORT_HISTORY_SELECT,
@@ -86,6 +88,23 @@ export class ReportHistoryRepository extends PrismaRepository {
       this.prisma.pcListing.groupBy({ by: ['status'], where, _count: true }),
     ])
     return { handheld: countByStatus(handheld), pc: countByStatus(pc) }
+  }
+
+  async lastReports(userId: string) {
+    const where = ownReportsWhere(userId)
+    const [handheld, pc] = await Promise.all([
+      this.prisma.listing.findFirst({
+        where,
+        orderBy: handheldReportOrderBy(),
+        select: LAST_HANDHELD_REPORT_SELECT,
+      }),
+      this.prisma.pcListing.findFirst({
+        where,
+        orderBy: pcReportOrderBy(),
+        select: LAST_PC_REPORT_SELECT,
+      }),
+    ])
+    return { handheld, pc }
   }
 
   /** From the notice the author got: the notes of a report can hold remarks for staff only. */

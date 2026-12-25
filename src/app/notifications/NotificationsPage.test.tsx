@@ -1,6 +1,8 @@
 import { fireEvent, render, screen, waitFor, within } from '@testing-library/react'
 import { beforeEach, expect, it, vi } from 'vitest'
 import { Toaster } from '@/components/ui/Toaster'
+import { SENT_WHEN_PAGE_CLOSES } from '@/lib/request-context'
+import { UrlProvider } from '@/test/navigation'
 import { NotificationCategory, NotificationType } from '@orm'
 import { type NotificationItem } from './notification'
 import NotificationsPage from './NotificationsPage'
@@ -12,6 +14,7 @@ const mocks = vi.hoisted(() => ({
   markAsRead: vi.fn(),
   markAllAsRead: vi.fn(),
   remove: vi.fn(),
+  sendAlone: vi.fn(),
   createComment: vi.fn(),
 }))
 
@@ -21,7 +24,10 @@ vi.mock('@clerk/nextjs', () => ({
   SignInButton: (props: { children: React.ReactNode }) => props.children,
   SignUpButton: (props: { children: React.ReactNode }) => props.children,
 }))
-vi.mock('next/navigation', () => ({ useRouter: () => ({ push: vi.fn() }) }))
+vi.mock('next/navigation', async () => ({
+  ...(await import('@/test/navigation')),
+  useRouter: () => ({ push: vi.fn() }),
+}))
 vi.mock('@/features/human-verification/client', () => ({
   useSubmitWithHumanVerification: () => (submit: () => Promise<unknown>) => submit(),
 }))
@@ -31,6 +37,7 @@ vi.mock('@/lib/api', () => {
   return {
     api: {
       useUtils: () => ({
+        client: { notifications: { markAllAsRead: { mutate: mocks.sendAlone } } },
         notifications: {
           invalidate: vi.fn(),
           getNotificationStats: { getData: vi.fn(), setData: vi.fn() },
@@ -95,11 +102,13 @@ function renderPage() {
       <NotificationsPage />
       <Toaster />
     </>,
+    { wrapper: UrlProvider },
   )
 }
 
 beforeEach(() => {
   vi.clearAllMocks()
+  window.history.replaceState(null, '', '/notifications')
   mocks.user = { isLoaded: true, isSignedIn: true }
   mocks.inbox.mockReturnValue({
     data: { notifications, pagination: { page: 1, pages: 1, total: 2, limit: 20 } },
@@ -201,8 +210,6 @@ it('brings a deleted notification back without telling the server', async () => 
 })
 
 it('sends a pending action while the page is being closed', async () => {
-  const fetchMock = vi.fn(() => Promise.resolve(new Response()))
-  vi.stubGlobal('fetch', fetchMock)
   const page = renderPage()
 
   fireEvent.click(screen.getByRole('button', { name: 'Mark all read' }))
@@ -210,13 +217,9 @@ it('sends a pending action while the page is being closed', async () => {
   expect(screen.queryByRole('button', { name: /^Mark "/ })).not.toBeInTheDocument()
   window.dispatchEvent(new Event('pagehide'))
 
-  expect(fetchMock).toHaveBeenCalledExactlyOnceWith(
-    '/api/trpc/notifications.markAllAsRead',
-    expect.objectContaining({ method: 'POST', keepalive: true }),
-  )
+  expect(mocks.sendAlone).toHaveBeenCalledExactlyOnceWith(undefined, SENT_WHEN_PAGE_CLOSES)
   page.unmount()
   expect(mocks.markAllAsRead).not.toHaveBeenCalled()
-  vi.unstubAllGlobals()
 })
 
 it('shows the newest comment and replies to it in place', async () => {
@@ -336,4 +339,34 @@ it('asks a visitor to sign in without loading anything', () => {
 
   expect(screen.getByRole('button', { name: 'Sign in' })).toBeInTheDocument()
   expect(mocks.inbox).not.toHaveBeenCalled()
+})
+
+it('keeps the kind, the filter and the page in the address', async () => {
+  window.history.replaceState(null, '', '/notifications?kind=MODERATION&show=unread&page=3')
+  mocks.inbox.mockReturnValue({
+    data: { notifications, pagination: { page: 3, pages: 5, total: 90, limit: 20 } },
+  })
+  renderPage()
+  expect(mocks.inbox).toHaveBeenLastCalledWith(
+    expect.objectContaining({ category: NotificationCategory.MODERATION, isRead: false, page: 3 }),
+    expect.anything(),
+  )
+
+  fireEvent.click(screen.getByRole('button', { name: /^People/ }))
+  await waitFor(() =>
+    expect(mocks.inbox).toHaveBeenLastCalledWith(
+      expect.objectContaining({ category: NotificationCategory.SOCIAL, isRead: false, page: 1 }),
+      expect.anything(),
+    ),
+  )
+  expect(window.location.search).toBe('?kind=SOCIAL&show=unread')
+})
+
+it('shows the last page when the page in the address no longer exists', async () => {
+  window.history.replaceState(null, '', '/notifications?page=3')
+  mocks.inbox.mockReturnValue({
+    data: { notifications: [], pagination: { page: 3, pages: 2, total: 25, limit: 20 } },
+  })
+  renderPage()
+  await waitFor(() => expect(window.location.search).toBe('?page=2'))
 })

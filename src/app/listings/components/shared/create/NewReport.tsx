@@ -7,7 +7,7 @@ import { type ListingType } from '@/schemas/common'
 import { AddReportForm } from './AddReportForm'
 import { AddReportSkeleton } from './AddReportSkeleton'
 import { type ReportDraft } from './report-draft.schemas'
-import { type LastReports, useLastReport } from './useLastReport'
+import { type LastReports, useLastReports } from './useLastReports'
 import { useReportDraft } from './useReportDraft'
 
 interface Props {
@@ -38,13 +38,10 @@ export function NewReport(props: Props) {
     setForm({ key: form.key + 1, draft })
   }
 
-  const lastHandheld = useLastReport('handheld')
-  const lastPc = useLastReport('pc')
+  const last = useLastReports()
   // The form keeps the reports it started with, also when a newer one is loaded later.
   const [lastReports, setLastReports] = useState<LastReports | null>(null)
-  if (!lastReports && !lastHandheld.isLoading && !lastPc.isLoading) {
-    setLastReports({ handheld: lastHandheld.report, pc: lastPc.report })
-  }
+  if (!lastReports && !last.isLoading) setLastReports(last.reports)
   if (!lastReports) return <AddReportSkeleton />
 
   const isOffered =
@@ -73,6 +70,10 @@ export function NewReport(props: Props) {
         drafts={drafts}
         lastReports={lastReports}
         onStart={start}
+        onCreated={() => {
+          start(null)
+          setLastReports(null)
+        }}
       />
     </>
   )

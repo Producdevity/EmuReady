@@ -114,10 +114,7 @@ function getAnswers(): ApiAnswers {
       pagination,
     }),
     'emulators.byId': () => emulator,
-    'listings.get': () => ({ listings: lastReport ? [{ id: fieldId(70) }] : [] }),
-    'listings.byId': () => lastReport,
-    'pcListings.get': () => ({ pcListings: lastReport ? [{ id: fieldId(70) }] : [] }),
-    'pcListings.byId': () => lastReport,
+    'reportHistory.lastReports': () => ({ handheld: lastReport, pc: null }),
     'devices.options': () => ({ devices: [device], hasMore: false }),
     'cpus.options': () => ({ cpus: [cpu], hasMore: false }),
     'gpus.options': () => ({ gpus: [], hasMore: false }),
@@ -212,6 +209,8 @@ it.each([
   fireEvent.click(screen.getByRole('button', { name: 'Submit report' }))
 
   await waitFor(() => expect(mocks.push).toHaveBeenCalledExactlyOnceWith(href))
+  // The page can be shown again by Back, so the sent report must not be left in it.
+  await waitFor(() => expect(getNote()).toHaveValue(''))
 })
 
 describe.each(['handheld', 'pc'] as const)('%s last emulator settings', (kind) => {
@@ -616,9 +615,8 @@ describe('starting from the last report', () => {
   beforeEach(() => {
     definitions.push({ ...averageFps, emulator, category: null })
     lastReport = {
-      id: fieldId(70),
       createdAt: new Date('2026-11-12T12:00:00Z'),
-      emulatorId,
+      emulator,
       device,
       customFieldValues: [
         { customFieldDefinition: fields[0], value: '1.2.3' },

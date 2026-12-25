@@ -4,7 +4,7 @@ import { useState } from 'react'
 import { useUndoableAction } from '@/hooks/useUndoableAction'
 import { api } from '@/lib/api'
 import { logger } from '@/lib/logger'
-import { mutateOnLeave } from '@/lib/mutate-on-leave'
+import { SENT_WHEN_PAGE_CLOSES } from '@/lib/request-context'
 import toast from '@/lib/toast'
 import getErrorMessage from '@/utils/getErrorMessage'
 import { formatCountLabel } from '@/utils/text'
@@ -94,7 +94,8 @@ export function useNotificationActions() {
         await send(() => markAllAsRead.mutateAsync(), 'Could not mark all as read')
         setIsAllRead(false)
       },
-      sendOnLeave: () => mutateOnLeave('notifications.markAllAsRead'),
+      sendOnLeave: () =>
+        void utils.client.notifications.markAllAsRead.mutate(undefined, SENT_WHEN_PAGE_CLOSES),
       undo: () => {
         setIsAllRead(false)
         utils.notifications.getNotificationStats.setData(undefined, stats)
@@ -126,7 +127,9 @@ export function useNotificationActions() {
         bringBack()
       },
       sendOnLeave: () => {
-        for (const notificationId of ids) mutateOnLeave('notifications.delete', { notificationId })
+        for (const notificationId of ids) {
+          void utils.client.notifications.delete.mutate({ notificationId }, SENT_WHEN_PAGE_CLOSES)
+        }
       },
       undo: () => {
         bringBack()

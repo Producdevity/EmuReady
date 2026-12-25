@@ -6,9 +6,12 @@ import { type PropsWithChildren } from 'react'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import { GetReportHistorySchema } from '@/features/reports/history/shared/history.schemas'
 import { api } from '@/lib/api'
+import { UrlProvider } from '@/test/navigation'
 import { type AppRouter, type RouterInput, type RouterOutput } from '@/types/trpc'
 import { ApprovalStatus } from '@orm'
 import { ReportHistory } from './ReportHistory'
+
+vi.mock('next/navigation', () => import('@/test/navigation'))
 
 const requests: RouterInput['reportHistory']['get'][] = []
 const rawRequests: unknown[] = []
@@ -98,7 +101,9 @@ function wrapper() {
   return function Wrapper(props: PropsWithChildren) {
     return (
       <api.Provider client={client} queryClient={queryClient}>
-        <QueryClientProvider client={queryClient}>{props.children}</QueryClientProvider>
+        <QueryClientProvider client={queryClient}>
+          <UrlProvider>{props.children}</UrlProvider>
+        </QueryClientProvider>
       </api.Provider>
     )
   }
@@ -111,6 +116,7 @@ function renderHistory() {
 }
 
 beforeEach(() => {
+  window.history.replaceState(null, '', '/profile?tab=reports')
   requests.length = 0
   rawRequests.length = 0
   heldResponses.length = 0
@@ -216,6 +222,23 @@ describe('private report history', () => {
     expect(requests.some((input) => input.search === 'Ma' || input.search === 'Mario')).toBe(false)
     await act(() => vi.advanceTimersByTimeAsync(1))
     expect(requests.at(-1)).toMatchObject({ search: 'Mario', page: 1 })
+  })
+
+  it('opens the kind, status, search and page of the address', async () => {
+    window.history.replaceState(
+      null,
+      '',
+      '/profile?tab=reports&kind=pc&status=APPROVED&search=Mario&page=2',
+    )
+    renderHistory()
+    await screen.findByText('PC game 1')
+    expect(requests).toEqual([
+      { kind: 'pc', status: ApprovalStatus.APPROVED, search: 'Mario', page: 2, limit: 10 },
+    ])
+
+    fireEvent.click(screen.getByRole('button', { name: /^Rejected/ }))
+    await waitFor(() => expect(requests.at(-1)?.status).toBe(ApprovalStatus.REJECTED))
+    expect(window.location.search).toBe('?tab=reports&kind=pc&status=REJECTED&search=Mario')
   })
 
   it('shows an empty archive without a loading or error state', async () => {

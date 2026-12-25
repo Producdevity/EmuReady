@@ -1,6 +1,8 @@
 import { useCallback, useEffect, useRef } from 'react'
 import toast from '@/lib/toast'
 
+const TOAST_ID = 'undoable-action'
+
 interface UndoableAction {
   /** Says what happened, such as "Notification deleted". */
   message: string
@@ -33,6 +35,7 @@ export function useUndoableAction() {
     window.addEventListener('pagehide', sendOnLeave)
     return () => {
       window.removeEventListener('pagehide', sendOnLeave)
+      if (pending.current) toast.dismiss(TOAST_ID)
       sendPending()
     }
   }, [sendPending])
@@ -47,7 +50,7 @@ export function useUndoableAction() {
       }
 
       toast.success(action.message, {
-        id: 'undoable-action',
+        id: TOAST_ID,
         onAutoClose: sendUnlessUndone,
         onDismiss: sendUnlessUndone,
         action: {

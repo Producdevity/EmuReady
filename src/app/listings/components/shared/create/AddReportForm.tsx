@@ -25,7 +25,7 @@ import { HandheldSection } from './HandheldSection'
 import { PcSection } from './PcSection'
 import { type ReportDraft } from './report-draft.schemas'
 import { ReportSetup } from './ReportSetup'
-import { type LastReports } from './useLastReport'
+import { type LastReports } from './useLastReports'
 import { useReportCreate } from './useReportCreate'
 import { useReportSetup } from './useReportSetup'
 
@@ -44,6 +44,7 @@ interface Props {
   drafts: Record<ListingType, ReportDraft | null>
   lastReports: LastReports
   onStart: (draft: ReportDraft | null) => void
+  onCreated: () => void
 }
 
 export function AddReportForm(props: Props) {
@@ -53,6 +54,7 @@ export function AddReportForm(props: Props) {
     userId: props.userId,
     draft,
     lastReports: props.lastReports,
+    onCreated: props.onCreated,
   })
   const { form, target, settings, draftSaving, device, pcParts } = report
   const { configImport } = settings
@@ -148,7 +150,7 @@ export function AddReportForm(props: Props) {
           </>
         }
         settingsFallback={settings.isLoading && <Skeleton className="h-72 rounded-card" />}
-        isLocked={form.formState.isSubmitting}
+        isLocked={report.isSubmitting}
         onSubmit={report.onSubmit}
         onFocusCapture={report.onFocus}
         actions={
@@ -157,7 +159,7 @@ export function AddReportForm(props: Props) {
               type="submit"
               size="lg"
               isFullWidth
-              isLoading={form.formState.isSubmitting}
+              isLoading={report.isSubmitting}
               loadingText="Submitting"
             >
               Submit report

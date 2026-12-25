@@ -16,6 +16,7 @@ import { REPORT_KINDS } from '@/data/report-kinds'
 import { useUrlParams } from '@/hooks/useUrlParams'
 import { api } from '@/lib/api'
 import { useLocalizedDate } from '@/utils/date'
+import { getPageParam } from '@/utils/url-params'
 import { FeedRow } from './FeedRow'
 import { FollowingEmptyState } from './FollowingEmptyState'
 import { OwnHardwareButton } from './OwnHardwareButton'
@@ -47,7 +48,7 @@ export function FeedContent() {
   const typeParam = params.get('type')
   const type = isIncludedIn(typeParam, TYPES) ? typeParam : 'all'
   const isOwnHardware = params.get('hardware') === 'mine' && type !== 'pcListing'
-  const page = Math.max(1, Math.trunc(Number(params.get('page'))) || 1)
+  const page = getPageParam(params)
 
   const feedQuery = api.social.getActivityFeed.useQuery(
     { page, limit: PAGE_SIZE, scope, type, isOwnHardware },
