@@ -66,7 +66,7 @@ export function HardwareList(props: Props) {
               detail={item.description}
               trailing={
                 <Button
-                  variant="secondary"
+                  variant="ghost"
                   size="icon"
                   className="size-10 rounded-lg"
                   aria-label={`Remove ${item.name}`}

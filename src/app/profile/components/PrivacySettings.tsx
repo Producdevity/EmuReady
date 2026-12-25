@@ -1,27 +1,48 @@
+import { ChevronRight, Eye } from 'lucide-react'
+import Link from 'next/link'
 import { type Settings, usePreferences } from '@/app/profile/usePreferences'
-import { List, ListSkeleton, LoadError, Section, SwitchRow } from '@/components/ui'
+import { Button, List, ListRow, ListSkeleton, LoadError, Section, SwitchRow } from '@/components/ui'
+import { api } from '@/lib/api'
+import { CombinedSwitchRow } from './CombinedSwitchRow'
 
-interface Setting {
-  key: keyof Settings
+type SettingKey = keyof Settings
+
+interface Switch {
   label: string
+  settings: { id: SettingKey; name: string }[]
 }
 
-const SHOWN_ON_PAGE: Setting[] = [
-  { key: 'showActivityInFeed', label: 'My reports in the activity of others' },
-  { key: 'showVotingActivity', label: 'My votes' },
-  { key: 'bookmarksVisible', label: 'My saved reports' },
-  { key: 'followedGamesVisible', label: 'Games I follow' },
-  { key: 'followersVisible', label: 'My followers' },
-  { key: 'followingVisible', label: 'Users I follow' },
+function single(label: string, id: SettingKey): Switch {
+  return { label, settings: [{ id, name: label }] }
+}
+
+const SHOWN_ON_PAGE: Switch[] = [
+  {
+    label: 'Followers and followed users',
+    settings: [
+      { id: 'followersVisible', name: 'followers' },
+      { id: 'followingVisible', name: 'followed users' },
+    ],
+  },
+  single('Games I follow', 'followedGamesVisible'),
+  single('Votes', 'showVotingActivity'),
+  single('Saved reports', 'bookmarksVisible'),
 ]
 
-const CONTACT: Setting[] = [
-  { key: 'allowFollows', label: 'Others can follow me' },
-  { key: 'allowFriendRequests', label: 'Others can send friend requests' },
+const ACTIVITY = single('My new reports appear in the activity of others', 'showActivityInFeed')
+
+const CONTACT: Switch[] = [
+  single('Others can follow me', 'allowFollows'),
+  single('Others can send friend requests', 'allowFriendRequests'),
 ]
 
-export function PrivacySettings() {
+interface Props {
+  userId: string
+}
+
+export function PrivacySettings(props: Props) {
   const { query, preferences, change } = usePreferences('privacy')
+  const blocked = api.social.getBlockedUsers.useQuery({ limit: 1 }).data
 
   if (query.isPending) return <ListSkeleton rows={6} />
   if (!preferences) {
@@ -34,13 +55,16 @@ export function PrivacySettings() {
     )
   }
 
-  function renderSwitch({ key, label }: Setting) {
+  function renderSwitch({ label, settings }: Switch) {
     return (
-      <SwitchRow
-        key={key}
+      <CombinedSwitchRow
+        key={label}
         label={label}
-        checked={preferences?.[key] ?? false}
-        onChange={(checked) => change({ [key]: checked })}
+        settings={settings.map((setting) => ({
+          ...setting,
+          isOn: preferences?.[setting.id] ?? false,
+        }))}
+        onChange={(ids, isOn) => change(Object.fromEntries(ids.map((id) => [id, isOn])))}
       />
     )
   }
@@ -50,16 +74,48 @@ export function PrivacySettings() {
       <List>
         <SwitchRow
           label="Public profile"
-          detail="Others see your page, reports and trust"
+          detail={
+            preferences.profilePublic ? 'Everybody can open your page' : 'Others only see your name'
+          }
           checked={preferences.profilePublic}
           onChange={(profilePublic) => change({ profilePublic })}
         />
+        {preferences.profilePublic && (
+          <ListRow
+            title="My page"
+            trailing={
+              <Button asChild variant="secondary" size="sm" icon={Eye}>
+                <Link href={`/users/${props.userId}`}>View page</Link>
+              </Button>
+            }
+          />
+        )}
       </List>
-      <Section title="Shown on my page">
+      <Section title="My page shows">
         <List>{SHOWN_ON_PAGE.map(renderSwitch)}</List>
       </Section>
+      <Section title="Activity">
+        <List>{renderSwitch(ACTIVITY)}</List>
+      </Section>
       <Section title="Contact">
-        <List>{CONTACT.map(renderSwitch)}</List>
+        <List>
+          {CONTACT.map(renderSwitch)}
+          <ListRow
+            href="/profile?tab=connections&list=blocked"
+            title="Blocked users"
+            trailing={
+              <>
+                <span className="text-soft tabular-nums">
+                  {blocked?.pagination.total.toLocaleString('en')}
+                </span>
+                <ChevronRight aria-hidden className="size-5 shrink-0" />
+              </>
+            }
+          />
+        </List>
+        <p className="mt-3 px-1 text-sm text-soft">
+          Your reports, comments and trust are always public.
+        </p>
       </Section>
     </div>
   )

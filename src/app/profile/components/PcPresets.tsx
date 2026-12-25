@@ -22,12 +22,15 @@ import getErrorMessage from '@/utils/getErrorMessage'
 import { brandedName, graphicsLabel } from '@/utils/hardware-label'
 import { PcPresetDialog } from './PcPresetDialog'
 
+const SHOWN_COUNT = 3
+
 type PcPreset = RouterOutput['pcListings']['presets']['get'][number]
 
 export function PcPresets() {
   const utils = api.useUtils()
   const confirm = useConfirmDialog()
   const query = api.pcListings.presets.get.useQuery({})
+  const [isShowingAll, setIsShowingAll] = useState(false)
   const [openPreset, setOpenPreset] = useState<PcPreset | 'new' | null>(null)
   const remove = api.pcListings.presets.delete.useMutation({
     onSuccess: () => utils.pcListings.presets.get.invalidate(),
@@ -56,6 +59,8 @@ export function PcPresets() {
     )
   }
 
+  const shown = isShowingAll ? query.data : query.data.slice(0, SHOWN_COUNT)
+
   return (
     <Section
       title="PC presets"
@@ -71,7 +76,7 @@ export function PcPresets() {
         </Card>
       ) : (
         <List>
-          {query.data.map((preset) => (
+          {shown.map((preset) => (
             <ListRow
               key={preset.id}
               leading={<IconTile icon={Monitor} />}
@@ -83,44 +88,35 @@ export function PcPresets() {
                 `${PC_OS_LABELS[preset.os]} ${preset.osVersion}`,
               ].join(', ')}
               trailing={
-                <>
-                  <span className="flex gap-2 max-sm:hidden">
-                    <Button variant="secondary" size="sm" onClick={() => setOpenPreset(preset)}>
-                      Edit <span className="sr-only">{preset.name}</span>
-                    </Button>
-                    <Button
-                      variant="secondary"
-                      size="icon"
-                      className="size-10 rounded-lg"
-                      aria-label={`Delete ${preset.name}`}
-                      disabled={remove.isPending}
-                      onClick={() => void confirmRemoval(preset)}
-                    >
-                      <Trash2 aria-hidden />
-                    </Button>
-                  </span>
-                  <ActionMenu
-                    label={`Actions for ${preset.name}`}
-                    variant="ghost"
-                    className="sm:hidden"
-                  >
-                    <ActionMenuItem
-                      icon={Pencil}
-                      label="Edit"
-                      onSelect={() => setOpenPreset(preset)}
-                    />
-                    <ActionMenuItem
-                      icon={Trash2}
-                      label="Delete"
-                      isDanger
-                      disabled={remove.isPending}
-                      onSelect={() => void confirmRemoval(preset)}
-                    />
-                  </ActionMenu>
-                </>
+                <ActionMenu label={`Actions for ${preset.name}`} variant="ghost">
+                  <ActionMenuItem
+                    icon={Pencil}
+                    label="Edit"
+                    onSelect={() => setOpenPreset(preset)}
+                  />
+                  <ActionMenuItem
+                    icon={Trash2}
+                    label="Delete"
+                    isDanger
+                    disabled={remove.isPending}
+                    onSelect={() => void confirmRemoval(preset)}
+                  />
+                </ActionMenu>
               }
             />
           ))}
+          {query.data.length > SHOWN_COUNT && (
+            <li>
+              <button
+                type="button"
+                aria-expanded={isShowingAll}
+                onClick={() => setIsShowingAll(!isShowingAll)}
+                className="min-h-13 w-full cursor-pointer rounded-b-[inherit] font-semibold text-accent hover:bg-accent/5"
+              >
+                {isShowingAll ? 'Show fewer presets' : `Show all ${query.data.length} presets`}
+              </button>
+            </li>
+          )}
         </List>
       )}
       <p className="mt-3 px-1 text-sm text-soft">

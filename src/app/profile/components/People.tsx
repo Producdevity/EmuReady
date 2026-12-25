@@ -40,6 +40,7 @@ export function People(props: Props) {
 
   return (
     <>
+      <FriendRequests />
       <SegmentedTabs
         tabs={LISTS.map((item) => ({ ...item, count: isWide ? counts[item.id] : undefined }))}
         activeTab={list}
@@ -48,12 +49,7 @@ export function People(props: Props) {
       />
       {list === 'followers' && <FollowersList userId={userId} />}
       {list === 'following' && <FollowingList userId={userId} />}
-      {list === 'friends' && (
-        <div className="space-y-7 pt-3">
-          <FriendRequests />
-          <FriendsList userId={userId} />
-        </div>
-      )}
+      {list === 'friends' && <FriendsList userId={userId} />}
       {list === 'blocked' && <BlockedList />}
     </>
   )

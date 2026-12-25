@@ -1,10 +1,12 @@
 'use client'
 
 import { Search } from 'lucide-react'
-import { useState } from 'react'
+import Link from 'next/link'
+import { type ReactNode, useState } from 'react'
 import { ReportListRow } from '@/components/listings/ReportListRow'
 import {
   Badge,
+  Button,
   EmptyState,
   Input,
   List,
@@ -12,29 +14,26 @@ import {
   LoadError,
   Pagination,
   SegmentedTabs,
-  Select,
-  type SelectChoice,
 } from '@/components/ui'
-import { reportHref } from '@/data/report-kinds'
+import { REPORT_KINDS, reportHref } from '@/data/report-kinds'
 import useDebouncedValue from '@/hooks/useDebouncedValue'
 import { api } from '@/lib/api'
 import { type ListingType } from '@/schemas/common'
-import { getApprovalStatusVariant } from '@/utils/badge-colors'
 import { ApprovalStatus } from '@orm'
 
-const STATUS_LABELS: Record<ApprovalStatus, string> = {
-  [ApprovalStatus.APPROVED]: 'Approved',
-  [ApprovalStatus.PENDING]: 'Waiting',
-  [ApprovalStatus.REJECTED]: 'Rejected',
-}
-
-const STATUS_OPTIONS: SelectChoice<ApprovalStatus | ''>[] = [
-  { value: '', label: 'Status: All' },
-  ...Object.values(ApprovalStatus).map((value) => ({ value, label: STATUS_LABELS[value] })),
+const STATUS_FILTERS = [
+  { status: undefined, label: 'All' },
+  { status: ApprovalStatus.PENDING, label: 'Waiting for review' },
+  { status: ApprovalStatus.REJECTED, label: 'Rejected' },
 ]
 
+interface Props {
+  renderEdit: (report: { type: ListingType; id: string; onSaved: () => void }) => ReactNode
+}
+
 /** The reports of the signed-in user, whatever their status. */
-export function ReportHistory() {
+export function ReportHistory(props: Props) {
+  const utils = api.useUtils()
   const [kind, setKind] = useState<ListingType>('handheld')
   const [status, setStatus] = useState<ApprovalStatus>()
   const [search, setSearch] = useState('')
@@ -42,7 +41,7 @@ export function ReportHistory() {
   const debouncedSearch = useDebouncedValue(search, 300)
   const counts = api.reportHistory.counts.useQuery().data
   const history = api.reportHistory.get.useQuery(
-    { kind, status, search: debouncedSearch, page, limit: 20 },
+    { kind, status, search: debouncedSearch, page, limit: 10 },
     { placeholderData: (previous) => previous },
   )
   if (!history.isFetching && !history.error && history.data?.pagination.page === page) {
@@ -55,8 +54,8 @@ export function ReportHistory() {
       <div className="grid gap-3 sm:grid-cols-[auto_minmax(0,1fr)]">
         <SegmentedTabs
           tabs={[
-            { id: 'handheld', label: 'Handheld', count: counts?.handheld },
-            { id: 'pc', label: 'PC', count: counts?.pc },
+            { id: 'handheld', label: 'Handheld', count: counts?.handheld.total },
+            { id: 'pc', label: 'PC', count: counts?.pc.total },
           ]}
           activeTab={kind}
           onTabChange={(value) => {
@@ -77,19 +76,33 @@ export function ReportHistory() {
           }}
         />
       </div>
-      <div className="my-3 w-44">
-        <Select
-          label="Status"
-          hideLabel
-          size="sm"
-          options={STATUS_OPTIONS}
-          value={status ?? ''}
-          onChange={(value) => {
-            setStatus(value || undefined)
-            setPage(1)
-          }}
-        />
-      </div>
+      <fieldset
+        aria-label="Status"
+        className="-mx-(--page-side) flex min-w-0 scrollbar-hide gap-2.5 overflow-x-auto px-(--page-side) py-3 desk:mx-0 desk:px-0"
+      >
+        {STATUS_FILTERS.map((filter) => {
+          const count = filter.status
+            ? counts?.[kind].byStatus[filter.status]
+            : counts?.[kind].total
+          return (
+            <Button
+              key={filter.label}
+              variant="secondary"
+              size="sm"
+              aria-pressed={status === filter.status}
+              onClick={() => {
+                setStatus(filter.status)
+                setPage(1)
+              }}
+            >
+              {filter.label}{' '}
+              <span className="font-medium text-soft tabular-nums">
+                {count?.toLocaleString('en')}
+              </span>
+            </Button>
+          )
+        })}
+      </fieldset>
 
       {history.isPending ? (
         <ListSkeleton rows={6} />
@@ -111,11 +124,35 @@ export function ReportHistory() {
                 }
                 game={report.game}
                 detail={`${report.hardwareLabel}, ${report.emulatorName}`}
-                performance={report.performance}
-                status={
-                  <Badge variant={getApprovalStatusVariant(report.status)}>
-                    {STATUS_LABELS[report.status]}
-                  </Badge>
+                performance={
+                  report.status === ApprovalStatus.APPROVED ? report.performance : undefined
+                }
+                note={
+                  report.status === ApprovalStatus.REJECTED && (
+                    <span className="text-danger">
+                      {report.rejectionReason ? `Rejected: ${report.rejectionReason}` : 'Rejected'}
+                    </span>
+                  )
+                }
+                actions={
+                  report.status === ApprovalStatus.PENDING ? (
+                    <>
+                      <Badge variant="warning">Waiting for review</Badge>
+                      {props.renderEdit({
+                        type: kind,
+                        id: report.id,
+                        onSaved: () => void utils.reportHistory.invalidate(),
+                      })}
+                    </>
+                  ) : (
+                    report.status === ApprovalStatus.REJECTED && (
+                      <Button asChild variant="secondary" size="sm">
+                        <Link href={`${REPORT_KINDS[kind].path}/new?gameId=${report.game.id}`}>
+                          Add a corrected report
+                        </Link>
+                      </Button>
+                    )
+                  )
                 }
               />
             ))}

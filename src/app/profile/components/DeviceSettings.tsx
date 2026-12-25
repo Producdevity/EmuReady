@@ -11,6 +11,7 @@ import { api } from '@/lib/api'
 import toast from '@/lib/toast'
 import getErrorMessage from '@/utils/getErrorMessage'
 import { HardwareList } from './HardwareList'
+import { PcPresets } from './PcPresets'
 
 export function DeviceSettings() {
   const utils = api.useUtils()
@@ -82,23 +83,22 @@ export function DeviceSettings() {
         options={socOptions}
         onSave={(socIds) => settled(saveSocs.mutateAsync({ socIds }))}
       />
-      <Section title="Lists">
+      <PcPresets />
+      <Section title="Games and Reports">
         <List>
           <SwitchRow
-            label="Filter by my devices"
-            detail="Reports open with this filter"
+            label="Start with my devices as filter"
             checked={preferences.defaultToUserDevices}
             onChange={(defaultToUserDevices) => change({ defaultToUserDevices })}
           />
           <SwitchRow
-            label="Filter by my chips"
-            detail="Reports open with this filter"
+            label="Start with my chips as filter"
             checked={preferences.defaultToUserSocs}
             onChange={(defaultToUserSocs) => change({ defaultToUserSocs })}
           />
           <SwitchRow
             label="Show adult content"
-            detail="Games marked 18+ in lists and search"
+            detail="Games marked 18+"
             checked={preferences.showNsfw}
             onChange={(showNsfw) => change({ showNsfw })}
           />

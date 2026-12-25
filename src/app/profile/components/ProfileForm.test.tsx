@@ -39,6 +39,8 @@ const original: RouterOutput['users']['getProfile'] = {
   contributionCount: 0,
 }
 
+const noReports = { total: 0, byStatus: { APPROVED: 0, PENDING: 0, REJECTED: 0 } }
+
 let saved: RouterOutput['users']['getProfile']
 const updateProfile = vi.fn<(input: unknown) => unknown>()
 let queryClient: ReturnType<typeof createTestQueryClient>
@@ -49,7 +51,7 @@ function renderProfile(answers: ApiAnswers = {}) {
       {
         'users.getProfile': () => saved,
         'users.update': updateProfile,
-        'reportHistory.counts': () => ({ handheld: 0, pc: 0 }),
+        'reportHistory.counts': () => ({ handheld: noReports, pc: noReports }),
         'bookmarks.getCounts': () => ({ visibility: 'hidden' }),
         'pcListings.presets.get': () => [],
         ...answers,

@@ -2,7 +2,7 @@ import { keepPreviousData } from '@tanstack/react-query'
 import { SearchableList } from '@/components/social/SearchableList'
 import { UserListRow } from '@/components/social/UserListRow'
 import { useSearchableList } from '@/components/social/useSearchableList'
-import { Section, useConfirmDialog } from '@/components/ui'
+import { useConfirmDialog } from '@/components/ui'
 import { api } from '@/lib/api'
 import toast from '@/lib/toast'
 import getErrorMessage from '@/utils/getErrorMessage'
@@ -37,27 +37,20 @@ export function FriendsList(props: Props) {
   }
 
   return (
-    <Section title="Friends">
-      <SearchableList
-        list={list}
-        query={query}
-        searchLabel="Search names"
-        emptyText="No friends yet"
-      >
-        {query.data?.items.map(({ id, sender, receiver }) => {
-          const friend = sender.id === props.userId ? receiver : sender
-          return (
-            <UserListRow key={id} user={friend}>
-              <UserRowButton
-                label="Remove"
-                userName={friend.name}
-                disabled={remove.isPending}
-                onClick={() => void confirmRemoval(friend.id, friend.name)}
-              />
-            </UserListRow>
-          )
-        })}
-      </SearchableList>
-    </Section>
+    <SearchableList list={list} query={query} searchLabel="Search names" emptyText="No friends yet">
+      {query.data?.items.map(({ id, sender, receiver }) => {
+        const friend = sender.id === props.userId ? receiver : sender
+        return (
+          <UserListRow key={id} user={friend}>
+            <UserRowButton
+              label="Remove"
+              userName={friend.name}
+              disabled={remove.isPending}
+              onClick={() => void confirmRemoval(friend.id, friend.name)}
+            />
+          </UserListRow>
+        )
+      })}
+    </SearchableList>
   )
 }

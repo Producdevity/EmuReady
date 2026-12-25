@@ -1,96 +1,86 @@
-import { useState } from 'react'
-import { omit } from 'remeda'
-import { NOTIFICATION_LABELS } from '@/app/profile/notification-labels'
-import { List, ListSkeleton, LoadError, Section, SwitchRow } from '@/components/ui'
 import {
-  isInAppEnabledByDefault,
-  NOTIFICATION_CATEGORY_BY_TYPE,
-} from '@/features/notifications/shared/notification-types'
+  NOTIFICATION_SWITCH_GROUPS,
+  type NotificationSwitch,
+} from '@/app/profile/notification-switches'
+import { useNotificationPreferences } from '@/app/profile/useNotificationPreferences'
+import { List, ListSkeleton, LoadError, Section, SwitchRow } from '@/components/ui'
+import { isInAppEnabledByDefault } from '@/features/notifications/shared/notification-types'
+import { UNDO_MS } from '@/hooks/useUndoableAction'
 import { api } from '@/lib/api'
 import toast from '@/lib/toast'
-import getErrorMessage from '@/utils/getErrorMessage'
-import { NotificationCategory, type NotificationType } from '@orm'
+import { formatCountLabel } from '@/utils/text'
+import { CombinedSwitchRow } from './CombinedSwitchRow'
 
-const GROUPS = [
-  { category: NotificationCategory.ENGAGEMENT, title: 'Reports and comments' },
-  { category: NotificationCategory.CONTENT, title: 'New content' },
-  { category: NotificationCategory.SYSTEM, title: 'EmuReady' },
-  { category: NotificationCategory.MODERATION, title: 'Moderation' },
-]
+interface Props {
+  userId: string
+}
 
-export function NotificationSettings() {
-  const utils = api.useUtils()
-  const itemsQuery = api.notifications.getPreferenceItems.useQuery()
-  const savedQuery = api.notifications.getPreferences.useQuery()
-  const [changes, setChanges] = useState<Partial<Record<NotificationType, boolean>>>({})
+export function NotificationSettings(props: Props) {
+  const preferences = useNotificationPreferences()
+  const { types, isEnabled, change } = preferences
+  const hardware = api.userPreferences.get.useQuery().data
+  const games = api.gameFollows.getGameFollowCount.useQuery({ userId: props.userId }).data
 
-  const update = api.notifications.bulkUpdatePreferences.useMutation({
-    scope: { id: 'notification-preferences' },
-    onSuccess: () => utils.notifications.getPreferences.invalidate(),
-    onError: (error, sent) => {
-      setChanges((current) => omit(current, sent.types))
-      toast.error(getErrorMessage(error, 'The setting could not be saved'))
-    },
-  })
-
-  if (itemsQuery.isPending || savedQuery.isPending) return <ListSkeleton rows={6} />
-  if (!itemsQuery.data || !savedQuery.data) {
+  if (preferences.isPending) return <ListSkeleton rows={6} />
+  if (!types) {
     return (
       <LoadError
         title="The notification settings could not be loaded"
-        isRetrying={itemsQuery.isRefetching || savedQuery.isRefetching}
-        onRetry={() => {
-          void itemsQuery.refetch()
-          void savedQuery.refetch()
-        }}
+        isRetrying={preferences.isRetrying}
+        onRetry={preferences.retry}
       />
     )
   }
 
-  const items = itemsQuery.data
-  const saved = new Map(savedQuery.data.map((item) => [item.type, item.inAppEnabled]))
-
-  function isEnabled(type: NotificationType) {
-    return changes[type] ?? saved.get(type) ?? isInAppEnabledByDefault(type)
+  const enabled = types.filter(isEnabled)
+  const subjects = {
+    games:
+      games?.visibility === 'visible'
+        ? formatCountLabel('game', games.counts.followedGames)
+        : undefined,
+    devices: hardware && formatCountLabel('device', hardware.devicePreferences.length),
+    chips: hardware && formatCountLabel('chip', hardware.socPreferences.length),
   }
 
-  function change(types: NotificationType[], inAppEnabled: boolean) {
-    setChanges((current) => ({
-      ...current,
-      ...Object.fromEntries(types.map((type) => [type, inAppEnabled])),
-    }))
-    update.mutate({ types, inAppEnabled })
+  function turnAll(isOn: boolean) {
+    if (isOn) {
+      change(types?.filter(isInAppEnabledByDefault) ?? [], true)
+      return
+    }
+    change(enabled, false)
+    toast.success('All notifications turned off', {
+      duration: UNDO_MS,
+      action: { label: 'Undo', onClick: () => change(enabled, true) },
+    })
+  }
+
+  function renderSwitch(item: NotificationSwitch) {
+    const settings = item.types.filter(({ type }) => types?.includes(type))
+    if (settings.length === 0) return null
+    return (
+      <CombinedSwitchRow
+        key={item.label}
+        label={item.label}
+        detail={item.subject ? subjects[item.subject] : item.detail}
+        settings={settings.map(({ type, name }) => ({ id: type, name, isOn: isEnabled(type) }))}
+        onChange={change}
+      />
+    )
   }
 
   return (
     <div className="space-y-7">
       <List>
         <SwitchRow
-          label="All notifications"
-          detail="Turns everything below on or off"
-          checked={items.some((item) => isEnabled(item.type))}
-          onChange={(checked) =>
-            change(
-              items.map((item) => item.type),
-              checked,
-            )
-          }
+          label="Notifications"
+          detail={enabled.length === 0 ? 'Everything below is off' : undefined}
+          checked={enabled.length > 0}
+          onChange={turnAll}
         />
       </List>
-      {GROUPS.map((group) => (
-        <Section key={group.category} title={group.title}>
-          <List>
-            {items
-              .filter((item) => NOTIFICATION_CATEGORY_BY_TYPE[item.type] === group.category)
-              .map((item) => (
-                <SwitchRow
-                  key={item.type}
-                  label={NOTIFICATION_LABELS[item.type] ?? item.label}
-                  checked={isEnabled(item.type)}
-                  onChange={(checked) => change([item.type], checked)}
-                />
-              ))}
-          </List>
+      {NOTIFICATION_SWITCH_GROUPS.map((group) => (
+        <Section key={group.title} title={group.title}>
+          <List>{group.switches.map(renderSwitch)}</List>
         </Section>
       ))}
     </div>

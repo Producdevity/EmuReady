@@ -1,3 +1,4 @@
+import { z } from 'zod'
 import {
   PC_HARDWARE_SELECT,
   REPORT_DEVICE_SELECT,
@@ -7,7 +8,7 @@ import {
 } from '@/features/reports/server/persistence/report.prisma'
 import { NOT_DELETED } from '@/server/persistence/soft-delete.prisma'
 import { brandedName, graphicsLabel } from '@/utils/hardware-label'
-import type { ApprovalStatus, Prisma } from '@orm/client'
+import { ApprovalStatus, type Prisma } from '@orm/client'
 
 /** Every report of an author, whatever its status. Only for showing authors their own reports. */
 export function ownReportsWhere(authorId: string, status?: ApprovalStatus) {
@@ -93,4 +94,28 @@ function mapReport(report: HandheldReport | PcReport) {
     emulatorName: report.emulator.name,
     performance: report.performance,
   }
+}
+
+export function countByStatus(groups: { status: ApprovalStatus; _count: number }[]) {
+  const byStatus = {
+    [ApprovalStatus.APPROVED]: 0,
+    [ApprovalStatus.PENDING]: 0,
+    [ApprovalStatus.REJECTED]: 0,
+  }
+  for (const group of groups) byStatus[group.status] = group._count
+  return { total: Object.values(byStatus).reduce((sum, count) => sum + count, 0), byStatus }
+}
+
+const rejectionParamsSchema = z.object({
+  report: z.object({ id: z.string() }),
+  reason: z.string().nullable(),
+})
+
+export function rejectionReasonsByReport(notifications: { params: Prisma.JsonValue }[]) {
+  return new Map(
+    notifications.flatMap(({ params }) => {
+      const parsed = rejectionParamsSchema.safeParse(params)
+      return parsed.success ? [[parsed.data.report.id, parsed.data.reason] as const] : []
+    }),
+  )
 }

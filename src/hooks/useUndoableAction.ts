@@ -1,7 +1,8 @@
 import { useCallback, useEffect, useRef } from 'react'
 import toast from '@/lib/toast'
 
-const UNDO_MS = 6000
+/** How long an Undo button stays. */
+export const UNDO_MS = 6000
 
 interface UndoableAction {
   /** Says what happened, such as "Notification deleted". */

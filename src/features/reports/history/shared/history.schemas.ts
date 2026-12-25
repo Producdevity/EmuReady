@@ -32,12 +32,20 @@ export const ReportHistoryOutputSchema = z.object({
       emulatorName: z.string(),
       hardwareLabel: z.string(),
       performance: ReportPerformanceSchema,
+      /** What the author was told when the report was rejected. */
+      rejectionReason: z.string().nullable(),
     }),
   ),
   pagination: PaginationResultSchema,
 })
 
-export const ReportHistoryCountsOutputSchema = z.record(ListingType, z.number().int())
+export const ReportHistoryCountsOutputSchema = z.record(
+  ListingType,
+  z.object({
+    total: z.number().int(),
+    byStatus: z.record(z.enum(ApprovalStatus), z.number().int()),
+  }),
+)
 
 export const GetOwnReportsSchema = z
   .object({ ...ReportCursorPageFields, status: z.enum(ApprovalStatus).optional() })

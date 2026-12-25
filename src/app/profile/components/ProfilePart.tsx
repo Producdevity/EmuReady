@@ -1,10 +1,10 @@
+import { EditReportButton } from '@/app/listings/components/shared/edit/EditReportButton'
 import { type ProfilePartId } from '@/app/profile/profile-parts'
 import { ReportHistory } from '@/features/reports/history/client/ReportHistory'
 import { type RouterOutput } from '@/types/trpc'
 import { AccountSettings } from './AccountSettings'
 import { DeviceSettings } from './DeviceSettings'
 import { NotificationSettings } from './NotificationSettings'
-import { PcPresets } from './PcPresets'
 import { People } from './People'
 import { PrivacySettings } from './PrivacySettings'
 import { ProfileForm } from './ProfileForm'
@@ -22,18 +22,22 @@ export function ProfilePart(props: Props) {
     case 'account':
       return <AccountSettings />
     case 'reports':
-      return <ReportHistory />
+      return (
+        <ReportHistory
+          renderEdit={({ type, id, onSaved }) => (
+            <EditReportButton reportType={type} reportId={id} onSuccess={onSaved} />
+          )}
+        />
+      )
     case 'bookmarks':
       return <SavedReports userId={props.profile.id} />
     case 'connections':
       return <People userId={props.profile.id} />
     case 'devices':
       return <DeviceSettings />
-    case 'pc-presets':
-      return <PcPresets />
     case 'notifications':
-      return <NotificationSettings />
+      return <NotificationSettings userId={props.profile.id} />
     case 'privacy':
-      return <PrivacySettings />
+      return <PrivacySettings userId={props.profile.id} />
   }
 }
