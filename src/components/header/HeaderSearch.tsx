@@ -43,6 +43,7 @@ export function HeaderSearch() {
           ref={fieldRef}
           location="navbar"
           results="floating"
+          placeholder="Search"
           onEscape={returnFocus}
           className="ml-auto w-full max-w-115 max-[90rem]:hidden"
         />

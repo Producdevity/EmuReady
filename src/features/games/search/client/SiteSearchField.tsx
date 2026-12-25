@@ -32,6 +32,7 @@ interface Props {
   location: 'navbar' | 'home' | 'not_found'
   /** `floating` opens the results over the page, `inline` pushes down what follows. */
   results: 'floating' | 'inline'
+  placeholder?: string
   ref?: Ref<HTMLInputElement>
   focusOnMount?: boolean
   onNavigate?: () => void
@@ -156,7 +157,7 @@ export function SiteSearchField(props: Props) {
         isExpanded={hasList}
         markedId={markedHref && getSuggestionId(listId, markedHref)}
         aria-label="Search games, devices and emulators"
-        placeholder="Search games, devices, emulators"
+        placeholder={props.placeholder ?? 'Search games, devices, emulators'}
         enterKeyHint="search"
         maxLength={GAME_SEARCH_MAX_LENGTH}
         value={text}
