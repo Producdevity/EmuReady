@@ -3,9 +3,10 @@
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query'
 import { httpBatchLink } from '@trpc/client'
 import { getQueryKey } from '@trpc/react-query'
-import { type PropsWithChildren, useState, useRef, useLayoutEffect } from 'react'
+import { type PropsWithChildren, useState, useLayoutEffect } from 'react'
 import superjson from 'superjson'
 import { CACHE_DURATIONS } from '@/data/constants'
+import { createSessionGate } from '@/lib/session-gate'
 import { shouldRetryTRPCQuery } from '@/lib/trpc-client-errors'
 import { api } from './trpc-react'
 
@@ -57,14 +58,13 @@ export function SessionQueryProvider(
   props: PropsWithChildren<{ sessionId: string | null | undefined }>,
 ) {
   const [queryClient] = useState(createQueryClient)
-  const initialSession = useRef(props.sessionId)
+  const [sessionGate] = useState(() => createSessionGate(props.sessionId))
 
   useLayoutEffect(() => {
-    if (initialSession.current === undefined && props.sessionId !== undefined) {
-      initialSession.current = props.sessionId
-      void queryClient.resetQueries()
-    }
-  }, [props.sessionId, queryClient])
+    if (props.sessionId === undefined) return
+    const { hasOtherAnswers } = sessionGate.open(props.sessionId)
+    if (hasOtherAnswers) void queryClient.resetQueries()
+  }, [props.sessionId, queryClient, sessionGate])
 
   const [trpcClient] = useState(() =>
     api.createClient({
@@ -72,7 +72,10 @@ export function SessionQueryProvider(
         httpBatchLink({
           url: '/api/trpc',
           transformer: superjson,
-          headers: () => ({}),
+          headers: async () => {
+            await sessionGate.pass()
+            return {}
+          },
           maxURLLength: MAX_URL_LENGTH,
           maxItems: MAX_TRPC_BATCH_ITEMS,
         }),

@@ -29,7 +29,7 @@ vi.mock('@/features/human-verification/client', () => ({
       callback(undefined),
 }))
 vi.mock('@/lib/toast', () => ({ default: { success: vi.fn(), error: vi.fn() } }))
-vi.mock('@/rest/http', () => ({ default: { get: async () => ({ data: null }) } }))
+vi.stubGlobal('fetch', async () => Response.json(null))
 vi.mock('@/lib/dynamic-imports', async () => ({
   MarkdownEditor: (await import('@/components/ui/form/MarkdownEditor')).MarkdownEditor,
 }))
@@ -352,7 +352,7 @@ describe.each(kinds)('$kind report details', (kind) => {
     expect(screen.getByText('Runs at full speed')).toBeInTheDocument()
     expect(screen.queryByRole('button', { name: 'Delete' })).not.toBeInTheDocument()
     expect(screen.queryByRole('button', { name: 'Erase' })).not.toBeInTheDocument()
-    expect(commentThread).not.toHaveBeenCalled()
+    expect(screen.queryByRole('heading', { name: /comment/i })).not.toBeInTheDocument()
   })
 
   it('sends a vote for this report', async () => {
