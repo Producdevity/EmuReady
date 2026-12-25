@@ -23,7 +23,7 @@ test.describe('The first rows come with the page', () => {
     const requests: string[] = []
     page.on('request', (request) => requests.push(request.url()))
     await page.goto('/games')
-    await expect(page.getByRole('radio', { name: /^Handheld [\d,]+/ })).toBeVisible()
+    await expect(page.getByRole('tab', { name: /^Handheld [\d,]+/ })).toBeVisible()
 
     expect(requests.filter((url) => url.includes('reportBrowse.summary'))).not.toHaveLength(0)
     expect(requests.filter((url) => url.includes('reportBrowse.games'))).toHaveLength(0)
