@@ -17,7 +17,15 @@ const report = {
   id: reportId,
   status: ApprovalStatus.REJECTED,
   createdAt: new Date('2026-11-01T12:00:00.000Z'),
-  game: { title: 'Mario Kart World', system: { name: 'Nintendo Switch 2' } },
+  game: {
+    id: '00000000-0000-4000-a000-000000000003',
+    title: 'Mario Kart World',
+    imageUrl: null,
+    boxartUrl: null,
+    bannerUrl: null,
+    system: { id: '00000000-0000-4000-a000-000000000004', name: 'Nintendo Switch 2', key: null },
+  },
+  performance: { id: 1, label: 'Perfect', rank: 1, description: null },
   emulator: { name: 'NX' },
   processedNotes: 'Internal moderation note',
 }
@@ -87,8 +95,8 @@ describe.each(['handheld', 'pc'] as const)('%s report history', (kind) => {
     )
     expect(queries().count).toHaveBeenCalledWith({ where: { authorId: userId, deletedAt: null } })
     expect(result.items[0]).toMatchObject({
-      title: 'Mario Kart World',
-      systemName: 'Nintendo Switch 2',
+      game: { title: 'Mario Kart World', system: { name: 'Nintendo Switch 2' } },
+      performance: { label: 'Perfect' },
       status: ApprovalStatus.REJECTED,
     })
     expect(result.items[0]).not.toHaveProperty('processedNotes')
@@ -123,9 +131,18 @@ describe.each(['handheld', 'pc'] as const)('%s report history', (kind) => {
   })
 })
 
+it('counts only the reports of the session owner that are not deleted', async () => {
+  database.pcListing.count.mockResolvedValue(3)
+  await expect(caller(false).counts()).rejects.toMatchObject({ code: 'UNAUTHORIZED' })
+  await expect(caller().counts()).resolves.toEqual({ handheld: 21, pc: 3 })
+  const where = { authorId: userId, deletedAt: null }
+  expect(database.listing.count).toHaveBeenCalledWith({ where })
+  expect(database.pcListing.count).toHaveBeenCalledWith({ where })
+})
+
 it('formats PC hardware with and without a dedicated GPU', async () => {
   const integrated = await caller().get({ kind: 'pc' })
-  expect(integrated.items[0]?.hardwareLabel).toBe('AMD Ryzen 7 · Integrated Graphics · 32 GB RAM')
+  expect(integrated.items[0]?.hardwareLabel).toBe('AMD Ryzen 7, Integrated Graphics, 32 GB')
   database.pcListing.findMany.mockResolvedValue([
     {
       ...report,
@@ -135,7 +152,7 @@ it('formats PC hardware with and without a dedicated GPU', async () => {
     },
   ])
   const dedicated = await caller().get({ kind: 'pc' })
-  expect(dedicated.items[0]?.hardwareLabel).toBe('AMD Ryzen 7 · NVIDIA RTX 4090 · 32 GB RAM')
+  expect(dedicated.items[0]?.hardwareLabel).toBe('AMD Ryzen 7, NVIDIA RTX 4090, 32 GB')
 })
 
 it.each([

@@ -1,14 +1,12 @@
 'use client'
 
-import { motion, AnimatePresence } from 'framer-motion'
-import { Bookmark, BookmarkCheck } from 'lucide-react'
-import { Tooltip, TooltipTrigger, TooltipContent } from '@/components/ui'
+import { Bookmark } from 'lucide-react'
+import { Button, Tooltip, TooltipContent, TooltipTrigger } from '@/components/ui'
 import {
   useBookmarkToggle,
   type BookmarkedReport,
 } from '@/features/bookmarks/client/hooks/useBookmarkToggle'
 import { type BookmarkStatus } from '@/features/bookmarks/client/hooks/useBulkBookmarkStatuses'
-import { cn } from '@/lib/utils'
 
 interface Props extends BookmarkedReport {
   status?: BookmarkStatus
@@ -21,62 +19,32 @@ function BookmarkButton(props: Props) {
   if (!user) return null
 
   const disabled = isPending || isStatusPending || isStatusError
-  const actionLabel = isStatusError
-    ? 'Bookmark status unavailable'
+  const label = isStatusError
+    ? 'Saved reports could not be loaded'
     : isBookmarked
-      ? 'Remove bookmark'
-      : 'Add bookmark'
+      ? 'Remove from saved'
+      : 'Save report'
 
   return (
     <Tooltip>
       <TooltipTrigger asChild>
-        <motion.button
-          type="button"
+        <Button
+          variant="secondary"
+          size="icon"
+          className="size-10 rounded-lg aria-disabled:cursor-not-allowed aria-disabled:opacity-50"
           onClick={(event) => {
             event.stopPropagation()
             if (!disabled) handleToggle()
           }}
           onAuxClick={(event) => event.stopPropagation()}
-          disabled={disabled && !isStatusError}
           aria-disabled={disabled}
-          whileTap={disabled ? undefined : { scale: 0.85 }}
           aria-pressed={isStatusPending || isStatusError ? undefined : isBookmarked}
-          aria-label={actionLabel}
-          className={cn(
-            'relative flex items-center justify-center w-9 h-9 rounded-full transition-colors duration-200 outline-none',
-            'focus-visible:ring-2 focus-visible:ring-amber-400 focus-visible:ring-offset-2 dark:focus-visible:ring-offset-gray-900',
-            'aria-disabled:opacity-50 aria-disabled:cursor-not-allowed',
-            isBookmarked
-              ? 'text-amber-500 dark:text-amber-400 bg-amber-50 dark:bg-amber-900/30 hover:bg-amber-100 dark:hover:bg-amber-900/50'
-              : 'text-gray-400 dark:text-gray-500 hover:text-amber-500 dark:hover:text-amber-400 hover:bg-gray-100 dark:hover:bg-gray-800',
-          )}
+          aria-label={label}
         >
-          <AnimatePresence mode="wait" initial={false}>
-            {isBookmarked ? (
-              <motion.div
-                key="bookmarked"
-                initial={{ scale: 0.5, opacity: 0, rotateY: -90 }}
-                animate={{ scale: 1, opacity: 1, rotateY: 0 }}
-                exit={{ scale: 0.5, opacity: 0, rotateY: 90 }}
-                transition={{ duration: 0.25, type: 'spring', stiffness: 300, damping: 20 }}
-              >
-                <BookmarkCheck className="size-5" />
-              </motion.div>
-            ) : (
-              <motion.div
-                key="bookmark"
-                initial={{ scale: 0.5, opacity: 0, rotateY: 90 }}
-                animate={{ scale: 1, opacity: 1, rotateY: 0 }}
-                exit={{ scale: 0.5, opacity: 0, rotateY: -90 }}
-                transition={{ duration: 0.25, type: 'spring', stiffness: 300, damping: 20 }}
-              >
-                <Bookmark className="size-5" />
-              </motion.div>
-            )}
-          </AnimatePresence>
-        </motion.button>
+          <Bookmark aria-hidden />
+        </Button>
       </TooltipTrigger>
-      <TooltipContent side="top">{actionLabel}</TooltipContent>
+      <TooltipContent side="top">{label}</TooltipContent>
     </Tooltip>
   )
 }

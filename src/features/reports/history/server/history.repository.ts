@@ -74,6 +74,15 @@ export class ReportHistoryRepository extends PrismaRepository {
     }
   }
 
+  async counts(userId: string) {
+    const where = ownReportsWhere(userId)
+    const [handheld, pc] = await Promise.all([
+      this.prisma.listing.count({ where }),
+      this.prisma.pcListing.count({ where }),
+    ])
+    return { handheld, pc }
+  }
+
   ownHandheldReports({ authorId, status, after, take }: OwnReportsQuery) {
     return this.prisma.listing.findMany({
       where: andWhere<Prisma.ListingWhereInput>(

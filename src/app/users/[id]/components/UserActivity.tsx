@@ -1,7 +1,7 @@
-import BookmarkBrowser from '@/app/profile/components/bookmarks/BookmarkBrowser'
 import { canSeeVotes, type UserProfile, type Viewer } from '@/app/users/[id]/user-profile'
 import { type UserPageTab, type useUserPageState } from '@/app/users/[id]/useUserPageState'
 import { WIDE_QUERY } from '@/components/catalog/CatalogLayout'
+import { SavedReportsBrowser } from '@/components/listings/SavedReportsBrowser'
 import { SegmentedTabs } from '@/components/ui'
 import { useMediaQuery } from '@/hooks'
 import { api } from '@/lib/api'
@@ -43,7 +43,7 @@ export function UserActivity(props: Props) {
       />
       {activeTab === 'bookmarks' ? (
         saved && (
-          <BookmarkBrowser
+          <SavedReportsBrowser
             userId={user.id}
             ownProfile={isOwnPage}
             handheldCount={saved.listingBookmarks}

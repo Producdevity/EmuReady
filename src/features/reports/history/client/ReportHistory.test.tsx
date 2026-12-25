@@ -24,6 +24,14 @@ function wrapper() {
     () =>
     ({ op }) =>
       observable((observer) => {
+        if (op.path === 'reportHistory.counts') {
+          const counts: RouterOutput['reportHistory']['counts'] = { handheld: 21, pc: 4 }
+          queueMicrotask(() => {
+            observer.next({ result: { data: counts } })
+            observer.complete()
+          })
+          return
+        }
         rawRequests.push(op.input)
         const input = GetReportHistorySchema.parse(op.input)
         requests.push(input)
@@ -41,10 +49,21 @@ function wrapper() {
                 : Object.values(ApprovalStatus).map((status, index) => ({
                     id: `00000000-0000-4000-a000-00000000000${index}`,
                     status,
-                    title: `${input.kind === 'pc' ? 'PC' : 'Handheld'} game ${index + 1}`,
-                    systemName: 'Nintendo Switch 2',
+                    game: {
+                      id: `00000000-0000-4000-a000-00000000010${index}`,
+                      title: `${input.kind === 'pc' ? 'PC' : 'Handheld'} game ${index + 1}`,
+                      imageUrl: null,
+                      boxartUrl: null,
+                      bannerUrl: null,
+                      system: {
+                        id: '00000000-0000-4000-a000-000000000200',
+                        name: 'Nintendo Switch 2',
+                        key: null,
+                      },
+                    },
+                    performance: { id: 1, label: 'Perfect', rank: 1, description: null },
                     emulatorName: 'NX',
-                    hardwareLabel: input.kind === 'pc' ? 'AMD Ryzen 7 · 32 GB RAM' : 'AYN Odin 2',
+                    hardwareLabel: input.kind === 'pc' ? 'AMD Ryzen 7, 32 GB' : 'AYN Odin 2',
                     createdAt: new Date('2026-11-01T12:00:00.000Z'),
                   })),
             pagination: {
@@ -97,16 +116,27 @@ describe('private report history', () => {
     expect(screen.getAllByText('Approved').some((element) => element.tagName !== 'OPTION')).toBe(
       true,
     )
-    expect(screen.getAllByText('Pending').some((element) => element.tagName !== 'OPTION')).toBe(
+    expect(screen.getAllByText('Waiting').some((element) => element.tagName !== 'OPTION')).toBe(
       true,
     )
     expect(screen.getAllByText('Rejected').some((element) => element.tagName !== 'OPTION')).toBe(
       true,
     )
-    expect(screen.getAllByText('AYN Odin 2')).toHaveLength(3)
+    expect(screen.getAllByText('AYN Odin 2, NX')).toHaveLength(3)
     expect(screen.queryByRole('button', { name: /edit|delete/i })).not.toBeInTheDocument()
+    expect(await screen.findByRole('tab', { name: /Handheld.*21/ })).toBeInTheDocument()
     expect(requests.at(-1)).toMatchObject({ kind: 'handheld', page: 1 })
     expect(rawRequests.at(-1)).not.toHaveProperty('userId')
+  })
+
+  it('links only reports whose page the author can open', async () => {
+    render(<ReportHistory />, { wrapper: wrapper() })
+    await screen.findByText('Handheld game 1')
+    const rows = Object.values(ApprovalStatus).map((status, index) => ({
+      isLinked: screen.queryByRole('link', { name: `Handheld game ${index + 1}` }) !== null,
+      status,
+    }))
+    for (const row of rows) expect(row.isLinked).toBe(row.status !== ApprovalStatus.REJECTED)
   })
 
   it('keeps the report list and pagination focus while the next page is pending', async () => {
@@ -118,13 +148,15 @@ describe('private report history', () => {
     fireEvent.click(next)
     await waitFor(() => expect(requests.at(-1)?.page).toBe(2))
     expect(screen.getByText('Handheld game 1')).toBeInTheDocument()
-    expect(screen.getByRole('list')).toHaveAttribute('aria-busy', 'true')
+    expect(screen.getByRole('list').parentElement).toHaveAttribute('aria-busy', 'true')
     expect(next).toHaveFocus()
     await act(async () => {
       heldResponses.splice(0).forEach((respond) => respond())
     })
     expect(next).toHaveFocus()
-    await waitFor(() => expect(screen.getByRole('list')).toHaveAttribute('aria-busy', 'false'))
+    await waitFor(() =>
+      expect(screen.getByRole('list').parentElement).toHaveAttribute('aria-busy', 'false'),
+    )
   })
 
   it('resets pagination when switching report type or approval status', async () => {
@@ -132,12 +164,12 @@ describe('private report history', () => {
     await screen.findByText('Handheld game 1')
     fireEvent.click(screen.getAllByRole('button', { name: 'Go to next page' })[0])
     await waitFor(() => expect(requests.at(-1)?.page).toBe(2))
-    fireEvent.click(screen.getByRole('tab', { name: 'PC Reports' }))
+    fireEvent.click(screen.getByRole('tab', { name: /PC/ }))
     await screen.findByText('PC game 1')
     expect(requests.at(-1)).toMatchObject({ kind: 'pc', page: 1 })
     fireEvent.click(screen.getAllByRole('button', { name: 'Go to next page' })[0])
     await waitFor(() => expect(requests.at(-1)?.page).toBe(2))
-    fireEvent.change(screen.getByLabelText('Approval status'), {
+    fireEvent.change(screen.getByLabelText('Status'), {
       target: { value: ApprovalStatus.REJECTED },
     })
     await waitFor(() =>
@@ -155,13 +187,13 @@ describe('private report history', () => {
     fireEvent.click(screen.getAllByRole('button', { name: 'Go to next page' })[0])
     await waitFor(() => expect(requests.at(-1)?.page).toBe(2))
     vi.useFakeTimers()
-    fireEvent.change(screen.getByLabelText('Search your reports by game title'), {
+    fireEvent.change(screen.getByLabelText('Search titles'), {
       target: { value: 'Ma' },
     })
     expect(screen.queryByRole('button', { name: 'Go to next page' })).not.toBeInTheDocument()
     await act(() => vi.advanceTimersByTimeAsync(299))
     expect(requests.some((input) => input.search === 'Ma')).toBe(false)
-    fireEvent.change(screen.getByLabelText('Search your reports by game title'), {
+    fireEvent.change(screen.getByLabelText('Search titles'), {
       target: { value: 'Mario' },
     })
     await act(() => vi.advanceTimersByTimeAsync(299))
@@ -173,9 +205,12 @@ describe('private report history', () => {
   it('shows an empty archive without a loading or error state', async () => {
     emptyResult = true
     render(<ReportHistory />, { wrapper: wrapper() })
-    await screen.findByText('No reports match these filters.')
+    await screen.findByText('No reports yet')
     expect(screen.queryByRole('alert')).not.toBeInTheDocument()
-    expect(screen.queryByText('Loading your reports…')).not.toBeInTheDocument()
+    fireEvent.change(screen.getByLabelText('Status'), {
+      target: { value: ApprovalStatus.REJECTED },
+    })
+    await screen.findByText('No reports found')
   })
 
   it.each(['handheld', 'pc'] as const)(
@@ -184,7 +219,7 @@ describe('private report history', () => {
       render(<ReportHistory />, { wrapper: wrapper() })
       await screen.findByText('Handheld game 1')
       if (kind === 'pc') {
-        fireEvent.click(screen.getByRole('tab', { name: 'PC Reports' }))
+        fireEvent.click(screen.getByRole('tab', { name: /PC/ }))
         await screen.findByText('PC game 1')
       }
       total = 20
@@ -194,7 +229,7 @@ describe('private report history', () => {
       )
       await waitFor(() => expect(requests.at(-1)).toMatchObject({ kind, page: 1 }))
       await screen.findByText(kind === 'pc' ? 'PC game 1' : 'Handheld game 1')
-      expect(screen.queryByText('No reports match these filters.')).not.toBeInTheDocument()
+      expect(screen.queryByText('No reports yet')).not.toBeInTheDocument()
     },
   )
 
@@ -202,7 +237,7 @@ describe('private report history', () => {
     failQuery = true
     render(<ReportHistory />, { wrapper: wrapper() })
     await screen.findByRole('alert')
-    expect(screen.queryByText('No reports match these filters.')).not.toBeInTheDocument()
+    expect(screen.queryByText('No reports yet')).not.toBeInTheDocument()
     failQuery = false
     fireEvent.click(screen.getByRole('button', { name: 'Try again' }))
     await screen.findByText('Handheld game 1')

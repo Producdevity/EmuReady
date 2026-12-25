@@ -26,16 +26,18 @@ export const ReportHistoryOutputSchema = z.object({
   items: z.array(
     z.object({
       id: z.uuid(),
-      title: z.string(),
-      systemName: z.string(),
-      emulatorName: z.string(),
-      hardwareLabel: z.string(),
       status: z.enum(ApprovalStatus),
       createdAt: z.date(),
+      game: ReportGameSchema,
+      emulatorName: z.string(),
+      hardwareLabel: z.string(),
+      performance: ReportPerformanceSchema,
     }),
   ),
   pagination: PaginationResultSchema,
 })
+
+export const ReportHistoryCountsOutputSchema = z.record(ListingType, z.number().int())
 
 export const GetOwnReportsSchema = z
   .object({ ...ReportCursorPageFields, status: z.enum(ApprovalStatus).optional() })

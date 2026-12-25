@@ -43,54 +43,54 @@ export const OWN_PC_REPORT_SELECT = {
   memorySize: true,
 } satisfies Prisma.PcListingSelect
 
-const reportSelect = {
+const REPORT_HISTORY_FIELDS = {
   id: true,
   createdAt: true,
   status: true,
-  game: { select: { title: true, system: { select: { name: true } } } },
+  game: { select: REPORT_GAME_SELECT },
   emulator: { select: { name: true } },
+  performance: { select: REPORT_PERFORMANCE_SELECT },
 } as const
 
+const HARDWARE_NAME_SELECT = { modelName: true, brand: { select: { name: true } } } as const
+
 export const HANDHELD_REPORT_HISTORY_SELECT = {
-  ...reportSelect,
-  device: { select: { modelName: true, brand: { select: { name: true } } } },
+  ...REPORT_HISTORY_FIELDS,
+  device: { select: HARDWARE_NAME_SELECT },
 } satisfies Prisma.ListingSelect
 
 export const PC_REPORT_HISTORY_SELECT = {
-  ...reportSelect,
-  cpu: { select: { modelName: true, brand: { select: { name: true } } } },
-  gpu: { select: { modelName: true, brand: { select: { name: true } } } },
+  ...REPORT_HISTORY_FIELDS,
+  cpu: { select: HARDWARE_NAME_SELECT },
+  gpu: { select: HARDWARE_NAME_SELECT },
   memorySize: true,
 } satisfies Prisma.PcListingSelect
 
-export function mapHandheldReport(
-  report: Prisma.ListingGetPayload<{ select: typeof HANDHELD_REPORT_HISTORY_SELECT }>,
-) {
-  return {
-    id: report.id,
-    createdAt: report.createdAt,
-    status: report.status,
-    title: report.game.title,
-    systemName: report.game.system.name,
-    emulatorName: report.emulator.name,
-    hardwareLabel: `${report.device.brand.name} ${report.device.modelName}`,
-  }
+type HandheldReport = Prisma.ListingGetPayload<{ select: typeof HANDHELD_REPORT_HISTORY_SELECT }>
+type PcReport = Prisma.PcListingGetPayload<{ select: typeof PC_REPORT_HISTORY_SELECT }>
+
+export function mapHandheldReport(report: HandheldReport) {
+  return { ...mapReport(report), hardwareLabel: brandedName(report.device) }
 }
 
-export function mapPcReport(
-  report: Prisma.PcListingGetPayload<{ select: typeof PC_REPORT_HISTORY_SELECT }>,
-) {
+export function mapPcReport(report: PcReport) {
   return {
-    id: report.id,
-    createdAt: report.createdAt,
-    status: report.status,
-    title: report.game.title,
-    systemName: report.game.system.name,
-    emulatorName: report.emulator.name,
+    ...mapReport(report),
     hardwareLabel: [
       brandedName(report.cpu),
       graphicsLabel(report.gpu),
-      `${report.memorySize} GB RAM`,
-    ].join(' · '),
+      `${report.memorySize} GB`,
+    ].join(', '),
+  }
+}
+
+function mapReport(report: HandheldReport | PcReport) {
+  return {
+    id: report.id,
+    createdAt: report.createdAt,
+    status: report.status,
+    game: report.game,
+    emulatorName: report.emulator.name,
+    performance: report.performance,
   }
 }
