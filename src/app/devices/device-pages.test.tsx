@@ -4,6 +4,7 @@ import { type PropsWithChildren, type ReactNode } from 'react'
 import { beforeEach, describe, expect, it, vi } from 'vitest'
 import * as z from 'zod'
 import storageKeys from '@/data/storageKeys'
+import { useRefreshReportLists } from '@/hooks/useRefreshReportLists'
 import { createApiWrapper } from '@/test/api'
 import { UrlProvider } from '@/test/navigation'
 import { DevicePage } from './[name]/components/DevicePage'
@@ -127,6 +128,11 @@ function renderPage(page: ReactNode, path: string) {
 
 const list = <DevicesPage firstPage={Promise.resolve(null)} />
 const detail = <DevicePage device={odin} firstPage={Promise.resolve(null)} />
+
+function RefreshButton() {
+  const refresh = useRefreshReportLists()
+  return <button onClick={() => void refresh()}>Refresh</button>
+}
 
 function ownOdin() {
   window.localStorage.setItem(
@@ -328,5 +334,21 @@ describe('the page of a device', () => {
     await waitFor(() =>
       expect(screen.getByRole('button', { name: 'Set as my device' })).toBeVisible(),
     )
+  })
+
+  it('counts again after a report changes', async () => {
+    const user = userEvent.setup()
+    renderPage(
+      <>
+        {detail}
+        <RefreshButton />
+      </>,
+      '/devices/ayn-odin-2',
+    )
+    await waitFor(() => expect(readDevice).toHaveBeenCalled())
+    const { length } = readDevice.mock.calls
+
+    await user.click(screen.getByRole('button', { name: 'Refresh' }))
+    await waitFor(() => expect(readDevice.mock.calls.length).toBeGreaterThan(length))
   })
 })
