@@ -118,9 +118,7 @@ it('lets a new visitor choose a device and answers for all devices until then', 
   expect(
     await screen.findByRole('heading', { level: 1, name: 'Check if a game runs on your device' }),
   ).toBeVisible()
-  expect((await screen.findByText('2 of 5')).parentElement?.parentElement).toHaveTextContent(
-    'Playable, 2 of 5 reports, newest Jan 2024',
-  )
+  expect(await screen.findByText(/of 5 reports are Great or better/)).toHaveTextContent('3')
   expect(
     await screen.findByRole('heading', { name: 'Games that run well on most devices' }),
   ).toBeVisible()

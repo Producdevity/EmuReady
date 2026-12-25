@@ -3,6 +3,7 @@
 import Link from 'next/link'
 import { useState } from 'react'
 import { useHomeDevice } from '@/app/home/useHomeDevice'
+import { ReportDate } from '@/components/listings/ReportDate'
 import {
   Cover,
   EmptyState,
@@ -62,6 +63,7 @@ export function HomeNewestReports() {
           options={KIND_OPTIONS}
           value={reportType}
           onChange={setReportType}
+          className="-my-1.5"
         />
       }
     >
@@ -79,11 +81,9 @@ export function HomeNewestReports() {
               title={report.game.title}
               detail={
                 <>
-                  {[
-                    report.game.system.name,
-                    ...(chosenDevice ? [] : [report.hardware]),
-                    report.emulator.name,
-                  ].join(', ')}
+                  {[...(chosenDevice ? [] : [report.hardware]), report.emulator.name].join(', ')}
+                  {', '}
+                  <ReportDate date={report.createdAt} />
                   {report.totalVotes > 0 && (
                     <span className="block tabular-nums">
                       {`${report.upVotes} of ${report.totalVotes} found it helpful`}

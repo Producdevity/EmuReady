@@ -4,10 +4,9 @@ import {
   type ReportRatingFilters,
   type ReportRatings,
 } from '@/features/reports/ratings/shared/report-ratings.schemas'
-import { summarizeRatings } from '@/features/reports/ratings/shared/summarize-ratings'
 import { api } from '@/lib/api'
 
-/** Approved Handheld Reports per rating, with what most of them say. */
+/** Approved Handheld Reports per rating. */
 export function useReportRatings(filters: ReportRatingFilters, enabled = true) {
   const { data: counts, isError } = api.reportRatings.counts.useQuery(filters, {
     enabled,
@@ -23,6 +22,6 @@ export function usePcReportRatings(filters: PcReportRatingFilters) {
 }
 
 function summarize(counts: ReportRatings | undefined, isError: boolean) {
-  const summary = counts && summarizeRatings(counts)
-  return { counts, summary, total: summary?.total, isError }
+  const total = counts?.reduce((sum, rating) => sum + rating.count, 0)
+  return { counts, total, isError }
 }
