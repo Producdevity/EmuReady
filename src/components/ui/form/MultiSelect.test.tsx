@@ -1,5 +1,5 @@
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query'
-import { render, screen, waitFor, within } from '@testing-library/react'
+import { render, screen, waitFor } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
 import { type ComponentProps, useState } from 'react'
 import { afterEach, describe, expect, it, vi } from 'vitest'
@@ -51,12 +51,6 @@ function getField() {
 function getOptionNames() {
   return screen.queryAllByRole('option').map((option) => option.textContent)
 }
-function getBadges() {
-  return within(screen.getByRole('list', { name: 'Selected Devices' }))
-    .getAllByRole('listitem')
-    .map((badge) => badge.textContent)
-}
-
 afterEach(() => {
   vi.unstubAllGlobals()
 })
@@ -65,29 +59,16 @@ describe('MultiSelect field', () => {
   it('shows its label and placeholder', () => {
     mount()
     expect(getField()).toHaveTextContent('Select Devices')
-    expect(screen.queryByRole('list', { name: 'Selected Devices' })).not.toBeInTheDocument()
   })
 
-  it('shows the choices in the order of the value, with short names on the badges', () => {
+  it('shows the choices in the order of the value', () => {
     mount({ value: ['2', '1'] })
     expect(getField()).toHaveTextContent('AYN Odin 2, Retroid Pocket 5')
-    expect(getBadges()).toEqual(['Odin 2', 'Pocket 5'])
   })
 
   it('counts the choices that do not fit', () => {
     mount({ value: ['1', '2', '3'], maxDisplayed: 1 })
     expect(getField()).toHaveTextContent('Retroid Pocket 5 (+2 more)')
-  })
-
-  it('removes one choice from its badge', async () => {
-    const { onChange, user } = mount({ value: ['1', '2'] })
-    await user.click(screen.getByRole('button', { name: 'Remove Retroid Pocket 5' }))
-    expect(onChange).toHaveBeenCalledExactlyOnceWith(['2'], [devices[1]])
-  })
-
-  it('cannot remove a choice when disabled', () => {
-    mount({ value: ['1'], disabled: true })
-    expect(screen.getByRole('button', { name: 'Remove Retroid Pocket 5' })).toBeDisabled()
   })
 
   it('clears everything from the field', async () => {
@@ -185,7 +166,7 @@ describe('MultiSelect with a server list', () => {
         { id: 'cpu-900', name: 'Core i9' },
       ],
     })
-    expect(getBadges()).toEqual(['Core i9', 'Ryzen 5'])
+    expect(getField()).toHaveTextContent('Core i9, Ryzen 5')
     expect(loadPage).not.toHaveBeenCalled()
   })
 
@@ -205,7 +186,7 @@ describe('MultiSelect with a server list', () => {
         { id: 'cpu-55', name: 'CPU 55' },
       ],
     )
-    expect(getBadges()).toEqual(['CPU 3', 'CPU 55'])
+    expect(getField()).toHaveTextContent('CPU 3, CPU 55')
   })
 
   it('shows names that load late at the top and keeps the active option', async () => {

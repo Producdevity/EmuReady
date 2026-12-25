@@ -31,20 +31,20 @@ export function ReportSettingRow(props: Props) {
           errorMessage={formState.errors.customFieldValues?.[index]?.value?.message}
         />
       </div>
-      {props.onReset ? (
-        <Button
-          variant="ghost"
-          size="icon"
-          aria-label={`Set ${field.label} to its default value`}
-          title="Set to the default value"
-          onClick={props.onReset}
-          className="size-11 shrink-0 text-soft"
-        >
-          <X aria-hidden />
-        </Button>
-      ) : (
-        <span className="w-11 shrink-0 max-sm:hidden" />
-      )}
+      <span className="flex w-11 shrink-0">
+        {props.onReset && (
+          <Button
+            variant="ghost"
+            size="icon"
+            aria-label={`Set ${field.label} to its default value`}
+            title="Set to the default value"
+            onClick={props.onReset}
+            className="size-11 text-soft"
+          >
+            <X aria-hidden />
+          </Button>
+        )}
+      </span>
     </div>
   )
 }

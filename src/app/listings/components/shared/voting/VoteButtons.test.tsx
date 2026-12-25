@@ -39,9 +39,9 @@ describe('VoteButtons', () => {
 
     expect(onVote).toHaveBeenCalledExactlyOnceWith(true)
     expect(yesButton()).toHaveAttribute('aria-pressed', 'true')
-    expect(screen.getByRole('paragraph')).toHaveTextContent(
-      '3 of 4 users found it helpful. You voted Yes.',
-    )
+    expect(screen.getByText('users found it helpful.')).toBeVisible()
+    expect(screen.getByText('3 of 4')).toBeVisible()
+    expect(screen.getByText('You voted Yes.')).toBeVisible()
     expect(trackEvent).not.toHaveBeenCalled()
     saved.resolve()
   })
@@ -72,9 +72,9 @@ describe('VoteButtons', () => {
     )
 
     expect(yesButton()).toHaveAttribute('aria-pressed', 'true')
-    expect(screen.getByRole('paragraph')).toHaveTextContent(
-      '3 of 4 users found it helpful. You voted Yes.',
-    )
+    expect(screen.getByText('users found it helpful.')).toBeVisible()
+    expect(screen.getByText('3 of 4')).toBeVisible()
+    expect(screen.getByText('You voted Yes.')).toBeVisible()
   })
 
   it('asks signed-out visitors to sign in', () => {
@@ -88,7 +88,7 @@ describe('VoteButtons', () => {
   it('offers to add a report after a No', () => {
     render(<VoteButtons {...report} currentVote={false} reportType="pc" onVote={vi.fn()} />)
 
-    expect(screen.getByRole('link', { name: 'Add a report with your result' })).toHaveAttribute(
+    expect(screen.getByRole('link', { name: 'Add your report' })).toHaveAttribute(
       'href',
       '/pc-listings/new?gameId=game-1',
     )

@@ -43,10 +43,10 @@ describe('on a page the browser has translated', () => {
           Save
         </Button>,
       )
-      expect(screen.getByRole('button')).toHaveTextContent(/^Loading\.\.\.$/)
+      expect(screen.getByRole('button')).toHaveAccessibleName('Loading...')
       translatePage()
       rerender(<Button icon={props.icon}>Save</Button>)
-      expect(screen.getByRole('button')).toHaveTextContent(/^Save$/)
+      expect(screen.getByRole('button')).toHaveAccessibleName('Save')
     },
   )
 

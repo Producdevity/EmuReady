@@ -37,7 +37,7 @@ export function DeviceField(props: Props) {
         selectedOption={selected}
         onChange={(_, option) => props.onChange(option?.device ?? null)}
         options={options}
-        leftIcon={<Smartphone aria-hidden className="size-5" />}
+        leftIcon={<Smartphone aria-hidden className="mx-1.5 size-5" />}
         placeholder="Choose a device"
         searchPlaceholder="Search devices"
       />

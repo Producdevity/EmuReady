@@ -35,28 +35,40 @@ export function HomeDevicePicker(props: Props) {
         <h2 id={titleId} className="font-semibold">
           Choose your device
         </h2>
-        {device && (
-          <Button variant="link" className="h-auto p-0" onClick={() => onChoose(null)}>
-            Show all devices
-          </Button>
-        )}
-        {device && !ownDevice && (
-          <Button
-            variant="link"
-            className="h-auto p-0"
-            disabled={myDevices.isSaving}
-            onClick={() => {
-              myDevices.save([{ id: device.id, name: device.name }]).catch(() => undefined)
-            }}
-          >
-            Save as my device
-          </Button>
-        )}
-        {ownDevice && (
-          <Button variant="link" className="h-auto p-0" onClick={() => onChoose(ownDevice.id)}>
-            {`Back to ${ownDevice.name}`}
-          </Button>
-        )}
+        <div className="flex min-w-0 items-center gap-x-4 max-sm:basis-full">
+          {device || ownDevice ? (
+            <>
+              {device && (
+                <Button variant="link" className="h-auto p-0" onClick={() => onChoose(null)}>
+                  Show all devices
+                </Button>
+              )}
+              {device && !ownDevice && (
+                <Button
+                  variant="link"
+                  className="h-auto p-0"
+                  disabled={myDevices.isSaving}
+                  onClick={() => {
+                    myDevices.save([{ id: device.id, name: device.name }]).catch(() => undefined)
+                  }}
+                >
+                  Save as my device
+                </Button>
+              )}
+              {ownDevice && (
+                <Button
+                  variant="link"
+                  className="h-auto min-w-0 shrink p-0"
+                  onClick={() => onChoose(ownDevice.id)}
+                >
+                  <span className="truncate">{`Back to ${ownDevice.name}`}</span>
+                </Button>
+              )}
+            </>
+          ) : (
+            <p className="text-soft">All devices</p>
+          )}
+        </div>
       </div>
       <ul className="grid grid-cols-2 gap-3 sm:grid-cols-3 desk:grid-cols-2 desk:gap-4 xl:grid-cols-3">
         {devices?.map((entry) => {

@@ -9,7 +9,7 @@ const raised =
   'bg-card-face shadow-raised hover:shadow-floating active:bg-none active:bg-well active:shadow-sunken aria-pressed:bg-none aria-pressed:bg-well aria-pressed:text-accent aria-pressed:shadow-sunken'
 
 export const buttonVariants = cva(
-  "relative inline-flex shrink-0 touch-area cursor-pointer items-center justify-center font-semibold whitespace-nowrap transition-[box-shadow,scale,color,background-color] duration-200 active:scale-[.985] active:duration-50 disabled:scale-100 disabled:cursor-not-allowed disabled:bg-none disabled:bg-transparent disabled:text-soft disabled:shadow-[inset_0_0_0_1.5px_var(--line)] [&_svg]:pointer-events-none [&_svg]:shrink-0 [&_svg:not([class*='size-'])]:size-5",
+  "relative inline-flex shrink-0 touch-area cursor-pointer items-center justify-center font-semibold whitespace-nowrap transition-[box-shadow,scale,color,background-color] duration-200 active:scale-[.985] active:opacity-100 active:duration-50 disabled:scale-100 disabled:cursor-not-allowed disabled:bg-none disabled:bg-transparent disabled:text-soft disabled:shadow-[inset_0_0_0_1.5px_var(--line)] [&_svg]:pointer-events-none [&_svg]:shrink-0 [&_svg:not([class*='size-'])]:size-5",
   {
     variants: {
       variant: {
@@ -88,19 +88,19 @@ export function Button(props: ButtonProps) {
       type={type ?? 'button'}
       {...rest}
     >
-      {isLoading ? (
-        <>
+      {isLoading && (
+        <span className="absolute inset-0 grid place-items-center">
           <LoadingIcon />
-          {variant !== 'ghost' && <span key="loading">{loadingText ?? 'Loading...'}</span>}
-        </>
-      ) : (
-        <>
-          {Icon ? <Icon aria-hidden /> : null}
-          <span key="label" className="contents">
-            {children}
-          </span>
-        </>
+          <span className="sr-only">{loadingText ?? 'Loading...'}</span>
+        </span>
       )}
+      <span
+        aria-hidden={isLoading || undefined}
+        className={cn('contents', isLoading && 'invisible')}
+      >
+        {Icon ? <Icon aria-hidden /> : null}
+        <span className="contents">{children}</span>
+      </span>
     </button>
   )
 }

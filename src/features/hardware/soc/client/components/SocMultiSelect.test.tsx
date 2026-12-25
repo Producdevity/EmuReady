@@ -1,4 +1,4 @@
-import { render, screen } from '@testing-library/react'
+import { render, screen, waitFor } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
 import { useState } from 'react'
 import { expect, it, vi } from 'vitest'
@@ -34,8 +34,7 @@ it('names a selection from the URL and loads the list when it is opened', async 
   const user = userEvent.setup()
   const field = screen.getByRole('combobox', { name: 'SoCs' })
 
-  expect(await screen.findByText('Snapdragon 8 Gen 2')).toBeInTheDocument()
-  expect(field).toHaveTextContent('Qualcomm Snapdragon 8 Gen 2')
+  await waitFor(() => expect(field).toHaveTextContent('Qualcomm Snapdragon 8 Gen 2'))
   expect(loadOptions).not.toHaveBeenCalled()
 
   await user.click(field)

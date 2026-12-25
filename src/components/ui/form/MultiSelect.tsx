@@ -1,6 +1,5 @@
 'use client'
 
-import { X } from 'lucide-react'
 import { useId, useRef, useState } from 'react'
 import { Button } from '@/components/ui/Button'
 import { mergeOptions, needsSearch } from './combobox/option-helpers'
@@ -134,29 +133,6 @@ export function MultiSelect<TOption extends SelectOption>(props: Props<TOption>)
           <PickerClearButton fieldId={id} label={`Clear ${props.label}`} onClick={clearAll} />
         )}
       </div>
-
-      {selected.length > 0 && (
-        <ul aria-label={`Selected ${props.label}`} className="mt-3 flex flex-wrap gap-2">
-          {selected.map((option) => (
-            <li
-              key={option.id}
-              title={option.name}
-              className="inline-flex items-center rounded-full bg-accent-soft pl-3 text-sm font-semibold text-accent"
-            >
-              <span className="max-w-40 truncate">{option.badgeName ?? option.name}</span>
-              <button
-                type="button"
-                aria-label={`Remove ${option.name}`}
-                disabled={props.disabled}
-                onClick={() => handlePick(option)}
-                className="flex size-7 items-center justify-center rounded-full hover:bg-accent/10 disabled:pointer-events-none disabled:opacity-50 pointer-coarse:size-11"
-              >
-                <X className="size-3" />
-              </button>
-            </li>
-          ))}
-        </ul>
-      )}
     </div>
   )
 }

@@ -56,16 +56,15 @@ export function PickerTrigger(props: Props) {
       onKeyDown={handleKeyDown}
       data-placeholder={text === null ? '' : undefined}
       className={cn(
-        'flex min-h-12 w-full cursor-pointer items-center gap-2.5 rounded-field bg-well px-4 py-2.5 text-left font-medium shadow-sunken aria-invalid:ring-2 aria-invalid:ring-danger focus-visible:ring-[2.5px] focus-visible:ring-accent focus-visible:outline-none disabled:cursor-not-allowed disabled:opacity-60 data-placeholder:text-soft data-[state=open]:ring-[2.5px] data-[state=open]:ring-accent',
-        canClear && 'pr-12',
+        'flex min-h-12 w-full cursor-pointer items-center gap-2.5 rounded-field bg-well px-4 py-1 text-left font-medium shadow-sunken aria-invalid:ring-2 aria-invalid:ring-danger focus-visible:ring-[2.5px] focus-visible:ring-accent focus-visible:outline-none disabled:cursor-not-allowed disabled:opacity-60 data-placeholder:text-soft data-[state=open]:ring-[2.5px] data-[state=open]:ring-accent',
         className,
       )}
     >
       {leftIcon && <span className="shrink-0 text-soft">{leftIcon}</span>}
-      <span className="line-clamp-2 min-w-0 flex-1 leading-snug wrap-anywhere">
+      <span className="line-clamp-2 min-w-0 flex-1 leading-5 wrap-anywhere">
         {text ?? placeholder}
       </span>
-      {!canClear && <ChevronDown className="size-4 shrink-0 text-soft" />}
+      <ChevronDown className={cn('size-4 shrink-0 text-soft', canClear && 'invisible')} />
     </button>
   )
 }

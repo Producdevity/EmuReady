@@ -19,7 +19,7 @@ export function FilterChips(props: Props) {
   const { filters } = controls
   const ratingLabels = useRatingLabels()
   const groups = [...getActiveGroups(filters, controls.names.selected), ...getOtherGroups()]
-  if (groups.length === 0) return null
+  if (groups.length === 0) return <p className="flex h-14 items-center text-soft">No filters</p>
 
   function getOtherGroups(): ActiveGroup[] {
     const others: ActiveGroup[] = []

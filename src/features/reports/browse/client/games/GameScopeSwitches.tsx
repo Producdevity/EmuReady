@@ -18,20 +18,25 @@ export function GameScopeSwitches(props: Props) {
   const { isSignedIn } = useUser()
   const userQuery = api.users.me.useQuery(undefined, { enabled: isSignedIn === true })
   const isModerator = roleIncludesRole(userQuery.data?.role, Role.MODERATOR)
-  if (hidesGamesWithoutReports(filters)) return null
+  // Every filter but the system and the search belongs to reports.
+  const isDisabled = hidesGamesWithoutReports(filters)
+  const detail = isDisabled ? 'Not with these filters' : null
 
   return (
     <>
       <FilterSwitch
         label="Include games without reports"
-        checked={scope !== 'withReports'}
+        detail={detail}
+        disabled={isDisabled}
+        checked={!isDisabled && scope !== 'withReports'}
         onChange={(checked) => onChange(checked ? 'all' : 'withReports')}
-        className="min-h-14.5"
       />
       {isModerator && (
         <FilterSwitch
           label="Only games without reports"
-          checked={scope === 'withoutReports'}
+          detail={detail}
+          disabled={isDisabled}
+          checked={!isDisabled && scope === 'withoutReports'}
           onChange={(checked) => onChange(checked ? 'withoutReports' : 'withReports')}
         />
       )}

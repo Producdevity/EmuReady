@@ -1,7 +1,7 @@
 'use client'
 
 import { useState } from 'react'
-import { Button, type ButtonProps } from '@/components/ui'
+import { Button, type ButtonProps, StableLabel } from '@/components/ui'
 import { api } from '@/lib/api'
 import toast from '@/lib/toast'
 import getErrorMessage from '@/utils/getErrorMessage'
@@ -51,7 +51,7 @@ export function FollowUserButton(props: Props) {
       aria-pressed={isFollowing}
       onClick={toggle}
     >
-      {isFollowing ? 'Following' : 'Follow'}{' '}
+      <StableLabel label={isFollowing ? 'Following' : 'Follow'} labels={['Follow', 'Following']} />{' '}
       <span className="sr-only">{props.userName ?? 'this user'}</span>
     </Button>
   )

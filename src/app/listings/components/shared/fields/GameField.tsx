@@ -46,7 +46,7 @@ export function GameField(props: Props) {
         selectedOption={game && toGameOption(game)}
         onChange={(_, option) => props.onChange(option?.game ?? null)}
         options={options}
-        leftIcon={<Gamepad2 aria-hidden className="mx-1 size-5" />}
+        leftIcon={<Gamepad2 aria-hidden className="mx-1.5 size-5" />}
         placeholder="Choose a game"
         searchPlaceholder="Search games"
       />

@@ -91,24 +91,18 @@ export function PrivacySettings(props: Props) {
       <List>
         <SwitchRow
           label="Public profile"
-          detail={
-            preferences.profilePublic
-              ? 'Everybody can open your page.'
-              : 'Others only see your name, picture and join date. Moderators still see your page.'
-          }
+          detail="When off, other users only see your name, picture and join date. Moderators still see your page."
           checked={preferences.profilePublic}
           onChange={(profilePublic) => change({ profilePublic })}
         />
-        {preferences.profilePublic && (
-          <ListRow
-            title="My page"
-            trailing={
-              <Button asChild variant="secondary" size="sm" icon={Eye}>
-                <Link href={`/users/${props.userId}`}>View page</Link>
-              </Button>
-            }
-          />
-        )}
+        <ListRow
+          title="My page"
+          trailing={
+            <Button asChild variant="secondary" size="sm" icon={Eye}>
+              <Link href={`/users/${props.userId}`}>View page</Link>
+            </Button>
+          }
+        />
       </List>
       <Section title="My page shows">
         <List>{SHOWN_ON_PAGE.map(renderSwitch)}</List>

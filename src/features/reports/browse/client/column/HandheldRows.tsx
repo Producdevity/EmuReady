@@ -24,8 +24,7 @@ export function HandheldRows(props: Props) {
   const { sameChip } = summary
   const hasOtherDevices =
     filters.deviceIds.length > myDevices.devices.length || filters.socIds.length > 0
-  const hasSameChipRow =
-    filters.deviceIds.length > 0 && (filters.sameChip || (sameChip?.more ?? 0) > 0)
+  const hasDevice = filters.deviceIds.length > 0
 
   return (
     <>
@@ -58,24 +57,23 @@ export function HandheldRows(props: Props) {
       {myDevices.devices.length > 0 && (
         <FilterSwitch
           label={getMyDeviceLabel(myDevices.devices.length, isMineOn, hasOtherDevices)}
-          detail={isMineOn ? null : getDeviceNames(myDevices.devices)}
+          detail={getDeviceNames(myDevices.devices)}
           checked={isMineOn}
           onChange={controls.toggleMine}
         />
       )}
-      {hasSameChipRow && (
-        <FilterSwitch
-          label="Include the same chip"
-          detail={sameChip && getSameChipDetail(sameChip)}
-          checked={filters.sameChip}
-          onChange={(checked) =>
-            controls.change(
-              { ...filters, sameChip: checked },
-              { name: 'same_chip', labels: checked ? (sameChip?.chips ?? []) : [] },
-            )
-          }
-        />
-      )}
+      <FilterSwitch
+        label="Include the same chip"
+        detail={hasDevice ? sameChip && getSameChipDetail(sameChip) : 'Choose a device first'}
+        disabled={!hasDevice || (!filters.sameChip && !sameChip?.more)}
+        checked={hasDevice && filters.sameChip}
+        onChange={(checked) =>
+          controls.change(
+            { ...filters, sameChip: checked },
+            { name: 'same_chip', labels: checked ? (sameChip?.chips ?? []) : [] },
+          )
+        }
+      />
     </>
   )
 }
@@ -86,6 +84,7 @@ function getMyDeviceLabel(owned: number, isOn: boolean, hasOthers: boolean) {
 }
 
 function getSameChipDetail(sameChip: { chips: string[]; more: number }) {
+  if (sameChip.chips.length === 0) return 'Chip not known'
   const chips = sameChip.chips.length === 1 ? sameChip.chips[0] : `${sameChip.chips.length} chips`
   return `${chips}, ${sameChip.more.toLocaleString('en')} more`
 }

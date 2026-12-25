@@ -3,7 +3,7 @@
 import { useUser } from '@clerk/nextjs'
 import { Bell } from 'lucide-react'
 import { useState } from 'react'
-import { Button, Tooltip, TooltipTrigger, TooltipContent } from '@/components/ui'
+import { Button, StableLabel, Tooltip, TooltipTrigger, TooltipContent } from '@/components/ui'
 import { STALE_TIMES } from '@/data/constants'
 import { api } from '@/lib/api'
 import toast from '@/lib/toast'
@@ -84,7 +84,10 @@ export function FollowGameButton(props: Props) {
           disabled={isPending || statusQuery.isPending}
           aria-pressed={isFollowing}
         >
-          {isFollowing ? 'Following' : 'Follow'}
+          <StableLabel
+            label={isFollowing ? 'Following' : 'Follow'}
+            labels={['Follow', 'Following']}
+          />
         </Button>
       </TooltipTrigger>
       <TooltipContent side="bottom">

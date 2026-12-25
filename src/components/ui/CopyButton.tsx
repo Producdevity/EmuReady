@@ -5,6 +5,7 @@ import { useEffect, useState } from 'react'
 import toast from '@/lib/toast'
 import { ms } from '@/utils/time'
 import { Button } from './Button'
+import { StableLabel } from './StableLabel'
 
 const DONE_TIME = ms.seconds(1.8)
 
@@ -43,7 +44,12 @@ export function CopyButton(props: Props) {
       onClick={() => void copy()}
       className={props.className}
     >
-      <span aria-live="polite">{isDone ? props.doneLabel : props.label}</span>
+      <span aria-live="polite">
+        <StableLabel
+          label={isDone ? props.doneLabel : props.label}
+          labels={[props.label, props.doneLabel]}
+        />
+      </span>
     </Button>
   )
 }

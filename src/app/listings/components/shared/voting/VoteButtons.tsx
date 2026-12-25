@@ -77,19 +77,25 @@ export function VoteButtons(props: Props) {
               <span>{`${votes.totalVotes === 1 ? 'user' : 'users'} found it helpful.`}</span>
             </>
           )}
-          {votes.vote !== null && <span>{` You voted ${votes.vote ? 'Yes' : 'No'}.`}</span>}
-          {votes.vote === false && (
-            <>
-              {' '}
-              <Link
-                href={`${REPORT_KINDS[props.reportType].path}/new?gameId=${props.gameId}`}
-                className="font-semibold text-accent hover:underline"
-              >
-                Add a report with your result
-              </Link>
-            </>
-          )}
         </p>
+        {!props.isOwnReport && (
+          <p className="text-soft">
+            {votes.vote === null
+              ? 'You have not voted.'
+              : `You voted ${votes.vote ? 'Yes' : 'No'}.`}
+            {votes.vote === false && (
+              <>
+                {' '}
+                <Link
+                  href={`${REPORT_KINDS[props.reportType].path}/new?gameId=${props.gameId}`}
+                  className="font-semibold text-accent hover:underline"
+                >
+                  Add your report
+                </Link>
+              </>
+            )}
+          </p>
+        )}
       </div>
 
       {!props.isOwnReport &&

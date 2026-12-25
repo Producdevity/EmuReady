@@ -89,8 +89,8 @@ export function BookmarkFilters(props: Props) {
     )
   }
 
-  const clearButton = browser.hasFilters && (
-    <Button variant="secondary" onClick={browser.clearFilters}>
+  const clearButton = (
+    <Button variant="secondary" disabled={!browser.hasFilters} onClick={browser.clearFilters}>
       Clear filters
     </Button>
   )
@@ -102,7 +102,7 @@ export function BookmarkFilters(props: Props) {
           {fields}
           {props.sort}
         </div>
-        {clearButton && <div className="mt-3">{clearButton}</div>}
+        <div className="mt-3">{clearButton}</div>
       </div>
     )
   }

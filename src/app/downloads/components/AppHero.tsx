@@ -1,7 +1,7 @@
 import { Check, Download, ExternalLink } from 'lucide-react'
 import Image from 'next/image'
 import { type AppRelease } from '@/app/downloads/useReleaseDownload'
-import { Button, LoadError, LocalizedDate, Skeleton } from '@/components/ui'
+import { Button, LoadError, LocalizedDate, Skeleton, StableLabel } from '@/components/ui'
 import { env } from '@/lib/env'
 import { bytesToHuman } from '@/utils/text'
 
@@ -58,9 +58,12 @@ export function AppHero(props: Props) {
                 icon={props.isStarted ? Check : Download}
                 isLoading={props.isStarting}
                 onClick={() => props.onDownload(release)}
-                className="min-w-54 max-desk:w-full"
+                className="max-desk:w-full"
               >
-                {props.isStarted ? 'Download started' : 'Download APK'}
+                <StableLabel
+                  label={props.isStarted ? 'Download started' : 'Download APK'}
+                  labels={['Download APK', 'Download started']}
+                />
               </Button>
               <p className="text-soft">
                 <span className="block font-semibold">Version {release.versionName}</span>

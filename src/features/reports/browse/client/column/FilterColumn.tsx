@@ -99,7 +99,6 @@ export function FilterColumn(props: FilterColumnProps) {
                 { name: 'my_reports', labels: checked ? ['Only my reports'] : [] },
               )
             }
-            className="min-h-14.5"
           />
         )}
       </section>

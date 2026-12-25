@@ -18,8 +18,15 @@ export function GameReportFilters(props: Props) {
   const [isOpen, setIsOpen] = useState(false)
   const isWide = useMediaQuery(WIDE_QUERY)
 
-  const clearButton = props.canClear && (
-    <Button variant="ghost" size="sm" icon={CircleX} isFullWidth onClick={props.onClear}>
+  const clearButton = (
+    <Button
+      variant="ghost"
+      size="sm"
+      icon={CircleX}
+      isFullWidth
+      disabled={!props.canClear}
+      onClick={props.onClear}
+    >
       Clear filters
     </Button>
   )

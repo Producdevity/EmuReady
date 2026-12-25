@@ -1,7 +1,7 @@
 import { SignInButton, useUser } from '@clerk/nextjs'
 import { Check, Download } from 'lucide-react'
 import { type useReleaseDownload } from '@/app/downloads/useReleaseDownload'
-import { Button, LoadError, LocalizedDate, Skeleton } from '@/components/ui'
+import { Button, LoadError, LocalizedDate, Skeleton, StableLabel } from '@/components/ui'
 import { trackEvent } from '@/lib/analytics'
 import { api } from '@/lib/api'
 import { env } from '@/lib/env'
@@ -97,7 +97,10 @@ export function BetaCard(props: Props) {
                     onClick={() => void download.start(release, 'emuready_beta')}
                     className="my-4 max-desk:w-full"
                   >
-                    {isStarted ? 'Download started' : 'Download beta'}
+                    <StableLabel
+                      label={isStarted ? 'Download started' : 'Download beta'}
+                      labels={['Download beta', 'Download started']}
+                    />
                   </Button>
                   <Checksum fileName="the beta APK" value={release.sha256} />
                 </>

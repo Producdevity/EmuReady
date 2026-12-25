@@ -188,7 +188,10 @@ describe('games list', () => {
 
     await user.click(screen.getByRole('switch', { name: 'Only my reports' }))
     await waitFor(() => expect(lastInput().scope).toBe('withReports'))
-    expect(screen.queryByRole('switch', { name: 'Include games without reports' })).toBeNull()
+    const withoutReports = screen.getByRole('switch', { name: 'Include games without reports' })
+    expect(withoutReports).toBeDisabled()
+    expect(withoutReports).not.toBeChecked()
+    expect(withoutReports).toHaveAccessibleDescription('Not with these filters')
   })
 
   it('lets a moderator list only the games without reports', async () => {

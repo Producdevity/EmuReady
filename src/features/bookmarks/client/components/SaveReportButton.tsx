@@ -1,7 +1,7 @@
 'use client'
 
 import { Bookmark, BookmarkCheck } from 'lucide-react'
-import { Button } from '@/components/ui'
+import { Button, StableLabel } from '@/components/ui'
 import {
   type BookmarkedReport,
   useBookmarkToggle,
@@ -24,7 +24,7 @@ export function SaveReportButton(props: Props) {
       disabled={bookmark.isStatusError}
       onClick={bookmark.handleToggle}
     >
-      {bookmark.isBookmarked ? 'Saved' : 'Save'}
+      <StableLabel label={bookmark.isBookmarked ? 'Saved' : 'Save'} labels={['Save', 'Saved']} />
     </Button>
   )
 }

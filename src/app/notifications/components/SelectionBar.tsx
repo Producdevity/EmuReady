@@ -1,4 +1,4 @@
-import { Button } from '@/components/ui'
+import { Button, StableLabel } from '@/components/ui'
 
 interface Props {
   selectedCount: number
@@ -17,7 +17,10 @@ export function SelectionBar(props: Props) {
         {props.selectedCount} selected
       </output>
       <Button variant="secondary" size="sm" onClick={props.onSelectAll}>
-        {props.selectedCount === props.itemCount ? 'Select none' : 'Select all'}
+        <StableLabel
+          label={props.selectedCount === props.itemCount ? 'Select none' : 'Select all'}
+          labels={['Select all', 'Select none']}
+        />
       </Button>
       <Button variant="secondary" size="sm" disabled={isDisabled} onClick={props.onMarkRead}>
         Mark as read

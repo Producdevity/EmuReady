@@ -37,8 +37,9 @@ export function FilterRow(props: Props) {
             <Skeleton className="my-1 h-3.5 w-1/2" />
           ) : (
             <span
+              title={isSet ? (props.value ?? undefined) : undefined}
               className={cn(
-                'block leading-5.5 font-semibold wrap-anywhere',
+                'block truncate leading-5.5 font-semibold',
                 (isSet || isOpen) && 'text-accent',
                 props.isHint && 'font-medium text-soft',
               )}

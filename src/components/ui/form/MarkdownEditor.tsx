@@ -18,7 +18,7 @@ import {
 } from 'lucide-react'
 import { type ComponentProps, type Ref, useId, useImperativeHandle, useRef, useState } from 'react'
 import { flushSync } from 'react-dom'
-import { MarkdownRenderer } from '@/components/ui'
+import { MarkdownRenderer, StableLabel } from '@/components/ui'
 import { cn } from '@/lib/utils'
 import { FieldShell, type FieldSize, getFieldControlClassName } from './FieldShell'
 import { FormattingHelp } from './FormattingHelp'
@@ -178,7 +178,7 @@ export function MarkdownEditor(props: Props) {
             onClick={() => setIsPreview(!isPreview)}
             className="px-2"
           >
-            {isPreview ? 'Edit' : 'Preview'}
+            <StableLabel label={isPreview ? 'Edit' : 'Preview'} labels={['Edit', 'Preview']} />
           </MarkdownToolbarButton>
           <MarkdownToolbarButton
             title="Markdown Help"

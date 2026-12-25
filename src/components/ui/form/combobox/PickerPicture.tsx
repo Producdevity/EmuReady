@@ -14,6 +14,6 @@ export function PickerPicture(props: Props) {
   return kind === 'logo' ? (
     <EmulatorLogo name={props.name} logo={src} size="sm" className="-my-1" />
   ) : (
-    <Cover title={props.name} src={src} size="sm" className="-my-1.5 w-7" />
+    <Cover title={props.name} src={src} size="sm" className="mx-0.5 -my-1.5 w-7" />
   )
 }

@@ -127,8 +127,12 @@ export function BrowseLayout(props: Props) {
           >
             {props.title}
           </h1>
-          {controls.activeCount > 1 && !isHidden && (
-            <Button variant="link" onClick={props.onClear} className="px-2 max-desk:hidden">
+          {!isHidden && (
+            <Button
+              variant="link"
+              onClick={props.onClear}
+              className={cn('px-2 max-desk:hidden', controls.activeCount < 2 && 'invisible')}
+            >
               Clear all
             </Button>
           )}
@@ -136,7 +140,7 @@ export function BrowseLayout(props: Props) {
             {search}
           </div>
           <div className="max-desk:hidden">{props.wideControls}</div>
-          <div className={cn('w-full empty:hidden', !isHidden && 'desk:hidden')}>
+          <div className={cn('w-full', !isHidden && 'desk:hidden')}>
             <FilterChips controls={controls} onClear={props.onClear} />
           </div>
         </div>
