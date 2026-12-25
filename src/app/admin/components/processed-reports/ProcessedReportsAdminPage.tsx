@@ -35,8 +35,7 @@ import { runWithToast } from '@/utils/runWithToast'
 import { ApprovalStatus } from '@orm'
 import { DecisionDialog } from './DecisionDialog'
 
-export type ProcessedStatusFilter =
-  typeof ApprovalStatus.APPROVED | typeof ApprovalStatus.REJECTED | ''
+type ProcessedStatusFilter = typeof ApprovalStatus.APPROVED | typeof ApprovalStatus.REJECTED | ''
 
 export interface ProcessedReport extends AdminReport {
   processedAt: Date | null

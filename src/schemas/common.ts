@@ -51,8 +51,6 @@ export const FilterValueSchema = z.object({
   label: z.string(),
 })
 
-export type FilterValue = z.output<typeof FilterValueSchema>
-
 export const ListingType = z.enum(['handheld', 'pc'])
 export type ListingType = z.output<typeof ListingType>
 

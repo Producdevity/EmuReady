@@ -174,6 +174,7 @@ describe('user administration and edits', () => {
       {
         ...profile,
         email: 'contributor@example.com',
+        userBans: [{ id: targetId }],
         _count: { ...profile._count, comments: 2, pcListingComments: 3 },
       },
     ])
@@ -186,6 +187,7 @@ describe('user administration and edits', () => {
     })
     expect(list.users[0]?.name).toBe('Contributor')
     expect(list.users[0]).not.toHaveProperty('bio')
+    expect(list.users[0]?.isBanned).toBe(true)
     expect(list.users[0]?._count).toMatchObject({ listings: 2, comments: 5 })
     expect(database.user.findMany).toHaveBeenCalledWith(
       expect.objectContaining({

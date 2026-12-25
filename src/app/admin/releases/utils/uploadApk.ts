@@ -1,4 +1,4 @@
-export const APK_TYPE = 'application/vnd.android.package-archive'
+const APK_TYPE = 'application/vnd.android.package-archive'
 
 interface Options {
   signal: AbortSignal

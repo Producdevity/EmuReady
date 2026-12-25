@@ -116,5 +116,5 @@ export function useReviewQueue<TEntry extends { id: string }>(options: Options<T
   }
 }
 
-export type ReviewQueue<TEntry extends { id: string }> = ReturnType<typeof useReviewQueue<TEntry>>
+type ReviewQueue<TEntry extends { id: string }> = ReturnType<typeof useReviewQueue<TEntry>>
 export type DecisionBarState = ReviewQueue<{ id: string }>['bar']
