@@ -5,6 +5,7 @@ import { type ComponentProps, useRef } from 'react'
 import { DialogArea } from '@/components/ui/DialogArea'
 import { useReturnFocus } from '@/components/ui/useReturnFocus'
 import { cn } from '@/lib/utils'
+import { ClosedReporter } from './ClosedReporter'
 import { dialogOverlayClassName } from './dialog-classes'
 import { InsideDialogContext } from './insideDialog'
 
@@ -55,6 +56,7 @@ export function DialogSurface(props: DialogSurfaceProps) {
             {...returnFocus}
             {...rest}
           >
+            <ClosedReporter />
             <InsideDialogContext value={true}>{children}</InsideDialogContext>
           </DialogPrimitive.Content>
         </DialogArea>

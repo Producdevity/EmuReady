@@ -1,6 +1,6 @@
 import { Check, Gift, Heart } from 'lucide-react'
 import { useState } from 'react'
-import { Badge, Button, IconTile, ListRow, LocalizedDate } from '@/components/ui'
+import { Badge, Button, DialogPresence, IconTile, ListRow, LocalizedDate } from '@/components/ui'
 import { api } from '@/lib/api'
 import { env } from '@/lib/env'
 import toast from '@/lib/toast'
@@ -102,7 +102,9 @@ export function BetaAccess(props: Props) {
           />
         )}
       </ul>
-      {isVerifying && <VerifyPlayPurchaseDialog onClose={() => setIsVerifying(false)} />}
+      <DialogPresence>
+        {isVerifying && <VerifyPlayPurchaseDialog onClose={() => setIsVerifying(false)} />}
+      </DialogPresence>
     </>
   )
 }

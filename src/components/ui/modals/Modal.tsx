@@ -62,7 +62,7 @@ export function Modal(props: Props) {
             )}
           </div>
           {canClose && (
-            <DialogClose aria-label="Close modal" className={dialogCloseClassName}>
+            <DialogClose aria-label="Close dialog" className={dialogCloseClassName}>
               <X aria-hidden />
             </DialogClose>
           )}

@@ -7,7 +7,7 @@ import {
   ReviewReportDialog,
   useReportReview,
 } from '@/components/compatibility/review'
-import { Button } from '@/components/ui'
+import { Button, DialogPresence } from '@/components/ui'
 import { ApprovalStatus } from '@orm'
 import { type ReportPart } from './report'
 
@@ -48,20 +48,22 @@ export function PendingReportNotice(props: Props) {
           </Button>
         </>
       )}
-      {decision && (
-        <ReviewReportDialog
-          reportType={reportType}
-          report={report}
-          decision={decision}
-          isSubmitting={review.isDeciding}
-          onClose={() => setDecision(null)}
-          onSubmit={async (notes) => {
-            if (!(await review.decide(decision, notes))) return
-            setDecision(null)
-            props.onChanged()
-          }}
-        />
-      )}
+      <DialogPresence>
+        {decision && (
+          <ReviewReportDialog
+            reportType={reportType}
+            report={report}
+            decision={decision}
+            isSubmitting={review.isDeciding}
+            onClose={() => setDecision(null)}
+            onSubmit={async (notes) => {
+              if (!(await review.decide(decision, notes))) return
+              setDecision(null)
+              props.onChanged()
+            }}
+          />
+        )}
+      </DialogPresence>
     </div>
   )
 }
