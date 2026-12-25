@@ -14,6 +14,7 @@ import {
 import { cn } from '@/lib/utils'
 import { CommentMenu } from './CommentMenu'
 import { CommentVotes } from './CommentVotes'
+import { focusElement } from './focusElement'
 import { type AnyComment, type CommentContext } from './types'
 
 const SHOWN_REPLIES = 3
@@ -31,6 +32,7 @@ export function CommentItem(props: Props) {
   const { user } = useUser()
   const replies = 'replies' in comment ? comment.replies : []
   const [isEditing, setIsEditing] = useState(false)
+  const [closedForm, setClosedForm] = useState<'edit' | 'reply' | null>(null)
   const [isReplying, setIsReplying] = useState(false)
   const [areAllRepliesShown, setAreAllRepliesShown] = useState(false)
   const shownReplies = areAllRepliesShown ? replies : replies.slice(0, SHOWN_REPLIES)
@@ -40,6 +42,16 @@ export function CommentItem(props: Props) {
   const isPinned = context.pinnedCommentId === comment.id
   const author = comment.user
   const authorHref = `/users/${author.id}`
+
+  function closeEdit() {
+    setIsEditing(false)
+    setClosedForm('edit')
+  }
+
+  function closeReply() {
+    setIsReplying(false)
+    setClosedForm('reply')
+  }
 
   return (
     <article
@@ -58,17 +70,29 @@ export function CommentItem(props: Props) {
           </p>
         ) : (
           <>
-            <Link href={authorHref} aria-hidden tabIndex={-1} className="shrink-0 self-start">
+            <Link
+              href={authorHref}
+              aria-hidden
+              tabIndex={-1}
+              className="relative shrink-0 touch-area self-start"
+            >
               <Avatar
                 name={author.name}
                 src={author.profileImage}
                 size={props.isReply ? 'sm' : 'md'}
               />
             </Link>
-            <div className="min-w-0 flex-1">
+            <div
+              ref={closedForm === 'edit' ? focusElement : undefined}
+              tabIndex={-1}
+              className="min-w-0 flex-1 outline-none"
+            >
               <div className="flex items-start gap-2">
                 <p className="mr-auto flex min-w-0 flex-wrap items-center gap-x-2 gap-y-1">
-                  <Link href={authorHref} className="font-semibold wrap-anywhere hover:text-accent">
+                  <Link
+                    href={authorHref}
+                    className="relative touch-area font-semibold wrap-anywhere hover:text-accent"
+                  >
                     {author.name ?? 'Anonymous'}
                   </Link>
                   {context.ownerId === author.id && (
@@ -87,7 +111,10 @@ export function CommentItem(props: Props) {
                   <CommentMenu
                     comment={comment}
                     context={context}
-                    onEdit={() => setIsEditing(true)}
+                    onEdit={() => {
+                      setIsEditing(true)
+                      setClosedForm(null)
+                    }}
                   />
                 )}
               </div>
@@ -97,10 +124,10 @@ export function CommentItem(props: Props) {
                   {context.renderForm({
                     editingComment: comment,
                     onSuccess: () => {
-                      setIsEditing(false)
+                      closeEdit()
                       context.onRefresh()
                     },
-                    onCancel: () => setIsEditing(false),
+                    onCancel: closeEdit,
                   })}
                 </div>
               ) : (
@@ -116,10 +143,14 @@ export function CommentItem(props: Props) {
                     />
                     {user && (
                       <Button
+                        ref={closedForm === 'reply' ? focusElement : undefined}
                         variant="ghost"
                         size="sm"
                         aria-expanded={isReplying}
-                        onClick={() => setIsReplying(!isReplying)}
+                        onClick={() => {
+                          setIsReplying(!isReplying)
+                          setClosedForm(null)
+                        }}
                       >
                         Reply
                       </Button>
@@ -137,11 +168,11 @@ export function CommentItem(props: Props) {
           {context.renderForm({
             parentId: comment.id,
             onSuccess: () => {
-              setIsReplying(false)
+              closeReply()
               setAreAllRepliesShown(true)
               context.onRefresh()
             },
-            onCancel: () => setIsReplying(false),
+            onCancel: closeReply,
           })}
         </div>
       )}

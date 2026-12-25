@@ -9,6 +9,7 @@ import { MarkdownEditor } from '@/lib/dynamic-imports'
 import { logger } from '@/lib/logger'
 import toast from '@/lib/toast'
 import { validateMarkdown } from '@/utils/markdown'
+import { focusElement } from './focusElement'
 
 interface Props {
   parentId?: string
@@ -37,6 +38,7 @@ export function CommentForm(props: Props) {
   const [content, setContent] = useState(editingComment?.content ?? '')
   const [isFormatting, setIsFormatting] = useState(false)
   const [isOpen, setIsOpen] = useState(Boolean(editingComment ?? parentId))
+  const [hasClosed, setHasClosed] = useState(false)
 
   if (!user) {
     return (
@@ -44,7 +46,7 @@ export function CommentForm(props: Props) {
         <SignInButton mode="modal">
           <button
             type="button"
-            className="cursor-pointer font-semibold text-accent hover:underline"
+            className="relative touch-area cursor-pointer font-semibold text-accent hover:underline"
           >
             Sign in
           </button>
@@ -57,6 +59,7 @@ export function CommentForm(props: Props) {
   if (!isOpen) {
     return (
       <button
+        ref={hasClosed ? focusElement : undefined}
         type="button"
         onClick={() => setIsOpen(true)}
         className="flex h-13 w-full cursor-text items-center gap-3 rounded-field bg-well px-4.5 text-left text-soft shadow-sunken"
@@ -104,6 +107,7 @@ export function CommentForm(props: Props) {
     setContent('')
     setIsFormatting(false)
     setIsOpen(false)
+    setHasClosed(true)
   }
 
   function handleKeyDown(event: KeyboardEvent<HTMLTextAreaElement>) {

@@ -61,7 +61,12 @@ function renderThread(
       onRefresh={vi.fn()}
       onVote={onVote}
       onDelete={onDelete}
-      renderForm={(form) => form.editingComment && <textarea aria-label="Edit comment" />}
+      renderForm={(form) => (
+        <>
+          {form.editingComment && <textarea aria-label="Edit comment" />}
+          {form.onCancel && <button onClick={form.onCancel}>Cancel</button>}
+        </>
+      )}
     />,
   )
   return { onVote, onBlockUser }
@@ -110,6 +115,21 @@ describe('CommentThread', () => {
     expect(screen.getByRole('textbox', { name: 'Edit comment' })).toBeInTheDocument()
     expect(screen.queryByText('Text of mine')).not.toBeInTheDocument()
     expect(screen.getByText('Text of reply')).toBeInTheDocument()
+  })
+
+  it('gives the focus back when a reply or an edit is cancelled', async () => {
+    const user = userEvent.setup()
+    renderThread([comment('mine', DATABASE_ID)], { id: DATABASE_ID, role: Role.USER })
+    const reply = card('mine').getByRole('button', { name: 'Reply' })
+
+    await user.click(reply)
+    await user.click(screen.getByRole('button', { name: 'Cancel' }))
+    expect(reply).toHaveFocus()
+
+    await user.click(card('mine').getByRole('button', { name: 'Comment actions' }))
+    await user.click(screen.getByRole('button', { name: 'Edit comment' }))
+    await user.click(screen.getByRole('button', { name: 'Cancel' }))
+    expect(card('mine').getByText('Text of mine').closest('[tabindex="-1"]')).toHaveFocus()
   })
 
   it('votes when signed in', async () => {

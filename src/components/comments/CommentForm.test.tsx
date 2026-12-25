@@ -98,7 +98,7 @@ describe('CommentForm', () => {
 
     await waitFor(() => expect(onSuccess).toHaveBeenCalledOnce())
     expect(screen.queryByRole('textbox')).not.toBeInTheDocument()
-    expect(screen.getByRole('button', { name: 'Write a comment' })).toBeInTheDocument()
+    expect(screen.getByRole('button', { name: 'Write a comment' })).toHaveFocus()
   })
 
   it('shows the formatting buttons on request', async () => {
