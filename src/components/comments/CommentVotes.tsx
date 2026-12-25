@@ -16,7 +16,7 @@ interface Props {
   onVote: (isUpvote: boolean) => Promise<unknown>
 }
 
-const BUTTON_CLASS = 'size-10 text-soft disabled:shadow-none'
+const BUTTON_CLASS = 'size-10 text-soft unavailable:bg-transparent'
 
 export function CommentVotes(props: Props) {
   const [isSaving, startSaving] = useTransition()

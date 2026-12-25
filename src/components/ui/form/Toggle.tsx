@@ -36,14 +36,14 @@ export function Toggle(props: Props & Name & { 'aria-describedby'?: string }) {
       aria-labelledby={props['aria-labelledby']}
       aria-describedby={props['aria-describedby']}
       className={cn(
-        'relative inline-flex shrink-0 touch-area cursor-pointer items-center rounded-full bg-well px-0.75 shadow-sunken transition-colors disabled:cursor-not-allowed disabled:opacity-50 data-[state=checked]:bg-fill data-[state=checked]:shadow-none',
+        'relative inline-flex shrink-0 touch-area cursor-pointer items-center rounded-full bg-well px-0.75 shadow-sunken contrast-line data-[state=checked]:bg-fill-face data-[state=checked]:shadow-switch-on disabled:cursor-not-allowed disabled:bg-ink/5 disabled:bg-none disabled:shadow-none',
         size.track,
         props.label === undefined && props.className,
       )}
     >
       <SwitchPrimitive.Thumb
         className={cn(
-          'pointer-events-none block rounded-full bg-switch-face shadow-low transition-transform data-[state=unchecked]:shadow-off-knob duration-280 ease-spring',
+          'pointer-events-none block rounded-full bg-switch-off shadow-knob transition-transform duration-280 ease-spring data-[state=checked]:bg-switch-on data-[state=checked]:shadow-knob-on data-disabled:bg-soft/50 data-disabled:bg-none data-disabled:shadow-none',
           size.thumb,
         )}
       />
@@ -59,7 +59,7 @@ export function Toggle(props: Props & Name & { 'aria-describedby'?: string }) {
         htmlFor={id}
         className={cn(
           'font-medium',
-          props.disabled ? 'cursor-not-allowed opacity-50' : 'cursor-pointer',
+          props.disabled ? 'cursor-not-allowed text-soft' : 'cursor-pointer',
         )}
       >
         {props.label}

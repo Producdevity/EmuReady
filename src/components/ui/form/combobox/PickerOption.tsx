@@ -46,7 +46,9 @@ export function PickerOption(props: Props) {
           aria-hidden
           className={cn(
             'flex size-5 shrink-0 items-center justify-center rounded-[0.4375rem]',
-            props.isSelected ? 'bg-fill text-on-fill' : 'bg-well shadow-empty-control',
+            props.isSelected
+              ? 'bg-fill text-on-fill'
+              : 'border-[1.5px] border-control-edge bg-well shadow-sunken',
           )}
         >
           {props.isSelected && <Check className="size-3" strokeWidth={3} />}

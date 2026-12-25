@@ -14,17 +14,19 @@
   --success: #066636;
   --warning: #874800;
   --danger: #ad1e19;
-  --danger-fill: #ad1e19;
   --overlay: rgb(13 29 56 / 0.34);
   --toast: #0d1d38;
   --on-toast: #cddff4;
   --skeleton: rgb(61 82 115 / 0.14);
 
-  --card-face: linear-gradient(150deg, #dcebfb, #d3e4f7);
-  --knob-face: linear-gradient(150deg, #ffffff, #d9e9fa);
+  --card-face: linear-gradient(150deg, #d6e6f8, #cfe1f5);
+  --knob-face: linear-gradient(145deg, #ecf4fd, #dcebfb 45%, #c7daf0);
+  --fill-face: linear-gradient(145deg, #2f4ff5, #1c3ee6 50%, #1635cf);
 
-  --shadow-tone: rgb(82 114 164 / 0.34);
-  --fill-shadow: inset 0 1px 0 rgb(255 255 255 / 0.2), 0 5px 12px -5px rgb(28 62 230 / 0.7);
+  --rim-shade: rgb(92 126 176 / 0.19);
+  --glow: #f4faff;
+  --shade: rgb(82 114 164 / 0.34);
+  --far-shade: rgb(82 114 164 / 0.16);
 
   --rating-perfect-text: #066636;
   --rating-great-text: #3a6200;

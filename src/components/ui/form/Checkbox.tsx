@@ -15,12 +15,12 @@ export function Checkbox(props: Props) {
       <input
         {...inputProps}
         type="checkbox"
-        className="peer col-start-1 row-start-1 size-6 cursor-pointer appearance-none rounded-sm bg-well shadow-empty-control transition-colors checked:bg-fill checked:shadow-none disabled:cursor-not-allowed disabled:opacity-50"
+        className="peer col-start-1 row-start-1 size-6 cursor-pointer appearance-none rounded-sm border-[1.5px] border-control-edge bg-well shadow-sunken transition-colors checked:border-fill checked:bg-fill checked:shadow-none disabled:cursor-not-allowed disabled:border-transparent disabled:bg-ink/5 disabled:shadow-none"
       />
       <Check
         aria-hidden
         strokeWidth={3.4}
-        className="pointer-events-none relative col-start-1 row-start-1 size-4 place-self-center text-on-fill opacity-0 peer-checked:opacity-100"
+        className="pointer-events-none relative col-start-1 row-start-1 size-4 place-self-center text-on-fill opacity-0 peer-checked:opacity-100 peer-disabled:text-soft"
       />
     </span>
   )

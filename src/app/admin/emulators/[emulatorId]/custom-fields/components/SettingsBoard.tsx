@@ -209,7 +209,7 @@ export function SettingsBoard(props: Props) {
         {(ungrouped.length > 0 || activeSetting) && renderGroup(null)}
         <DragOverlay dropAnimation={null}>
           {(activeGroup ?? activeSetting) && (
-            <div className="flex max-w-xs cursor-grabbing items-center gap-2 rounded-list bg-surface p-3 font-semibold shadow-floating">
+            <div className="flex max-w-xs cursor-grabbing items-center gap-2 rounded-list bg-surface p-3 font-semibold shadow-modal">
               <GripVertical aria-hidden className="size-5 shrink-0 text-soft" />
               <span className="truncate">{activeGroup?.name ?? activeSetting?.label}</span>
             </div>

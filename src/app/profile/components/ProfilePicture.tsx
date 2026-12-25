@@ -18,7 +18,7 @@ export function ProfilePicture(props: Props) {
       className="group relative shrink-0 cursor-pointer rounded-full"
     >
       <Avatar name={props.name} src={user?.imageUrl} size="lg" />
-      <span className="absolute -right-1 -bottom-1 grid size-9 place-items-center rounded-full bg-card-face shadow-raised group-hover:shadow-floating">
+      <span className="absolute -right-1 -bottom-1 grid size-9 place-items-center rounded-full bg-key-solid shadow-low">
         <Pencil aria-hidden className="size-4" />
       </span>
     </button>

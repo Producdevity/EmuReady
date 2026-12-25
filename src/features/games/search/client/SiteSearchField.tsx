@@ -183,7 +183,7 @@ export function SiteSearchField(props: Props) {
       {hasList && (
         <div
           className={cn(
-            'mt-2 overflow-y-auto overscroll-contain rounded-list bg-card-face p-2 shadow-floating',
+            'mt-2 overflow-y-auto overscroll-contain rounded-list bg-card-face p-2 shadow-modal',
             props.results === 'floating' &&
               'absolute top-full right-0 z-50 max-h-[min(36rem,72vh)] w-full min-w-88 transition-[opacity,translate] duration-220 ease-out starting:-translate-y-2 starting:opacity-0',
           )}

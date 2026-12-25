@@ -1,5 +1,5 @@
 import { type ComponentProps, type ReactNode } from 'react'
-import { Button, type ButtonProps, Modal } from '@/components/ui'
+import { Button, type ButtonProps, dialogActionsClassName, Modal } from '@/components/ui'
 
 interface Props extends Pick<ComponentProps<typeof Modal>, 'title' | 'description' | 'size'> {
   onClose: () => void
@@ -41,7 +41,7 @@ export function FormDialog(props: Props) {
               {props.error}
             </p>
           )}
-          <div className="sticky -bottom-4 -mx-4 -mb-4 flex justify-end gap-3 border-t bg-surface px-4 py-3 sm:-bottom-6 sm:-mx-6 sm:-mb-6 sm:px-6">
+          <div className={dialogActionsClassName}>
             <Button variant="secondary" onClick={props.onClose}>
               {props.cancelLabel ?? 'Cancel'}
             </Button>

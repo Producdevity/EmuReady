@@ -7,7 +7,6 @@
   --ink: #121826;
   --soft: #535e72;
   --line: rgb(110 126 156 / 0.24);
-  --edge: rgb(83 94 114 / 0.34);
   --control-edge: #707a92;
   --accent: #2747ff;
   --accent-soft: rgb(39 71 255 / 0.08);
@@ -18,28 +17,34 @@
   --success: #07703b;
   --warning: #8f4c00;
   --danger: #bb211b;
-  --danger-fill: #bb211b;
+  --danger-pressed: #971712;
   --overlay: rgb(18 24 38 / 0.34);
   --toast: #121826;
   --on-toast: #e9edf3;
   --skeleton: rgb(83 94 114 / 0.14);
 
-  --card-face: linear-gradient(150deg, #f5f8fc, #eef1f7);
-  --knob-face: linear-gradient(150deg, #ffffff, #f3f6fa);
-  --switch-face: var(--knob-face);
+  --card-face: linear-gradient(150deg, #f0f4f9, #ebeff4);
+  --knob-face: linear-gradient(145deg, #fafbfd, #f5f8fc 45%, #e4e9f0);
+  --key-face: linear-gradient(
+    145deg,
+    rgb(255 255 255 / 0.32),
+    rgb(255 255 255 / 0) 50%,
+    color-mix(in srgb, var(--shade) 16%, transparent)
+  );
+  --fill-face: linear-gradient(145deg, #3958ff, #2747ff 50%, #1d3ceb);
+  --danger-face: linear-gradient(145deg, #d5362f, #bb211b 50%, #9d1712);
 
-  --shadow-tone: rgb(118 134 164 / 0.34);
-  --low: 0 0 0 0.5px var(--shadow-tone), -1px -1px 2px #ffffff, 1px 2px 5px var(--shadow-tone);
-  --raised:
-    -1px -1px 1px #ffffff, -4px -4px 10px rgb(255 255 255 / 0.9), 3px 5px 12px var(--shadow-tone);
-  --floating:
-    -1px -1px 1px #ffffff, -6px -6px 14px rgb(255 255 255 / 0.9), 6px 10px 22px var(--shadow-tone);
-  --modal: inset 0 1px 0 #ffffff, 0 18px 44px rgb(20 30 50 / 0.3);
-  --sunken: inset 1px 2px 4px var(--shadow-tone), inset -1px -1px 1px #ffffff;
-  --sunken-deep: inset 2px 3px 7px var(--shadow-tone), inset -1px -1px 1px #ffffff;
-  --fill-shadow: inset 0 1px 0 rgb(255 255 255 / 0.2), 0 5px 12px -5px rgb(39 71 255 / 0.7);
-  --fill-pressed-shadow: inset 2px 3px 8px rgb(0 0 0 / 0.34);
-  --toast-shadow: 0 14px 30px rgb(20 30 50 / 0.3);
+  --rim-light: rgb(255 255 255 / 0.95);
+  --rim-shade: rgb(135 150 178 / 0.19);
+  --glow: #ffffff;
+  --shade: rgb(118 134 164 / 0.34);
+  --far-shade: rgb(118 134 164 / 0.16);
+  --sunken-light: var(--rim-light);
+  --sunken-shade: var(--shade);
+  --float-near: rgb(18 24 38 / 0.12);
+  --float-far: rgb(18 24 38 / 0.26);
+  --fill-rim-light: rgb(255 255 255 / 0.24);
+  --fill-rim-shade: rgb(6 14 80 / 0.2);
 
   --rating-perfect: #0fc56a;
   --rating-great: #79cc1c;

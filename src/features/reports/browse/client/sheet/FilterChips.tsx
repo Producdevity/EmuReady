@@ -1,5 +1,6 @@
 import { X } from 'lucide-react'
 import { Button } from '@/components/ui'
+import { pressMotionClassName } from '@/components/ui/key-surface'
 import {
   type ActiveGroup,
   getActiveGroups,
@@ -87,7 +88,8 @@ export function FilterChips(props: Props) {
                   aria-label={`Remove ${label}`}
                   onClick={() => controls.change(value.filtersWithout, value.eventWithout)}
                   className={cn(
-                    'inline-flex cursor-pointer items-center gap-2 rounded-lg bg-card-face pr-2.5 pl-3.5 text-[0.9375rem] font-medium whitespace-nowrap shadow-low',
+                    pressMotionClassName,
+                    'inline-flex cursor-pointer items-center gap-2 rounded-lg bg-key-face pr-2.5 pl-3.5 text-[0.9375rem] font-medium whitespace-nowrap shadow-low contrast-line active:bg-well active:bg-none active:shadow-sunken',
                     group.values.length > 1 ? 'h-9' : 'h-11',
                   )}
                 >

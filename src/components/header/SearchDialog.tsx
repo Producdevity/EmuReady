@@ -33,7 +33,7 @@ export function SearchDialog(props: Props) {
         />
         <DialogClose
           aria-label="Close search"
-          className={cn(dialogCloseClassName, 'self-start bg-card-face shadow-raised')}
+          className={cn(dialogCloseClassName, 'self-start bg-card-face shadow-modal')}
         >
           <X aria-hidden />
         </DialogClose>

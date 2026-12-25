@@ -31,7 +31,7 @@ function BookmarkButton(props: Props) {
         <Button
           variant="secondary"
           size="icon"
-          className="size-10 rounded-lg aria-disabled:cursor-not-allowed aria-disabled:opacity-50"
+          className="size-10 rounded-lg"
           onClick={(event) => {
             event.stopPropagation()
             if (!disabled) handleToggle()

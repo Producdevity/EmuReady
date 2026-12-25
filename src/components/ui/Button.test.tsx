@@ -27,7 +27,7 @@ describe('Button', () => {
     )
 
     const link = screen.getByRole('link', { name: 'Games' })
-    expect(link).toHaveClass('bg-fill')
+    expect(link).toHaveClass('bg-fill-face')
     expect(link.querySelector('svg')).toBeInTheDocument()
     expect(link).not.toHaveAttribute('type')
   })

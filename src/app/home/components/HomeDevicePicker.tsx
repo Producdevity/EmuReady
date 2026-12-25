@@ -1,6 +1,7 @@
 import { useId } from 'react'
 import { type HomeDevice } from '@/app/home/useHomeDevice'
 import { Autocomplete, Button, Skeleton } from '@/components/ui'
+import { keySurfaceClassName, pressMotionClassName } from '@/components/ui/key-surface'
 import { HOME_PAGE_LIMITS } from '@/data/constants'
 import { useDeviceOptions } from '@/features/hardware/device/client/hooks/useDeviceOptions'
 import { type MyDevices } from '@/hooks/useMyDevices'
@@ -81,10 +82,9 @@ export function HomeDevicePicker(props: Props) {
                 disabled={props.isPending}
                 onClick={() => onChoose(isChosen ? null : entry.id)}
                 className={cn(
+                  keySurfaceClassName,
+                  pressMotionClassName,
                   'flex h-full min-h-19 w-full cursor-pointer flex-col justify-center rounded-list px-3.5 py-2.5 text-left',
-                  isChosen
-                    ? 'bg-well text-accent shadow-sunken'
-                    : 'bg-card-face shadow-raised hover:text-accent',
                 )}
               >
                 <span className="leading-5 font-semibold text-pretty wrap-anywhere">

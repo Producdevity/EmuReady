@@ -9,6 +9,9 @@
 
 @custom-variant dark (&:where(.dark, .dark *));
 
+/* A button with `aria-disabled` keeps the focus, so it can say why. */
+@custom-variant unavailable (&:is(:disabled, [aria-disabled='true']));
+
 @theme inline {
   --font-sans: var(--font-host-grotesk), ui-sans-serif, system-ui, sans-serif;
   /* Host Grotesk draws the X in 7800X3D as a multiplication sign. */
@@ -20,7 +23,7 @@
   --color-ink: var(--ink);
   --color-soft: var(--soft);
   --color-line: var(--line);
-  --color-edge: var(--edge);
+  --color-control-edge: var(--control-edge);
   --color-accent: var(--accent);
   --color-accent-soft: var(--accent-soft);
   --color-fill: var(--fill);
@@ -30,7 +33,7 @@
   --color-success: var(--success);
   --color-warning: var(--warning);
   --color-danger: var(--danger);
-  --color-danger-fill: var(--danger-fill);
+  --color-danger-pressed: var(--danger-pressed);
   --color-overlay: var(--overlay);
   --color-toast: var(--toast);
   --color-on-toast: var(--on-toast);
@@ -57,19 +60,52 @@
 
   --background-image-card-face: var(--card-face);
   --background-image-knob-face: var(--knob-face);
-  --background-image-switch-face: var(--switch-face);
+  --background-image-key-face: var(--key-face);
+  --background-image-key-solid: var(--key-face), linear-gradient(var(--ground), var(--ground));
+  --background-image-fill-face: var(--fill-face);
+  --background-image-danger-face: var(--danger-face);
+  --background-image-switch-off:
+    radial-gradient(
+      circle closest-side,
+      color-mix(in srgb, var(--ink) 66%, var(--ground)) 28%,
+      transparent 35%
+    ),
+    var(--knob-face);
+  --background-image-switch-on: linear-gradient(145deg, #ffffff, #eef1f8);
 
-  --shadow-low: var(--low);
-  --shadow-raised: var(--raised);
-  --shadow-floating: var(--floating);
-  --shadow-modal: var(--modal);
-  --shadow-sunken: var(--sunken);
-  --shadow-sunken-deep: var(--sunken-deep);
-  --shadow-empty-control: var(--sunken), inset 0 0 0 1.5px var(--control-edge);
-  --shadow-off-knob: inset 0 0 0 1.5px var(--control-edge);
-  --shadow-fill: var(--fill-shadow);
-  --shadow-fill-pressed: var(--fill-pressed-shadow);
-  --shadow-toast: var(--toast-shadow);
+  --shadow-key:
+    inset 2px 2px 5px var(--rim-light), inset -4px -4px 8px var(--rim-shade),
+    -4px -4px 8px var(--glow), 3px 4px 8px var(--shade), 8px 10px 20px var(--far-shade);
+  --shadow-key-hover:
+    inset 2px 2px 5px var(--rim-light), inset -4px -4px 8px var(--rim-shade),
+    -5px -5px 10px var(--glow), 4px 5px 10px var(--shade), 10px 13px 26px var(--far-shade);
+  --shadow-fill:
+    inset 3px 3px 7px var(--fill-rim-light), inset -3px -4px 9px var(--fill-rim-shade),
+    -4px -4px 8px var(--glow), 3px 4px 8px var(--shade), 8px 10px 20px var(--far-shade);
+  --shadow-fill-pressed:
+    inset 2px 4px 9px rgb(0 0 20 / 0.36), inset -1px -1px 3px rgb(255 255 255 / 0.16);
+  --shadow-low:
+    inset 1px 1px 2px var(--rim-light), inset -2px -2px 4px var(--rim-shade),
+    -2px -2px 4px var(--glow), 2px 2px 5px var(--shade);
+  --shadow-raised:
+    inset 2px 2px 4px var(--rim-light),
+    inset -2px -2px 5px color-mix(in srgb, var(--rim-shade) 60%, transparent),
+    -5px -5px 11px var(--glow), 4px 6px 13px var(--shade);
+  --shadow-floating:
+    inset 2px 2px 4px var(--rim-light),
+    inset -2px -2px 5px color-mix(in srgb, var(--rim-shade) 60%, transparent),
+    -6px -6px 14px var(--glow), 6px 9px 20px var(--shade), 12px 18px 36px var(--far-shade);
+  --shadow-modal:
+    inset 1px 1px 2px var(--rim-light), 0 2px 6px var(--float-near), 0 18px 48px var(--float-far);
+  --shadow-toast: 0 2px 6px var(--float-near), 0 18px 48px var(--float-far);
+  --shadow-sunken: inset 3px 3px 7px var(--sunken-shade), inset -3px -3px 6px var(--sunken-light);
+  --shadow-sunken-deep:
+    inset 4px 5px 10px var(--sunken-shade), inset -3px -3px 7px var(--sunken-light);
+  --shadow-switch-on:
+    inset 1.5px 2px 4px var(--fill-rim-shade), inset -1px -1px 2px var(--fill-rim-light);
+  --shadow-knob:
+    inset 1px 1px 1.5px var(--rim-light), 1px 1.5px 2.5px var(--shade), 2px 3px 6px var(--shade);
+  --shadow-knob-on: 0 1.5px 3px rgb(6 14 60 / 0.4);
 
   --text-hero: var(--hero-size);
   --text-hero--line-height: var(--hero-line);
@@ -272,6 +308,21 @@
       translate: -50% -50%;
     }
   }
+}
+
+/* The only case in which a control has a line around it. The focus outline goes first. */
+@utility contrast-line {
+  @media (prefers-contrast: more) {
+    &:not(:focus-visible, :has(:focus-visible)) {
+      outline: 1.5px solid var(--soft);
+      outline-offset: -1.5px;
+    }
+  }
+}
+
+/* The current row of a list, pressed into its surface. */
+@utility pressed-row {
+  @apply relative isolate before:absolute before:inset-1 before:-z-1 before:rounded-field before:bg-well before:shadow-sunken;
 }
 
 /* Lines between rows, clear of the edges of their surface. */

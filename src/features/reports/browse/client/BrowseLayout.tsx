@@ -146,7 +146,7 @@ export function BrowseLayout(props: Props) {
         </div>
         <div className="mt-4.5 min-w-0 desk:mt-5.5">{props.children}</div>
       </div>
-      <div className="pointer-events-none sticky bottom-0 z-20 -mx-(--page-side) grid grid-cols-2 gap-3 bg-linear-to-t from-ground from-60% px-(--page-side) pt-6 pb-[max(1rem,env(safe-area-inset-bottom))] *:pointer-events-auto *:h-12.5 *:shadow-floating desk:hidden">
+      <div className="pointer-events-none sticky bottom-0 z-20 -mx-(--page-side) grid grid-cols-2 gap-3 bg-linear-to-t from-ground from-60% px-(--page-side) pt-6 pb-[max(1rem,env(safe-area-inset-bottom))] *:pointer-events-auto *:h-12.5 *:bg-key-solid *:shadow-key-hover desk:hidden">
         <Button variant="secondary" icon={SlidersHorizontal} onClick={() => panels.setSheet(true)}>
           Filters
           {controls.activeCount > 0 && (

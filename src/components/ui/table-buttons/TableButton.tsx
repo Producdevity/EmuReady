@@ -59,9 +59,9 @@ export type TableButtonWrapperProps =
 export function TableButton(props: Props) {
   const Icon = props.icon
   const className = cn(
-    'inline-flex size-9 shrink-0 cursor-pointer items-center justify-center rounded-md bg-well transition-shadow hover:shadow-sunken pointer-coarse:size-11',
+    'inline-flex size-9 shrink-0 cursor-pointer items-center justify-center rounded-md transition-[background-color,box-shadow] hover:bg-accent-soft active:bg-well active:shadow-sunken pointer-coarse:size-11',
     iconColors[props.color],
-    props.disabled && 'cursor-not-allowed opacity-50',
+    props.disabled && 'cursor-not-allowed bg-ink/5 text-soft',
     props.isLoading && 'cursor-wait',
   )
 

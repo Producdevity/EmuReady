@@ -36,26 +36,32 @@ const STYLES = `
     box-sizing: border-box;
     min-height: 46px;
     padding: 10px 18px;
-    border: 1px solid light-dark(#707a92, #7b8499);
-    border-radius: 14px;
-    background: light-dark(#ffffff, #1b1f27);
+    border: 0;
+    border-radius: 18px;
+    background: transparent;
+    box-shadow:
+      -4px -4px 8px light-dark(#ffffff, rgb(255 255 255 / 0.05)),
+      3px 4px 8px light-dark(rgb(118 134 164 / 0.34), rgb(0 0 0 / 0.42));
     color: inherit;
     font: inherit;
     text-decoration: none;
   }
   .crash form { flex-wrap: nowrap; }
   .crash form > div { flex: 1; min-width: 0; }
-  .crash input { width: 100%; }
+  .crash input {
+    width: 100%;
+    background: light-dark(#e6eaf1, #13161c);
+    box-shadow: inset 3px 3px 7px light-dark(rgb(118 134 164 / 0.34), rgb(0 0 0 / 0.5));
+  }
   .crash input::placeholder { color: light-dark(#535e72, #aeb7c7); opacity: 1; }
   .crash button, .crash a { cursor: pointer; font-weight: 600; }
   .crash .main-action {
     width: 100%;
-    border-color: transparent;
     background: light-dark(#2747ff, #4a62f0);
     color: #ffffff;
   }
   @supports not (color: light-dark(#fff, #000)) {
-    .crash .main-action { border-color: currentcolor; color: inherit; }
+    .crash .main-action { border: 1px solid; color: inherit; }
   }
   .crash :focus-visible { outline: 3px solid light-dark(#2747ff, #9db0ff); outline-offset: 2px; }
 `

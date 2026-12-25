@@ -25,7 +25,7 @@ export function SettingRow(props: Props) {
       }}
       className={cn(
         'flex min-h-14 items-center gap-1 pr-4 pl-1.5 first:rounded-t-[inherit] last:rounded-b-[inherit]',
-        props.isOpen ? 'desk:bg-accent/10' : 'hover:bg-accent/5',
+        props.isOpen ? 'desk:pressed-row' : 'hover:bg-accent/5',
         sortable.isDragging && 'opacity-20',
       )}
     >

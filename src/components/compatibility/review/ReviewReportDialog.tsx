@@ -7,6 +7,7 @@ import {
   Cover,
   DetailList,
   DetailRow,
+  dialogActionsClassName,
   LocalizedDate,
   MarkdownRenderer,
   Modal,
@@ -127,15 +128,11 @@ export function ReviewReportDialog(props: Props) {
 
         {isRejection && <RejectionNotesField value={notes} onChange={setNotes} />}
 
-        <div className="sticky -bottom-4 -mx-4 -mb-4 flex justify-end gap-3 border-t bg-surface px-4 py-3 sm:-bottom-6 sm:-mx-6 sm:-mb-6 sm:px-6">
+        <div className={dialogActionsClassName}>
           <Button variant="secondary" onClick={props.onClose} disabled={props.isSubmitting}>
             Cancel
           </Button>
-          <Button
-            type="submit"
-            variant={isRejection ? 'destructive' : 'primary'}
-            isLoading={props.isSubmitting}
-          >
+          <Button type="submit" isLoading={props.isSubmitting}>
             {isRejection ? 'Confirm Rejection' : hasRisk ? 'Approve Anyway' : 'Confirm Approval'}
           </Button>
         </div>

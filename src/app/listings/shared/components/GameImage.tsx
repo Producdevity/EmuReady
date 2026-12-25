@@ -42,16 +42,14 @@ export function GameImage(props: Props) {
     return (
       <div
         className={cn(
-          'relative flex w-full min-w-0 max-w-full items-center justify-center overflow-hidden bg-gradient-to-br from-indigo-100 to-purple-100 dark:from-indigo-900 dark:to-purple-900',
+          'relative flex w-full min-w-0 max-w-full items-center justify-center overflow-hidden bg-well shadow-sunken',
           aspectRatioClass,
           props.className,
         )}
       >
         <div className="text-center p-4">
-          <Gamepad2 className="mx-auto mb-2 h-10 w-10 text-indigo-500 dark:text-indigo-300" />
-          <div className="text-sm font-medium text-gray-600 dark:text-gray-300 line-clamp-2">
-            {props.game.title}
-          </div>
+          <Gamepad2 className="mx-auto mb-2 h-10 w-10 text-soft" />
+          <div className="text-sm font-medium text-soft line-clamp-2">{props.game.title}</div>
         </div>
       </div>
     )

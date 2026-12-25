@@ -36,7 +36,7 @@ export function ChoicePad(props: Props) {
     <span
       ref={ref}
       aria-hidden
-      className="absolute inset-0 -z-10 origin-top-left rounded-[inherit] bg-card-face shadow-low"
+      className="absolute inset-0 -z-10 origin-top-left rounded-[inherit] bg-knob-face shadow-low"
     />
   )
 }

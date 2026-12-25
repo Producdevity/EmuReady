@@ -14,7 +14,7 @@ export function FieldShell(props: Props) {
   return (
     <div
       className={cn(
-        'relative flex w-full items-center rounded-field bg-well text-ink shadow-sunken focus-within:ring-[2.5px] focus-within:ring-accent has-[:is(input,select,textarea):disabled]:opacity-60 has-aria-invalid:ring-2 has-aria-invalid:ring-danger',
+        'relative flex w-full items-center rounded-field bg-well text-ink shadow-sunken contrast-line focus-within:ring-[2.5px] focus-within:ring-accent has-[:is(input,select,textarea):disabled]:bg-ink/5 has-[:is(input,select,textarea):disabled]:text-soft has-[:is(input,select,textarea):disabled]:shadow-none has-aria-invalid:ring-2 has-aria-invalid:ring-danger',
         props.className,
       )}
     >

@@ -4,23 +4,26 @@ import { type LucideIcon } from 'lucide-react'
 import { type ComponentProps } from 'react'
 import { LoadingIcon } from '@/components/icons/LoadingIcon'
 import { cn } from '@/lib/utils'
+import { keySurfaceClassName, pressMotionClassName } from './key-surface'
 
-const raised =
-  'bg-card-face shadow-raised hover:shadow-floating active:bg-none active:bg-well active:shadow-sunken aria-pressed:bg-none aria-pressed:bg-well aria-pressed:text-accent aria-pressed:shadow-sunken'
+const filledKey =
+  'contrast-line shadow-fill transition-[box-shadow,scale,color] active:bg-none active:shadow-fill-pressed'
 
 export const buttonVariants = cva(
-  "relative inline-flex shrink-0 touch-area cursor-pointer items-center justify-center font-semibold whitespace-nowrap transition-[box-shadow,scale,color,background-color] duration-200 active:scale-[.985] active:opacity-100 active:duration-50 disabled:scale-100 disabled:cursor-not-allowed disabled:bg-none disabled:bg-transparent disabled:text-soft disabled:shadow-[inset_0_0_0_1.5px_var(--line)] [&_svg]:pointer-events-none [&_svg]:shrink-0 [&_svg:not([class*='size-'])]:size-5",
+  cn(
+    pressMotionClassName,
+    "relative inline-flex shrink-0 touch-area cursor-pointer items-center justify-center font-semibold whitespace-nowrap unavailable:scale-100 unavailable:cursor-not-allowed unavailable:bg-ink/5 unavailable:bg-none unavailable:text-soft unavailable:shadow-none [&_svg]:pointer-events-none [&_svg]:shrink-0 [&_svg:not([class*='size-'])]:size-5",
+  ),
   {
     variants: {
       variant: {
-        primary:
-          'bg-fill text-on-fill shadow-fill hover:bg-fill-pressed active:bg-fill-pressed active:shadow-fill-pressed',
-        secondary: raised,
-        danger: cn(raised, 'text-danger'),
+        primary: cn(filledKey, 'bg-fill-face text-on-fill active:bg-fill-pressed'),
+        secondary: keySurfaceClassName,
+        danger: cn(keySurfaceClassName, 'text-danger'),
         /** Confirms in a dialog what cannot be undone. */
-        destructive: 'bg-danger-fill text-white shadow-raised',
-        ghost: 'hover:bg-accent-soft active:bg-accent-soft aria-pressed:text-accent',
-        link: 'text-accent underline-offset-4 hover:underline',
+        destructive: cn(filledKey, 'bg-danger-face text-white active:bg-danger-pressed'),
+        ghost: 'contrast-line hover:bg-accent-soft active:bg-accent-soft aria-pressed:text-accent',
+        link: 'text-accent underline-offset-4 hover:underline unavailable:bg-transparent',
       },
       size: {
         sm: "h-10 gap-1.5 rounded-lg px-3.5 text-[15px] [&_svg:not([class*='size-'])]:size-4",
@@ -67,6 +70,7 @@ export function Button(props: ButtonProps) {
   const buttonClassName = cn(
     buttonVariants({ variant, size }),
     isFullWidth && 'w-full',
+    isLoading && 'unavailable:bg-well unavailable:shadow-sunken',
     'select-none print:hidden',
     className,
   )

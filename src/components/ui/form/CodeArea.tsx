@@ -16,7 +16,7 @@ export function CodeArea(props: Props) {
   return (
     <div
       className={cn(
-        'max-h-[70vh] min-h-60 overflow-y-auto rounded-list bg-well font-mono text-sm/6 text-ink shadow-sunken focus-within:ring-[2.5px] focus-within:ring-accent has-aria-invalid:ring-2 has-aria-invalid:ring-danger pointer-coarse:text-base/6',
+        'max-h-[70vh] min-h-60 overflow-y-auto rounded-list bg-well font-mono text-sm/6 text-ink shadow-sunken contrast-line has-disabled:bg-ink/5 has-disabled:text-soft has-disabled:shadow-none focus-within:ring-[2.5px] focus-within:ring-accent has-aria-invalid:ring-2 has-aria-invalid:ring-danger pointer-coarse:text-base/6',
         className,
       )}
     >
@@ -35,7 +35,7 @@ export function CodeArea(props: Props) {
           spellCheck={false}
           autoCapitalize="off"
           autoComplete="off"
-          className="min-w-0 flex-1 resize-none overflow-y-hidden bg-transparent pr-4 outline-none disabled:cursor-not-allowed disabled:opacity-60"
+          className="min-w-0 flex-1 resize-none overflow-y-hidden bg-transparent pr-4 outline-none disabled:cursor-not-allowed"
         />
       </div>
     </div>

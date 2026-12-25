@@ -22,7 +22,7 @@ export function EmulatorLogo(props: Props) {
     <span
       aria-hidden
       className={cn(
-        'grid shrink-0 place-items-center overflow-hidden bg-knob-face font-semibold text-soft shadow-low',
+        'grid shrink-0 place-items-center overflow-hidden bg-knob-face font-semibold text-soft',
         sizes[props.size ?? 'md'],
         props.className,
       )}

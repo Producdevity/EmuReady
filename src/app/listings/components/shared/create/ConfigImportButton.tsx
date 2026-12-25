@@ -18,7 +18,7 @@ export function ConfigImportButton(props: Props) {
     <label
       className={cn(
         buttonVariants({ variant: 'secondary', size: 'sm' }),
-        'relative has-focus-visible:outline-3 has-focus-visible:outline-offset-3 has-focus-visible:outline-accent has-disabled:opacity-50',
+        'relative has-focus-visible:outline-3 has-focus-visible:outline-offset-3 has-focus-visible:outline-accent',
       )}
     >
       <input

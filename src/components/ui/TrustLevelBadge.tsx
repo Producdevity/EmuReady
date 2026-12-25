@@ -73,19 +73,17 @@ export function TrustLevelBadge(props: Props): JSX.Element {
 
       {props.showProgress && nextLevel && (
         <div className="flex flex-col gap-1">
-          <div className="flex justify-between items-center text-xs text-gray-600 dark:text-gray-400">
+          <div className="flex justify-between items-center text-xs text-soft">
             <span>Progress to {nextLevel.name}</span>
             <span>{Math.round(Math.min(Math.max(progress, 0), 1) * 100)}%</span>
           </div>
-          <div className="w-full bg-gray-200 dark:bg-gray-700 rounded-full h-2">
+          <div className="h-2 w-full overflow-hidden rounded-full bg-well shadow-sunken">
             <div
-              className="bg-blue-600 dark:bg-blue-500 h-2 rounded-full"
+              className="h-full rounded-full bg-fill"
               style={{ width: `${Math.min(Math.max(progress, 0), 1) * 100}%` }}
             />
           </div>
-          <div className="text-xs text-gray-500 dark:text-gray-400">
-            {nextLevel.minScore - trustScore} points needed
-          </div>
+          <div className="text-xs text-soft">{nextLevel.minScore - trustScore} points needed</div>
         </div>
       )}
     </div>

@@ -15,6 +15,7 @@ interface Props {
 }
 
 export function ListRow(props: Props) {
+  const isPressable = Boolean(props.href || props.onClick)
   const content = (
     <>
       {props.leading}
@@ -27,8 +28,9 @@ export function ListRow(props: Props) {
   )
   const className = cn(
     'flex min-h-16 w-full items-center gap-3.5 rounded-[inherit] px-4 py-3 text-left desk:px-5',
-    (props.href || props.onClick) && 'cursor-pointer hover:bg-accent/5',
-    props.isSelected && 'bg-accent/10 text-accent hover:bg-accent/10',
+    isPressable && 'cursor-pointer active:pressed-row active:opacity-100',
+    isPressable && !props.isSelected && 'hover:bg-accent/5',
+    props.isSelected && 'pressed-row text-accent',
   )
 
   return (

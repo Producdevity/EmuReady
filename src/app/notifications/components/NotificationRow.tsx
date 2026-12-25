@@ -38,7 +38,7 @@ export function NotificationRow(props: Props) {
         'relative first:rounded-t-[inherit] last:rounded-b-[inherit]',
         !notification.isRead && 'bg-accent/5',
         props.isLeaving && 'animate-row-leave',
-        isSelected ? 'bg-accent/10' : 'has-[a]:hover:bg-accent/8',
+        isSelected ? 'pressed-row' : 'has-[a]:hover:bg-accent/8',
       )}
     >
       <div className="flex items-start gap-2.5 py-3 pr-1.5 pl-1.5 desk:gap-3 desk:pr-3 desk:pl-2.5">
@@ -53,7 +53,7 @@ export function NotificationRow(props: Props) {
           </span>
         ) : notification.isRead ? (
           <span className="grid h-10.5 w-8 shrink-0 place-items-center">
-            <span className="size-2 rounded-full border border-dot" />
+            <span className="size-2 rounded-full bg-dot" />
           </span>
         ) : (
           <button

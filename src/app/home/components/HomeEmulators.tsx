@@ -3,8 +3,10 @@
 import Link from 'next/link'
 import { EmulatorLogo } from '@/components/icons'
 import { EmptyState, LoadError, Section, Skeleton } from '@/components/ui'
+import { keySurfaceClassName, pressMotionClassName } from '@/components/ui/key-surface'
 import { trackEvent } from '@/lib/analytics'
 import { api } from '@/lib/api'
+import { cn } from '@/lib/utils'
 import { getSystemsLabel } from '@/utils/systems-label'
 
 const gridClassName = 'grid grid-cols-1 gap-3 sm:grid-cols-2 desk:grid-cols-4 desk:gap-4'
@@ -52,7 +54,11 @@ export function HomeEmulators() {
                     content_source: 'home_popular_emulators',
                   })
                 }
-                className="flex min-h-19 items-center gap-3.5 rounded-list bg-card-face px-4 py-3 shadow-raised hover:text-accent"
+                className={cn(
+                  keySurfaceClassName,
+                  pressMotionClassName,
+                  'flex min-h-19 items-center gap-3.5 rounded-list px-4 py-3',
+                )}
               >
                 <EmulatorLogo name={emulator.name} logo={emulator.logo} />
                 <span className="min-w-0 flex-1">

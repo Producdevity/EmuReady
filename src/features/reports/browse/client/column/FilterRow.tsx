@@ -22,7 +22,7 @@ export function FilterRow(props: Props) {
     <div
       className={cn(
         'flex items-center first:rounded-t-[inherit] last:rounded-b-[inherit]',
-        isOpen && 'bg-accent/7',
+        isOpen && 'pressed-row',
       )}
     >
       <button
