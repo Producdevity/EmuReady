@@ -28,12 +28,11 @@ const STATUS_FILTERS = [
 ]
 
 interface Props {
-  renderEdit: (report: { type: ListingType; id: string; onSaved: () => void }) => ReactNode
+  renderEdit: (report: { type: ListingType; id: string }) => ReactNode
 }
 
 /** The reports of the signed-in user, whatever their status. */
 export function ReportHistory(props: Props) {
-  const utils = api.useUtils()
   const [kind, setKind] = useState<ListingType>('handheld')
   const [status, setStatus] = useState<ApprovalStatus>()
   const [search, setSearch] = useState('')
@@ -138,11 +137,7 @@ export function ReportHistory(props: Props) {
                   report.status === ApprovalStatus.PENDING ? (
                     <>
                       <Badge variant="warning">Waiting for review</Badge>
-                      {props.renderEdit({
-                        type: kind,
-                        id: report.id,
-                        onSaved: () => void utils.reportHistory.invalidate(),
-                      })}
+                      {props.renderEdit({ type: kind, id: report.id })}
                     </>
                   ) : (
                     report.status === ApprovalStatus.REJECTED && (

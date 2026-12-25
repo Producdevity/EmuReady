@@ -1,5 +1,5 @@
-import { EditReportButton } from '@/app/listings/components/shared/edit/EditReportButton'
 import { type ProfilePartId } from '@/app/profile/profile-parts'
+import { EditReportLink } from '@/features/reports/edit/client/EditReportLink'
 import { ReportHistory } from '@/features/reports/history/client/ReportHistory'
 import { type RouterOutput } from '@/types/trpc'
 import { AccountSettings } from './AccountSettings'
@@ -24,9 +24,7 @@ export function ProfilePart(props: Props) {
     case 'reports':
       return (
         <ReportHistory
-          renderEdit={({ type, id, onSaved }) => (
-            <EditReportButton reportType={type} reportId={id} onSuccess={onSaved} />
-          )}
+          renderEdit={({ type, id }) => <EditReportLink reportType={type} reportId={id} />}
         />
       )
     case 'bookmarks':

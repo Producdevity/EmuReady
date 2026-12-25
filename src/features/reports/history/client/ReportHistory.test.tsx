@@ -105,7 +105,7 @@ function wrapper() {
 }
 
 function renderHistory() {
-  render(<ReportHistory renderEdit={({ id }) => <button type="button">{`Edit ${id}`}</button>} />, {
+  render(<ReportHistory renderEdit={({ id }) => <a href={`/${id}`}>Edit report</a>} />, {
     wrapper: wrapper(),
   })
 }
@@ -131,14 +131,14 @@ describe('private report history', () => {
     const [pending, approved, rejected] = screen.getAllByRole('listitem')
     expect(within(approved).getByText('Perfect')).toBeInTheDocument()
     expect(within(pending).getByText('Waiting for review')).toBeInTheDocument()
-    expect(within(pending).getByRole('button', { name: /Edit/ })).toBeInTheDocument()
+    expect(within(pending).getByRole('link', { name: 'Edit report' })).toBeInTheDocument()
     expect(within(rejected).getByText('Rejected: Driver version is missing')).toBeInTheDocument()
     expect(within(rejected).getByRole('link', { name: 'Add a corrected report' })).toHaveAttribute(
       'href',
       '/listings/new?gameId=00000000-0000-4000-a000-000000000102',
     )
     expect(screen.getAllByText('AYN Odin 2, NX')).toHaveLength(3)
-    expect(screen.getAllByRole('button', { name: /Edit/ })).toHaveLength(1)
+    expect(screen.getAllByRole('link', { name: 'Edit report' })).toHaveLength(1)
     expect(await screen.findByRole('tab', { name: /Handheld.*21/ })).toBeInTheDocument()
     expect(screen.getByRole('button', { name: 'Waiting for review 2' })).toBeInTheDocument()
     expect(requests.at(-1)).toMatchObject({ kind: 'handheld', page: 1 })
