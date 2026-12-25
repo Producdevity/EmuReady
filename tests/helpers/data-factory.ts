@@ -135,7 +135,7 @@ export async function createHandheldListing(page: Page): Promise<void> {
   await fillAllRequiredCustomFields(page)
   await chooseBestRating(page)
 
-  const notesField = page.getByLabel('Note', { exact: true })
+  const notesField = page.getByRole('textbox', { name: 'Note', exact: true })
   await expect(notesField).toBeVisible()
   await notesField.fill(`E2E test handheld listing ${randomUUID()}`)
 
@@ -180,7 +180,7 @@ async function fillPcListingForm(page: Page, candidate: PcListingCandidate): Pro
   await fillAllRequiredCustomFields(page)
   await chooseBestRating(page)
 
-  const notesField = page.getByLabel('Note', { exact: true })
+  const notesField = page.getByRole('textbox', { name: 'Note', exact: true })
   await expect(notesField).toBeVisible()
   await notesField.fill(`E2E test PC listing ${randomUUID()}`)
 }

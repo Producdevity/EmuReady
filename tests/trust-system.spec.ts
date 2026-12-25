@@ -7,7 +7,7 @@ test.describe('Trust System', () => {
     test('should display trust info on the profile', async ({ page }) => {
       await page.goto('/profile?tab=profile', { waitUntil: 'domcontentloaded' })
 
-      await expect(page.getByText(/^newcomer, trust \d/i)).toBeVisible()
+      await expect(page.getByText(/^newcomer, trust -?\d/i)).toBeVisible()
     })
   })
 

@@ -202,7 +202,7 @@ async function fillReport(page: Page, kind: Kind) {
 }
 
 async function answerSettings(page: Page) {
-  await page.getByLabel(/Driver Version/).fill('v1.0.0')
+  await page.getByRole('textbox', { name: /^Driver Version/ }).fill('v1.0.0')
   await page.getByRole('combobox', { name: /^Graphics Setting/ }).selectOption('high')
 }
 
@@ -315,10 +315,7 @@ for (const kind of KINDS) {
       await expect(page.getByRole('heading', { name: / settings$/ })).toHaveCount(0)
       await submitButton(page).click()
 
-      const sending = page
-        .getByRole('main')
-        .locator('form')
-        .getByRole('button', { name: 'Loading...' })
+      const sending = page.getByRole('main').getByRole('button', { name: 'Submitting' })
       await expect(sending).toBeDisabled()
       answer.resolve()
       await expect(submitButton(page)).toBeEnabled()
@@ -350,10 +347,10 @@ for (const kind of KINDS) {
       await expect(page).toHaveURL(new RegExp(`/${CREATED_REPORT_ID}/added$`))
 
       await fillReport(page, kind)
-      await expect(page.getByLabel(/Driver Version/)).toHaveValue('')
+      await expect(page.getByRole('textbox', { name: /^Driver Version/ })).toHaveValue('')
       await page.getByRole('button', { name: 'Use my last settings' }).click()
 
-      await expect(page.getByLabel(/Driver Version/)).toHaveValue('v1.0.0')
+      await expect(page.getByRole('textbox', { name: /^Driver Version/ })).toHaveValue('v1.0.0')
       await expect(page.getByRole('combobox', { name: /^Graphics Setting/ })).toHaveValue('high')
       await expect(page.getByRole('button', { name: 'Use my last settings' })).toBeHidden()
     })
@@ -365,13 +362,13 @@ for (const kind of KINDS) {
       await answerSettings(page)
 
       await chooseEmulator(page, 'Citron')
-      await expect(page.getByLabel(/Driver Version/)).toHaveCount(0)
-      await expect(page.getByLabel(/Renderer/)).toHaveValue('')
+      await expect(page.getByRole('textbox', { name: /^Driver Version/ })).toHaveCount(0)
+      await expect(page.getByRole('textbox', { name: /^Renderer/ })).toHaveValue('')
       await submitButton(page).click()
       await expect(errorSummary(page).getByText('Renderer is required')).toBeVisible()
       expect(requests).toHaveLength(0)
 
-      await page.getByLabel(/Renderer/).fill('Vulkan')
+      await page.getByRole('textbox', { name: /^Renderer/ }).fill('Vulkan')
       await submitButton(page).click()
       await expect.poll(() => requests.length).toBe(1)
       expect(submittedReport(kind, requests[0]).customFieldValues).toEqual([
@@ -398,7 +395,7 @@ for (const kind of KINDS) {
       await page.getByRole('button', { name: 'Save changes' }).click()
 
       await expect(errorSummary(page).getByText('Driver Version is required')).toBeVisible()
-      await page.getByLabel(/Driver Version/).fill('v1.0.0')
+      await page.getByRole('textbox', { name: /^Driver Version/ }).fill('v1.0.0')
       await expect(errorSummary(page)).toBeHidden()
 
       if (kind.router === 'pcListings') {
