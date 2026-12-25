@@ -68,16 +68,15 @@ export function useReportComments(reportType: ListingType, reportId: string) {
     placeholderData: keepPreviousData,
   })
   const pages = threadQuery.data?.pages ?? []
-  const refresh = () => {
+  const refresh = () =>
     threadCache.invalidate({ reportId }).catch((error: unknown) => {
       logger.error('[ReportComments] refresh failed:', error)
     })
-  }
-  const onSuccess = { onSuccess: refresh }
+  const onSuccess = { onSuccess: () => void refresh() }
   const createComment = router.createComment.useMutation(onSuccess)
   const editComment = router.updateComment.useMutation(onSuccess)
   const deleteComment = router.deleteComment.useMutation(onSuccess)
-  const voteComment = router.voteComment.useMutation(onSuccess)
+  const voteComment = router.voteComment.useMutation({ onSuccess: refresh })
   const pinComment = router.pinComment.useMutation(onSuccess)
   const unpinComment = router.unpinComment.useMutation(onSuccess)
 
@@ -105,7 +104,7 @@ export function useReportComments(reportType: ListingType, reportId: string) {
     sortBy,
     setSortBy,
     loadMore: () => void threadQuery.fetchNextPage(),
-    refresh,
+    refresh: () => void refresh(),
     create,
     postedCommentId,
     edit: (edit: { commentId: string; content: string }) => editComment.mutateAsync(edit),

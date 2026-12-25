@@ -1,4 +1,4 @@
-import { render, screen, waitFor } from '@testing-library/react'
+import { act, render, screen, waitFor } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import { ConfirmDialogProvider } from '@/components/ui'
@@ -33,7 +33,7 @@ function comment(index: number) {
     isEdited: false,
     deletedAt: null,
     score: 0,
-    userVote: null,
+    userVote: null as boolean | null,
     user: { id: `author-${index}`, name: `Author ${index}`, profileImage: null, role: Role.USER },
     replies: [],
     replyCount: 0,
@@ -65,16 +65,21 @@ const kinds = [
     reportType: 'handheld' as const,
     threadPath: 'listings.getComments',
     createPath: 'listings.createComment',
+    votePath: 'listings.voteComment',
   },
   {
     reportType: 'pc' as const,
     threadPath: 'pcListings.getComments',
     createPath: 'pcListings.createComment',
+    votePath: 'pcListings.voteComment',
   },
 ]
 
 describe.each(kinds)('$reportType report comments', (kind) => {
-  const thread = vi.fn((input: unknown) => threadPage(input as ThreadInput))
+  type ThreadPage = ReturnType<typeof threadPage>
+  const thread = vi.fn((input: unknown): ThreadPage | Promise<ThreadPage> =>
+    threadPage(input as ThreadInput),
+  )
   const create = vi.fn<(input: unknown) => unknown>()
   const onCommentsChange = vi.fn()
 
@@ -103,6 +108,7 @@ describe.each(kinds)('$reportType report comments', (kind) => {
         wrapper: createApiWrapper({
           [kind.threadPath]: thread,
           [kind.createPath]: create,
+          [kind.votePath]: () => ({ success: true }),
           'users.me': () => viewer,
           'verifiedDevelopers.isVerifiedDeveloper': () => false,
         }),
@@ -125,6 +131,24 @@ describe.each(kinds)('$reportType report comments', (kind) => {
     expect(thread).toHaveBeenLastCalledWith(
       expect.objectContaining({ reportId, limit: 20, offset: 20 }),
     )
+  })
+
+  it('keeps showing a vote until the comments with it are loaded', async () => {
+    const user = userEvent.setup()
+    stored = [comment(1)]
+    renderThread()
+    const upvote = await screen.findByRole('button', { name: 'Upvote comment' })
+    let answer: (page: ThreadPage) => void = () => undefined
+    thread.mockImplementationOnce(() => new Promise((resolve) => (answer = resolve)))
+
+    await user.click(upvote)
+    await waitFor(() => expect(thread).toHaveBeenCalledTimes(2))
+    await act(() => new Promise((resolve) => setTimeout(resolve, 50)))
+    expect(upvote).toHaveAttribute('aria-pressed', 'true')
+
+    stored = [{ ...comment(1), score: 1, userVote: true }]
+    await act(async () => answer(threadPage({ sortBy: 'newest', limit: 20, offset: 0 })))
+    expect(upvote).toHaveAttribute('aria-pressed', 'true')
   })
 
   it('starts again from the first page when the order changes', async () => {
