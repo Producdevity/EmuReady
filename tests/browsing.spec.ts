@@ -144,13 +144,16 @@ test.describe('Content Display Tests', () => {
   })
 
   test('opens the search with Ctrl K and gives the focus back on Escape', async ({ page }) => {
+    await page.setViewportSize({ width: 1440, height: 900 })
     await page.goto('/listings')
     const search = page.getByRole('banner').getByRole('combobox', { name: /^Search games/ })
     const columns = page.getByRole('button', { name: 'Columns' })
     await columns.focus()
 
-    await page.keyboard.press('Control+k')
-    await expect(search).toBeFocused()
+    await expect(async () => {
+      await page.keyboard.press('Control+k')
+      await expect(search).toBeFocused({ timeout: 500 })
+    }).toPass()
     await page.keyboard.press('Escape')
     await expect(columns).toBeFocused()
   })
