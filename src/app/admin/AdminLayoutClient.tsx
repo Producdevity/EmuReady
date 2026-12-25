@@ -4,6 +4,7 @@ import { RedirectToSignIn, useUser } from '@clerk/nextjs'
 import { useRouter } from 'next/navigation'
 import { useEffect, type PropsWithChildren } from 'react'
 import { AdminErrorState } from '@/components/admin'
+import useMounted from '@/hooks/useMounted'
 import { api } from '@/lib/api'
 import getErrorMessage from '@/utils/getErrorMessage'
 import { hasPermission, PERMISSIONS } from '@/utils/permission-system'
@@ -13,8 +14,10 @@ import AdminLoading from './loading'
 export default function AdminLayoutClient(props: PropsWithChildren) {
   const router = useRouter()
   const { user, isLoaded } = useUser()
+  const mounted = useMounted()
   const viewerQuery = api.users.me.useQuery(undefined, { enabled: !!user })
-  const viewer = viewerQuery.data
+  // The header can load the user before this part hydrates.
+  const viewer = mounted ? viewerQuery.data : undefined
   const hasAccess = hasPermission(viewer?.permissions, PERMISSIONS.ACCESS_ADMIN_PANEL)
   const isRefused = Boolean(viewer) && !hasAccess
 
@@ -22,8 +25,8 @@ export default function AdminLayoutClient(props: PropsWithChildren) {
     if (isRefused) router.replace('/')
   }, [isRefused, router])
 
-  if (isLoaded && !user) return <RedirectToSignIn />
-  if (viewerQuery.error && !viewer) {
+  if (mounted && isLoaded && !user) return <RedirectToSignIn />
+  if (mounted && viewerQuery.error && !viewer) {
     return (
       <div className="page-width py-16">
         <AdminErrorState
