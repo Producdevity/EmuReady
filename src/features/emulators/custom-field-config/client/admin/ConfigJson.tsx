@@ -22,7 +22,7 @@ export function ConfigJson(props: Props) {
   )
 
   if (config.isError) {
-    return <AdminErrorState message={config.error.message} onRetry={() => void config.refetch()} />
+    return <AdminErrorState error={config.error} onRetry={() => void config.refetch()} />
   }
   if (!config.data || !config.isFetchedAfterMount) return <ListSkeleton rows={8} />
 

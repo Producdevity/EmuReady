@@ -2,7 +2,6 @@ import { type ReactNode } from 'react'
 import { AdminErrorState } from '@/components/admin'
 import { EmptyState, ListSkeleton } from '@/components/ui'
 import { cn } from '@/lib/utils'
-import getErrorMessage from '@/utils/getErrorMessage'
 import { type UsageLevel } from './usage-row.styles'
 import { UsageLimitRow } from './UsageLimitRow'
 
@@ -33,7 +32,7 @@ export function UsageList<TItem>(props: Props<TItem>) {
     return props.query.isError ? (
       <AdminErrorState
         title="The API usage could not be loaded"
-        message={getErrorMessage(props.query.error)}
+        error={props.query.error}
         onRetry={() => void props.query.refetch()}
       />
     ) : (

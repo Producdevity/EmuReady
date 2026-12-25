@@ -101,5 +101,5 @@ it('says when the PC Report cannot be loaded', async () => {
     },
   })
 
-  expect(await screen.findByText('Unable to load PC report')).toBeInTheDocument()
+  expect(await screen.findByText('PC Report could not be loaded')).toBeInTheDocument()
 })

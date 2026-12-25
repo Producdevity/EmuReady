@@ -64,7 +64,7 @@ export function LogPage<TSortField extends string>(props: Props<TSortField>) {
       {query.error && !entries ? (
         <AdminErrorState
           title="The log could not be loaded"
-          message={query.error.message}
+          error={query.error}
           onRetry={() => void query.refetch()}
         />
       ) : !entries ? (

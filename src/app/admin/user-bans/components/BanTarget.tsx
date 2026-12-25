@@ -5,7 +5,6 @@ import { getUserName } from '@/app/admin/utils/user-name'
 import { AdminErrorState, AdminNotice } from '@/components/admin'
 import { Avatar, ListSkeleton } from '@/components/ui'
 import { formatUserRole } from '@/utils/format'
-import getErrorMessage from '@/utils/getErrorMessage'
 import { roleIncludesRole } from '@/utils/permission-system'
 import { Role } from '@orm'
 
@@ -20,12 +19,7 @@ export function BanTarget(props: Props) {
   const { query, obstacle } = props
   const user = query.data
   if (query.error && !user) {
-    return (
-      <AdminErrorState
-        message={getErrorMessage(query.error)}
-        onRetry={() => void query.refetch()}
-      />
-    )
+    return <AdminErrorState error={query.error} onRetry={() => void query.refetch()} />
   }
   if (user === undefined) return <ListSkeleton rows={1} />
   if (user === null) return <AdminNotice tone="warning" title="This user does not exist." />

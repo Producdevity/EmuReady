@@ -1,7 +1,6 @@
 import { type ReactNode, useState } from 'react'
 import { AdminErrorState } from '@/components/admin'
 import { CodeArea, EmptyState, ListSkeleton, Section, SegmentedControl } from '@/components/ui'
-import getErrorMessage from '@/utils/getErrorMessage'
 
 const VIEWS = [
   { value: 'list', label: 'List' },
@@ -42,11 +41,7 @@ export function ToolResults(props: Props) {
         {props.isLoading ? (
           <ListSkeleton rows={4} />
         ) : props.error ? (
-          <AdminErrorState
-            title="The search failed"
-            message={getErrorMessage(props.error)}
-            onRetry={props.onRetry}
-          />
+          <AdminErrorState title="The search failed" error={props.error} onRetry={props.onRetry} />
         ) : props.answer === undefined ? (
           <p className="text-soft">{props.intro}</p>
         ) : view === 'json' ? (

@@ -74,10 +74,7 @@ export function BadgesDialog(props: Props) {
       }}
     >
       {badgesQuery.error && !badgesQuery.data ? (
-        <AdminErrorState
-          message={getErrorMessage(badgesQuery.error)}
-          onRetry={() => void badgesQuery.refetch()}
-        />
+        <AdminErrorState error={badgesQuery.error} onRetry={() => void badgesQuery.refetch()} />
       ) : !badgesQuery.data ? (
         <ListSkeleton rows={2} />
       ) : badgesQuery.data.length === 0 ? (

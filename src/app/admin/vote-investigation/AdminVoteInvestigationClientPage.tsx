@@ -21,7 +21,6 @@ import {
 import { useUserOptions } from '@/features/users/client/hooks/useUserOptions'
 import { useUrlParams } from '@/hooks/useUrlParams'
 import { api } from '@/lib/api'
-import getErrorMessage from '@/utils/getErrorMessage'
 import { VotesByUser } from './components/VotesByUser'
 import { VotesForUser } from './components/VotesForUser'
 
@@ -104,10 +103,7 @@ export default function AdminVoteInvestigationClientPage() {
           detail="Choose a user to see who they vote for, or who votes for them."
         />
       ) : userQuery.error && !user ? (
-        <AdminErrorState
-          message={getErrorMessage(userQuery.error)}
-          onRetry={() => void userQuery.refetch()}
-        />
+        <AdminErrorState error={userQuery.error} onRetry={() => void userQuery.refetch()} />
       ) : user === undefined ? (
         <ListSkeleton rows={6} />
       ) : user === null ? (

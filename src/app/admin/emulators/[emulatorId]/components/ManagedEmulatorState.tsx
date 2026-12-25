@@ -1,7 +1,6 @@
 import { type AdminListQuery, AdminErrorState, NoAccess } from '@/components/admin'
 import { ListSkeleton } from '@/components/ui'
 import { isTRPCNotFoundError } from '@/lib/trpc-client-errors'
-import getErrorMessage from '@/utils/getErrorMessage'
 
 interface Props {
   query: Pick<AdminListQuery, 'error' | 'refetch'>
@@ -21,7 +20,8 @@ export function ManagedEmulatorState(props: Props) {
   return (
     <AdminErrorState
       title={isNotFound ? 'Emulator not found' : undefined}
-      message={isNotFound ? 'The emulator was deleted or never existed.' : getErrorMessage(error)}
+      error={error}
+      message={isNotFound ? 'The emulator was deleted or never existed.' : undefined}
       onRetry={() => void props.query.refetch()}
     />
   )

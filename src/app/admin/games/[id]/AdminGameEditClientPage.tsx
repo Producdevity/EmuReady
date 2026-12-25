@@ -6,7 +6,6 @@ import { AsideLayout, ListSkeleton } from '@/components/ui'
 import { GameReports } from '@/features/reports/game-reports/client/GameReports'
 import { api } from '@/lib/api'
 import { isTRPCNotFoundError } from '@/lib/trpc-client-errors'
-import getErrorMessage from '@/utils/getErrorMessage'
 import { hasPermission, PERMISSIONS } from '@/utils/permission-system'
 import { GameEditForm } from './components/GameEditForm'
 import { GameLinks } from './components/GameLinks'
@@ -44,10 +43,9 @@ export default function AdminGameEditClientPage(props: Props) {
       ) : error ? (
         <AdminErrorState
           title={isTRPCNotFoundError(error) ? 'Game not found' : undefined}
+          error={error}
           message={
-            isTRPCNotFoundError(error)
-              ? 'The game was deleted or never existed.'
-              : getErrorMessage(error)
+            isTRPCNotFoundError(error) ? 'The game was deleted or never existed.' : undefined
           }
           onRetry={() => void query.refetch()}
         />

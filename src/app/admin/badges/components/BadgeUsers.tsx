@@ -23,7 +23,7 @@ export function BadgeUsers(props: Props) {
       {query.error && !holders ? (
         <AdminErrorState
           title="The users could not be loaded"
-          message={query.error.message}
+          error={query.error}
           onRetry={() => void query.refetch()}
         />
       ) : !holders || !shown ? (

@@ -91,7 +91,7 @@ export default function AdminPermissionsClientPage() {
       {query.error && !shown ? (
         <AdminErrorState
           title="The permissions could not be loaded"
-          message={query.error.message}
+          error={query.error}
           onRetry={() => void query.refetch()}
         />
       ) : !shown ? (

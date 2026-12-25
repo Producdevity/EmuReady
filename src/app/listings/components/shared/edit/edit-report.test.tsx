@@ -1,5 +1,6 @@
 import { render, screen, waitFor } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
+import { TRPCClientError } from '@trpc/client'
 import { beforeEach, describe, expect, it, vi } from 'vitest'
 import { type ReportEditAccess } from '@/features/reports/edit/shared/report-edit.schemas'
 import { customField, emulatorId, fieldId } from '@/features/reports/last-settings/tests/fixtures'
@@ -178,7 +179,7 @@ describe.each([
 
   it('says why a report could not be loaded', async () => {
     load.mockImplementation(() => {
-      throw new Error('Not allowed')
+      throw TRPCClientError.from({ error: { code: -32603, message: 'Not allowed', data: {} } })
     })
     open()
     expect(await screen.findByRole('alert')).toHaveTextContent('Not allowed')

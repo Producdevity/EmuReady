@@ -21,11 +21,7 @@ export function EditHandheldReport(props: Props) {
 
   if (reportQuery.error) {
     return (
-      <ReportLoadError
-        reportType="handheld"
-        reportId={props.reportId}
-        message={reportQuery.error.message}
-      />
+      <ReportLoadError reportType="handheld" reportId={props.reportId} error={reportQuery.error} />
     )
   }
   if (!reportQuery.data) return <AddReportSkeleton />

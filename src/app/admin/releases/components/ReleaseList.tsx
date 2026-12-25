@@ -16,7 +16,7 @@ export function ReleaseList() {
       {query.error && !query.data ? (
         <AdminErrorState
           title="The releases could not be loaded"
-          message={query.error.message}
+          error={query.error}
           onRetry={() => void query.refetch()}
         />
       ) : !query.data ? (

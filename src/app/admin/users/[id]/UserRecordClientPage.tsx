@@ -25,7 +25,6 @@ import {
 import { useUrlParams } from '@/hooks/useUrlParams'
 import { api } from '@/lib/api'
 import { copyToClipboard } from '@/utils/copyToClipboard'
-import getErrorMessage from '@/utils/getErrorMessage'
 import { ActiveBanNotice } from './components/ActiveBanNotice'
 import { UserFlagsTab } from './components/UserFlagsTab'
 import { UserPeopleTab } from './components/UserPeopleTab'
@@ -74,10 +73,7 @@ export default function UserRecordClientPage(props: Props) {
     return (
       <AdminPage title="User" back={BACK}>
         {userQuery.error ? (
-          <AdminErrorState
-            message={getErrorMessage(userQuery.error)}
-            onRetry={() => void userQuery.refetch()}
-          />
+          <AdminErrorState error={userQuery.error} onRetry={() => void userQuery.refetch()} />
         ) : user === null ? (
           <EmptyState title="User not found" detail="The account may have been deleted." />
         ) : (

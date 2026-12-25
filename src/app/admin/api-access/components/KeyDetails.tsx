@@ -59,7 +59,7 @@ export function KeyDetails(props: Props) {
           {weeksQuery.error && !weeks ? (
             <AdminErrorState
               title="The chart could not be loaded"
-              message={weeksQuery.error.message}
+              error={weeksQuery.error}
               onRetry={() => void weeksQuery.refetch()}
             />
           ) : !weeks ? (

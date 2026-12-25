@@ -4,7 +4,6 @@ import { ADMIN_ROUTES } from '@/app/admin/config/routes'
 import { AdminErrorState } from '@/components/admin'
 import { List, ListSkeleton } from '@/components/ui'
 import { api } from '@/lib/api'
-import getErrorMessage from '@/utils/getErrorMessage'
 
 const SHOWN_FLAGS = 5
 
@@ -26,10 +25,7 @@ export function BannedUserFlags(props: Props) {
         {query.data ? `Flags on reports, ${query.data.pagination.total}` : 'Flags on reports'}
       </h3>
       {query.error && !flags ? (
-        <AdminErrorState
-          message={getErrorMessage(query.error)}
-          onRetry={() => void query.refetch()}
-        />
+        <AdminErrorState error={query.error} onRetry={() => void query.refetch()} />
       ) : !flags ? (
         <ListSkeleton rows={2} />
       ) : flags.length === 0 ? (

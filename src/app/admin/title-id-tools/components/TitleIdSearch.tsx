@@ -32,10 +32,7 @@ export function TitleIdSearch() {
 
   if (providersQuery.error && !providersQuery.data) {
     return (
-      <AdminErrorState
-        message={providersQuery.error.message}
-        onRetry={() => void providersQuery.refetch()}
-      />
+      <AdminErrorState error={providersQuery.error} onRetry={() => void providersQuery.refetch()} />
     )
   }
   if (!providersQuery.data) return <ListSkeleton rows={4} />

@@ -1,7 +1,6 @@
 import { type ReactNode } from 'react'
 import { Button, EmptyState, List, ListSkeleton, Pagination } from '@/components/ui'
 import { cn } from '@/lib/utils'
-import getErrorMessage from '@/utils/getErrorMessage'
 import { type AdminListQuery, type AdminPagination } from './admin-list.types'
 import { AdminErrorState } from './AdminErrorState'
 import { SplitListRow, type SplitListRowContent } from './SplitListRow'
@@ -42,10 +41,7 @@ export function SplitList<TEntry extends { id: string }>(props: Props<TEntry>) {
 
   const list =
     query.error && !entries ? (
-      <AdminErrorState
-        message={getErrorMessage(query.error)}
-        onRetry={() => void query.refetch()}
-      />
+      <AdminErrorState error={query.error} onRetry={() => void query.refetch()} />
     ) : !entries ? (
       <ListSkeleton rows={8} />
     ) : entries.length === 0 ? (

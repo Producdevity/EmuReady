@@ -1,7 +1,6 @@
 import { type ReactNode } from 'react'
 import { EmptyState, ListSkeleton, Pagination } from '@/components/ui'
 import { cn } from '@/lib/utils'
-import getErrorMessage from '@/utils/getErrorMessage'
 import { type AdminListQuery, type AdminPagination } from './admin-list.types'
 import { AdminErrorState } from './AdminErrorState'
 
@@ -22,10 +21,7 @@ export function AdminListView<TRow>(props: Props<TRow>) {
   return (
     <>
       {query.error && !rows ? (
-        <AdminErrorState
-          message={getErrorMessage(query.error)}
-          onRetry={() => void query.refetch()}
-        />
+        <AdminErrorState error={query.error} onRetry={() => void query.refetch()} />
       ) : !rows ? (
         <ListSkeleton rows={props.skeletonRows ?? 5} />
       ) : rows.length === 0 ? (

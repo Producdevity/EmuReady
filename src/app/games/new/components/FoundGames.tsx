@@ -3,16 +3,16 @@ import { type FoundGame, getShortDetails } from '@/app/games/new/found-game'
 import { type useFoundGames } from '@/app/games/new/useFoundGames'
 import {
   Badge,
-  Button,
   Cover,
   EmptyState,
+  LoadError,
   List,
   ListRow,
   ListSkeleton,
   Section,
 } from '@/components/ui'
+import { getServerAnswer } from '@/lib/trpc-client-errors'
 import { cn } from '@/lib/utils'
-import getErrorMessage from '@/utils/getErrorMessage'
 import { formatCountLabel } from '@/utils/text'
 
 interface Props {
@@ -28,14 +28,12 @@ export function FoundGames(props: Props) {
 
   if (gamesQuery.isError) {
     return (
-      <EmptyState
+      <LoadError
         title="The games could not be loaded"
-        detail={getErrorMessage(gamesQuery.error, 'No answer from the server')}
-      >
-        <Button variant="secondary" onClick={() => void gamesQuery.refetch()}>
-          Try again
-        </Button>
-      </EmptyState>
+        detail={getServerAnswer(gamesQuery.error) ?? undefined}
+        error={gamesQuery.error}
+        onRetry={() => void gamesQuery.refetch()}
+      />
     )
   }
 

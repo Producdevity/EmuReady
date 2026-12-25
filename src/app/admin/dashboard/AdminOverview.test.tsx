@@ -90,7 +90,7 @@ describe('AdminOverview', () => {
     })
     show([])
 
-    expect(await screen.findByRole('alert')).toHaveTextContent('Dashboard temporarily unavailable')
+    expect(await screen.findByRole('alert')).toHaveTextContent('EmuReady did not answer.')
     await user.click(screen.getByRole('button', { name: 'Try again' }))
 
     expect(await screen.findByRole('heading', { name: 'New users, 3' })).toBeInTheDocument()

@@ -25,7 +25,7 @@ interface Props<TReport> {
 }
 
 export function AdminReportEditPage<TReport extends EditedReport>(props: Props<TReport>) {
-  const { path, label, noun } = REPORT_KINDS[props.reportType]
+  const { path, label } = REPORT_KINDS[props.reportType]
   const { data: report, error } = props.query
   const isNotFound = isTRPCNotFoundError(error)
 
@@ -57,10 +57,9 @@ export function AdminReportEditPage<TReport extends EditedReport>(props: Props<T
       {report && props.children(report)}
       {!report && error && (
         <AdminErrorState
-          title={isNotFound ? `${label} not found` : `Unable to load ${noun}`}
-          message={
-            isNotFound ? 'The report was deleted or never existed.' : 'The server did not answer.'
-          }
+          title={isNotFound ? `${label} not found` : `${label} could not be loaded`}
+          error={error}
+          message={isNotFound ? 'The report was deleted or never existed.' : undefined}
           onRetry={() => void props.query.refetch()}
         />
       )}

@@ -5,7 +5,6 @@ import { ADMIN_ROUTES } from '@/app/admin/config/routes'
 import { AdminErrorState, AdminFacts } from '@/components/admin'
 import { EmptyState, List, ListSkeleton, Section } from '@/components/ui'
 import { api } from '@/lib/api'
-import getErrorMessage from '@/utils/getErrorMessage'
 import { pluralize } from '@/utils/text'
 import { VoteShareRow } from './VoteShareRow'
 
@@ -23,10 +22,7 @@ export function VotesByUser(props: Props) {
 
   if (analysisQuery.error && !analysis) {
     return (
-      <AdminErrorState
-        message={getErrorMessage(analysisQuery.error)}
-        onRetry={() => void analysisQuery.refetch()}
-      />
+      <AdminErrorState error={analysisQuery.error} onRetry={() => void analysisQuery.refetch()} />
     )
   }
 

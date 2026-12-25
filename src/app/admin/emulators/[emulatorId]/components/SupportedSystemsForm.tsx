@@ -2,7 +2,6 @@ import { useState } from 'react'
 import { AdminErrorState, AdminToolbar } from '@/components/admin'
 import { Button, Checkbox, ListSkeleton } from '@/components/ui'
 import { api } from '@/lib/api'
-import getErrorMessage from '@/utils/getErrorMessage'
 import { runWithToast } from '@/utils/runWithToast'
 
 interface Props {
@@ -21,10 +20,7 @@ export function SupportedSystemsForm(props: Props) {
 
   if (!systems.data) {
     return systems.error ? (
-      <AdminErrorState
-        message={getErrorMessage(systems.error)}
-        onRetry={() => void systems.refetch()}
-      />
+      <AdminErrorState error={systems.error} onRetry={() => void systems.refetch()} />
     ) : (
       <ListSkeleton rows={6} />
     )

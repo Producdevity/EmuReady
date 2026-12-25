@@ -206,7 +206,9 @@ describe('search', () => {
 
   it('offers another try when the service does not answer', async () => {
     igdb.mockImplementationOnce(() => {
-      throw new Error('IGDB is unavailable')
+      throw TRPCClientError.from({
+        error: { code: -32603, message: 'IGDB is unavailable', data: {} },
+      })
     })
     renderPage('igdb')
 

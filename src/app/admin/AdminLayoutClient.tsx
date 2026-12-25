@@ -6,7 +6,6 @@ import { useEffect, type PropsWithChildren } from 'react'
 import { AdminErrorState } from '@/components/admin'
 import useMounted from '@/hooks/useMounted'
 import { api } from '@/lib/api'
-import getErrorMessage from '@/utils/getErrorMessage'
 import { hasPermission, PERMISSIONS } from '@/utils/permission-system'
 import { AdminFrame } from './components/frame/AdminFrame'
 import AdminLoading from './loading'
@@ -31,7 +30,7 @@ export default function AdminLayoutClient(props: PropsWithChildren) {
       <div className="page-width py-16">
         <AdminErrorState
           title="Your account could not be loaded"
-          message={getErrorMessage(viewerQuery.error)}
+          error={viewerQuery.error}
           onRetry={() => void viewerQuery.refetch()}
         />
       </div>

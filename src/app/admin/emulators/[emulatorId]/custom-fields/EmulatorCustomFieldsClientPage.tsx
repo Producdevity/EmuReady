@@ -184,7 +184,7 @@ export default function EmulatorCustomFieldsClientPage(props: Props) {
         />
       ) : error ? (
         <AdminErrorState
-          message={error.message}
+          error={error}
           onRetry={() => {
             void settingsQuery.refetch()
             void groupsQuery.refetch()

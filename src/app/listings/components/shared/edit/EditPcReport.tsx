@@ -20,13 +20,7 @@ export function EditPcReport(props: Props) {
   const updateMutation = api.pcListings.update.useMutation(edit.saveOptions)
 
   if (reportQuery.error) {
-    return (
-      <ReportLoadError
-        reportType="pc"
-        reportId={props.reportId}
-        message={reportQuery.error.message}
-      />
-    )
+    return <ReportLoadError reportType="pc" reportId={props.reportId} error={reportQuery.error} />
   }
   if (!reportQuery.data) return <AddReportSkeleton />
 

@@ -38,7 +38,7 @@ export function RecentActivity(props: Props) {
     return (
       <AdminErrorState
         title="Recent activity could not be loaded"
-        message={activityQuery.error.message}
+        error={activityQuery.error}
         onRetry={() => void activityQuery.refetch()}
       />
     )

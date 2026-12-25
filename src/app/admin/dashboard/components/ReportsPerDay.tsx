@@ -25,7 +25,7 @@ export function ReportsPerDay() {
         {daysQuery.error && !days ? (
           <AdminErrorState
             title="The chart could not be loaded"
-            message={daysQuery.error.message}
+            error={daysQuery.error}
             onRetry={() => void daysQuery.refetch()}
           />
         ) : !days || !highest ? (

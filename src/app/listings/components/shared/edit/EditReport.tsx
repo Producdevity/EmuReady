@@ -37,7 +37,7 @@ export function EditReport(props: Props) {
     <ReportLoadError
       reportType={props.reportType}
       reportId={props.reportId}
-      message={accessQuery.error.message}
+      error={accessQuery.error}
     />
   )
 }
