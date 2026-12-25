@@ -4,12 +4,14 @@ import * as Sentry from '@sentry/nextjs'
 import { type PropsWithChildren, type ErrorInfo, useRef, useState } from 'react'
 import { ErrorBoundary, type ErrorBoundaryProps, type FallbackProps } from 'react-error-boundary'
 import { ErrorFallback, LoadingSpinner } from '@/components/ui'
+import { usePageMotion } from '@/hooks/usePageMotion'
 import { useTitleFocus } from '@/hooks/useTitleFocus'
 import { reloadAfterCrash } from '@/lib/reload-after-crash'
 
 function Main(props: PropsWithChildren) {
   const [isReloading, setIsReloading] = useState(false)
   const mainRef = useRef<HTMLElement>(null)
+  usePageMotion(mainRef)
   useTitleFocus(mainRef)
 
   const handleError: ErrorBoundaryProps['onError'] = (error: unknown, info: ErrorInfo) => {
