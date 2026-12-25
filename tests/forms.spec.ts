@@ -104,10 +104,10 @@ test.describe('Listing Form - Authenticated User', () => {
         isBelow ? list.y - (field.y + field.height) : field.y - list.y - list.height,
       )
     }
-    await expect.poll(getGap).toBe(4)
+    await expect.poll(getGap).toBe(8)
     for (const distance of [60, 60, -90]) {
       await page.evaluate((top) => window.scrollBy({ top }), distance)
-      await expect.poll(getGap).toBe(4)
+      await expect.poll(getGap).toBe(8)
     }
   })
 
@@ -121,7 +121,7 @@ test.describe('Listing Form - Authenticated User', () => {
     await getPicker(page, 'Device').evaluate((field) => {
       window.scrollBy({ top: field.getBoundingClientRect().bottom })
     })
-    await expect.poll(async () => (await surface.boundingBox())?.y).toBe(4)
+    await expect.poll(async () => (await surface.boundingBox())?.y).toBe(8)
 
     const isHeaderOnTop = await surface.evaluate((list) => {
       const { left, width, top } = list.getBoundingClientRect()

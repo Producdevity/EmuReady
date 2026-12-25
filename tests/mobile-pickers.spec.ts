@@ -106,7 +106,7 @@ test.describe('Pickers on a tablet', () => {
         listBox.y > fieldBox.y
           ? listBox.y - fieldBox.y - fieldBox.height
           : fieldBox.y - listBox.y - listBox.height
-      return Math.abs(listBox.x - fieldBox.x) <= 1 && Math.round(gap) === 4
+      return Math.abs(listBox.x - fieldBox.x) <= 1 && Math.round(gap) === 8
     }
     await expect.poll(isAttached).toBe(true)
     await page.setViewportSize({ width: TABLET.height, height: TABLET.width })
