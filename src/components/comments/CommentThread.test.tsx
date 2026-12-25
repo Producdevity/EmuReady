@@ -53,6 +53,7 @@ function renderThread(
       isLoading={false}
       hasMore={false}
       isLoadingMore={false}
+      hasMoreFailed={false}
       onLoadMore={vi.fn()}
       pinnedComment={null}
       viewerRole={viewer?.role}

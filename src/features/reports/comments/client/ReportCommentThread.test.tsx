@@ -1,6 +1,6 @@
 import { render, screen, waitFor } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
-import { beforeEach, describe, expect, it, vi } from 'vitest'
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import { ConfirmDialogProvider } from '@/components/ui'
 import { CHAR_LIMITS } from '@/data/constants'
 import { createApiWrapper } from '@/test/api'
@@ -40,7 +40,7 @@ function comment(index: number) {
   }
 }
 
-const stored = Array.from({ length: 25 }, (_, index) => comment(index + 1))
+let stored = [comment(1)]
 
 interface ThreadInput {
   sortBy: string
@@ -49,6 +49,7 @@ interface ThreadInput {
 }
 
 function threadPage(input: ThreadInput) {
+  if (input.limit > 100) throw new Error('The limit is 100')
   const ordered = input.sortBy === 'oldest' ? [...stored].reverse() : stored
   const end = input.offset + input.limit
   return {
@@ -78,10 +79,13 @@ describe.each(kinds)('$reportType report comments', (kind) => {
   const onCommentsChange = vi.fn()
 
   beforeEach(() => {
-    thread.mockClear()
+    stored = Array.from({ length: 25 }, (_, index) => comment(index + 1))
+    thread.mockReset().mockImplementation((input) => threadPage(input as ThreadInput))
     onCommentsChange.mockClear()
     create.mockReset().mockReturnValue({ id: 'new' })
   })
+
+  afterEach(() => window.history.replaceState(null, '', '/'))
 
   function renderThread() {
     render(
@@ -119,7 +123,7 @@ describe.each(kinds)('$reportType report comments', (kind) => {
     expect(await screen.findByText('Comment number 25')).toBeInTheDocument()
     expect(screen.queryByRole('button', { name: 'Show more comments' })).not.toBeInTheDocument()
     expect(thread).toHaveBeenLastCalledWith(
-      expect.objectContaining({ reportId, limit: 40, offset: 0 }),
+      expect.objectContaining({ reportId, limit: 20, offset: 20 }),
     )
   })
 
@@ -138,6 +142,56 @@ describe.each(kinds)('$reportType report comments', (kind) => {
     )
     expect(await screen.findByText('Comment number 6')).toBeInTheDocument()
     expect(screen.queryByText('Comment number 5')).not.toBeInTheDocument()
+  })
+
+  it('shows a thread of more than 100 comments to its end', async () => {
+    stored = Array.from({ length: 130 }, (_, index) => comment(index + 1))
+    const user = userEvent.setup()
+    renderThread()
+
+    for (const last of [40, 60, 80, 100, 120, 130]) {
+      await user.click(await screen.findByRole('button', { name: 'Show more comments' }))
+      expect(await screen.findByText(`Comment number ${last}`)).toBeInTheDocument()
+    }
+    expect(screen.queryByRole('button', { name: 'Show more comments' })).not.toBeInTheDocument()
+  })
+
+  it('keeps the loaded comments when the next ones fail, and asks again on request', async () => {
+    const user = userEvent.setup()
+    renderThread()
+    await screen.findByText('Comment number 20')
+    thread.mockImplementationOnce(() => {
+      throw new Error('No connection')
+    })
+    await user.click(screen.getByRole('button', { name: 'Show more comments' }))
+
+    expect(await screen.findByRole('alert')).toHaveTextContent('More comments could not be loaded.')
+    expect(screen.getByText('Comment number 20')).toBeInTheDocument()
+
+    await user.click(screen.getByRole('button', { name: 'Show more comments' }))
+    expect(await screen.findByText('Comment number 25')).toBeInTheDocument()
+    expect(screen.queryByRole('alert')).not.toBeInTheDocument()
+  })
+
+  it('loads more comments until it finds the one that the address names', async () => {
+    stored = Array.from({ length: 130 }, (_, index) => comment(index + 1))
+    window.history.replaceState(null, '', `#comment-${comment(70).id}`)
+    renderThread()
+
+    expect(await screen.findByText('Comment number 70')).toBeInTheDocument()
+    expect(screen.queryByText('Comment number 81')).not.toBeInTheDocument()
+  })
+
+  it('stops looking for a linked comment after 200 comments', async () => {
+    stored = Array.from({ length: 300 }, (_, index) => comment(index + 1))
+    window.history.replaceState(null, '', '#comment-gone')
+    renderThread()
+
+    expect(await screen.findByText('Comment number 200')).toBeInTheDocument()
+    await waitFor(() =>
+      expect(screen.getByRole('button', { name: 'Show more comments' })).toBeEnabled(),
+    )
+    expect(thread).toHaveBeenCalledTimes(10)
   })
 
   it('limits a new comment to the comment length and posts it to this report', async () => {
