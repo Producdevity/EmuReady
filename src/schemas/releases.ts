@@ -18,6 +18,5 @@ export const LatestReleaseOutputSchema = z
     sha256: z.string(),
     sizeBytes: z.number().int().nonnegative(),
     createdAt: z.date(),
-    notes: z.string().nullable(),
   })
   .nullable()

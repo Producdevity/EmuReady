@@ -47,7 +47,6 @@ const stable = {
   sizeBytes: 90_177_536,
   sha256: '41b7e09c',
   createdAt: new Date('2026-12-18T12:00:00Z'),
-  notes: 'Shared files stay readable after closing EmuReady.',
 }
 const beta = {
   ...stable,
@@ -96,7 +95,6 @@ it('downloads the stable app without an account', async () => {
   expect(await screen.findByRole('button', { name: 'Download started' })).toBeInTheDocument()
   expect(mocks.assign).toHaveBeenCalledExactlyOnceWith(stable.apkUrl)
   expect(mocks.signDownload).not.toHaveBeenCalled()
-  expect(screen.getByRole('region', { name: 'Changes in 1.14.2' })).toHaveTextContent(stable.notes)
   expect(screen.getByText('SHA-256 of emuready-1.14.2.apk')).toBeInTheDocument()
 })
 
