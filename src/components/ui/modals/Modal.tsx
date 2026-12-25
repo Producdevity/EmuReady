@@ -10,6 +10,7 @@ import {
   dialogPanelClassName,
   DialogSurface,
   DialogTitle,
+  focusDialog,
 } from '@/components/ui/Dialog'
 import { cn } from '@/lib/utils'
 
@@ -43,7 +44,6 @@ export function Modal(props: Props) {
   return (
     <Dialog open={props.isOpen} onOpenChange={(isOpen) => !isOpen && props.onClose()}>
       <DialogSurface
-        // Focusing the modal itself reads out its title and keeps the touch keyboard closed.
         onOpenAutoFocus={focusDialog}
         closeOnBackdropClick={canClose && (props.closeOnBackdropClick ?? true)}
         closeOnEscape={canClose && (props.closeOnEscape ?? true)}
@@ -73,9 +73,4 @@ export function Modal(props: Props) {
       </DialogSurface>
     </Dialog>
   )
-}
-
-function focusDialog(event: Event) {
-  event.preventDefault()
-  if (event.currentTarget instanceof HTMLElement) event.currentTarget.focus()
 }

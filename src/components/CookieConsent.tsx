@@ -5,8 +5,20 @@ import { useEffect, useState } from 'react'
 import { entries } from 'remeda'
 import { type z } from 'zod'
 import { Button, Toggle } from '@/components/ui'
+import {
+  Dialog,
+  DialogClose,
+  dialogCloseClassName,
+  DialogDescription,
+  dialogPanelClassName,
+  DialogPresence,
+  DialogSurface,
+  DialogTitle,
+  focusDialog,
+} from '@/components/ui/Dialog'
 import storageKeys from '@/data/storageKeys'
 import { useLocalStorage } from '@/hooks/useLocalStorage'
+import { cn } from '@/lib/utils'
 import {
   SavedCookiePreferencesSchema,
   type CookiePreferencesSchema,
@@ -122,108 +134,108 @@ function CookieConsent(props: Props) {
   }
 
   const isPromptVisible = isPrompting && (!hasConsented || saveError !== null)
-  if (!cookieSettings.isOpen && !isPromptVisible) return null
+  const isVisible = cookieSettings.isOpen || isPromptVisible
 
   return (
-    <div
-      data-testid="cookie-consent"
-      className="fixed inset-0 z-[70] flex items-end justify-center p-4 print:hidden"
-    >
-      <button
-        type="button"
-        aria-hidden
-        tabIndex={-1}
-        className="absolute inset-0 bg-overlay transition-opacity duration-220 starting:opacity-0"
-        onClick={close}
-      />
-      <section
-        aria-labelledby="cookie-preferences-title"
-        className="relative max-h-full w-full max-w-3xl overflow-y-auto rounded-card bg-card-face p-5 shadow-modal transition-[opacity,translate] duration-220 ease-out starting:translate-y-10 starting:opacity-0 desk:p-6"
-      >
-        <div className="flex items-start gap-3">
-          <div className="flex-1">
-            <h2 id="cookie-preferences-title" className="text-section">
-              Cookie Preferences
-            </h2>
-            <p className="text-soft">We use cookies to enhance your browsing experience</p>
-          </div>
-          <Button variant="ghost" size="icon" onClick={close} aria-label="Close cookie banner">
-            <X aria-hidden />
-          </Button>
-        </div>
-
-        {saveError && (
-          <p role="alert" className="mt-3 text-danger">
-            {saveError}
-          </p>
-        )}
-
-        {showDetails || cookieSettings.isOpen ? (
-          <>
-            <ul className="mt-4 inset-lines">
-              {entries(COOKIE_CATEGORIES).map(([key, category]) => (
-                <li key={key} className="flex items-center gap-4 py-3">
-                  <category.icon aria-hidden className="size-5 shrink-0 text-soft" />
-                  <div className="min-w-0 flex-1">
-                    <h3 className="font-semibold">{category.title}</h3>
-                    <p id={`cookie-${key}`} className="text-sm text-soft">
-                      {category.description}
-                    </p>
-                    {category.required && (
-                      <p className="mt-1 text-sm font-semibold text-success">Always Active</p>
-                    )}
-                  </div>
-                  <Toggle
-                    checked={preferences[key]}
-                    onChange={() => handleCategoryToggle(key)}
-                    disabled={category.required}
-                    aria-label={category.title}
-                    aria-describedby={`cookie-${key}`}
-                  />
-                </li>
-              ))}
-            </ul>
-            <div className="mt-5 flex flex-wrap gap-2.5">
-              <Button
-                variant="ghost"
-                onClick={cookieSettings.isOpen ? close : () => setShowDetails(false)}
-                className="mr-auto"
-              >
-                {cookieSettings.isOpen ? 'Cancel' : 'Back'}
-              </Button>
-              <Button variant="secondary" onClick={() => savePreferences(DEFAULT_PREFERENCES)}>
-                Necessary Only
-              </Button>
-              <Button variant="secondary" onClick={handleAcceptAll}>
-                Accept All
-              </Button>
-              <Button icon={Check} onClick={() => savePreferences(preferences)}>
-                Save Preferences
-              </Button>
+    <DialogPresence>
+      {isVisible && (
+        <Dialog open onOpenChange={(isOpen) => !isOpen && close()}>
+          <DialogSurface
+            data-testid="cookie-consent"
+            onOpenAutoFocus={focusDialog}
+            overlayClassName="z-[70] print:hidden"
+            areaClassName="items-end p-4"
+            className={cn(
+              dialogPanelClassName,
+              'max-w-3xl overflow-y-auto overscroll-contain p-5 desk:p-6',
+            )}
+          >
+            <div className="flex items-start gap-3">
+              <div className="flex-1">
+                <DialogTitle>Cookie Preferences</DialogTitle>
+                <DialogDescription>
+                  We use cookies to enhance your browsing experience
+                </DialogDescription>
+              </div>
+              <DialogClose aria-label="Close cookie banner" className={dialogCloseClassName}>
+                <X aria-hidden />
+              </DialogClose>
             </div>
-          </>
-        ) : (
-          <>
-            <p className="mt-3">
-              We use cookies to improve your experience and analyze site traffic. Choose which types
-              of cookies you&apos;d like to allow to help us provide you with the best possible
-              experience.
-            </p>
-            <div className="mt-5 flex flex-wrap justify-end gap-2.5">
-              <Button variant="ghost" icon={Settings} onClick={() => setShowDetails(true)}>
-                Customize
-              </Button>
-              <Button variant="secondary" onClick={() => savePreferences(DEFAULT_PREFERENCES)}>
-                Necessary Only
-              </Button>
-              <Button icon={Check} onClick={handleAcceptAll}>
-                Yeah man, I wanna do it!
-              </Button>
-            </div>
-          </>
-        )}
-      </section>
-    </div>
+
+            {saveError && (
+              <p role="alert" className="mt-3 text-danger">
+                {saveError}
+              </p>
+            )}
+
+            {showDetails || cookieSettings.isOpen ? (
+              <>
+                <ul className="mt-4 inset-lines">
+                  {entries(COOKIE_CATEGORIES).map(([key, category]) => (
+                    <li key={key} className="flex items-center gap-4 py-3">
+                      <category.icon aria-hidden className="size-5 shrink-0 text-soft" />
+                      <div className="min-w-0 flex-1">
+                        <h3 className="font-semibold">{category.title}</h3>
+                        <p id={`cookie-${key}`} className="text-sm text-soft">
+                          {category.description}
+                        </p>
+                        {category.required && (
+                          <p className="mt-1 text-sm font-semibold text-success">Always Active</p>
+                        )}
+                      </div>
+                      <Toggle
+                        checked={preferences[key]}
+                        onChange={() => handleCategoryToggle(key)}
+                        disabled={category.required}
+                        aria-label={category.title}
+                        aria-describedby={`cookie-${key}`}
+                      />
+                    </li>
+                  ))}
+                </ul>
+                <div className="mt-5 flex flex-wrap gap-2.5">
+                  <Button
+                    variant="ghost"
+                    onClick={cookieSettings.isOpen ? close : () => setShowDetails(false)}
+                    className="mr-auto"
+                  >
+                    {cookieSettings.isOpen ? 'Cancel' : 'Back'}
+                  </Button>
+                  <Button variant="secondary" onClick={() => savePreferences(DEFAULT_PREFERENCES)}>
+                    Necessary Only
+                  </Button>
+                  <Button variant="secondary" onClick={handleAcceptAll}>
+                    Accept All
+                  </Button>
+                  <Button icon={Check} onClick={() => savePreferences(preferences)}>
+                    Save Preferences
+                  </Button>
+                </div>
+              </>
+            ) : (
+              <>
+                <p className="mt-3">
+                  We use cookies to improve your experience and analyze site traffic. Choose which
+                  types of cookies you&apos;d like to allow to help us provide you with the best
+                  possible experience.
+                </p>
+                <div className="mt-5 flex flex-wrap justify-end gap-2.5">
+                  <Button variant="ghost" icon={Settings} onClick={() => setShowDetails(true)}>
+                    Customize
+                  </Button>
+                  <Button variant="secondary" onClick={() => savePreferences(DEFAULT_PREFERENCES)}>
+                    Necessary Only
+                  </Button>
+                  <Button icon={Check} onClick={handleAcceptAll}>
+                    Yeah man, I wanna do it!
+                  </Button>
+                </div>
+              </>
+            )}
+          </DialogSurface>
+        </Dialog>
+      )}
+    </DialogPresence>
   )
 }
 

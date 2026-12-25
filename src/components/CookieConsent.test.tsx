@@ -1,4 +1,13 @@
-import { act, cleanup, fireEvent, render, renderHook, screen } from '@testing-library/react'
+import {
+  act,
+  cleanup,
+  fireEvent,
+  render,
+  renderHook,
+  screen,
+  waitFor,
+} from '@testing-library/react'
+import userEvent from '@testing-library/user-event'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import storageKeys from '@/data/storageKeys'
 import { useLocalStorage } from '@/hooks/useLocalStorage'
@@ -156,5 +165,25 @@ describe('cookie settings', () => {
     expect(storage.has(storageKeys.cookies.preferences)).toBe(false)
     openSettings()
     expect(screen.getByRole('switch', { name: 'Analytics Cookies' })).not.toBeChecked()
+  })
+
+  it('keeps the focus inside, closes with Escape and gives the focus back', async () => {
+    vi.useRealTimers()
+    const user = userEvent.setup()
+    renderSite(false)
+    const opener = screen.getByRole('button', { name: 'Cookie Settings' })
+    await user.click(opener)
+
+    const dialog = screen.getByRole('dialog', { name: 'Cookie Preferences' })
+    expect(dialog).toHaveFocus()
+    for (let step = 0; step < 10; step++) {
+      await user.tab()
+      expect(dialog.contains(document.activeElement)).toBe(true)
+    }
+
+    await user.keyboard('{Escape}')
+    await waitFor(() => expect(dialog).not.toBeInTheDocument())
+    expect(opener).toHaveFocus()
+    expect(storage.size).toBe(0)
   })
 })
