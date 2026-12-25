@@ -41,17 +41,6 @@ export function CommentItem(props: Props) {
   const author = comment.user
   const authorHref = `/users/${author.id}`
 
-  if (isEditing) {
-    return context.renderForm({
-      editingComment: comment,
-      onSuccess: () => {
-        setIsEditing(false)
-        context.onRefresh()
-      },
-      onCancel: () => setIsEditing(false),
-    })
-  }
-
   return (
     <article
       className={cn(
@@ -94,33 +83,50 @@ export function CommentItem(props: Props) {
                   </span>
                   {comment.isEdited && <span className="text-soft">(edited)</span>}
                 </p>
-                <CommentMenu
-                  comment={comment}
-                  context={context}
-                  onEdit={() => setIsEditing(true)}
-                />
-              </div>
-
-              <TranslatableMarkdown content={comment.content} preserveWhitespace={false} />
-
-              <div className="mt-1 -ml-2 flex flex-wrap items-center gap-x-2">
-                <CommentVotes
-                  score={comment.score ?? 0}
-                  userVote={comment.userVote ?? null}
-                  isSignedIn={Boolean(user)}
-                  onVote={(isUpvote) => context.onVote(comment.id, isUpvote)}
-                />
-                {user && (
-                  <Button
-                    variant="ghost"
-                    size="sm"
-                    aria-expanded={isReplying}
-                    onClick={() => setIsReplying(!isReplying)}
-                  >
-                    Reply
-                  </Button>
+                {!isEditing && (
+                  <CommentMenu
+                    comment={comment}
+                    context={context}
+                    onEdit={() => setIsEditing(true)}
+                  />
                 )}
               </div>
+
+              {isEditing ? (
+                <div className="mt-2">
+                  {context.renderForm({
+                    editingComment: comment,
+                    onSuccess: () => {
+                      setIsEditing(false)
+                      context.onRefresh()
+                    },
+                    onCancel: () => setIsEditing(false),
+                  })}
+                </div>
+              ) : (
+                <>
+                  <TranslatableMarkdown content={comment.content} preserveWhitespace={false} />
+
+                  <div className="mt-1 -ml-2 flex flex-wrap items-center gap-x-2">
+                    <CommentVotes
+                      score={comment.score ?? 0}
+                      userVote={comment.userVote ?? null}
+                      isSignedIn={Boolean(user)}
+                      onVote={(isUpvote) => context.onVote(comment.id, isUpvote)}
+                    />
+                    {user && (
+                      <Button
+                        variant="ghost"
+                        size="sm"
+                        aria-expanded={isReplying}
+                        onClick={() => setIsReplying(!isReplying)}
+                      >
+                        Reply
+                      </Button>
+                    )}
+                  </div>
+                </>
+              )}
             </div>
           </>
         )}

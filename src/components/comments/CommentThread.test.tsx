@@ -61,7 +61,7 @@ function renderThread(
       onRefresh={vi.fn()}
       onVote={onVote}
       onDelete={onDelete}
-      renderForm={() => null}
+      renderForm={(form) => form.editingComment && <textarea aria-label="Edit comment" />}
     />,
   )
   return { onVote, onBlockUser }
@@ -96,6 +96,20 @@ describe('CommentThread', () => {
     expect(screen.queryByRole('button', { name: 'Delete comment' })).not.toBeInTheDocument()
     await user.click(screen.getByRole('button', { name: 'Block Author of theirs' }))
     expect(onBlockUser).toHaveBeenCalledWith(expect.objectContaining({ id: 'someone-else' }))
+  })
+
+  it('keeps the replies of a comment visible while it is edited', async () => {
+    renderThread([comment('mine', DATABASE_ID, { replies: [comment('reply', 'someone-else')] })], {
+      id: DATABASE_ID,
+      role: Role.USER,
+    })
+
+    await userEvent.click(card('mine').getByRole('button', { name: 'Comment actions' }))
+    await userEvent.click(screen.getByRole('button', { name: 'Edit comment' }))
+
+    expect(screen.getByRole('textbox', { name: 'Edit comment' })).toBeInTheDocument()
+    expect(screen.queryByText('Text of mine')).not.toBeInTheDocument()
+    expect(screen.getByText('Text of reply')).toBeInTheDocument()
   })
 
   it('votes when signed in', async () => {
