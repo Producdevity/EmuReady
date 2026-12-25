@@ -1,11 +1,17 @@
+import { type Metadata } from 'next'
+import { Suspense } from 'react'
+import { FeedLoading } from './components/FeedLoading'
 import FeedPage from './FeedPage'
-import type { Metadata } from 'next'
 
 export const metadata: Metadata = {
-  title: 'Activity Feed - EmuReady',
-  description: 'See recent activity from users you follow on EmuReady.',
+  title: 'Activity - EmuReady',
+  description: 'New Compatibility Reports from the users you follow on EmuReady.',
 }
 
 export default function Page() {
-  return <FeedPage />
+  return (
+    <Suspense fallback={<FeedLoading />}>
+      <FeedPage />
+    </Suspense>
+  )
 }

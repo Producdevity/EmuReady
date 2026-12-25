@@ -19,6 +19,14 @@ const socialUserSelect = {
   trustScore: true,
 } satisfies Prisma.UserSelect
 
+const feedGameSelect = {
+  title: true,
+  imageUrl: true,
+  boxartUrl: true,
+  bannerUrl: true,
+  system: { select: { id: true, name: true, key: true } },
+} satisfies Prisma.GameSelect
+
 const socialIncludes = {
   followerWithUser: {
     id: true,
@@ -43,9 +51,7 @@ const socialIncludes = {
     id: true,
     createdAt: true,
     author: { select: USER_PUBLIC_IDENTITY_SELECT },
-    game: {
-      select: { title: true, system: { select: { id: true, name: true, key: true } } },
-    },
+    game: { select: feedGameSelect },
     device: {
       select: { modelName: true, brand: { select: { name: true } } },
     },
@@ -57,9 +63,7 @@ const socialIncludes = {
     id: true,
     createdAt: true,
     author: { select: USER_PUBLIC_IDENTITY_SELECT },
-    game: {
-      select: { title: true, system: { select: { id: true, name: true, key: true } } },
-    },
+    game: { select: feedGameSelect },
     cpu: { select: { modelName: true, brand: { select: { name: true } } } },
     gpu: { select: { modelName: true, brand: { select: { name: true } } } },
     emulator: { select: { name: true } },

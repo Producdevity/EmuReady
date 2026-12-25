@@ -1,69 +1,70 @@
 'use client'
 
-import { Rss } from 'lucide-react'
-import Image from 'next/image'
 import Link from 'next/link'
-import { Button } from '@/components/ui'
+import { FollowUserButton } from '@/components/social/FollowUserButton'
+import { Avatar, Button, Card, List, Section } from '@/components/ui'
+import { REPORT_KINDS } from '@/data/report-kinds'
 import { api } from '@/lib/api'
+import { formatCountLabel } from '@/utils/text'
 
-function FollowingEmptyState() {
-  const topContributorsQuery = api.users.topContributorsSummary.useQuery({
-    limit: 5,
-  })
+const SUGGESTION_COUNT = 5
 
-  const contributors = topContributorsQuery.data?.allTime ?? []
+export function FollowingEmptyState() {
+  const contributorsQuery = api.users.topContributorsSummary.useQuery({ limit: SUGGESTION_COUNT })
+  const currentUserQuery = api.users.me.useQuery()
+  const suggestions = (contributorsQuery.data?.allTime ?? []).filter(
+    (contributor) => contributor.id !== currentUserQuery.data?.id,
+  )
+  const statusesQuery = api.social.getBulkFollowStatuses.useQuery(
+    { userIds: suggestions.map((user) => user.id) },
+    { enabled: suggestions.length > 0 },
+  )
+  const statuses = statusesQuery.data?.statuses
 
   return (
-    <div className="text-center py-12">
-      <Rss className="w-16 h-16 text-gray-400 mx-auto mb-4" />
-      <h2 className="text-lg font-medium text-gray-900 dark:text-white mb-2">No activity yet</h2>
-      <p className="text-gray-600 dark:text-gray-400 mb-8">
-        Follow users to see their reports here.
-      </p>
-
-      {contributors.length > 0 && (
-        <div className="max-w-md mx-auto">
-          <h3 className="text-sm font-semibold text-gray-700 dark:text-gray-300 mb-4">
-            Suggested users to follow
-          </h3>
-          <div className="space-y-3">
-            {contributors.slice(0, 5).map((contributor) => (
-              <Link
-                key={contributor.id}
-                href={`/users/${contributor.id}`}
-                className="flex items-center gap-3 p-3 rounded-xl bg-white dark:bg-gray-800 border border-gray-200 dark:border-gray-700 hover:border-blue-300 dark:hover:border-blue-600 transition-all"
-              >
-                <div className="w-10 h-10 rounded-full overflow-hidden bg-gray-200 dark:bg-gray-600 flex-shrink-0">
-                  <Image
-                    src={contributor.profileImage ?? '/placeholder/profile.svg'}
-                    alt={contributor.name ?? 'User'}
-                    width={40}
-                    height={40}
-                    className="object-cover w-full h-full"
-                    unoptimized
-                  />
-                </div>
-                <div className="min-w-0 flex-1 text-left">
-                  <p className="font-medium text-sm text-gray-900 dark:text-white truncate">
-                    {contributor.name ?? 'Anonymous'}
-                  </p>
-                  <p className="text-xs text-gray-500 dark:text-gray-400">
-                    {contributor.contributions.total} contributions
-                  </p>
-                </div>
-              </Link>
-            ))}
-          </div>
-        </div>
-      )}
-
-      <div className="mt-6">
-        <Button variant="primary" asChild>
-          <Link href="/listings">Browse Reports</Link>
+    <div className="space-y-8">
+      <Card>
+        <p className="text-lg font-semibold">No reports from people you follow</p>
+        <p className="mt-1 text-soft">Follow users to see their new reports here.</p>
+        <Button asChild variant="secondary" className="mt-4">
+          <Link href={REPORT_KINDS.handheld.path}>View all reports</Link>
         </Button>
-      </div>
+      </Card>
+
+      {suggestions.length > 0 && (
+        <Section title="Users with many reports">
+          <List>
+            {suggestions.map((user) => (
+              <li
+                key={user.id}
+                className="relative flex min-h-16 items-center gap-3.5 px-4 py-3 first:rounded-t-[inherit] last:rounded-b-[inherit] hover:bg-accent/5 desk:px-5"
+              >
+                <Avatar name={user.name} src={user.profileImage} />
+                <div className="min-w-0 flex-1">
+                  <Link
+                    href={`/users/${user.id}`}
+                    className="font-semibold wrap-anywhere after:absolute after:inset-0"
+                  >
+                    {user.name ?? 'Anonymous'}
+                  </Link>
+                  <p className="text-sm text-soft tabular-nums">
+                    {formatCountLabel('report', user.contributions.total)}
+                  </p>
+                </div>
+                {statuses && (
+                  <FollowUserButton
+                    userId={user.id}
+                    userName={user.name}
+                    isFollowing={statuses[user.id] ?? false}
+                    size="sm"
+                    className="relative"
+                  />
+                )}
+              </li>
+            ))}
+          </List>
+        </Section>
+      )}
     </div>
   )
 }
-
-export default FollowingEmptyState

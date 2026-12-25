@@ -157,6 +157,9 @@ export const FriendsOutputSchema = FriendshipListOutputSchema
 
 const FeedGameSchema = z.object({
   title: z.string(),
+  imageUrl: z.string().nullable(),
+  boxartUrl: z.string().nullable(),
+  bannerUrl: z.string().nullable(),
   system: z.object({ id: z.string(), name: z.string(), key: z.string().nullable() }),
 })
 
