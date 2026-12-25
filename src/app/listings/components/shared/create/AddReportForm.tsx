@@ -15,6 +15,7 @@ import {
 } from '@/components/ui'
 import { VERSION_FIELD_NAMES } from '@/constants/customFields'
 import { REPORT_KINDS } from '@/data/report-kinds'
+import { cn } from '@/lib/utils'
 import { type ListingType } from '@/schemas/common'
 import { brandedName, graphicsLabel } from '@/utils/hardware-label'
 import getGameImageUrl from '@/utils/images/getGameImageUrl'
@@ -164,21 +165,23 @@ export function AddReportForm(props: Props) {
             >
               Submit report
             </Button>
-            {draftSaving.status && (
-              <DraftNotice
-                status={draftSaving.status}
-                savedAt={draft?.savedAt}
-                onDiscard={() => {
-                  draftSaving.finish()
-                  props.onStart(null)
-                }}
-              />
-            )}
-            {props.isReviewed && (
-              <p className="text-sm text-soft max-desk:hidden">
-                A moderator checks the report first.
-              </p>
-            )}
+            <div className="text-sm text-soft max-desk:-my-2 max-desk:grid max-desk:min-h-10 max-desk:items-center desk:space-y-3">
+              {props.isReviewed && (
+                <p className={cn(draftSaving.status && 'max-desk:hidden')}>
+                  A moderator checks the report first.
+                </p>
+              )}
+              {draftSaving.status && (
+                <DraftNotice
+                  status={draftSaving.status}
+                  savedAt={draft?.savedAt}
+                  onDiscard={() => {
+                    draftSaving.finish()
+                    props.onStart(null)
+                  }}
+                />
+              )}
+            </div>
           </div>
         }
       />

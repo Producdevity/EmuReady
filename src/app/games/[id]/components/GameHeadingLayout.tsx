@@ -23,7 +23,7 @@ export function GameHeadingLayout(props: Props) {
         {props.title === null ? (
           <Skeleton className="my-1 h-6 w-56 max-w-full" />
         ) : (
-          <h1 className="text-2xl leading-7 font-semibold text-balance wrap-anywhere desk:text-title">
+          <h1 className="text-2xl leading-7 font-semibold text-balance wrap-anywhere desk:text-title desk:leading-10">
             {props.title}
           </h1>
         )}

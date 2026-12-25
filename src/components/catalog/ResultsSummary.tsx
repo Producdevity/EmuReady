@@ -13,17 +13,25 @@ interface Props {
   labels: ReadonlyMap<number, string>
   /** Takes the place of the ratings when there are no reports. */
   emptyText: ReactNode
+  /** Stands under empty dots instead, so the panel keeps its size when other reports are chosen. */
+  emptyNote?: string
 }
 
 export function ResultsSummary(props: Props) {
   const { ratings, labels } = props
   const rank = verdictRank(new Map(ratings.map((count, index) => [index + 1, count])))
-  if (rank === null) return <div className="pt-3 pb-1">{props.emptyText}</div>
+  if (rank === null && !props.emptyNote) {
+    return <div className="pt-3 pb-1">{props.emptyText}</div>
+  }
 
   return (
     <>
       <p className="text-soft">{props.title ?? 'Most common rating'}</p>
-      <Verdict rank={rank} label={labels.get(rank) ?? '\u00a0'} />
+      {rank === null ? (
+        <Verdict isMuted label="No reports" />
+      ) : (
+        <Verdict rank={rank} label={labels.get(rank) ?? '\u00a0'} />
+      )}
       <RatingMatrix
         ratings={toMatrixRatings(ratings, labels)}
         rows={7}
@@ -31,7 +39,7 @@ export function ResultsSummary(props: Props) {
         className="mt-3"
       />
       <p className="mt-2.5 text-lg text-pretty">
-        <GoodReports {...toRatingShare(ratings)} />
+        {rank === null ? props.emptyNote : <GoodReports {...toRatingShare(ratings)} />}
       </p>
     </>
   )

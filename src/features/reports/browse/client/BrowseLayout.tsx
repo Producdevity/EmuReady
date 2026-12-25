@@ -93,7 +93,7 @@ export function BrowseLayout(props: Props) {
       {props.header && <div className="desk:col-span-full">{props.header}</div>}
       <div
         className={cn(
-          'sticky top-(--header-height) -mx-1.5 max-desk:hidden',
+          'sticky top-(--header-height) -mx-4.5 max-desk:hidden',
           isHidden && 'hidden',
           hasPanel && 'h-[calc(100dvh-var(--header-height))]',
         )}
@@ -101,7 +101,7 @@ export function BrowseLayout(props: Props) {
         <aside
           aria-label="Filters"
           className={cn(
-            'max-h-[calc(100dvh-var(--header-height))] scrollbar-hide overflow-y-auto mask-b-from-[calc(100%-1.5rem)] px-1.5 pt-1.5 pb-6 transition-opacity duration-140',
+            'max-h-[calc(100dvh-var(--header-height))] scrollbar-hide overflow-y-auto mask-b-from-[calc(100%-1.5rem)] px-4.5 pt-1.5 pb-6 transition-opacity duration-140',
             hasPanel && 'invisible opacity-0',
           )}
         >

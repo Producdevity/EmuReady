@@ -63,7 +63,7 @@ export function HomeNewestReports() {
           options={KIND_OPTIONS}
           value={reportType}
           onChange={setReportType}
-          className="-my-1.5"
+          className="max-sm:grid max-sm:basis-full sm:-my-1.5"
         />
       }
     >

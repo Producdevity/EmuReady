@@ -8,7 +8,7 @@ interface Props {
 
 export function DraftNotice(props: Props) {
   return (
-    <p className="flex flex-wrap items-center gap-x-3 text-sm text-soft max-desk:-mt-2">
+    <p className="flex flex-wrap items-center gap-x-3">
       <span className="mr-auto">
         {props.status === 'opened' && props.savedAt ? (
           <>

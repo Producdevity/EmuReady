@@ -47,7 +47,7 @@ export function HandheldRows(props: Props) {
             <span className="block text-[0.9375rem] leading-5 font-medium">Choose your device</span>
             <span className="block text-sm leading-5 text-soft">Used on every page</span>
           </span>
-          <span className="grid size-11.5 shrink-0 place-items-center text-soft">
+          <span className="-my-2 grid size-11.5 shrink-0 place-items-center text-soft">
             <ChevronRight aria-hidden className="size-4.5" />
           </span>
         </button>
