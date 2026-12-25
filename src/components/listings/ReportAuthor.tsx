@@ -10,8 +10,11 @@ export function ReportAuthor(props: Props) {
   if (!author) return <span className="text-soft">Anonymous</span>
 
   return (
-    <span className="inline-flex items-center gap-2">
-      <Link href={`/users/${author.id}`} className="-my-1 py-1 text-accent hover:underline">
+    <span className="inline-flex min-w-0 items-center gap-2">
+      <Link
+        href={`/users/${author.id}`}
+        className="-my-1 min-w-0 py-1 wrap-anywhere text-accent hover:underline"
+      >
         {author.name ?? 'Anonymous'}
       </Link>
       <BannedUserBadge

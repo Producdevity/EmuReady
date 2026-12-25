@@ -1,13 +1,14 @@
 import { CookieSettingsButton } from '@/components/CookieSettingsButton'
 import { LegalPage, type LegalSection } from '@/components/legal/LegalPage'
 import { env } from '@/lib/env'
+import { generatePageMetadata } from '@/lib/seo/metadata'
 import type { Metadata } from 'next'
 
-export const metadata: Metadata = {
-  title: 'Privacy Policy',
-  description: 'Learn how EmuReady collects, uses, and protects your personal information.',
-  robots: 'index, follow',
-}
+export const metadata: Metadata = generatePageMetadata(
+  'Privacy Policy',
+  'Learn how EmuReady collects, uses, and protects your personal information.',
+  '/privacy',
+)
 
 const sections: LegalSection[] = [
   {
