@@ -1,6 +1,8 @@
 import { BadgeCheck } from 'lucide-react'
-import { Tooltip, TooltipTrigger, TooltipContent } from '@/components/ui'
 import { cn } from '@/lib/utils'
+import { Tooltip } from './Tooltip/Tooltip'
+import { TooltipContent } from './Tooltip/TooltipContent'
+import { TooltipTrigger } from './Tooltip/TooltipTrigger'
 
 interface Props {
   className?: string

@@ -5,7 +5,7 @@ import { List, Section } from '@/components/ui'
 import { api } from '@/lib/api'
 import { REVIEW_RISK_FILTERS } from '@/schemas/submissionRisk'
 import { hasPermission, PERMISSIONS, roleIncludesRole } from '@/utils/permission-system'
-import { Prisma, ReportStatus, Role } from '@orm'
+import { ReportStatus, Role } from '@orm'
 import { WaitingRow } from './WaitingRow'
 
 interface Props {
@@ -16,7 +16,7 @@ const OLDEST = {
   page: 1,
   limit: 1,
   sortField: 'createdAt',
-  sortDirection: Prisma.SortOrder.asc,
+  sortDirection: 'asc',
 } as const
 const WITH_RISK = { page: 1, limit: 1, riskFilter: REVIEW_RISK_FILTERS.RISKY } as const
 const PENDING_FLAGS = { ...OLDEST, status: ReportStatus.PENDING } as const

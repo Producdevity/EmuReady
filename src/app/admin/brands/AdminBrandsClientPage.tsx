@@ -6,7 +6,6 @@ import { useAdminTable } from '@/hooks/admin'
 import { api } from '@/lib/api'
 import { DeviceBrandSortField } from '@/schemas/deviceBrand'
 import { formatCountLabel, pluralize } from '@/utils/text'
-import { Prisma } from '@orm'
 import { BrandForm } from './components/BrandForm'
 
 const SORTS = [
@@ -19,7 +18,7 @@ export default function AdminBrandsClientPage() {
   const table = useAdminTable({
     sortFields: DeviceBrandSortField.options,
     defaultSortField: 'name',
-    defaultSortDirection: Prisma.SortOrder.asc,
+    defaultSortDirection: 'asc',
   })
   const utils = api.useUtils()
   const query = api.deviceBrands.get.useQuery(

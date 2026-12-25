@@ -1,17 +1,12 @@
 'use client'
 
 import { useQuery } from '@tanstack/react-query'
+import * as z from 'zod'
 import { CACHE_DURATIONS } from '@/data/constants'
-import http from '@/rest/http'
 
 const RETROCATALOG_REFERRER = '?referrer=emuready'
 
-interface RetroCatalogDevice {
-  modelName: string
-  brandName: string
-  id: string
-  url: string
-}
+const DevicesSchema = z.array(z.object({ url: z.string() })).nullable()
 
 interface UseRetroCatalogDeviceOptions {
   brandName: string
@@ -23,21 +18,18 @@ interface UseRetroCatalogDeviceResult {
   exists: boolean
   url: string | null
   isLoading: boolean
-  deviceId: string | null
 }
 
-async function fetchRetroCatalogDevice(
-  brandName: string,
-  modelName: string,
-): Promise<RetroCatalogDevice | null> {
+async function fetchRetroCatalogDevice(brandName: string, modelName: string) {
   const encodedBrand = encodeURIComponent(brandName)
   const encodedModel = encodeURIComponent(modelName)
   const apiUrl = `/api/retrocatalog/${encodedBrand}/${encodedModel}`
 
-  const response = await http.get<RetroCatalogDevice[] | null>(apiUrl)
-  if (!response.data) throw new Error('RetroCatalog did not answer the device lookup')
+  const response = await fetch(apiUrl)
+  const devices = response.ok ? DevicesSchema.parse(await response.json()) : null
+  if (!devices) throw new Error('RetroCatalog did not answer the device lookup')
 
-  return response.data[0] ?? null
+  return devices[0] ?? null
 }
 
 export function useRetroCatalogDevice(
@@ -62,6 +54,5 @@ export function useRetroCatalogDevice(
     exists: Boolean(device),
     url: device ? `${device.url}${RETROCATALOG_REFERRER}` : null,
     isLoading: query.isLoading,
-    deviceId: device?.id ?? null,
   }
 }

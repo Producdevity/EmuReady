@@ -1,7 +1,6 @@
 'use client'
 
-import useMounted from '@/hooks/useMounted'
-import { localeMap, getLocale, formatters, type DateFormat } from '@/utils/date'
+import { formatters, useDateLocale, type DateFormat } from '@/utils/date'
 
 interface Props {
   date: Date | string
@@ -10,8 +9,7 @@ interface Props {
 }
 
 export function LocalizedDate(props: Props) {
-  const mounted = useMounted()
-  const locale = mounted ? getLocale() : localeMap.en
+  const locale = useDateLocale()
 
   const dateObj = new Date(props.date)
   const formatter = formatters[props.format]

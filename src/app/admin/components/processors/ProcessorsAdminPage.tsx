@@ -6,7 +6,6 @@ import { useAdminTable } from '@/hooks/admin'
 import { api } from '@/lib/api'
 import { brandedName } from '@/utils/hardware-label'
 import { formatCountLabel } from '@/utils/text'
-import { Prisma } from '@orm'
 import { PROCESSOR_KINDS, type ProcessorKind } from './processor-kinds'
 import { ProcessorForm } from './ProcessorForm'
 
@@ -28,7 +27,7 @@ export function ProcessorsAdminPage(props: Props) {
   const table = useAdminTable({
     sortFields: CpuSortFieldSchema.options,
     defaultSortField: 'brand',
-    defaultSortDirection: Prisma.SortOrder.asc,
+    defaultSortDirection: 'asc',
   })
   const { brandId } = table.additionalParams
   const utils = api.useUtils()

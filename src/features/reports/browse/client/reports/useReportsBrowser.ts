@@ -1,7 +1,7 @@
 import { keepPreviousData } from '@tanstack/react-query'
 import { useRouter } from 'next/navigation'
 import { useEffect } from 'react'
-import { z } from 'zod'
+import * as z from 'zod'
 import { REPORT_KINDS } from '@/data/report-kinds'
 import storageKeys from '@/data/storageKeys'
 import { useAddress } from '@/features/reports/browse/client/address/useAddress'
@@ -27,7 +27,6 @@ import { useLocalStorage } from '@/hooks/useLocalStorage'
 import { useSearchTracking } from '@/hooks/useSearchTracking'
 import { api } from '@/lib/api'
 import { type ListingType } from '@/schemas/common'
-import { Prisma } from '@orm'
 import { getSameColumns, REPORT_COLUMNS } from './report-columns'
 
 const ReportsPerPageSchema = z.literal(REPORTS_PER_PAGE_OPTIONS)
@@ -101,8 +100,7 @@ export function useReportsBrowser(type: ListingType) {
     },
     /** A second click on the same column turns the order around. */
     sortBy: (sort: ReportSort) => {
-      const reversed =
-        list.sortDirection === Prisma.SortOrder.asc ? Prisma.SortOrder.desc : Prisma.SortOrder.asc
+      const reversed = list.sortDirection === 'asc' ? 'desc' : 'asc'
       changeList({
         sort,
         sortDirection: sort === list.sort ? reversed : firstDirection(sort),

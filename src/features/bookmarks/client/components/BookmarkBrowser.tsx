@@ -8,7 +8,6 @@ import { Button, EmptyState, Input, SegmentedTabs, SortSelect } from '@/componen
 import { REPORT_KINDS } from '@/data/report-kinds'
 import { type useBookmarkBrowser } from '@/features/bookmarks/client/hooks/useBookmarkBrowser'
 import { type BookmarkSortFieldSchema } from '@/features/bookmarks/shared/bookmark-filters.schemas'
-import { Prisma } from '@orm'
 import { BookmarkFilters } from './BookmarkFilters'
 import { BookmarkList } from './BookmarkList'
 
@@ -31,7 +30,7 @@ interface Props {
 export function BookmarkBrowser(props: Props) {
   const { browser } = props
   const { filters, changeFilters, variant } = browser
-  const isDescending = filters.sortDirection === Prisma.SortOrder.desc
+  const isDescending = filters.sortDirection === 'desc'
   const directionLabel = isDescending ? 'Sort ascending' : 'Sort descending'
   const kind = REPORT_KINDS[variant]
 
@@ -74,7 +73,7 @@ export function BookmarkBrowser(props: Props) {
               onClick={() =>
                 changeFilters({
                   ...filters,
-                  sortDirection: isDescending ? Prisma.SortOrder.asc : Prisma.SortOrder.desc,
+                  sortDirection: isDescending ? 'asc' : 'desc',
                 })
               }
             >

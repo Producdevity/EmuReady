@@ -1,6 +1,6 @@
-import { z } from 'zod'
+import * as z from 'zod'
 import { useAdminFilters, useAdminTable } from '@/hooks/admin'
-import { ApprovalStatus, Prisma } from '@orm'
+import { ApprovalStatus } from '@orm'
 
 const FiltersSchema = z.object({
   status: z
@@ -16,7 +16,7 @@ export function useProcessedReportsTable<TSortField extends string>(
     sortFields,
     defaultLimit: 20,
     defaultSortField,
-    defaultSortDirection: Prisma.SortOrder.desc,
+    defaultSortDirection: 'desc',
   })
   const { status } = useAdminFilters(table, FiltersSchema).filters
 

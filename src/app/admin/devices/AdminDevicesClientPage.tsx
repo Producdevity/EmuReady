@@ -7,7 +7,6 @@ import { DeviceSortField } from '@/schemas/device'
 import { brandedName } from '@/utils/hardware-label'
 import { getSocLabel } from '@/utils/soc-label'
 import { formatCountLabel, pluralize } from '@/utils/text'
-import { Prisma } from '@orm'
 import { DeviceForm } from './components/DeviceForm'
 
 const SORTS = [
@@ -22,7 +21,7 @@ export default function AdminDevicesClientPage() {
   const table = useAdminTable({
     sortFields: DeviceSortField.options,
     defaultSortField: 'brand',
-    defaultSortDirection: Prisma.SortOrder.asc,
+    defaultSortDirection: 'asc',
   })
   const { brandId } = table.additionalParams
   const utils = api.useUtils()

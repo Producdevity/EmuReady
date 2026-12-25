@@ -1,4 +1,4 @@
-import { Skeleton } from '@/components/ui'
+import { Skeleton } from '@/components/ui/Skeleton'
 import { gameGridClassName } from './game-grid'
 
 const COVERS = 12

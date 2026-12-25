@@ -4,7 +4,7 @@ import { CookieSettingsButton } from '@/components/CookieSettingsButton'
 import { FooterAppLink } from '@/components/footer/components/FooterAppLink'
 import { FooterLink } from '@/components/footer/components/FooterLink'
 import { navigationItems } from '@/components/header/navigation'
-import { ThemeSelect } from '@/components/ui'
+import { ThemeSelect } from '@/components/ui/ThemeSelect'
 import { env } from '@/lib/env'
 
 async function CopyrightYear() {

@@ -16,7 +16,7 @@ import { api } from '@/lib/api'
 import { ApiKeySortFieldSchema } from '@/schemas/apiAccess'
 import { roleIncludesRole } from '@/utils/permission-system'
 import { pluralize } from '@/utils/text'
-import { Prisma, Role } from '@orm'
+import { Role } from '@orm'
 
 const SORT_OPTIONS = [
   { value: 'createdAt:desc', label: 'Newest' },
@@ -31,7 +31,7 @@ export default function DeveloperApiAccessClientPage() {
   const table = useAdminTable({
     sortFields: ApiKeySortFieldSchema.options,
     defaultSortField: 'createdAt',
-    defaultSortDirection: Prisma.SortOrder.desc,
+    defaultSortDirection: 'desc',
     defaultLimit: 10,
   })
   const sort = useSortSelect(table, ApiKeySortFieldSchema.options)

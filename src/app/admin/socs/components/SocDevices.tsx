@@ -3,7 +3,6 @@ import { List, ListRow, ListSkeleton } from '@/components/ui'
 import { api } from '@/lib/api'
 import { brandedName } from '@/utils/hardware-label'
 import { formatCountLabel } from '@/utils/text'
-import { Prisma } from '@orm'
 
 const SHOWN = 5
 
@@ -18,7 +17,7 @@ export function SocDevices(props: Props) {
       socId: props.socId,
       limit: SHOWN,
       sortField: 'listings',
-      sortDirection: Prisma.SortOrder.desc,
+      sortDirection: 'desc',
     },
     { enabled: props.count > 0 },
   )
