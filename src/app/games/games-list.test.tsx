@@ -96,12 +96,10 @@ describe('games list', () => {
   it('shows the games with their most common rating', async () => {
     openPage()
 
-    expect(await screen.findByRole('link', { name: /Test Game/ })).toHaveAttribute(
-      'href',
-      `/games/${id(1)}`,
-    )
+    const game = await screen.findByRole('link', { name: /Test Game/ })
+    expect(game).toHaveAttribute('href', `/games/${id(1)}`)
     expect(screen.getByRole('heading', { level: 1 })).toHaveTextContent('1 game')
-    expect(await screen.findByText('Perfect, 65 reports')).toBeInTheDocument()
+    await waitFor(() => expect(game).toHaveTextContent('Perfect, 65 reports'))
   })
 
   it.each([

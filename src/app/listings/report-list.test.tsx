@@ -239,7 +239,7 @@ describe.each(kinds)('$type report list', (kind) => {
     const menu = await screen.findByRole('dialog', { name: 'Columns' })
     await user.click(within(menu).getByRole('checkbox', { name: 'System' }))
 
-    expect(within(menu).getByText('Columns, 8 of 8')).toBeInTheDocument()
+    expect(within(menu).getByText('Columns, 7 of 7')).toBeInTheDocument()
     expect(within(menu).getByRole('checkbox', { name: 'Save' })).toBeDisabled()
     expect(screen.getByRole('columnheader', { name: 'System', hidden: true })).toBeInTheDocument()
   })

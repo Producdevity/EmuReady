@@ -36,10 +36,12 @@ function caller(viewer: Viewer = null) {
 
 let catalog: Awaited<ReturnType<typeof fixtures.createReportCatalog>>
 let poor: { id: number }
+let processor: { id: string }
 
 beforeAll(async () => {
   catalog = await fixtures.createReportCatalog()
   poor = await db.performanceScale.create({ data: { label: fixtures.nextName('poor'), rank: 4 } })
+  processor = await fixtures.createCpu()
 })
 
 afterAll(async () => {
@@ -77,15 +79,20 @@ const kinds = [
   },
   {
     kind: 'pc' as const,
-    hardware: 'cpuIds' as const,
+    hardware: 'gpuIds' as const,
     filters: (systemIds: string[], more: Partial<ReportFilters> = {}) =>
       ReportFiltersSchema.parse({ type: 'pc', systemIds, ...more }),
-    createHardware: async () => (await fixtures.createCpu()).id,
+    createHardware: async () => (await fixtures.createGpu()).id,
     createReport: (
       gameId: string,
       hardwareId: string,
       options: Partial<Prisma.ListingUncheckedCreateInput & Prisma.PcListingUncheckedCreateInput>,
-    ) => fixtures.createPcListing(catalog, { gameId, cpuId: hardwareId }, options),
+    ) =>
+      fixtures.createPcListing(
+        catalog,
+        { gameId, cpuId: processor.id },
+        { gpuId: hardwareId, ...options },
+      ),
     answer: (reportId: string, customFieldDefinitionId: string, value: string | boolean) =>
       db.pcListingCustomFieldValue.create({
         data: { pcListingId: reportId, customFieldDefinitionId, value },
@@ -390,14 +397,11 @@ describe('devices and chips', () => {
 describe('PC hardware', () => {
   it('filters by memory, operating system and integrated graphics', async () => {
     const system = await fixtures.createSystem()
-    const [game, cpu, brand] = await Promise.all([
+    const [game, cpu, gpu] = await Promise.all([
       fixtures.createGame({ systemId: system.id }),
       fixtures.createCpu(),
-      fixtures.createBrand(),
+      fixtures.createGpu(),
     ])
-    const gpu = await db.gpu.create({
-      data: { brandId: brand.id, modelName: fixtures.nextName('gpu') },
-    })
     const target = { gameId: game.id, cpuId: cpu.id }
     await fixtures.createPcListing(catalog, target, { memorySize: 8 })
     await fixtures.createPcListing(catalog, target, { memorySize: 16, gpuId: gpu.id })
