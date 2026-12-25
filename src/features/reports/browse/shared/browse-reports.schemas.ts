@@ -23,6 +23,7 @@ const ReportRowFields = {
   developerVerifications: z.array(ReportVerificationSchema),
   upVotes: z.number().int().min(0),
   totalVotes: z.number().int().min(0),
+  _count: z.object({ comments: z.number().int().min(0) }),
   ...ReportViewerStateFields,
 }
 

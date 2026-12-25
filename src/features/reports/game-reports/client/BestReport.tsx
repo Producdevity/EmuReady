@@ -1,11 +1,11 @@
 import Link from 'next/link'
 import { reportHref } from '@/data/report-kinds'
 import { type GameAnswer } from '@/features/reports/game-reports/shared/game-answer.schemas'
-import { type GameReportType } from './useGameReportsState'
+import { type ListingType } from '@/schemas/common'
 
 interface Props {
   report: NonNullable<GameAnswer['report']>
-  type: GameReportType
+  type: ListingType
   /** Names the hardware when the report is not from the device in question. */
   hasHardware: boolean
 }

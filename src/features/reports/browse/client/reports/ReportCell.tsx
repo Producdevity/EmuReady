@@ -1,4 +1,3 @@
-import Link from 'next/link'
 import { type ReactNode } from 'react'
 import { EmulatorName } from '@/components/listings/EmulatorName'
 import { ReportDate } from '@/components/listings/ReportDate'
@@ -8,16 +7,20 @@ import { Cover, EditButton, LocalizedDate, RatingRail } from '@/components/ui'
 import { PC_OS_LABELS } from '@/data/pc-os'
 import { adminEditReportHref } from '@/data/report-kinds'
 import getGameImageUrl from '@/utils/images/getGameImageUrl'
+import { CommentCount } from './CommentCount'
 import { HelpfulVotes } from './HelpfulVotes'
 import { RatingName } from './RatingName'
 import { type ReportColumnKey } from './report-columns'
 import { getEmulatorVersion, getHardware, type ReportRow } from './report-row'
+import { ReportLink } from './ReportLink'
 import { TwoLines } from './TwoLines'
 import { VerifiedMark } from './VerifiedMark'
 
 interface Props {
   report: ReportRow
   column: ReportColumnKey
+  /** Names the row and links to the report. */
+  isFirst: boolean
   /** Columns that are on screen or need not be, so no fact stands in a row twice. */
   shown: ReadonlySet<ReportColumnKey>
   href: string
@@ -38,32 +41,21 @@ export function ReportCell(props: Props) {
             size="sm"
             className="w-8.5"
           />
-          <TwoLines
-            name={
-              <Link
-                href={props.href}
-                data-report-link
-                className="outline-none after:absolute after:inset-0 after:rounded-[inherit] focus-visible:after:outline-3 focus-visible:after:-outline-offset-3 focus-visible:after:outline-accent"
-              >
-                {report.game.title}
-              </Link>
-            }
-            isStrong
-            detail={getGameDetail()}
-          />
+          <TwoLines name={renderName(report.game.title)} isStrong detail={getGameDetail()} />
         </span>
       )
     case 'device':
     case 'gpu':
       return (
         <TwoLines
-          name={hardware.name}
-          detail={shown.has('soc') || shown.has('cpu') ? null : hardware.detail}
+          name={renderName(hardware.name)}
+          isStrong={props.isFirst}
+          detail={getHardwareDetail()}
         />
       )
     case 'soc':
     case 'cpu':
-      return <TwoLines name={hardware.detail ?? 'Unknown'} />
+      return <TwoLines name={renderName(hardware.detail ?? 'Unknown')} isStrong={props.isFirst} />
     case 'memory':
       return 'memorySize' in report ? <span>{`${report.memorySize} GB`}</span> : null
     case 'os':
@@ -76,7 +68,11 @@ export function ReportCell(props: Props) {
       return (
         <span className="@container/emulator block">
           <EmulatorName emulator={report.emulator}>
-            <TwoLines name={report.emulator.name} detail={getEmulatorVersion(report)} />
+            <TwoLines
+              name={renderName(report.emulator.name)}
+              isStrong={props.isFirst}
+              detail={getEmulatorVersion(report)}
+            />
           </EmulatorName>
         </span>
       )
@@ -102,6 +98,7 @@ export function ReportCell(props: Props) {
         >
           <span className="text-soft">
             <ReportDate date={report.createdAt} />
+            <CommentCount count={report._count.comments} />
           </span>
         </RowTooltip>
       )
@@ -116,6 +113,15 @@ export function ReportCell(props: Props) {
           />
         </span>
       )
+  }
+
+  function renderName(name: string) {
+    return props.isFirst ? <ReportLink href={props.href}>{name}</ReportLink> : name
+  }
+
+  function getHardwareDetail() {
+    if (props.isFirst && !shown.has('emulator')) return report.emulator.name
+    return shown.has('soc') || shown.has('cpu') ? null : hardware.detail
   }
 
   /** The device and the emulator matter most, so they stand here when their column is not shown. */

@@ -149,12 +149,12 @@ export class ReportListService {
     return cursorPage(records, limit)
   }
 
-  async handheldCombinations(filters: HandheldListFilters, viewer: ListViewer) {
-    return this.repository.handheldCombinations(await this.handheldWhere(filters, viewer))
+  async handheldCountsByDevice(filters: HandheldListFilters, viewer: ListViewer) {
+    return this.repository.handheldCountsByDevice(await this.handheldWhere(filters, viewer))
   }
 
-  async pcCombinations(filters: PcListFilters, viewer: ListViewer) {
-    return this.repository.pcCombinations(await this.pcWhere(filters, viewer))
+  async pcCount(filters: PcListFilters, viewer: ListViewer) {
+    return this.repository.pcCount(await this.pcWhere(filters, viewer))
   }
 
   async newest(viewer: ListViewer) {

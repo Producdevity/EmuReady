@@ -1,34 +1,38 @@
 import { type ReactNode } from 'react'
 import { Cover } from '@/components/ui/Cover'
+import { Skeleton } from '@/components/ui/Skeleton'
 
 interface Props {
-  title: string
-  cover: string
+  /** Null while the game loads. */
+  title: string | null
+  cover: string | null
   details: ReactNode
-  actions: ReactNode
+  actions?: ReactNode
   children: ReactNode
 }
 
 export function GameHeadingLayout(props: Props) {
   return (
-    <header className="mb-8 grid grid-cols-[auto_minmax(0,1fr)] items-center gap-x-4.5 gap-y-4 desk:grid-cols-[auto_minmax(0,1fr)_auto] desk:items-start desk:gap-x-6">
-      <Cover
-        title={props.title}
-        src={props.cover}
-        size="page"
-        preload
-        className="desk:row-span-2"
-      />
+    <header className="mb-6 grid grid-cols-[auto_minmax(0,1fr)] items-start gap-x-5 gap-y-3 desk:grid-cols-[auto_minmax(0,1fr)_auto] desk:grid-rows-[auto_1fr] desk:gap-x-6.5">
+      {props.title === null ? (
+        <Skeleton className="row-span-2 aspect-3/4 w-24 rounded-cover desk:w-40" />
+      ) : (
+        <Cover title={props.title} src={props.cover} size="page" preload className="row-span-2" />
+      )}
       <div className="min-w-0">
-        <h1 className="text-[1.625rem] leading-[1.2] font-semibold text-balance wrap-anywhere desk:text-title">
-          {props.title}
-        </h1>
-        <div className="mt-1 flex flex-wrap items-center gap-x-3 gap-y-1 text-soft">
-          {props.details}
-        </div>
+        {props.title === null ? (
+          <Skeleton className="my-1 h-6 w-56 max-w-full" />
+        ) : (
+          <h1 className="text-2xl leading-7 font-semibold text-balance wrap-anywhere desk:text-title">
+            {props.title}
+          </h1>
+        )}
+        <div className="flex flex-wrap items-center gap-x-3 text-soft">{props.details}</div>
       </div>
-      <div className="flex flex-wrap gap-3 empty:hidden max-desk:col-span-2">{props.actions}</div>
-      <div className="col-span-2">{props.children}</div>
+      <div className="flex gap-3 empty:hidden max-desk:grid max-desk:grid-cols-[max-content] max-desk:gap-2 desk:pt-2.5">
+        {props.actions}
+      </div>
+      <div className="max-desk:col-span-2 max-desk:mt-2.5 desk:col-span-2">{props.children}</div>
     </header>
   )
 }

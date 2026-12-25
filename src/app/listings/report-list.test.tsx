@@ -53,6 +53,7 @@ const report = {
   author: { id: id(4), name: 'Report Author', isBanned: false },
   upVotes: 3,
   totalVotes: 4,
+  _count: { comments: 0 },
   userVote: true,
   isVerifiedDeveloper: false,
   developerVerifications: [

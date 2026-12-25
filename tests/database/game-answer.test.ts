@@ -1,13 +1,13 @@
 import { afterAll, beforeAll, describe, expect, it } from 'vitest'
 import { DRIVER_VERSION_FIELD_NAME, EMULATOR_VERSION_FIELD_NAME } from '@/constants/customFields'
 import { createGameReportsRouter } from '@/features/reports/game-reports/server/game-reports.router'
-import { gameAnswers, gameReportLists } from '@/server/api/reports-composition'
+import { gameAnswers, gameReportFacets } from '@/server/api/reports-composition'
 import { ApprovalStatus, CustomFieldType, type User } from '@orm/client'
 import { createRepositoryFixtures } from './repository.fixtures'
 
 const fixtures = createRepositoryFixtures('game-answer')
 const db = fixtures.db
-const router = createGameReportsRouter(gameReportLists, gameAnswers)
+const router = createGameReportsRouter(gameReportFacets, gameAnswers)
 
 type Catalog = Awaited<ReturnType<typeof fixtures.createReportCatalog>>
 

@@ -14,7 +14,7 @@ import {
 import { GameAnswerRepository } from '@/features/reports/game-reports/server/game-answer.repository'
 import { GameAnswerService } from '@/features/reports/game-reports/server/game-answer.service'
 import { GameReportFacetsRepository } from '@/features/reports/game-reports/server/game-report-facets.repository'
-import { GameReportListService } from '@/features/reports/game-reports/server/game-report-list.service'
+import { GameReportFacetsService } from '@/features/reports/game-reports/server/game-report-facets.service'
 import { GameReportsService } from '@/features/reports/game-reports/server/game-reports.service'
 import { PcReportsService } from '@/features/reports/list/server/pc-reports.service'
 import { createReportDetailService } from '@/features/reports/list/server/report-detail.service'
@@ -38,8 +38,8 @@ export function reportBrowsing(prisma: PrismaClient) {
   return createReportBrowsing(prisma, reportLists(prisma))
 }
 
-export function gameReportLists(prisma: PrismaClient) {
-  return new GameReportListService(reportLists(prisma), new GameReportFacetsRepository(prisma))
+export function gameReportFacets(prisma: PrismaClient) {
+  return new GameReportFacetsService(reportLists(prisma), new GameReportFacetsRepository(prisma))
 }
 
 export function gameAnswers(prisma: PrismaClient) {

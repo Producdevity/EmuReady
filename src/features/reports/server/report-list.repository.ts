@@ -78,20 +78,16 @@ export class ReportListRepository extends PrismaRepository {
     return this.prisma.pcListing.findMany({ ...query, select: PC_REPORT_CARD_SELECT })
   }
 
-  handheldCombinations(where: Prisma.ListingWhereInput) {
+  handheldCountsByDevice(where: Prisma.ListingWhereInput) {
     return this.prisma.listing.groupBy({
-      by: ['deviceId', 'emulatorId', 'performanceId'],
+      by: ['deviceId'],
       where,
       _count: { _all: true },
     })
   }
 
-  pcCombinations(where: Prisma.PcListingWhereInput) {
-    return this.prisma.pcListing.groupBy({
-      by: ['cpuId', 'gpuId', 'os', 'emulatorId', 'performanceId'],
-      where,
-      _count: { _all: true },
-    })
+  pcCount(where: Prisma.PcListingWhereInput) {
+    return this.prisma.pcListing.count({ where })
   }
 
   handheldFeatured(query: Omit<HandheldPageQuery, 'skip'>) {

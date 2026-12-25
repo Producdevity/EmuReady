@@ -34,21 +34,25 @@ export interface FilterEvent {
   labels: string[]
 }
 
+export type StartsWithMine = boolean | 'pending'
+
 interface Options {
   address: Address
   type: ReportFilters['type']
-  /** Limits everything to one game. My device is then not added to an empty address. */
+  /** Limits everything to one game. */
   gameId?: string
   /** Search game titles only. */
   searchTitles?: boolean
   /** The page shows rows that the server sent, which only someone without saved devices sees. */
   hasServerRows?: boolean
+  /** Whether an address without filters gets the own hardware. */
+  startsWithMine?: StartsWithMine
   onTypeChange: (filters: ReportFilters) => void
 }
 
 /** Everything the filter column and the lists need: what is chosen, its names and how to change it. */
 export function useReportFilters(options: Options) {
-  const { address, type, gameId, searchTitles } = options
+  const { address, type, gameId, searchTitles, startsWithMine = true } = options
   const state = useFilterState(address, type)
   const { filters } = state
   const myDevices = useMyDevices()
@@ -66,10 +70,14 @@ export function useReportFilters(options: Options) {
 
   // An address without filters gets the own hardware, unless it became empty by a choice on this page.
   const isOpenedEmpty =
-    type === 'handheld' && !gameId && !address.isChosen && !hasFilterParams(address.params)
-  const isWaitingForHardware = isOpenedEmpty && myDevices.isPending && !isOverTime
+    type === 'handheld' &&
+    startsWithMine !== false &&
+    !address.isChosen &&
+    !hasFilterParams(address.params)
+  const isStartPending = myDevices.isPending || startsWithMine === 'pending'
+  const isWaitingForHardware = isOpenedEmpty && isStartPending && !isOverTime
   const addsHardware =
-    isOpenedEmpty && !myDevices.isPending && start.deviceIds.length + start.socIds.length > 0
+    isOpenedEmpty && !isStartPending && start.deviceIds.length + start.socIds.length > 0
 
   const isReady = !isWaitingForHardware && !addsHardware && !oldRatings.isPending
   const applied: ReportFilters = {
