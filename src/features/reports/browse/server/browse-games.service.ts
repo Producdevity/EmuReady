@@ -5,17 +5,17 @@ import {
   type BrowseGamesInputSchema,
   type BrowseGamesSchema,
   type GameSort,
-  type RatingCounts,
 } from '@/features/reports/browse/shared/report-browse.schemas'
 import { type ReportFilters } from '@/features/reports/browse/shared/report-filters.schemas'
+import { ratingsPerOption, totalOf } from '@/features/reports/server/rating-counts'
 import { type ReportCountsRepository } from '@/features/reports/server/report-counts.repository'
 import { type ListViewer } from '@/features/reports/server/report-visibility.policy'
+import { type RatingCounts } from '@/features/reports/shared/rating-counts.schemas'
 import { verdictRank } from '@/features/reports/shared/verdict-rank'
 import { paginationResult, resolvePagination } from '@/server/utils/pagination'
 import { ApprovalStatus } from '@orm/client'
 import { type BrowseGamesRepository } from './browse-games.repository'
 import { browseGamesWhere } from './persistence/browse-games.prisma'
-import { ratingsPerOption, totalOf } from './rating-counts'
 import { type ReportScopesService } from './report-scopes.service'
 
 interface RankedGame {

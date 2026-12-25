@@ -31,7 +31,12 @@ export type ReportRatings = z.output<typeof ReportRatingsSchema>
 
 export const GetWellRatedGamesSchema = z
   .object({
+    outcome: z
+      .enum(['well', 'problems'])
+      .default('well')
+      .describe('Games with problems come from the given hardware only'),
     deviceId: z.uuid().optional(),
+    socId: z.uuid().optional().describe('Has no effect next to a device'),
     emulatorId: z.uuid().optional(),
     systemId: z.uuid().optional(),
     limit: z.number().int().min(1).max(20).default(7),

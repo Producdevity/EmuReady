@@ -9,6 +9,7 @@ import { gpuRouter } from '@/features/hardware/gpu/server/gpu.router'
 import { createReportBrowseRouter } from '@/features/reports/browse/server/report-browse.router'
 import { followedGamesRouter } from '@/features/reports/followed-games/server/followed-games.router'
 import { createGameReportsRouter } from '@/features/reports/game-reports/server/game-reports.router'
+import { hardwareResultsRouter } from '@/features/reports/hardware-results/server/hardware-results.router'
 import { reportHistoryRouter } from '@/features/reports/history/server/history.router'
 import { createReportMuteRouter } from '@/features/reports/mute/server/report-mute.router'
 import { reportRatingsRouter } from '@/features/reports/ratings/server/report-ratings.router'
@@ -63,6 +64,7 @@ export const appRouter = createTRPCRouter({
   reportHistory: reportHistoryRouter,
   reportMute: createReportMuteRouter(reportMutes),
   reportRatings: reportRatingsRouter,
+  hardwareResults: hardwareResultsRouter,
   gameReports: createGameReportsRouter(gameReportLists, gameAnswers),
   account: accountRouter,
   activity: activityRouter,

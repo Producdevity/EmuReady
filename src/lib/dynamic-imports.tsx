@@ -19,14 +19,3 @@ export const MarkdownEditor = dynamic(
     ssr: false,
   },
 )
-
-export const TranslatableMarkdown = dynamic(
-  () =>
-    import('@/components/ui/markdown/TranslatableMarkdown').then((mod) => ({
-      default: mod.TranslatableMarkdown,
-    })),
-  {
-    loading: LoadingFallback,
-    ssr: false,
-  },
-)

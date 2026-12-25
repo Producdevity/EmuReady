@@ -5,6 +5,7 @@ import {
   type PrismaRepositoryClient,
 } from '@/server/persistence/prisma.repository'
 import {
+  SEO_EMULATOR_SELECT,
   SEO_GAME_RECORD_SELECT,
   SEO_HANDHELD_REPORT_SELECT,
   SEO_PC_REPORT_SELECT,
@@ -15,6 +16,7 @@ import {
   sitemapReportsWhere,
 } from '@/server/persistence/seo.prisma'
 import { brandedName, graphicsLabel } from '@/utils/hardware-label'
+import { Prisma } from '@orm/client'
 
 export class SeoRepository extends PrismaRepository {
   constructor(prisma: PrismaRepositoryClient) {
@@ -31,6 +33,13 @@ export class SeoRepository extends PrismaRepository {
 
   user(id: string) {
     return this.prisma.user.findUnique({ where: { id }, select: SEO_USER_SELECT })
+  }
+
+  emulators() {
+    return this.prisma.emulator.findMany({
+      select: SEO_EMULATOR_SELECT,
+      orderBy: [{ listings: { _count: Prisma.SortOrder.desc } }, { id: Prisma.SortOrder.asc }],
+    })
   }
 
   sitemapGames(limit: number) {

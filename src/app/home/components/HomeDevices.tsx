@@ -15,6 +15,7 @@ import {
 import { HOME_PAGE_LIMITS } from '@/data/constants'
 import { trackEvent } from '@/lib/analytics'
 import { api } from '@/lib/api'
+import { deviceHref } from '@/utils/catalog-address'
 
 export function HomeDevices() {
   const [timeRange, setTimeRange] = useState<TimeRange>('thisMonth')
@@ -45,7 +46,7 @@ export function HomeDevices() {
           {devices.map((device) => (
             <ListRow
               key={device.id}
-              href={`/devices?deviceId=${device.id}`}
+              href={deviceHref({ ...device, brand: { name: device.brandName } })}
               onClick={() =>
                 trackEvent('select_content', {
                   content_type: 'device',

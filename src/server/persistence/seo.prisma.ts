@@ -48,6 +48,20 @@ export const SEO_USER_SELECT = {
   profileImage: true,
 } satisfies Prisma.UserSelect
 
+export const SEO_EMULATOR_SELECT = {
+  id: true,
+  name: true,
+  logo: true,
+  description: true,
+  officialUrl: true,
+  repositoryUrl: true,
+  androidGithubRepoUrl: true,
+  systems: {
+    select: { id: true, name: true },
+    orderBy: [{ games: { _count: Prisma.SortOrder.desc } }, { name: Prisma.SortOrder.asc }],
+  },
+} satisfies Prisma.EmulatorSelect
+
 export const SITEMAP_ENTRY_SELECT = { id: true, createdAt: true } as const
 
 export const SITEMAP_ORDER = [

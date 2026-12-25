@@ -89,6 +89,48 @@ describe('games that run well', () => {
   })
 })
 
+describe('games with problems', () => {
+  it('have five reports of which fewer than 40% say Great or better', async () => {
+    const { id: systemId } = await fixtures.createSystem()
+    const [broken, mixed, solid] = await Promise.all(
+      Array.from({ length: 3 }, () => fixtures.createGame({ systemId })),
+    )
+    await report(bad, { gameId: broken.id, deviceId }, 5)
+    await report(bad, { gameId: mixed.id, deviceId }, 3)
+    await report(good, { gameId: mixed.id, deviceId }, 2)
+    await report(good, { gameId: solid.id, deviceId }, 5)
+
+    const answer = await ratings.wellRatedGames({ outcome: 'problems', deviceId, systemId })
+
+    expect(answer).toMatchObject({
+      scope: 'device',
+      games: [{ game: { id: broken.id }, rating: { rank: 8 }, reportCount: 5 }],
+    })
+  })
+
+  it('come from the given hardware only', async () => {
+    const elsewhere = await fixtures.createGame()
+    await report(bad, { gameId: elsewhere.id, deviceId: otherId }, 5)
+    const { systemId } = elsewhere
+
+    expect(
+      (await ratings.wellRatedGames({ outcome: 'problems', deviceId, systemId })).games,
+    ).toEqual([])
+    expect((await ratings.wellRatedGames({ outcome: 'problems', systemId })).games).toHaveLength(1)
+  })
+})
+
+it('finds the games that run well on a chip', async () => {
+  const onChip = await fixtures.createGame()
+  await report(good, { gameId: onChip.id, deviceId: sisterId }, 3)
+  await report(good, { gameId: onChip.id, deviceId }, 2)
+  const { socId } = await db.device.findUniqueOrThrow({ where: { id: deviceId } })
+
+  expect(
+    await ratings.wellRatedGames({ socId: socId ?? undefined, systemId: onChip.systemId }),
+  ).toMatchObject({ scope: 'chip', games: [{ reportCount: 5 }] })
+})
+
 it('counts the reports of a device by system and names the best emulator', async () => {
   const device = (await fixtures.createDevice()).id
   const rival = await fixtures.createReportCatalog()

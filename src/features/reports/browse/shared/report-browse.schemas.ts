@@ -1,5 +1,5 @@
 import * as z from 'zod'
-import { RATING_COUNT } from '@/data/ratings'
+import { RatingCountsSchema } from '@/features/reports/shared/rating-counts.schemas'
 import { ReportGameSchema } from '@/features/reports/shared/report-parts.schemas'
 import { ListingType, SortDirectionSchema } from '@/schemas/common'
 import { PaginationResultSchema, refinePaginationOffset } from '@/schemas/pagination'
@@ -9,10 +9,6 @@ export const GAMES_PER_PAGE = 48
 export const REPORTS_PER_PAGE_OPTIONS = [25, 50, 100] as const
 
 const CountSchema = z.number().int().min(0)
-
-/** The first number counts reports with the best rating. */
-const RatingCountsSchema = z.array(CountSchema).length(RATING_COUNT)
-export type RatingCounts = z.output<typeof RatingCountsSchema>
 
 const OPTION_FILTERS = [
   'deviceIds',

@@ -1,148 +1,123 @@
 'use client'
 
 import { keepPreviousData } from '@tanstack/react-query'
-import { CatalogControls } from '@/components/catalog/CatalogControls'
-import { CatalogGroup } from '@/components/catalog/CatalogGroup'
-import { CatalogGroups } from '@/components/catalog/CatalogGroups'
-import { CatalogLayout } from '@/components/catalog/CatalogLayout'
-import { getFirstLetter } from '@/components/catalog/first-letter'
-import { ReportCount } from '@/components/catalog/ReportCount'
-import { useCatalogSections } from '@/components/catalog/useCatalogSections'
-import { useCatalogUrl } from '@/components/catalog/useCatalogUrl'
-import { EmulatorLogo } from '@/components/icons'
-import { EmptyState, ListRow, ListSkeleton, LoadError, Pagination } from '@/components/ui'
-import { WIDE_QUERY } from '@/data/breakpoints'
-import { PAGINATION } from '@/data/constants'
-import { useMediaQuery } from '@/hooks'
+import { CatalogHeader } from '@/components/catalog/CatalogHeader'
+import { ResultsFromControl } from '@/components/catalog/ResultsFromControl'
+import { useResultsFrom } from '@/components/catalog/useResultsFrom'
+import { EmptyState, LoadError, SegmentedControl } from '@/components/ui'
+import {
+  getPageLoadTime,
+  useFirstPage,
+} from '@/features/reports/browse/client/first-page/useFirstPage'
+import { useUrlParams } from '@/hooks/useUrlParams'
+import { useUrlSearch } from '@/hooks/useUrlSearch'
 import { api } from '@/lib/api'
-import { getSystemsLabel } from '@/utils/systems-label'
-import { EmulatorDetail } from './components/EmulatorDetail'
+import { type FirstEmulatorsPage } from '@/types/first-pages'
+import { formatCountLabel } from '@/utils/text'
+import { setUrlParam } from '@/utils/url-params'
+import { EmulatorGrid } from './components/EmulatorGrid'
+import { EmulatorsSkeleton } from './components/EmulatorsSkeleton'
+import { SystemRankings } from './components/SystemRankings'
+import { rankPerSystem } from './emulator-ranking'
+import { searchEmulators } from './search-emulators'
 
-const MOST_REPORTED_COUNT = 5
-
-const ORDERS = [
-  { value: 'name', label: 'A to Z' },
-  { value: 'reports', label: 'Most reports' },
+const VIEW_PARAM = 'view'
+const VIEWS = [
+  { value: 'systems', label: 'By system' },
+  { value: 'az', label: 'A to Z' },
 ] as const
 
-export function EmulatorsPage() {
-  const catalog = useCatalogUrl({
-    path: '/emulators',
-    detailParam: 'emulatorId',
-    orders: ORDERS,
+interface Props {
+  firstPage: Promise<FirstEmulatorsPage | null>
+}
+
+export function EmulatorsPage(props: Props) {
+  const first = useFirstPage(props.firstPage)
+  const urlParams = useUrlParams()
+  const [search, setSearch, searched] = useUrlSearch(urlParams, 0)
+  const resultsFrom = useResultsFrom(urlParams)
+  const { ownDevice } = resultsFrom
+  const isDevicePending = !first.shownPage && resultsFrom.isPending
+
+  const input = ownDevice ? { deviceId: ownDevice.id } : {}
+  const sentData = !resultsFrom.isPending && first.answers(input) ? first.page?.data : undefined
+  const listQuery = api.hardwareResults.emulators.useQuery(input, {
+    enabled: !resultsFrom.isPending,
+    placeholderData: keepPreviousData,
+    initialData: sentData,
+    initialDataUpdatedAt: getPageLoadTime,
   })
-  const isWide = useMediaQuery(WIDE_QUERY)
-  const statisticsQuery = api.listings.statistics.useQuery()
-  const emulatorsQuery = api.emulators.get.useQuery(
-    {
-      search: catalog.searchedText || undefined,
-      sortField: catalog.order === 'reports' ? 'listingCount' : 'name',
-      sortDirection: catalog.order === 'reports' ? 'desc' : 'asc',
-      page: catalog.page,
-      limit: PAGINATION.MAX_LIMIT,
-    },
-    { placeholderData: keepPreviousData },
-  )
+  const list = listQuery.data ?? sentData ?? first.shownPage?.data
+  // The rows of the last answer say nothing about a device that was just chosen.
+  const device = listQuery.isPlaceholderData ? null : resultsFrom.device
+  const view = urlParams.params.get(VIEW_PARAM) === 'az' ? 'az' : 'systems'
 
-  const emulators = emulatorsQuery.data?.emulators ?? []
-  const pagination = emulatorsQuery.data?.pagination
-  const emulatorCount = statisticsQuery.data?.emulators.toLocaleString('en')
-  const hasShortcuts = catalog.order === 'name' && !catalog.search && catalog.page === 1
-  const mostReportedQuery = api.emulators.trending.useQuery()
-  const mostReported = mostReportedQuery.data?.slice(0, MOST_REPORTED_COUNT) ?? []
+  if (!list && !listQuery.isError) return <EmulatorsSkeleton />
 
-  const [firstEmulator] = hasShortcuts ? [...mostReported, ...emulators] : emulators
-  const isFirstKnown = !hasShortcuts || !mostReportedQuery.isPending
-  const shownId = catalog.openId ?? (isWide && isFirstKnown ? (firstEmulator?.id ?? null) : null)
-  const { getRowProps } = useCatalogSections({
-    sections: [
-      { name: 'mostReported', entries: hasShortcuts ? mostReported : [] },
-      { name: 'all', entries: emulators },
-    ],
-    shownId,
-    getHref: catalog.getDetailHref,
-  })
-
-  function getHeading(emulator: (typeof emulators)[number]) {
-    return catalog.order === 'reports' ? 'Most reports first' : getFirstLetter(emulator.name)
+  function showView(next: (typeof VIEWS)[number]['value']) {
+    urlParams.changeParams((params) => {
+      setUrlParam(params, VIEW_PARAM, next === 'az' ? next : null)
+      params.delete('search')
+    })
   }
 
+  const systems = list?.systems.filter((system) => system.reportCount > 0) ?? []
+  const found = list && searched ? searchEmulators(list, searched) : null
+
   return (
-    <CatalogLayout
-      title={emulatorCount ? `${emulatorCount} emulators` : 'Emulators'}
-      subtitle="The numbers count Handheld Reports."
-      openId={catalog.openId}
-      backHref={catalog.getDetailHref(null)}
-      backLabel="All emulators"
-      controls={
-        <CatalogControls
-          label="Search emulators"
-          placeholder="Search emulators"
-          catalog={catalog}
-        />
-      }
-      list={
-        emulatorsQuery.isPending ? (
-          <ListSkeleton rows={10} />
-        ) : emulatorsQuery.isError ? (
-          <LoadError
-            title="The emulators could not be loaded"
-            error={emulatorsQuery.error}
-            onRetry={() => emulatorsQuery.refetch()}
-            isRetrying={emulatorsQuery.isRefetching}
-          />
-        ) : emulators.length === 0 ? (
-          <EmptyState title="No emulators found" detail="Try another name." />
-        ) : (
-          <>
-            <CatalogGroups
-              items={emulators}
-              getHeading={getHeading}
-              before={
-                hasShortcuts &&
-                mostReported.length > 0 && (
-                  <CatalogGroup title="Most reported">
-                    {mostReported.map((emulator) => (
-                      <ListRow
-                        key={emulator.id}
-                        {...getRowProps('mostReported', emulator.id)}
-                        leading={<EmulatorLogo name={emulator.name} logo={emulator.logo} />}
-                        title={emulator.name}
-                        detail={getSystemsLabel(emulator.systems)}
-                        trailing={<ReportCount count={emulator.listingCount} />}
-                      />
-                    ))}
-                  </CatalogGroup>
-                )
-              }
-            >
-              {(emulator) => (
-                <ListRow
-                  key={emulator.id}
-                  {...getRowProps('all', emulator.id)}
-                  leading={<EmulatorLogo name={emulator.name} logo={emulator.logo} />}
-                  title={emulator.name}
-                  detail={getSystemsLabel(emulator.systems.map((system) => system.name))}
-                  trailing={<ReportCount count={emulator._count.listings} />}
-                />
-              )}
-            </CatalogGroups>
-            {pagination && pagination.pages > 1 && (
-              <Pagination
-                page={pagination.page}
-                totalPages={pagination.pages}
-                totalItems={pagination.total}
-                itemsPerPage={pagination.limit}
-                onPageChange={(page) => {
-                  catalog.setPage(page)
-                  window.scrollTo({ top: 0 })
-                }}
+    <div className="page-width pt-5 pb-16 desk:pt-7">
+      <CatalogHeader
+        title="Emulators"
+        detail={
+          list &&
+          `${formatCountLabel('emulator', list.emulators.length)} for ${formatCountLabel('system', list.systems.length)}`
+        }
+        searchLabel="Search emulators or systems"
+        search={search}
+        onSearch={setSearch}
+      />
+      {list ? (
+        <>
+          <div className="mt-4 mb-4.5 flex flex-wrap items-center gap-3 desk:mt-6 desk:mb-7">
+            <SegmentedControl
+              label="Order"
+              options={VIEWS}
+              value={view}
+              onChange={showView}
+              className="max-desk:flex-[1_1_18rem] desk:mr-auto"
+            />
+            {view === 'systems' && !searched && (
+              <ResultsFromControl
+                results={resultsFrom}
+                isPending={isDevicePending}
+                className="max-desk:flex-[1_1_18rem]"
               />
             )}
-          </>
-        )
-      }
-      detail={shownId && <EmulatorDetail emulatorId={shownId} />}
-    />
+          </div>
+          {found?.length === 0 ? (
+            <EmptyState
+              title={`No emulator found for “${searched}”`}
+              detail="Search for the name of an emulator or a system."
+            />
+          ) : found || view === 'az' ? (
+            <EmulatorGrid systems={list.systems} emulators={found ?? list.emulators} />
+          ) : systems.length === 0 ? (
+            <EmptyState title="No emulator has reports yet" />
+          ) : (
+            <SystemRankings
+              rankings={rankPerSystem(list, device !== null)}
+              deviceName={device?.name ?? null}
+            />
+          )}
+        </>
+      ) : (
+        <LoadError
+          title="The emulators could not be loaded"
+          error={listQuery.error}
+          onRetry={() => listQuery.refetch()}
+          isRetrying={listQuery.isRefetching}
+        />
+      )}
+    </div>
   )
 }

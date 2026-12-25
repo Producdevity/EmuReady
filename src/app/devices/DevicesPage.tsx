@@ -1,223 +1,130 @@
 'use client'
 
 import { keepPreviousData } from '@tanstack/react-query'
-import { useEffect, useRef } from 'react'
-import { CatalogControls } from '@/components/catalog/CatalogControls'
-import { CatalogGroup } from '@/components/catalog/CatalogGroup'
-import { CatalogGroups } from '@/components/catalog/CatalogGroups'
-import { CatalogLayout } from '@/components/catalog/CatalogLayout'
-import { getFirstLetter } from '@/components/catalog/first-letter'
-import { ReportCount } from '@/components/catalog/ReportCount'
-import { useCatalogSections } from '@/components/catalog/useCatalogSections'
-import { useCatalogUrl } from '@/components/catalog/useCatalogUrl'
+import { useRef } from 'react'
+import { CatalogHeader } from '@/components/catalog/CatalogHeader'
+import { EmptyState, LoadError, Pagination, Skeleton } from '@/components/ui'
+import { useRatingLabels } from '@/features/reports/browse/client/filters/useRatingLabels'
 import {
-  Autocomplete,
-  EmptyState,
-  ListRow,
-  ListSkeleton,
-  LoadError,
-  Pagination,
-} from '@/components/ui'
-import { WIDE_QUERY } from '@/data/breakpoints'
-import { LOOKUP_PAGINATION } from '@/data/constants'
-import { toSocOption, useSocOptions } from '@/features/hardware/soc/client/hooks/useSocOptions'
-import { useMediaQuery } from '@/hooks'
+  getPageLoadTime,
+  useFirstPage,
+} from '@/features/reports/browse/client/first-page/useFirstPage'
+import {
+  getDeviceListInput,
+  readDeviceList,
+} from '@/features/reports/hardware-results/shared/device-list-address'
 import { useMyDevices } from '@/hooks/useMyDevices'
+import { useUrlParams } from '@/hooks/useUrlParams'
+import { useUrlSearch } from '@/hooks/useUrlSearch'
 import { api } from '@/lib/api'
-import { brandedName } from '@/utils/hardware-label'
+import { type FirstDevicesPage } from '@/types/first-pages'
+import { scrollToElement } from '@/utils/scroll-to-element'
 import { formatCountLabel } from '@/utils/text'
-import { type BrandLetter, getBrandLetters } from './brand-letters'
-import { BrandLetters } from './components/BrandLetters'
-import { DeviceDetail } from './components/DeviceDetail'
-import { DEVICE_ORDERS, DEVICE_SORTS } from './device-orders'
+import { setPageParam } from '@/utils/url-params'
+import { ChipPanel } from './components/ChipPanel'
+import { DeviceGroups } from './components/DeviceGroups'
+import { DeviceResults } from './components/DeviceResults'
+import { DevicesSkeleton } from './components/DevicesSkeleton'
+import { MyDeviceCards } from './components/MyDeviceCards'
 
-const PAGE_SIZE = 60
-const MOST_REPORTED_COUNT = 5
-
-function showLetter(letter: string) {
-  document.querySelector(`[data-letter="${CSS.escape(letter)}"]`)?.scrollIntoView()
+interface Props {
+  firstPage: Promise<FirstDevicesPage | null>
 }
 
-export function DevicesPage() {
-  const catalog = useCatalogUrl({
-    path: '/devices',
-    detailParam: 'deviceId',
-    orders: DEVICE_ORDERS,
-  })
-  const isWide = useMediaQuery(WIDE_QUERY)
-  const letterToShow = useRef<string | null>(null)
-  const socOptions = useSocOptions()
-
-  const socId = catalog.getFilter('socId')
-  const socQuery = api.socs.byId.useQuery({ id: socId ?? '' }, { enabled: Boolean(socId) })
-  const brandsQuery = api.deviceBrands.get.useQuery({ limit: LOOKUP_PAGINATION.MAX_LIMIT })
-  const devicesQuery = api.devices.get.useQuery(
-    {
-      search: catalog.searchedText || undefined,
-      socId,
-      ...DEVICE_SORTS[catalog.order],
-      page: catalog.page,
-      limit: PAGE_SIZE,
-    },
-    { placeholderData: keepPreviousData },
-  )
-
-  const devices = devicesQuery.data?.devices ?? []
-  const pagination = devicesQuery.data?.pagination
-  const brands = brandsQuery.data?.filter((brand) => brand._count.devices > 0) ?? []
-  const devicesPerBrand = new Map(brands.map((brand) => [brand.name, brand._count.devices]))
-  const deviceCount = brands.reduce((sum, brand) => sum + brand._count.devices, 0)
-  const isInBrandOrder = catalog.order === 'name' && !catalog.search && !socId
-  const isUnderBrand = DEVICE_SORTS[catalog.order].sortField === 'brand'
-  const hasShortcuts = isInBrandOrder && catalog.page === 1
-
+export function DevicesPage(props: Props) {
+  const first = useFirstPage(props.firstPage)
+  const urlParams = useUrlParams()
+  const [search, setSearch] = useUrlSearch(urlParams)
   const myDevices = useMyDevices()
-  const mostReportedQuery = api.devices.trendingSummary.useQuery({ limit: MOST_REPORTED_COUNT })
-  const mostReported = mostReportedQuery.data?.allTime ?? []
-  const isShortcutPending = mostReportedQuery.isPending || myDevices.isPending
+  const listRef = useRef<HTMLDivElement>(null)
 
-  const [firstDevice] = hasShortcuts ? [...myDevices.devices, ...mostReported, ...devices] : devices
-  const isFirstKnown = !hasShortcuts || !isShortcutPending
-  const shownId = catalog.openId ?? (isWide && isFirstKnown ? (firstDevice?.id ?? null) : null)
-  const { getRowProps } = useCatalogSections({
-    sections: [
-      { name: 'mine', entries: hasShortcuts ? myDevices.devices : [] },
-      { name: 'mostReported', entries: hasShortcuts ? mostReported : [] },
-      { name: 'all', entries: devices },
-    ],
-    shownId,
-    getHref: catalog.getDetailHref,
+  const address = readDeviceList(urlParams.params)
+  const input = getDeviceListInput(address)
+  const isSent = first.answers(input)
+  const listQuery = api.hardwareResults.devices.useQuery(input, {
+    placeholderData: keepPreviousData,
+    initialData: isSent ? first.page?.data : undefined,
+    initialDataUpdatedAt: isSent ? getPageLoadTime : undefined,
   })
+  const areGroupsSent = first.page?.grouping === address.grouping
+  const groupsQuery = api.hardwareResults.deviceGroups.useQuery(
+    { by: address.grouping },
+    {
+      placeholderData: keepPreviousData,
+      initialData: areGroupsSent ? first.page?.groups : undefined,
+      initialDataUpdatedAt: areGroupsSent ? getPageLoadTime : undefined,
+    },
+  )
+  const labels = useRatingLabels(first.page?.scales)
 
-  useEffect(() => {
-    if (!letterToShow.current) return
-    showLetter(letterToShow.current)
-    letterToShow.current = null
-  }, [devicesQuery.data])
-
-  function pickLetter({ letter, page }: BrandLetter) {
-    if (page === catalog.page) return showLetter(letter)
-    letterToShow.current = letter
-    catalog.setPage(page)
-  }
-
-  function getHeading(device: (typeof devices)[number]) {
-    const { sortField, sortDirection } = DEVICE_SORTS[catalog.order]
-    if (sortField === 'listings') {
-      return sortDirection === 'desc' ? 'Most reports first' : 'Fewest reports first'
-    }
-    if (sortField === 'modelName') return getFirstLetter(device.modelName)
-    if (sortField === 'soc') return device.soc?.name ?? 'No chip'
-    return device.brand.name
-  }
+  const list = first.shownPage?.data ?? listQuery.data
+  const groups = first.shownPage?.groups ?? groupsQuery.data
+  const failed = [listQuery, groupsQuery].find((query) => query.isError && !query.data)
+  if (!failed && !(list && groups)) return <DevicesSkeleton />
 
   return (
-    <CatalogLayout
-      title={deviceCount > 0 ? `${deviceCount.toLocaleString('en')} devices` : 'Devices'}
-      subtitle={
-        brands.length > 0
-          ? `Handhelds, phones and tablets from ${formatCountLabel('brand', brands.length)}.`
-          : 'Handhelds, phones and tablets.'
-      }
-      openId={catalog.openId}
-      backHref={catalog.getDetailHref(null)}
-      backLabel="All devices"
-      controls={
+    <div className="page-width pt-5 pb-16 desk:pt-7">
+      <CatalogHeader
+        title="Devices"
+        detail={
+          groups &&
+          `${formatCountLabel('device', groups.deviceCount)} from ${formatCountLabel('brand', groups.brandCount)}`
+        }
+        searchLabel="Search devices or chips"
+        search={search}
+        onSearch={setSearch}
+      />
+      {!list || !groups ? (
+        <LoadError
+          title="The devices could not be loaded"
+          error={failed?.error}
+          onRetry={() => {
+            void listQuery.refetch()
+            void groupsQuery.refetch()
+          }}
+          isRetrying={listQuery.isRefetching || groupsQuery.isRefetching}
+        />
+      ) : (
         <>
-          <CatalogControls
-            label="Search devices"
-            placeholder="Search brands and models"
-            catalog={catalog}
-          />
-          <Autocomplete
-            aria-label="Chip"
-            placeholder="All chips"
-            searchPlaceholder="Search chips..."
-            options={socOptions}
-            value={socId}
-            selectedOption={socQuery.data && toSocOption(socQuery.data)}
-            onChange={(id) => catalog.setFilter('socId', id)}
-          />
-          {isInBrandOrder && (
-            <BrandLetters letters={getBrandLetters(brands, PAGE_SIZE)} onPick={pickLetter} />
-          )}
-        </>
-      }
-      list={
-        devicesQuery.isPending ? (
-          <ListSkeleton rows={10} />
-        ) : devicesQuery.isError ? (
-          <LoadError
-            title="The devices could not be loaded"
-            error={devicesQuery.error}
-            onRetry={() => devicesQuery.refetch()}
-            isRetrying={devicesQuery.isRefetching}
-          />
-        ) : devices.length === 0 ? (
-          <EmptyState title="No devices found" detail="Try another name or chip." />
-        ) : (
-          <>
-            <CatalogGroups
-              items={devices}
-              getHeading={getHeading}
-              totals={isInBrandOrder ? devicesPerBrand : undefined}
-              before={
-                hasShortcuts && (
-                  <>
-                    {myDevices.devices.length > 0 && (
-                      <CatalogGroup title="My devices">
-                        {myDevices.devices.map((device) => (
-                          <ListRow
-                            key={device.id}
-                            {...getRowProps('mine', device.id)}
-                            title={device.name}
-                          />
-                        ))}
-                      </CatalogGroup>
-                    )}
-                    {mostReported.length > 0 && (
-                      <CatalogGroup title="Most reported">
-                        {mostReported.map((device) => (
-                          <ListRow
-                            key={device.id}
-                            {...getRowProps('mostReported', device.id)}
-                            title={`${device.brandName} ${device.modelName}`}
-                            detail={device.socName}
-                            trailing={<ReportCount count={device.recentListingCount} />}
-                          />
-                        ))}
-                      </CatalogGroup>
-                    )}
-                  </>
-                )
-              }
-            >
-              {(device) => (
-                <ListRow
-                  key={device.id}
-                  {...getRowProps('all', device.id)}
-                  title={isUnderBrand ? device.modelName : brandedName(device)}
-                  detail={DEVICE_SORTS[catalog.order].sortField === 'soc' ? null : device.soc?.name}
-                  trailing={<ReportCount count={device._count.listings} />}
-                />
+          {!address.search && (
+            <div className="mt-6">
+              {!first.shownPage && myDevices.isPending ? (
+                <Skeleton className="h-24 rounded-card" />
+              ) : (
+                <MyDeviceCards myDevices={myDevices} />
               )}
-            </CatalogGroups>
-            {pagination && (
+            </div>
+          )}
+          <div className="mt-8 grid grid-cols-1 items-start gap-x-7 gap-y-5 desk:mt-10 desk:grid-cols-[14rem_minmax(0,1fr)] xl:grid-cols-[14.75rem_minmax(0,1fr)] xl:gap-x-10">
+            <DeviceGroups groups={groups} address={address} changeParams={urlParams.changeParams} />
+            <div ref={listRef} className="min-w-0 scroll-mt-2">
+              {list.chip && !address.search && <ChipPanel chip={list.chip} labels={labels} />}
+              {list.devices.length === 0 ? (
+                <EmptyState
+                  title={
+                    address.search
+                      ? `No device found for “${address.search}”`
+                      : 'No device has reports yet'
+                  }
+                  detail={address.search ? 'Search for a brand, a model or a chip.' : undefined}
+                />
+              ) : (
+                <DeviceResults list={list} address={address} ownDevices={myDevices.devices} />
+              )}
               <Pagination
-                page={pagination.page}
-                totalPages={pagination.pages}
-                totalItems={pagination.total}
-                itemsPerPage={pagination.limit}
+                page={list.pagination.page}
+                totalPages={list.pagination.pages}
+                totalItems={list.pagination.total}
+                itemsPerPage={list.pagination.limit}
                 onPageChange={(page) => {
-                  catalog.setPage(page)
-                  window.scrollTo({ top: 0 })
+                  urlParams.changeParams((next) => setPageParam(next, page), { push: true })
+                  scrollToElement(listRef.current, 'start')
                 }}
               />
-            )}
-          </>
-        )
-      }
-      detail={shownId && <DeviceDetail deviceId={shownId} />}
-    />
+            </div>
+          </div>
+        </>
+      )}
+    </div>
   )
 }

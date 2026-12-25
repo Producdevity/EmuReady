@@ -28,6 +28,7 @@ import {
   superAdminProcedure,
   viewStatisticsProcedure,
 } from '@/server/api/trpc'
+import { refreshHardwareCatalog } from '@/server/cache/invalidation'
 import { EmulatorsRepository } from '@/server/repositories/emulators.repository'
 import { VerifiedDeveloperRepository } from '@/server/repositories/verified-developers.repository'
 import { createEmulatorService } from '@/server/services/emulator.service'
@@ -92,13 +93,18 @@ export const emulatorsRouter = createTRPCRouter({
   create: manageEmulatorsProcedure
     .input(CreateEmulatorSchema)
     .output(EntityIdOutputSchema)
-    .mutation(({ ctx, input }) => new EmulatorsRepository(ctx.prisma).create(input)),
+    .mutation(async ({ ctx, input }) => {
+      const created = await new EmulatorsRepository(ctx.prisma).create(input)
+      refreshHardwareCatalog()
+      return created
+    }),
 
   update: manageEmulatorsProcedure
     .input(UpdateEmulatorSchema)
     .output(MutationSuccessSchema)
     .mutation(async ({ ctx, input }) => {
       await createEmulatorService(ctx.prisma).update(ctx.session.user, input)
+      refreshHardwareCatalog()
       return createMutationSuccess()
     }),
 
@@ -112,6 +118,7 @@ export const emulatorsRouter = createTRPCRouter({
     .output(MutationSuccessSchema)
     .mutation(async ({ ctx, input }) => {
       await createEmulatorService(ctx.prisma).delete(ctx.session.user, input.id)
+      refreshHardwareCatalog()
       return createMutationSuccess()
     }),
 
@@ -120,6 +127,7 @@ export const emulatorsRouter = createTRPCRouter({
     .output(MutationSuccessSchema)
     .mutation(async ({ ctx, input }) => {
       await createEmulatorService(ctx.prisma).updateSupportedSystems(input)
+      refreshHardwareCatalog()
       return createMutationSuccess()
     }),
 })

@@ -7,8 +7,13 @@ const nextCacheMocks = vi.hoisted(() => ({
 
 vi.mock('next/cache', () => nextCacheMocks)
 
-const { invalidatePcListing, invalidateReportsSeo, revalidateByTag, withdrawGameFromPublicCaches } =
-  await import('./invalidation')
+const {
+  invalidatePcListing,
+  invalidateReportsSeo,
+  refreshHardwareCatalog,
+  revalidateByTag,
+  withdrawGameFromPublicCaches,
+} = await import('./invalidation')
 
 describe('cache invalidation', () => {
   beforeEach(() => {
@@ -27,6 +32,15 @@ describe('cache invalidation', () => {
     expect(nextCacheMocks.revalidateTag).toHaveBeenCalledWith('game-game-1', { expire: 0 })
     expect(nextCacheMocks.revalidateTag).toHaveBeenCalledWith('sitemap', { expire: 0 })
     expect(nextCacheMocks.revalidatePath).toHaveBeenCalledWith('/games/game-1')
+    expect(nextCacheMocks.revalidatePath).toHaveBeenCalledWith('/sitemap.xml')
+  })
+
+  it('shows a changed emulator or device on its pages at once', () => {
+    refreshHardwareCatalog()
+
+    for (const tag of ['emulators', 'devices', 'sitemap']) {
+      expect(nextCacheMocks.revalidateTag).toHaveBeenCalledWith(tag, { expire: 0 })
+    }
     expect(nextCacheMocks.revalidatePath).toHaveBeenCalledWith('/sitemap.xml')
   })
 

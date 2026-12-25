@@ -1,5 +1,5 @@
 import { getRatingColors } from '@/data/ratings'
-import { type RatingCounts } from '@/features/reports/browse/shared/report-browse.schemas'
+import { type RatingCounts } from '@/features/reports/shared/rating-counts.schemas'
 import { cn } from '@/lib/utils'
 import { isRatingShown, type ShownRatings } from '@/utils/shown-ratings'
 

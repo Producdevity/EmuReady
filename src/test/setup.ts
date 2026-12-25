@@ -41,6 +41,7 @@ global.IntersectionObserver = MockIntersectionObserver
 
 if (typeof Element !== 'undefined') {
   Element.prototype.scrollIntoView = vi.fn()
+  Element.prototype.scrollTo = vi.fn()
   Element.prototype.animate = vi.fn()
 }
 

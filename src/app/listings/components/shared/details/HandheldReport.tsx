@@ -3,6 +3,7 @@
 import Link from 'next/link'
 import { RetroCatalogButton } from '@/components/retrocatalog'
 import { type RouterOutput } from '@/types/trpc'
+import { deviceHref } from '@/utils/catalog-address'
 import { brandedName } from '@/utils/hardware-label'
 import { ReportComparison } from './ReportComparison'
 import { ReportDetails } from './ReportDetails'
@@ -26,10 +27,7 @@ export function HandheldReport(props: Props) {
       report={report}
       deviceName={deviceName}
       hardwareName={
-        <Link
-          href={`/devices?deviceId=${device.id}`}
-          className="relative touch-area hover:text-accent"
-        >
+        <Link href={deviceHref(device)} className="relative touch-area hover:text-accent">
           {deviceName}
         </Link>
       }

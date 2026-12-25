@@ -10,6 +10,7 @@ import {
   ReportFiltersSchema,
   type SettingFilter,
 } from '@/features/reports/browse/shared/report-filters.schemas'
+import { ratingsPerOption, totalOf } from '@/features/reports/server/rating-counts'
 import { type ReportCountsRepository } from '@/features/reports/server/report-counts.repository'
 import {
   ANONYMOUS_VIEWER,
@@ -18,7 +19,6 @@ import {
 import { type ListingType } from '@/schemas/common'
 import { type Prisma, CustomFieldType } from '@orm/client'
 import { type SettingFieldRecord } from './persistence/report-settings.prisma'
-import { ratingsPerOption, totalOf } from './rating-counts'
 import { type ReportScopesService } from './report-scopes.service'
 import { type ReportSettingsRepository } from './report-settings.repository'
 import { readAnswer } from './setting-answers'

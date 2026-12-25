@@ -1,19 +1,24 @@
-import { Suspense } from 'react'
-import { CatalogSkeleton } from '@/components/catalog/CatalogSkeleton'
+import { type Metadata } from 'next'
+import { BrowsePage } from '@/features/reports/browse/client/first-page/BrowsePage'
 import { generatePageMetadata } from '@/lib/seo/metadata'
+import { getFirstDevices } from '@/server/api/first-pages'
+import { DevicesSkeleton } from './components/DevicesSkeleton'
 import { DevicesPage } from './DevicesPage'
-import type { Metadata } from 'next'
 
 export const metadata: Metadata = generatePageMetadata(
   'Devices',
-  'Handhelds, phones and tablets, with the games that run well on them.',
+  'Handhelds, phones and tablets by brand and chip, with how games run on them.',
   '/devices',
 )
 
-export default function Page() {
+interface Props {
+  searchParams: Promise<Record<string, string | string[] | undefined>>
+}
+
+export default function Page(props: Props) {
   return (
-    <Suspense fallback={<CatalogSkeleton title="Devices" />}>
-      <DevicesPage />
-    </Suspense>
+    <BrowsePage skeleton={<DevicesSkeleton />}>
+      <DevicesPage firstPage={getFirstDevices(props.searchParams)} />
+    </BrowsePage>
   )
 }

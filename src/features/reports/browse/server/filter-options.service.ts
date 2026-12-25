@@ -7,7 +7,6 @@ import {
   type GetOptionTotalsSchema,
   type OptionFilter,
   type OptionTotals,
-  type RatingCounts,
   type SelectedOption,
   type SelectedOptionsSchema,
 } from '@/features/reports/browse/shared/report-browse.schemas'
@@ -15,6 +14,7 @@ import {
   type ReportFilters,
   ReportFiltersSchema,
 } from '@/features/reports/browse/shared/report-filters.schemas'
+import { noRatings, ratingsPerOption, totalOf } from '@/features/reports/server/rating-counts'
 import {
   type ReportCountsRepository,
   type ReportGroup,
@@ -22,13 +22,13 @@ import {
 } from '@/features/reports/server/report-counts.repository'
 import { type ListViewer } from '@/features/reports/server/report-visibility.policy'
 import { INTEGRATED_GRAPHICS_ID } from '@/features/reports/shared/pc-graphics'
+import { type RatingCounts } from '@/features/reports/shared/rating-counts.schemas'
 import { type ListingType } from '@/schemas/common'
 import { brandedName, graphicsLabel } from '@/utils/hardware-label'
 import { getSystemsLabel } from '@/utils/systems-label'
 import { PcOs } from '@orm/client'
 import { type BrowseGamesRepository } from './browse-games.repository'
 import { type FilterOptionsRepository } from './filter-options.repository'
-import { noRatings, ratingsPerOption, totalOf } from './rating-counts'
 import { type ReportScopesService } from './report-scopes.service'
 import { type ReportSettingsService } from './report-settings.service'
 

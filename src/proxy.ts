@@ -2,6 +2,7 @@ import { clerkMiddleware } from '@clerk/nextjs/server'
 import { NextResponse } from 'next/server'
 import { getAllowedOrigins, getOriginFromUrl, isAllowedRequestOrigin } from '@/lib/cors'
 import { env } from '@/lib/env'
+import { getCatalogRedirect } from '@/lib/old-catalog-address'
 import { ms } from '@/utils/time'
 import type { NextRequest, NextFetchEvent } from 'next/server'
 
@@ -214,6 +215,11 @@ export async function proxy(req: NextRequest, evt: NextFetchEvent) {
 
   if (pathname.startsWith('/api/webhooks/')) {
     return applyDevNoStoreHeader(NextResponse.next(), req)
+  }
+
+  const catalogRedirect = getCatalogRedirect(pathname, req.nextUrl.searchParams)
+  if (catalogRedirect) {
+    return applyDevNoStoreHeader(NextResponse.redirect(new URL(catalogRedirect, req.url), 308), req)
   }
 
   const response = await handleClerkAuth(req, evt)

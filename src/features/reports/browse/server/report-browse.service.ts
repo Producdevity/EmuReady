@@ -9,7 +9,6 @@ import {
   type FilterChange,
   type GetFilterChangesSchema,
   type GetReportSummarySchema,
-  type RatingCounts,
   type ReportSort,
   type ReportSummarySchema,
 } from '@/features/reports/browse/shared/report-browse.schemas'
@@ -17,10 +16,11 @@ import {
   type ReportFilters,
   ReportFiltersSchema,
 } from '@/features/reports/browse/shared/report-filters.schemas'
+import { subtractRatings, sumRatings, totalOf } from '@/features/reports/server/rating-counts'
 import { type ReportCountsRepository } from '@/features/reports/server/report-counts.repository'
 import { type ReportListService } from '@/features/reports/server/report-list.service'
 import { type ListViewer } from '@/features/reports/server/report-visibility.policy'
-import { subtractRatings, sumRatings, totalOf } from './rating-counts'
+import { type RatingCounts } from '@/features/reports/shared/rating-counts.schemas'
 import { type ReportScopesService } from './report-scopes.service'
 import { type ReportSettingsRepository } from './report-settings.repository'
 
