@@ -35,7 +35,7 @@ export function EditHandheldReport(props: Props) {
       report={reportQuery.data}
       game={game}
       access={props.access}
-      isSaving={updateMutation.isPending || updateMutation.isSuccess}
+      isSaving={updateMutation.isPending || edit.isLeaving}
       onSave={(values) => updateMutation.mutate(values)}
     />
   )
