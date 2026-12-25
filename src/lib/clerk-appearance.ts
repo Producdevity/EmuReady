@@ -2,6 +2,7 @@ import { type ComponentProps } from 'react'
 import type { ClerkProvider } from '@clerk/nextjs'
 
 export const clerkAppearance: ComponentProps<typeof ClerkProvider>['appearance'] = {
+  options: { logoImageUrl: '/logo/pegs.svg' },
   variables: {
     colorPrimary: 'var(--fill)',
     colorPrimaryForeground: 'var(--on-fill)',

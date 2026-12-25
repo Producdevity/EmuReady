@@ -4,6 +4,7 @@ import { CookieSettingsButton } from '@/components/CookieSettingsButton'
 import { FooterAppLink } from '@/components/footer/components/FooterAppLink'
 import { FooterLink } from '@/components/footer/components/FooterLink'
 import { navigationItems } from '@/components/header/navigation'
+import { Logo } from '@/components/logo/Logo'
 import { ThemeSelect } from '@/components/ui/ThemeSelect'
 import { env } from '@/lib/env'
 
@@ -18,6 +19,7 @@ function Footer() {
     <footer className="mt-14 border-t border-line text-soft desk:mt-22 print:hidden">
       <div className="page-width grid grid-cols-2 gap-8 pt-10 pb-12 desk:grid-cols-[1.6fr_1fr_1fr_1fr]">
         <section className="max-desk:col-span-2">
+          <Logo width={78} className="mb-3" />
           <h2 className="mb-2.5 font-bold text-ink">EmuReady</h2>
           <p className="max-w-80">
             Compatibility Reports from players, for handhelds, phones and PCs.

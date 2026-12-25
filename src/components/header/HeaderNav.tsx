@@ -28,7 +28,7 @@ export function HeaderNav() {
             }
             className={cn(
               getChoiceItemClassName(isCurrent),
-              'desk:px-2.5 xl:px-4',
+              'desk:px-2.5 xl:px-3 min-[84rem]:px-4',
               'focus-visible:-outline-offset-3',
               isCurrent && 'bg-knob-face shadow-low',
             )}
