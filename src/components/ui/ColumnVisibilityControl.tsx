@@ -1,7 +1,6 @@
 'use client'
 
-import { ChevronDown, Eye } from 'lucide-react'
-import { useState } from 'react'
+import { Grid3x2 } from 'lucide-react'
 import { type ColumnDefinition, type UseColumnVisibilityReturn } from '@/hooks/useColumnVisibility'
 import { cn } from '@/lib/utils'
 import { Button } from './Button'
@@ -15,28 +14,27 @@ interface Props {
 }
 
 export function ColumnVisibilityControl(props: Props) {
-  const [isOpen, setIsOpen] = useState(false)
-  const visibleCount = props.columns.filter((column) =>
-    props.columnVisibility.isColumnVisible(column.key),
-  ).length
+  const { columns, columnVisibility } = props
+  const shownCount = columns.filter((column) => columnVisibility.isColumnVisible(column.key)).length
 
   return (
-    <Popover open={isOpen} onOpenChange={setIsOpen}>
+    <Popover>
       <PopoverTrigger asChild>
-        <Button variant="secondary" size="sm" icon={Eye} className={props.className}>
-          {`Columns (${props.columnVisibility.isHydrated ? visibleCount : '...'}/${props.columns.length})`}
-          <ChevronDown className={cn('size-4 transition-transform', isOpen && 'rotate-180')} />
+        <Button
+          variant="secondary"
+          icon={Grid3x2}
+          className={cn('data-[state=open]:text-accent', props.className)}
+        >
+          Columns
         </Button>
       </PopoverTrigger>
       <PopoverContent
         align="end"
-        aria-label="Visible columns"
-        className="flex max-h-[min(24rem,var(--radix-popover-content-available-height))] flex-col p-0"
+        aria-label="Columns"
+        className="flex max-h-[min(30rem,var(--radix-popover-content-available-height))] flex-col"
       >
-        <ColumnVisibilityOptions
-          columns={props.columns}
-          columnVisibility={props.columnVisibility}
-        />
+        <h2 className="mb-1.5 font-semibold">{`Columns, ${shownCount} of ${columns.length}`}</h2>
+        <ColumnVisibilityOptions columns={columns} columnVisibility={columnVisibility} />
       </PopoverContent>
     </Popover>
   )

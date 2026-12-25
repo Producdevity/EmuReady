@@ -170,7 +170,7 @@ describe('brands', () => {
     const load = vi.fn<(input: unknown) => unknown>(() => [])
     show(<AdminBrandsClientPage />, { 'deviceBrands.get': load, 'deviceBrands.stats': stats })
 
-    expect(await screen.findByText('Nothing here yet')).toBeInTheDocument()
+    expect(await screen.findByText('No brands yet')).toBeInTheDocument()
     expect(load).toHaveBeenCalledWith(
       expect.objectContaining({ limit: LOOKUP_PAGINATION.MAX_LIMIT }),
     )

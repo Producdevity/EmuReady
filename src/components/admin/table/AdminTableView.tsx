@@ -59,7 +59,7 @@ export function AdminTableView<TRow>(props: Props<TRow>) {
           <ColumnVisibilityControl
             columns={definitions}
             columnVisibility={visibility}
-            className="h-11.5 rounded-control max-desk:hidden"
+            className="max-desk:hidden"
           />
         )}
       </AdminToolbar>

@@ -29,7 +29,7 @@ function createColumnVisibility(): UseColumnVisibilityReturn {
 async function openMenu() {
   const columnVisibility = createColumnVisibility()
   render(<ColumnVisibilityControl columns={columns} columnVisibility={columnVisibility} />)
-  await userEvent.click(screen.getByRole('button', { name: 'Columns (3/4)' }))
+  await userEvent.click(screen.getByRole('button', { name: 'Columns' }))
   return columnVisibility
 }
 
@@ -39,7 +39,7 @@ describe('ColumnVisibilityControl', () => {
 
     expect(screen.getByRole('checkbox', { name: 'Name' })).toBeChecked()
     expect(screen.getByRole('checkbox', { name: 'Role' })).not.toBeChecked()
-    expect(screen.getByRole('checkbox', { name: /Actions/ })).toBeDisabled()
+    expect(screen.getByRole('checkbox', { name: 'Actions' })).toBeDisabled()
   })
 
   it('toggles a column once when its label is clicked', async () => {
@@ -51,8 +51,8 @@ describe('ColumnVisibilityControl', () => {
   })
 
   it.each([
-    ['Show All', 'showAll'],
-    ['Hide All', 'hideAll'],
+    ['Show all', 'showAll'],
+    ['Hide all', 'hideAll'],
     ['Reset', 'resetToDefaults'],
   ] as const)('%s changes all columns', async (name, action) => {
     const columnVisibility = await openMenu()
@@ -68,6 +68,6 @@ describe('ColumnVisibilityControl', () => {
     await userEvent.keyboard('{Escape}')
 
     expect(screen.queryByRole('checkbox')).not.toBeInTheDocument()
-    expect(screen.getByRole('button', { name: 'Columns (3/4)' })).toHaveFocus()
+    expect(screen.getByRole('button', { name: 'Columns' })).toHaveFocus()
   })
 })

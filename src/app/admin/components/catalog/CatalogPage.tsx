@@ -16,6 +16,7 @@ import { type SelectChoice } from '@/components/ui/form/Select'
 import { useEditedEntry, useSelection, useSortSelect } from '@/hooks/admin'
 import { type UseAdminTableReturn } from '@/hooks/admin/useAdminTable'
 import { runWithToast } from '@/utils/runWithToast'
+import { pluralize } from '@/utils/text'
 import { type CatalogFormControl } from './catalog.types'
 import { CatalogBulkDelete } from './CatalogBulkDelete'
 
@@ -137,7 +138,7 @@ export function CatalogPage<TEntry extends { id: string }, TSortField extends st
         empty={
           isSearching
             ? { title: 'Nothing found', detail: 'Try another search or filter.' }
-            : { title: 'Nothing here yet' }
+            : { title: `No ${pluralize(noun, 0)} yet` }
         }
         selection={props.canSelect ? selection : undefined}
         bulkBar={

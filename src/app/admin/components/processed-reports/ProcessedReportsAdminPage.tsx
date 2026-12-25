@@ -58,7 +58,7 @@ const DECISION_COLUMNS: AdminColumn<ProcessedReport>[] = [
   {
     key: 'processedBy',
     label: 'By',
-    width: 7,
+    width: 6,
     grow: 0.7,
     render: (report) =>
       report.processedByUser
@@ -68,7 +68,7 @@ const DECISION_COLUMNS: AdminColumn<ProcessedReport>[] = [
   {
     key: 'processedNotes',
     label: 'Note',
-    width: 10,
+    width: 9,
     grow: 1.2,
     render: (report) =>
       report.processedNotes ? (
@@ -82,7 +82,7 @@ const DECISION_COLUMNS: AdminColumn<ProcessedReport>[] = [
   {
     key: 'processedAt',
     label: 'Date',
-    width: 7,
+    width: 6,
     sortField: 'processedAt',
     render: (report) =>
       report.processedAt && <LocalizedDate date={report.processedAt} format="date" />,

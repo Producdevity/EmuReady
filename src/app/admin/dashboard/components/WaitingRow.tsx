@@ -18,7 +18,7 @@ export function WaitingRow(props: Props) {
   const facts = [
     oldest?.createdAt &&
       `Oldest: ${[formatTimeAgo(oldest.createdAt), oldest.user?.name && `by ${oldest.user.name}`].filter(Boolean).join(', ')}.`,
-    props.riskCount ? `${props.riskCount} with a risk warning.` : undefined,
+    props.riskCount ? `${props.riskCount.toLocaleString('en')} with a risk warning.` : undefined,
   ].filter(Boolean)
   const detail = props.hasError
     ? 'Could not be loaded'

@@ -20,7 +20,7 @@ export function AdminMenuLink(props: Props) {
       aria-current={props.isActive ? 'page' : undefined}
       onClick={props.onNavigate}
       className={cn(
-        'flex min-h-11.5 items-center gap-3 rounded-xl px-3 font-medium desk:min-h-10',
+        'flex min-h-11.5 items-center gap-3 rounded-xl px-3 font-medium desk:min-h-10 desk:gap-2.5 desk:text-[0.9375rem]',
         props.isActive ? 'bg-well text-accent shadow-sunken' : 'hover:bg-accent/5',
       )}
     >
