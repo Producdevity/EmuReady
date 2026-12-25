@@ -472,6 +472,20 @@ describe('permission logs', () => {
     expect(dated.logs.map((log) => log.id)).toEqual([middle.id])
   })
 
+  it('finds logs by the person, the permission name and its key', async () => {
+    const { actor, permission, oldest, middle, newest } = await createLogs()
+    const ids = [newest.id, middle.id, oldest.id]
+    const search = async (words: string) => {
+      const { logs: found } = await logs.list({ search: words, page: 1, limit: 20 })
+      return found.map((log) => log.id)
+    }
+
+    expect(await search(` ${actor.email} `)).toEqual(ids)
+    expect(await search(permission.label.toUpperCase())).toEqual(ids)
+    expect(await search(permission.key)).toEqual(ids)
+    expect(await search(`${prefix}-nothing`)).toEqual([])
+  })
+
   it('reads one log, a permission timeline and a user activity feed', async () => {
     const { actor, permission, oldest, middle, newest } = await createLogs()
 

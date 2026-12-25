@@ -1,9 +1,9 @@
-import { ChevronDown, CloudUpload, Copy, Trash2 } from 'lucide-react'
+import { ChevronDown, CloudUpload, Trash2 } from 'lucide-react'
 import { useId, useState } from 'react'
+import { CopyValue } from '@/components/admin'
 import { ActionMenu, ActionMenuItem, Button, LocalizedDate } from '@/components/ui'
 import { cn } from '@/lib/utils'
 import { type RouterOutput } from '@/types/trpc'
-import { copyToClipboard } from '@/utils/copyToClipboard'
 import { bytesToHuman } from '@/utils/text'
 
 export type AdminRelease = RouterOutput['adminReleases']['list'][number]
@@ -78,16 +78,7 @@ export function ReleaseRow(props: Props) {
               <div key={copy.label} className="flex items-center gap-4">
                 <dt className="w-20 shrink-0 text-soft">{copy.label}</dt>
                 <dd className="min-w-0 flex-1">
-                  <button
-                    type="button"
-                    aria-label={`Copy ${copy.label}`}
-                    title={copy.value}
-                    onClick={() => copyToClipboard(copy.value, copy.label)}
-                    className="flex min-h-11 w-full cursor-pointer items-center justify-end gap-2 text-accent"
-                  >
-                    <span className="truncate">{copy.value}</span>
-                    <Copy aria-hidden className="size-4 shrink-0" />
-                  </button>
+                  <CopyValue label={copy.label} value={copy.value} />
                 </dd>
               </div>
             ))}

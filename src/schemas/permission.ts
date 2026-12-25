@@ -71,6 +71,7 @@ export type PermissionLogSortField = z.output<typeof PermissionLogSortField>
 
 export const GetPermissionLogsSchema = z
   .object({
+    search: z.string().optional(),
     userId: z.uuid().optional(),
     action: z.enum(PermissionActionType).optional(),
     targetRole: z.enum(Role).optional(),
