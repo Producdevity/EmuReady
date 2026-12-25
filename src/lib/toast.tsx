@@ -7,10 +7,12 @@ const DURATION_MS = 2600
 const DURATION_WITH_ACTION_MS = 6000
 
 interface ToastOptions {
-  /** A toast with the same id takes the place of the earlier one. */
+  /** A toast with the same ID takes its place, and `dismiss` closes it. */
   id?: string
   onAutoClose?: () => void
   onDismiss?: () => void
+  /** At the bottom by default. */
+  position?: ExternalToast['position']
   duration?: number
   action?: { label: string; onClick: () => void }
   description?: ReactNode
@@ -63,6 +65,9 @@ const toast = {
   },
   message: (message: ReactNode, options?: ToastOptions) => {
     show('message', message, options)
+  },
+  dismiss: (id: string) => {
+    sonnerToast.dismiss(id)
   },
 }
 

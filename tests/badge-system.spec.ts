@@ -1,65 +1,40 @@
 import { randomUUID } from 'node:crypto'
 import { test, expect } from './fixtures'
 
-test.describe('Badge System', () => {
-  test.describe('Admin Badge Management', () => {
-    test.use({ storageState: 'tests/.auth/super_admin.json' })
+test.describe('Admin badges', () => {
+  test.use({ storageState: 'tests/.auth/super_admin.json' })
+  test.beforeEach(async ({ page }) => {
+    await page.goto('/admin/badges', { waitUntil: 'domcontentloaded' })
+    await expect(page.getByRole('heading', { level: 1, name: 'Badges' })).toBeVisible()
+  })
 
-    test('should display page heading', async ({ page }) => {
-      await page.goto('/admin/badges', { waitUntil: 'domcontentloaded' })
+  test('shows how many badges there are', async ({ page }) => {
+    await expect(page.getByRole('listitem').filter({ hasText: /^[\d,]+ badges?$/ })).toBeVisible()
+  })
 
-      await expect(page.getByRole('heading', { name: /badge management/i })).toBeVisible()
-    })
+  test('says what is missing in a new badge', async ({ page }) => {
+    await page.getByRole('button', { name: 'Add badge' }).click()
 
-    test('should display badge statistics', async ({ page }) => {
-      await page.goto('/admin/badges', { waitUntil: 'domcontentloaded' })
+    const form = page.getByRole('form', { name: 'Add badge' })
+    await expect(form.getByLabel('Pick a color')).toBeVisible()
+    await form.getByRole('button', { name: 'Add badge' }).click()
+    await expect(form.getByText('Enter a name')).toBeVisible()
+  })
 
-      await expect(page.getByText(/total badges/i)).toBeVisible()
-    })
+  test('adds a badge and finds it in the list', async ({ page }) => {
+    const name = `E2E Badge ${randomUUID()}`.slice(0, 50)
 
-    test('should show badge table or empty state', async ({ page }) => {
-      await page.goto('/admin/badges', { waitUntil: 'domcontentloaded' })
+    await page.getByRole('button', { name: 'Add badge' }).click()
+    const form = page.getByRole('form', { name: 'Add badge' })
+    await form.getByRole('textbox', { name: 'Name' }).fill(name)
+    await form.getByRole('textbox', { name: /^Meaning/ }).fill('Created by e2e')
+    await form.getByRole('button', { name: 'Add badge' }).click()
+    await expect(form).toBeHidden()
 
-      await expect(page.locator('table').or(page.getByText(/no badges/i))).toBeVisible()
-    })
-
-    test('should create a badge and display table columns', async ({ page }) => {
-      const badgeName = `E2E Badge ${randomUUID()}`
-
-      await page.goto('/admin/badges', { waitUntil: 'domcontentloaded' })
-
-      await page.getByRole('button', { name: /create badge/i }).click()
-
-      const dialog = page.locator('[role="dialog"]')
-      await expect(dialog).toBeVisible()
-
-      await dialog.getByPlaceholder(/enter badge name/i).fill(badgeName)
-      await dialog.getByPlaceholder(/enter badge description/i).fill('Created by e2e')
-      await dialog.getByRole('button', { name: /create badge/i }).click()
-
-      await expect(dialog).toBeHidden()
-      await page.getByPlaceholder(/search badges/i).fill(badgeName)
-
-      const table = page.locator('table')
-      await expect(table).toBeVisible()
-      await expect(table.locator('tbody tr', { hasText: badgeName })).toBeVisible()
-
-      const headerText = await page.locator('thead').textContent()
-      expect(headerText?.toLowerCase()).toMatch(/badge/)
-      expect(headerText?.toLowerCase()).toMatch(/status/)
-    })
-
-    test('should open create badge modal', async ({ page }) => {
-      await page.goto('/admin/badges', { waitUntil: 'domcontentloaded' })
-
-      const createButton = page.getByRole('button', { name: /create badge/i })
-      await expect(createButton).toBeVisible()
-      await createButton.click()
-
-      await expect(page.getByText(/create new badge/i)).toBeVisible()
-      await expect(page.getByPlaceholder(/enter badge name/i)).toBeVisible()
-      await expect(page.getByPlaceholder(/enter badge description/i)).toBeVisible()
-      await expect(page.locator('input[type="color"]')).toBeVisible()
-    })
+    await page.getByRole('searchbox', { name: 'Search badges' }).fill(name)
+    const rows = page.getByRole('list', { name: 'Badges' }).getByRole('listitem')
+    await expect(rows).toHaveCount(1)
+    await expect(rows).toContainText(name)
+    await expect(rows).toContainText('0 users')
   })
 })

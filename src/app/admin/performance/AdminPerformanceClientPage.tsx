@@ -9,7 +9,7 @@ import { api } from '@/lib/api'
 import toast from '@/lib/toast'
 import { cn } from '@/lib/utils'
 import { PerformanceScaleSortField } from '@/schemas/performanceScale'
-import { formatCountLabel } from '@/utils/text'
+import { formatCountLabel, pluralize } from '@/utils/text'
 import { Prisma } from '@orm'
 import { DeleteRatingDialog } from './components/DeleteRatingDialog'
 import { RatingForm } from './components/RatingForm'
@@ -49,7 +49,7 @@ export default function AdminPerformanceClientPage() {
         stats.isError
           ? undefined
           : [
-              { value: stats.data?.total, label: 'ratings' },
+              { value: stats.data?.total, label: pluralize('rating', stats.data?.total) },
               { value: stats.data?.withListings, label: 'with reports' },
               { value: stats.data?.withoutListings, label: 'without reports' },
             ]

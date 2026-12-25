@@ -4,6 +4,7 @@ const storageKeys = {
   theme: `${PREFIX}theme`,
   hideDefaultCustomFields: `${PREFIX}hide_default_custom_fields`,
   showEmulatorLogos: `${PREFIX}show_emulator_logos`,
+  reviewShortcuts: `${PREFIX}review_shortcuts`,
   newListing: {
     draft: `${PREFIX}new_report_draft`,
     lastUsedEmulatorSettings: `${PREFIX}last_used_emulator_settings`,

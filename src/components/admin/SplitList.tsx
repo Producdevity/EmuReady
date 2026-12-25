@@ -5,7 +5,7 @@ import getErrorMessage from '@/utils/getErrorMessage'
 import { type AdminListQuery, type AdminPagination } from './admin-list.types'
 import { AdminErrorState } from './AdminErrorState'
 import { SplitListRow, type SplitListRowContent } from './SplitListRow'
-import { SplitView } from './SplitView'
+import { SplitView, type SplitViewSteps } from './SplitView'
 
 interface Props<TEntry extends { id: string }> {
   /** Names the list for screen readers. */
@@ -29,6 +29,10 @@ interface Props<TEntry extends { id: string }> {
     close: () => void
   }
   backLabel: string
+  /** Buttons for the entries around the open one, for lists that are worked through in order. */
+  steps?: SplitViewSteps
+  /** Handled entries whose rows close. */
+  leavingIds?: readonly string[]
   detail: ReactNode
 }
 
@@ -59,6 +63,7 @@ export function SplitList<TEntry extends { id: string }>(props: Props<TEntry>) {
             {...props.renderRow(entry)}
             isOpen={openEntry.openId !== 'new' && openEntry.current?.id === entry.id}
             onOpen={() => openEntry.open(entry.id)}
+            isLeaving={props.leavingIds?.includes(entry.id)}
             isSelected={selection?.ids.includes(entry.id)}
             onSelect={
               selection && ((isSelected: boolean) => selection.toggle(entry.id, isSelected))
@@ -73,6 +78,7 @@ export function SplitList<TEntry extends { id: string }>(props: Props<TEntry>) {
       openId={openEntry.openId}
       onBack={openEntry.close}
       backLabel={props.backLabel}
+      steps={props.steps}
       detail={props.detail}
       list={
         <>

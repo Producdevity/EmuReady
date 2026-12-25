@@ -2,14 +2,15 @@ import { test, expect } from './fixtures'
 import {
   HANDHELD_REPORT_DESCRIPTION,
   PC_REPORT_DESCRIPTION,
-  openFirstAdminReportDetails,
-  searchAdminReports,
-  selectAdminReportType,
+  expectFlagDetails,
+  getFlagRows,
+  openFlag,
+  openFlags,
 } from './helpers/admin-reports'
 import { createPcReport, createReport, withContext } from './helpers/data-factory'
 import { expectEveryRowToMatch } from './helpers/rows'
 
-test.describe('Admin Reports Management Tests - Requires Admin Role', () => {
+test.describe('Flagged reports', () => {
   test.use({ storageState: 'tests/.auth/super_admin.json' })
   test.beforeAll(async ({ browser }) => {
     await withContext(browser, 'tests/.auth/author.json', async (page) => {
@@ -18,105 +19,47 @@ test.describe('Admin Reports Management Tests - Requires Admin Role', () => {
     })
   })
 
-  test.beforeEach(async ({ page }) => {
-    await page.goto('/admin/reports', { waitUntil: 'domcontentloaded' })
-    await expect(page).toHaveURL(/\/admin\/reports/)
+  test('lists the flags with their status', async ({ page }) => {
+    await openFlags(page)
 
-    await expect(page.locator('table').first()).toBeVisible()
-  })
-
-  test('should display reports dashboard with required elements', async ({ page }) => {
-    const reportsTable = page.locator('table').first()
-    await expect(reportsTable).toBeVisible()
-
-    const headers = reportsTable.locator('thead th')
-    const headerTexts = await headers.allTextContents()
-    const headerString = headerTexts.join(' ').toLowerCase()
-
-    expect(headerString).toMatch(/reason/i)
-    expect(headerString).toMatch(/status/i)
-
-    await expect(reportsTable.locator('tbody tr').first()).toBeVisible()
-  })
-
-  test('should filter reports by status', async ({ page }) => {
-    const statusSelect = page.getByRole('combobox', { name: 'Status' })
-    await expect(statusSelect).toBeVisible()
-
-    const rows = page.locator('table tbody tr')
-
-    const resolvedOrEmpty = rows
-      .filter({ hasText: /resolved/i })
-      .first()
-      .or(page.getByText('No reports found matching your criteria.'))
-
-    await statusSelect.selectOption({ label: 'Resolved' })
-    await expect(resolvedOrEmpty).toBeVisible()
-    await expect(rows.filter({ hasText: /pending/i })).toHaveCount(0)
-
-    await statusSelect.selectOption({ label: 'Pending' })
-    await expectEveryRowToMatch(rows, /pending/i)
-  })
-
-  test('should display reported handheld compatibility report details', async ({ page }) => {
-    await selectAdminReportType(page, 'Handheld Reports')
-    await searchAdminReports(page, HANDHELD_REPORT_DESCRIPTION, 'listingReports.get')
-
-    const reportModal = await openFirstAdminReportDetails(page)
-
-    await expect(reportModal).toContainText(HANDHELD_REPORT_DESCRIPTION)
-    await expect(reportModal).toContainText('Reported Compatibility Report')
-    await expect(reportModal).toContainText('Handheld Report')
-    await expect(reportModal.getByText('Device', { exact: true })).toBeVisible()
-    await expect(reportModal.getByRole('button', { name: /view report/i })).toBeVisible()
-
-    const closeButton = reportModal.locator('button').filter({ hasText: /close/i })
-    await expect(closeButton).toBeVisible()
-    await closeButton.click()
-  })
-
-  test('should display reported PC compatibility report details', async ({ page }) => {
-    await selectAdminReportType(page, 'PC Reports')
-    await searchAdminReports(page, PC_REPORT_DESCRIPTION, 'pcListingReports.get')
-
-    const reportModal = await openFirstAdminReportDetails(page)
-
-    await expect(reportModal).toContainText(PC_REPORT_DESCRIPTION)
-    await expect(reportModal).toContainText('Reported Compatibility Report')
-    await expect(reportModal).toContainText('PC Report')
-    await expect(reportModal.getByText('Hardware', { exact: true })).toBeVisible()
-    await expect(reportModal.getByRole('button', { name: /view report/i })).toBeVisible()
-
-    const closeButton = reportModal.locator('button').filter({ hasText: /close/i })
-    await expect(closeButton).toBeVisible()
-    await closeButton.click()
-  })
-
-  test('should handle report status updates', async ({ page }) => {
-    const statusButton = page.locator('button[title="Update Status"]').first()
-    await expect(statusButton).toBeVisible()
-
-    await statusButton.click()
-
-    const dialog = page.locator('[role="dialog"]')
-    await expect(dialog).toBeVisible()
-
-    const statusSelect = dialog.getByRole('combobox', { name: 'New Status' })
-    await expect(statusSelect).toBeVisible()
-
-    const options = await statusSelect.locator('option').allTextContents()
-    expect(options.length).toBeGreaterThan(0)
-
-    const cancelButton = dialog.locator('button').filter({ hasText: /cancel/i })
-    await expect(cancelButton).toBeVisible()
-    await cancelButton.click()
-  })
-
-  test('should display report statistics', async ({ page }) => {
-    const statsLabels = [/total reports/i, /pending/i, /under review/i, /resolved/i, /dismissed/i]
-
-    for (const label of statsLabels) {
-      await expect(page.getByText(label).first()).toBeVisible()
+    await expectEveryRowToMatch(getFlagRows(page), /Pending|In review|Resolved|Dismissed/)
+    for (const label of ['pending', 'in review', 'resolved', 'dismissed']) {
+      await expect(
+        page.getByRole('listitem').filter({ hasText: new RegExp(`^[\\d,]+ ${label}$`) }),
+      ).toBeVisible()
     }
+  })
+
+  test('filters by status', async ({ page }) => {
+    await openFlags(page)
+    const status = page.getByRole('combobox', { name: 'Status' })
+    const rows = getFlagRows(page)
+
+    await status.selectOption({ label: 'Resolved' })
+    await expect(rows.first().or(page.getByText('No flags found'))).toBeVisible()
+    await expect(rows.filter({ hasText: 'Pending' })).toHaveCount(0)
+
+    await status.selectOption({ label: 'Pending' })
+    await expectEveryRowToMatch(rows, /Pending/)
+  })
+
+  test('shows a flagged Handheld Report', async ({ page }) => {
+    await openFlag(page, 'Handheld', HANDHELD_REPORT_DESCRIPTION)
+    await expectFlagDetails(page, 'Handheld')
+  })
+
+  test('shows a flagged PC Report', async ({ page }) => {
+    await openFlag(page, 'PC', PC_REPORT_DESCRIPTION)
+    await expectFlagDetails(page, 'PC')
+  })
+
+  test('saves a status only after a change', async ({ page }) => {
+    await openFlag(page, 'Handheld', HANDHELD_REPORT_DESCRIPTION)
+    const save = page.getByRole('button', { name: 'Save', exact: true })
+    await expect(save).toBeDisabled()
+
+    const status = page.getByRole('radiogroup', { name: 'Status' })
+    await status.getByRole('radio', { checked: true }).press('ArrowRight')
+    await expect(save).toBeEnabled()
   })
 })

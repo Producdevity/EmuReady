@@ -36,7 +36,7 @@ export default function EditEmulatorClientPage(props: Props) {
       }
     >
       {emulator && canManage ? (
-        <div className="grid items-start gap-6 desk:grid-cols-2">
+        <div className="grid grid-cols-1 items-start gap-6 desk:grid-cols-2">
           <Card>
             <h2 className="mb-5 text-section">Details</h2>
             <EmulatorEditForm emulator={emulator} />

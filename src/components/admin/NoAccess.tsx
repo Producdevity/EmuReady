@@ -7,10 +7,13 @@ interface Props {
 
 export function NoAccess(props: Props) {
   return (
-    <EmptyState
-      icon={Lock}
-      title="You cannot open this page"
-      detail={props.detail ?? 'Ask an admin for access.'}
-    />
+    <>
+      <h1 className="sr-only">No access</h1>
+      <EmptyState
+        icon={Lock}
+        title="You cannot open this page"
+        detail={props.detail ?? 'Ask an admin for access.'}
+      />
+    </>
   )
 }

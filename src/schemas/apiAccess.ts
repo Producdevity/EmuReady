@@ -72,4 +72,3 @@ export type AdminCreateApiKeyInput = z.infer<typeof AdminCreateApiKeySchema>
 export type UpdateApiKeyQuotaInput = z.infer<typeof UpdateApiKeyQuotaSchema>
 export type ListApiKeysInput = z.output<typeof ListApiKeysSchema>
 export type GetApiKeyUsageInput = z.infer<typeof GetApiKeyUsageSchema>
-export type ApiKeySortField = z.infer<typeof ApiKeySortFieldSchema>

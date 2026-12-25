@@ -60,7 +60,6 @@ export default function AdminApprovalsClientPage() {
       bulkApprove={(reportIds) => bulkApprove.mutateAsync({ reportIds })}
       bulkReject={(reportIds, notes) => bulkReject.mutateAsync({ reportIds, notes })}
       autoReject={() => autoReject.mutateAsync()}
-      isDeciding={approve.isPending || reject.isPending}
       isAutoRejecting={autoReject.isPending}
       refresh={() =>
         Promise.all([

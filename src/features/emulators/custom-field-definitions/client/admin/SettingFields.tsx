@@ -1,6 +1,7 @@
 import { type ReactNode } from 'react'
 import { toSnakeCase } from 'remeda'
-import { FormField, Input, Select, Toggle } from '@/components/ui'
+import { SwitchRow } from '@/components/admin'
+import { FormField, Input, Select } from '@/components/ui'
 import { supportsPlaceholder } from '@/features/emulators/shared/custom-field-attributes.schemas'
 import { CUSTOM_FIELD_TYPE_OPTIONS } from '@/features/emulators/shared/custom-field-types'
 import { CustomFieldType } from '@orm'
@@ -93,17 +94,11 @@ export function SettingFields(props: Props) {
           )}
         </FormField>
       )}
-      <Toggle
+      <SwitchRow
+        label="Required"
+        hint="Reports cannot be sent without it"
         checked={draft.isRequired}
         onChange={(isRequired) => onChange({ isRequired })}
-        label={
-          <>
-            Required
-            <span className="block text-sm font-normal text-soft">
-              Reports cannot be sent without it
-            </span>
-          </>
-        }
       />
     </>
   )

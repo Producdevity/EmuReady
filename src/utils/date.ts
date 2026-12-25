@@ -54,7 +54,7 @@ export const formatters: Record<DateFormat, (date: Date, locale: Locale) => stri
   shortDate: (date, locale) => format(date, isThisYear(date) ? 'MMM d' : 'MMM d, yyyy', { locale }),
   shortMonthYear: (date, locale) => format(date, 'MMM yyyy', { locale }),
   monthYear: (date, locale) => format(date, 'MMMM yyyy', { locale }),
-  dateTime: (date, locale) => format(date, 'Pp', { locale }),
+  dateTime: (date, locale) => format(date, 'PPp', { locale }),
   timeAgo: (date, locale) => formatDistanceToNow(date, { addSuffix: true, locale }),
   timeOfDay: formatTimeOfDay,
   year: (date, locale) => format(date, 'yyyy', { locale }),

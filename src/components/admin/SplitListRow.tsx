@@ -7,11 +7,15 @@ export interface SplitListRowContent {
   detail?: ReactNode
   leading?: ReactNode
   trailing?: ReactNode
+  /** What went wrong with this entry. */
+  problem?: string
 }
 
 interface Props extends SplitListRowContent {
   isOpen: boolean
   onOpen: () => void
+  /** The entry was handled and its row closes. */
+  isLeaving?: boolean
   isSelected?: boolean
   onSelect?: (isSelected: boolean) => void
 }
@@ -21,9 +25,11 @@ export function SplitListRow(props: Props) {
 
   return (
     <li
+      inert={props.isLeaving}
       className={cn(
         'flex min-h-16 items-center pr-4 first:rounded-t-[inherit] last:rounded-b-[inherit] desk:pr-5',
         props.isOpen ? 'desk:bg-accent/10' : 'hover:bg-accent/5',
+        props.isLeaving && 'overflow-hidden motion-safe:animate-row-leave',
       )}
     >
       {onSelect && (
@@ -53,6 +59,9 @@ export function SplitListRow(props: Props) {
           </span>
           {props.detail && (
             <span className="block text-sm wrap-anywhere text-soft">{props.detail}</span>
+          )}
+          {props.problem && (
+            <span className="block text-sm font-semibold text-danger">{props.problem}</span>
           )}
         </span>
       </button>

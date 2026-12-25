@@ -127,7 +127,9 @@ export async function createHandheldListing(page: Page): Promise<void> {
   await chooseOption(page, 'Emulator', HANDHELD_LISTING_EMULATOR_SEARCH_TERM)
 
   await expect(
-    page.getByRole('heading', { name: `${HANDHELD_LISTING_EMULATOR_SEARCH_TERM} settings` }),
+    page.getByRole('heading', {
+      name: new RegExp(`^${HANDHELD_LISTING_EMULATOR_SEARCH_TERM}.* settings$`),
+    }),
   ).toBeVisible()
 
   await fillAllRequiredCustomFields(page)
@@ -170,7 +172,9 @@ async function fillPcListingForm(page: Page, candidate: PcListingCandidate): Pro
   await chooseOption(page, 'Emulator', PC_LISTING_EMULATOR_SEARCH_TERM)
 
   await expect(
-    page.getByRole('heading', { name: `${PC_LISTING_EMULATOR_SEARCH_TERM} settings` }),
+    page.getByRole('heading', {
+      name: new RegExp(`^${PC_LISTING_EMULATOR_SEARCH_TERM}.* settings$`),
+    }),
   ).toBeVisible()
 
   await fillAllRequiredCustomFields(page)
@@ -415,82 +419,47 @@ async function createApprovedPcListingFixture(authorEmail: string): Promise<List
   }
 }
 
-async function confirmApprovalDialog(page: Page) {
-  const dialog = page.locator('[role="dialog"]')
-  await expect(dialog).toBeVisible()
-
-  const confirmButton = dialog.getByRole('button', {
-    name: /approve anyway|confirm approval/i,
-  })
-  await expect(confirmButton).toBeVisible()
-  await confirmButton.click()
-
-  await expect(dialog).toBeHidden()
+/** The open entry of an approvals page is named by the link in its menu. */
+export async function expectOpenReport(page: Page, path: string) {
+  await page.getByRole('button', { name: /^More for / }).click()
+  await expect(page.getByRole('link', { name: 'View report' })).toHaveAttribute('href', path)
+  await page.keyboard.press('Escape')
 }
 
-async function approvePendingListingRow(page: Page, row: Locator) {
-  const approveButton = row.locator('button[title^="Approve"]').first()
-  await expect(approveButton).toBeVisible()
-  await approveButton.click()
+/** A decision can be undone for a few seconds before it is sent. */
+async function decideOpenReport(page: Page, decide: () => Promise<void>) {
+  const sent = page.waitForResponse((response) =>
+    /istings\.(approve|reject)\b/.test(response.url()),
+  )
+  await decide()
+  await expect(page.getByRole('button', { name: 'Undo' })).toBeVisible()
+  expect((await sent).ok()).toBe(true)
+}
 
-  await confirmApprovalDialog(page)
+/** Approves the open report on an approvals page. */
+export async function approveOpenReport(page: Page) {
+  await decideOpenReport(page, () =>
+    page.getByRole('button', { name: /^Approve( anyway)?$/ }).click(),
+  )
+}
+
+async function openPendingPcReport(page: Page, detailUrl: string) {
+  const id = getListingIdFromDetailUrl(detailUrl)
+  await page.goto(`/admin/pc-listing-approvals?sortField=createdAt&sortDirection=desc&open=${id}`, {
+    waitUntil: 'domcontentloaded',
+  })
+  await expectOpenReport(page, `/pc-listings/${id}`)
 }
 
 export async function approvePendingPcListingByUrl(page: Page, detailUrl: string): Promise<void> {
-  const listingId = getListingIdFromDetailUrl(detailUrl)
-  await page.goto('/admin/pc-listing-approvals?sortField=createdAt&sortDirection=desc', {
-    waitUntil: 'domcontentloaded',
-  })
-  await expect(page.getByText(/loading/i)).toBeHidden()
-
-  const row = page
-    .locator('tbody tr', {
-      has: page.locator(`a[href="/pc-listings/${listingId}"]`),
-    })
-    .first()
-  await expect(row).toBeVisible()
-
-  await approvePendingListingRow(page, row)
-}
-
-async function rejectPendingListingRow(page: Page, row: Locator): Promise<void> {
-  const rejectButton = row.locator('button[title^="Reject"]').first()
-  await expect(rejectButton).toBeVisible()
-
-  await rejectButton.click()
-
-  const dialog = page.locator('[role="dialog"]')
-  await expect(dialog).toBeVisible()
-
-  const textarea = dialog.locator('textarea')
-  await expect(textarea).toBeVisible()
-  await textarea.fill('Rejected by E2E test')
-
-  const confirmBtn = dialog
-    .locator('button')
-    .filter({ hasText: /confirm|reject/i })
-    .last()
-  await expect(confirmBtn).toBeVisible()
-  await confirmBtn.click()
-
-  await expect(dialog).toBeHidden()
+  await openPendingPcReport(page, detailUrl)
+  await approveOpenReport(page)
 }
 
 export async function rejectPendingPcListingByUrl(page: Page, detailUrl: string): Promise<void> {
-  const listingId = getListingIdFromDetailUrl(detailUrl)
-  await page.goto('/admin/pc-listing-approvals?sortField=createdAt&sortDirection=desc', {
-    waitUntil: 'domcontentloaded',
-  })
-  await expect(page.getByText(/loading/i)).toBeHidden()
-
-  const row = page
-    .locator('tbody tr', {
-      has: page.locator(`a[href="/pc-listings/${listingId}"]`),
-    })
-    .first()
-  await expect(row).toBeVisible()
-
-  await rejectPendingListingRow(page, row)
+  await openPendingPcReport(page, detailUrl)
+  await page.getByRole('button', { name: 'Reject', exact: true }).click()
+  await decideOpenReport(page, () => page.getByRole('button', { name: 'Low effort' }).click())
 }
 
 async function findFirstApprovedPcListing(): Promise<string | null> {
@@ -500,7 +469,10 @@ async function findFirstApprovedPcListing(): Promise<string | null> {
     const pcListing = await prisma.pcListing.findFirst({
       where: {
         status: ApprovalStatus.APPROVED,
-        author: { email: { not: REPORT_TARGET_AUTHOR_EMAIL } },
+        author: {
+          email: { not: REPORT_TARGET_AUTHOR_EMAIL },
+          userBans: { none: { isActive: true } },
+        },
       },
       orderBy: { createdAt: 'desc' },
       select: { id: true },
@@ -545,8 +517,8 @@ export async function createCommentFixture(): Promise<{ content: string; reportP
   }
 }
 
-async function submitReportDialog(page: Page, description: string): Promise<Locator> {
-  const dialog = page.locator('[role="dialog"]')
+async function submitFlagDialog(page: Page, description: string): Promise<Locator> {
+  const dialog = page.getByRole('dialog', { name: /^Flag this/ })
   await expect(dialog).toBeVisible()
 
   const reasonSelect = dialog.locator('select')
@@ -563,7 +535,7 @@ async function submitReportDialog(page: Page, description: string): Promise<Loca
   return dialog
 }
 
-async function openReportDialog(page: Page, listingPath: string): Promise<void> {
+async function openFlagDialog(page: Page, listingPath: string): Promise<void> {
   await page.goto(listingPath)
   await expect(page.getByRole('heading', { level: 1 })).toBeVisible()
 
@@ -577,9 +549,9 @@ export async function createReport(
 ): Promise<void> {
   const target = await createApprovedHandheldListingFixture(REPORT_TARGET_AUTHOR_EMAIL)
 
-  await openReportDialog(page, target.path)
+  await openFlagDialog(page, target.path)
 
-  const dialog = await submitReportDialog(page, description)
+  const dialog = await submitFlagDialog(page, description)
   await expect(dialog).toBeHidden()
 }
 
@@ -589,9 +561,9 @@ export async function createPcReport(
 ): Promise<void> {
   const target = await createApprovedPcListingFixture(REPORT_TARGET_AUTHOR_EMAIL)
 
-  await openReportDialog(page, target.path)
+  await openFlagDialog(page, target.path)
 
-  const dialog = await submitReportDialog(page, description)
+  const dialog = await submitFlagDialog(page, description)
   await expect(dialog).toBeHidden()
 }
 
@@ -664,57 +636,33 @@ export async function withContext(
   }
 }
 
-async function openUserDetailsDialog(page: Page, userRow: Locator): Promise<Locator> {
-  const viewDetailsButton = userRow.getByRole('button', { name: 'View User Details' })
-  await expect(viewDetailsButton).toBeVisible()
-
-  const dialog = page.locator('[role="dialog"]')
-  await expect(async () => {
-    if (!(await dialog.isVisible())) {
-      await viewDetailsButton.click()
-    }
-
-    await expect(dialog).toBeVisible({ timeout: 2000 })
-  }).toPass({ timeout: 10000 })
-
-  return dialog
+async function getUserTrust(email: string) {
+  const prisma = createPrismaClient()
+  try {
+    return await prisma.user.findUniqueOrThrow({
+      where: { email },
+      select: { id: true, trustScore: true },
+    })
+  } finally {
+    await prisma.$disconnect()
+  }
 }
 
-export async function resetUserTrustScore(page: Page, targetUserEmail: string): Promise<void> {
-  await page.goto('/admin/users', { waitUntil: 'domcontentloaded' })
-  await expect(page.getByText(/loading/i)).toBeHidden()
+export async function resetUserTrustScore(page: Page, email: string): Promise<void> {
+  const user = await getUserTrust(email)
+  let remaining = -user.trustScore
+  if (remaining === 0) return
 
-  await page.getByPlaceholder(/search.*user/i).fill(targetUserEmail)
-
-  const userRow = page.locator('table tbody tr').filter({ hasText: targetUserEmail }).first()
-  await expect(userRow).toBeVisible()
-  const dialog = await openUserDetailsDialog(page, userRow)
-
-  const scoreElement = dialog.getByLabel('Trust score value')
-  await expect(scoreElement).toBeVisible()
-  const currentScore = parseInt((await scoreElement.textContent()) ?? '0', 10)
-
-  if (currentScore === 0) return
-
-  await dialog.getByRole('button', { name: /trust actions/i }).click()
-
-  let remaining = -currentScore
-
+  await page.goto(`/admin/users/${user.id}?tab=trust`, { waitUntil: 'domcontentloaded' })
   while (remaining !== 0) {
-    const batch = Math.sign(remaining) * Math.min(Math.abs(remaining), 1000)
+    const points = Math.sign(remaining) * Math.min(Math.abs(remaining), 1000)
 
-    await dialog.getByLabel('Reason for trust adjustment').fill('E2E: resetting trust score')
-    await dialog.getByLabel('Custom trust adjustment value').fill(String(batch))
-    await dialog.getByRole('button', { name: /apply/i }).click()
-    await expect(page.getByText(/trust score adjusted/i)).toBeVisible()
+    await page.getByRole('spinbutton', { name: /^Points/ }).fill(String(points))
+    await page.getByRole('textbox', { name: 'Reason' }).fill('E2E: resetting trust score')
+    await page.getByRole('button', { name: /^Change trust by / }).click()
+    await expect(page.getByRole('spinbutton', { name: /^Points/ })).toHaveValue('')
 
-    remaining -= batch
+    remaining -= points
   }
-
-  await dialog.getByRole('button', { name: /close modal/i }).click()
-  await expect(dialog).toBeHidden()
-
-  await userRow.locator('button').first().click()
-  await expect(dialog).toBeVisible()
-  await expect(dialog.getByLabel('Trust score value')).toHaveText('0')
+  await expect.poll(async () => (await getUserTrust(email)).trustScore).toBe(0)
 }

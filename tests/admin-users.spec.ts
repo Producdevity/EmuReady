@@ -1,128 +1,107 @@
 import { test, expect } from './fixtures'
+import type { Page } from '@playwright/test'
 
-test.describe('Admin User Management Tests - Requires Admin Role', () => {
+const AUTHOR_EMAIL = 'author@emuready.com'
+
+function getRows(page: Page) {
+  return page.getByRole('table', { name: 'Users' }).locator('tbody').getByRole('row')
+}
+
+async function openMenu(page: Page) {
+  await getRows(page)
+    .first()
+    .getByRole('button', { name: /^Actions for / })
+    .click()
+}
+
+test.describe('Admin users', () => {
   test.use({ storageState: 'tests/.auth/super_admin.json' })
   test.beforeEach(async ({ page }) => {
     await page.goto('/admin/users', { waitUntil: 'domcontentloaded' })
-    await expect(page).toHaveURL(/\/admin\/users/)
-
-    await expect(page.locator('tbody tr').first()).toBeVisible()
+    await expect(page.getByRole('heading', { level: 1, name: 'Users' })).toBeVisible()
+    await expect(getRows(page).first()).toBeVisible()
   })
 
-  test('should display users list with required columns', async ({ page }) => {
-    const usersTable = page.locator('table').first()
-    await expect(usersTable).toBeVisible()
-
-    const headers = usersTable.locator('thead th')
-    const headerTexts = await headers.allTextContents()
-
-    const expectedHeaders = ['Name', 'Email', 'Role', 'Actions']
-    for (const header of expectedHeaders) {
-      const hasHeader = headerTexts.some((text) =>
-        text.toLowerCase().includes(header.toLowerCase()),
-      )
-      expect(hasHeader).toBe(true)
+  test('lists users with role and trust', async ({ page }) => {
+    const table = page.getByRole('table', { name: 'Users' })
+    for (const name of ['User', 'Role', 'Trust']) {
+      await expect(table.getByRole('columnheader', { name })).toBeVisible()
     }
-
-    const userRows = usersTable.locator('tbody tr')
-    const rowCount = await userRows.count()
-    expect(rowCount).toBeGreaterThan(0)
-
-    const firstRow = userRows.first()
-    const email = await firstRow.locator('td').filter({ hasText: /@/ }).textContent()
-    expect(email).toMatch(/^.+@.+\..+$/)
+    await expect(
+      page.getByRole('listitem').filter({ hasText: /^[1-9][\d,]* users?$/ }),
+    ).toBeVisible()
   })
 
-  test('should support user search', async ({ page }) => {
-    const searchInput = page.getByPlaceholder(/search/i)
-    await expect(searchInput).toBeVisible()
+  test('finds a user by email', async ({ page }) => {
+    await page
+      .getByRole('searchbox', { name: /^Search/ })
+      .last()
+      .fill(AUTHOR_EMAIL)
 
-    await searchInput.fill('author@emuready.com')
-
-    const rows = page.locator('tbody tr')
-    await expect(rows).toHaveCount(1)
-    await expect(rows).toContainText('author@emuready.com')
+    await expect(getRows(page)).toHaveCount(1)
+    await getRows(page).getByRole('link').click()
+    await expect(page.getByText(AUTHOR_EMAIL)).toBeVisible()
   })
 
-  test('keeps the search and sort through a dialog and a reload', async ({ page }) => {
-    const searchInput = page.getByPlaceholder(/search/i)
-    const nameHeader = page.getByRole('columnheader', { name: 'Name', exact: true })
-    await searchInput.fill('author@emuready.com')
+  test('keeps the search and sort through a record and a reload', async ({ page }) => {
+    const search = page.getByRole('searchbox', { name: /^Search/ }).last()
+    const header = page.getByRole('columnheader', { name: 'User' })
+    await search.fill(AUTHOR_EMAIL)
     await expect(page).toHaveURL(/search=author%40emuready\.com/)
-    await nameHeader.getByRole('button').click()
-    await expect(nameHeader).toHaveAttribute('aria-sort', 'ascending')
-    await nameHeader.getByRole('button').click()
-    await expect(nameHeader).toHaveAttribute('aria-sort', 'descending')
+    await header.getByRole('button').click()
+    await expect(header).toHaveAttribute('aria-sort', 'ascending')
+    await header.getByRole('button').click()
+    await expect(header).toHaveAttribute('aria-sort', 'descending')
 
-    await page.locator('button[title="View User Details"]').first().click()
-    const dialog = page.locator('[role="dialog"]')
-    await expect(dialog).toBeVisible()
-    await expect(page).toHaveURL(/userId=/)
-    await dialog.locator('button').filter({ hasText: /close/i }).first().click()
-    await expect(dialog).toBeHidden()
-    await expect(page).not.toHaveURL(/userId=/)
-    await expect(searchInput).toHaveValue('author@emuready.com')
-
-    await page.reload({ waitUntil: 'domcontentloaded' })
-    await expect(searchInput).toHaveValue('author@emuready.com')
-    await expect(nameHeader).toHaveAttribute('aria-sort', 'descending')
-    await expect(page.locator('tbody tr')).toHaveCount(1)
-  })
-
-  test('should handle user role changes', async ({ page }) => {
-    const roleButtons = page.locator('button[title="Change Role"]')
-    await expect(roleButtons.first()).toBeVisible()
-    expect(await roleButtons.count()).toBeGreaterThan(0)
-
-    await roleButtons.first().click()
-
-    const dialog = page.locator('[role="dialog"]')
-    await expect(dialog).toBeVisible()
-
-    const cancelButton = dialog.locator('button').filter({ hasText: /cancel/i })
-    await expect(cancelButton).toBeVisible()
-    await cancelButton.click()
-  })
-
-  test('should handle user banning navigation', async ({ page }) => {
-    const banButtons = page.locator('button[title="Ban User"]')
-    await expect(banButtons.first()).toBeVisible()
-    expect(await banButtons.count()).toBeGreaterThan(0)
-
-    await banButtons.first().click()
-
-    await expect(page).toHaveURL(/\/admin\/user-bans/)
+    await getRows(page).first().getByRole('link').click()
+    await expect(page).toHaveURL(/\/admin\/users\/[^/?]+$/)
+    await expect(page.getByText(AUTHOR_EMAIL)).toBeVisible()
 
     await page.goBack()
-    await expect(page).toHaveURL(/\/admin\/users/)
+    await expect(search).toHaveValue(AUTHOR_EMAIL)
+    await page.reload({ waitUntil: 'domcontentloaded' })
+    await expect(search).toHaveValue(AUTHOR_EMAIL)
+    await expect(header).toHaveAttribute('aria-sort', 'descending')
+    await expect(getRows(page)).toHaveCount(1)
   })
 
-  test('should display user activity history', async ({ page }) => {
-    const viewButton = page.locator('button[title="View User Details"]').first()
-    await expect(viewButton).toBeVisible()
+  test('changes a role only after a choice', async ({ page }) => {
+    await openMenu(page)
+    await page.getByRole('button', { name: 'Change role' }).click()
 
-    await viewButton.click()
-
-    const modal = page.locator('[role="dialog"]')
-    await expect(modal).toBeVisible()
-    await expect(modal.getByText(/loading/i)).toBeHidden()
-
-    await expect(modal.getByPlaceholder('Search reports...')).toBeVisible()
-
-    await modal.getByRole('button', { name: /^Votes/ }).click()
-
-    await expect(modal.getByPlaceholder(/search votes/i)).toBeVisible()
-    await expect(modal.getByPlaceholder('Search reports...')).toBeHidden()
-
-    const closeButton = modal.locator('button').filter({ hasText: /close/i }).first()
-    await expect(closeButton).toBeVisible()
-    await closeButton.click()
+    const dialog = page.getByRole('dialog', { name: /^Role of / })
+    await expect(dialog.getByRole('radio', { checked: true })).toHaveCount(1)
+    await expect(dialog.getByRole('button', { name: 'Save role' })).toBeDisabled()
+    await dialog.getByRole('button', { name: 'Cancel' }).click()
+    await expect(dialog).toBeHidden()
   })
 
-  test('should display user statistics', async ({ page }) => {
-    for (const label of ['Total Users', 'Authors']) {
-      const stat = page.getByText(label, { exact: true }).locator('..')
-      await expect(stat).toHaveText(new RegExp(`^[1-9][\\d,.]*\\s*${label}$`))
-    }
+  test('opens the ban form for the user of the row', async ({ page }) => {
+    await page
+      .getByRole('searchbox', { name: /^Search/ })
+      .last()
+      .fill(AUTHOR_EMAIL)
+    await expect(getRows(page)).toHaveCount(1)
+    await openMenu(page)
+    await page.getByRole('button', { name: 'Ban user' }).click()
+
+    const dialog = page.getByRole('dialog', { name: 'Ban user' })
+    await expect(dialog).toContainText(AUTHOR_EMAIL)
+    await expect(dialog.getByRole('button', { name: 'Ban user' })).toBeDisabled()
+    await dialog.getByRole('button', { name: 'Cancel' }).click()
+  })
+
+  test('shows the reports and votes of a user', async ({ page }) => {
+    await getRows(page).first().getByRole('link').click()
+
+    await expect(page.getByRole('tab', { name: 'Reports' })).toHaveAttribute(
+      'aria-selected',
+      'true',
+    )
+    await expect(page.getByRole('searchbox', { name: /^Search game, device/ })).toBeVisible()
+
+    await page.getByRole('tab', { name: 'Votes' }).click()
+    await expect(page).toHaveURL(/tab=votes/)
+    await expect(page.getByRole('combobox', { name: 'Vote' })).toBeVisible()
   })
 })

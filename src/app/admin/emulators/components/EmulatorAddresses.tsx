@@ -21,22 +21,21 @@ export function EmulatorAddresses(props: Props) {
 
   return (
     <div className="-ml-2 flex">
-      {addresses.map(({ label, url, icon }) => (
-        <Button
-          key={label}
-          variant="ghost"
-          size="icon"
-          icon={icon}
-          disabled={!url}
-          aria-label={
-            url ? `Copy address of ${emulator.name}: ${label}` : `${emulator.name}: no ${label}`
-          }
-          title={url ?? `No address: ${label}`}
-          onClick={() => {
-            if (url) copyToClipboard(url, 'address')
-          }}
-        />
-      ))}
+      {addresses.map(({ label, url, icon }) =>
+        url ? (
+          <Button
+            key={label}
+            variant="ghost"
+            size="icon"
+            icon={icon}
+            aria-label={`Copy address of ${emulator.name}: ${label}`}
+            title={url}
+            onClick={() => copyToClipboard(url, 'address')}
+          />
+        ) : (
+          <span key={label} className="size-11.5" />
+        ),
+      )}
     </div>
   )
 }

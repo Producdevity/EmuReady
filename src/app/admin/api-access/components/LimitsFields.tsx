@@ -20,7 +20,7 @@ export function LimitsFields(props: Props) {
 
   return (
     <div className="space-y-2">
-      <div className="grid gap-4 sm:grid-cols-2">
+      <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
         {LIMITS.map(({ key, label }) => (
           <FormField key={key} label={label} error={props.isUnlimited ? undefined : errors[key]}>
             {(field) => (

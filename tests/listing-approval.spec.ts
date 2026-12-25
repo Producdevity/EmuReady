@@ -1,7 +1,9 @@
 import { test, expect } from './fixtures'
 import {
+  approveOpenReport,
   createPendingHandheldListingFixture,
   createPendingPcListingFixture,
+  expectOpenReport,
 } from './helpers/data-factory'
 import type { Locator, Page } from '@playwright/test'
 
@@ -11,7 +13,7 @@ async function openReviewDialog(page: Page, path: string, action: 'Approve' | 'R
 
   await page.getByRole('button', { name: action, exact: true }).click()
 
-  const dialog = page.locator('[role="dialog"]')
+  const dialog = page.getByRole('dialog', { name: new RegExp(`^${action} `) })
   await expect(dialog).toBeVisible()
 
   return dialog
@@ -28,83 +30,72 @@ async function closeDialog(dialog: Locator) {
   await expect(dialog).toBeHidden()
 }
 
-test.describe('Listing Approval Workflow Tests - Requires Admin Role', () => {
+test.describe('Report approvals', () => {
   test.use({ storageState: 'tests/.auth/super_admin.json' })
-  test.beforeEach(async ({ page }) => {
-    await page.goto('/admin/approvals', { waitUntil: 'domcontentloaded' })
-    await expect(page).toHaveURL(/\/admin\/approvals/)
 
-    await expect(page.locator('main').first()).toBeVisible()
+  async function openApprovals(page: Page) {
+    const { id } = await createPendingHandheldListingFixture()
+    await page.goto(`/admin/approvals?sortField=createdAt&sortDirection=desc&open=${id}`, {
+      waitUntil: 'domcontentloaded',
+    })
+    await expect(page.getByRole('heading', { level: 1, name: 'Handheld approvals' })).toBeVisible()
+    await expectOpenReport(page, `/listings/${id}`)
+    return page.getByRole('list', { name: 'Pending Handheld Reports' }).getByRole('listitem')
+  }
+
+  test('shows a waiting report with its details', async ({ page }) => {
+    const rows = await openApprovals(page)
+    await expect(rows.first()).toBeVisible()
+
+    for (const label of ['Device', 'Emulator', 'User', 'Sent']) {
+      await expect(page.getByRole('term').filter({ hasText: label }).first()).toBeVisible()
+    }
+    await expect(page.getByRole('button', { name: /^Approve( anyway)?$/ })).toBeVisible()
   })
 
-  test('should display pending listings for approval with required information', async ({
-    page,
-  }) => {
-    const table = page.locator('table').first()
-    await expect(table).toBeVisible()
+  test('offers reasons to reject', async ({ page }) => {
+    await openApprovals(page)
+    const reject = page.getByRole('button', { name: 'Reject', exact: true })
+    await reject.click()
 
-    const approveButtons = page.locator('button[title="Approve Handheld Report"]')
-    const rejectButtons = page.locator('button[title="Reject Handheld Report"]')
-
-    expect(await approveButtons.count()).toBeGreaterThan(0)
-    expect(await rejectButtons.count()).toBeGreaterThan(0)
+    await expect(page.getByRole('button', { name: 'Missing information' })).toBeVisible()
+    await page.getByRole('textbox', { name: 'Note for the user, optional' }).fill('No version')
+    await expect(page.getByRole('button', { name: 'Reject with only this note' })).toBeVisible()
+    await reject.click()
+    await expect(page.getByRole('button', { name: 'Missing information' })).toBeHidden()
   })
 
-  test('should show submission details for review', async ({ page }) => {
-    const table = page.locator('table').first()
-    await expect(table).toBeVisible()
+  test('brings a report back with Undo', async ({ page }) => {
+    await openApprovals(page)
+    const title = await page.getByRole('heading', { level: 2 }).first().innerText()
+    await page.getByRole('button', { name: /^Approve( anyway)?$/ }).click()
+    await page.getByRole('button', { name: 'Undo' }).click()
 
-    const viewLinks = page.locator('tbody').getByRole('link', { name: 'View Handheld Report' })
-    await expect(viewLinks.first()).toBeVisible()
-
-    const href = await viewLinks.first().getAttribute('href')
-    expect(href).toMatch(/\/listings\/[^/]+/)
+    await expect(page.getByRole('button', { name: 'Undo' })).toBeHidden()
+    await expect(page.getByRole('heading', { level: 2, name: title }).first()).toBeVisible()
   })
 
-  test('should handle rejection with feedback', async ({ page }) => {
-    const rejectButtons = page.locator('button[title="Reject Handheld Report"]')
-    await expect(rejectButtons.first()).toBeVisible()
+  test('approves a report and opens the next one', async ({ page }) => {
+    await openApprovals(page)
+    const approved = new URL(page.url()).searchParams.get('open')
+    await approveOpenReport(page)
 
-    await rejectButtons.first().click()
-
-    const rejectDialog = page.locator('[role="dialog"]')
-    await expect(rejectDialog).toBeVisible()
-
-    const feedbackField = rejectDialog.locator('textarea')
-    await expect(feedbackField).toBeVisible()
-    await feedbackField.fill('Please provide more detailed performance notes')
-
-    const cancelButton = rejectDialog.locator('button').filter({ hasText: /cancel/i })
-    await expect(cancelButton).toBeVisible()
-    await cancelButton.click()
+    await expect(page.getByRole('button', { name: /^More for / })).toBeVisible()
+    expect(new URL(page.url()).searchParams.get('open')).not.toBe(approved)
   })
 
-  test('should support quick approval actions', async ({ page }) => {
-    const approveButton = page.locator('button[title="Approve Handheld Report"]').first()
-    await expect(approveButton).toBeVisible()
+  test('offers actions for the selected reports', async ({ page }) => {
+    const rows = await openApprovals(page)
+    await rows.first().getByRole('checkbox').check()
 
-    await approveButton.click()
+    await expect(page.getByText('1 selected')).toBeVisible()
+    await expect(page.getByRole('button', { name: 'Approve selected' })).toBeVisible()
+    await page.getByRole('button', { name: 'Reject selected' }).click()
+    const dialog = page.getByRole('dialog', { name: 'Reject 1 Handheld Report?' })
+    await closeDialog(dialog)
 
-    const confirmDialog = page.locator('[role="dialog"]')
-    await expect(confirmDialog).toBeVisible()
-
-    const cancelButton = confirmDialog.locator('button').filter({ hasText: /cancel/i })
-    await expect(cancelButton).toBeVisible()
-    await cancelButton.click()
-
-    await expect(page).toHaveURL(/\/admin\/approvals/)
-  })
-
-  test('should batch process approvals', async ({ page }) => {
-    const selectAll = page.locator('thead input[type="checkbox"]')
-    await expect(selectAll).toBeVisible()
-
-    await selectAll.check()
-
-    const approveSelected = page.locator('button').filter({ hasText: /approve selected/i })
-    await expect(approveSelected).toBeVisible()
-
-    await selectAll.uncheck()
+    await page.getByRole('button', { name: 'Clear', exact: true }).click()
+    await expect(page.getByRole('button', { name: 'Approve selected' })).toBeHidden()
   })
 
   test('should use the shared approval modal on listing detail pages', async ({ page }) => {

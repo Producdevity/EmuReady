@@ -5,7 +5,7 @@ import { LOOKUP_PAGINATION } from '@/data/constants'
 import { useAdminTable } from '@/hooks/admin'
 import { api } from '@/lib/api'
 import { DeviceBrandSortField } from '@/schemas/deviceBrand'
-import { formatCountLabel } from '@/utils/text'
+import { formatCountLabel, pluralize } from '@/utils/text'
 import { Prisma } from '@orm'
 import { BrandForm } from './components/BrandForm'
 
@@ -51,7 +51,7 @@ export default function AdminBrandsClientPage() {
         stats.isError
           ? undefined
           : [
-              { value: stats.data?.total, label: 'brands' },
+              { value: stats.data?.total, label: pluralize('brand', stats.data?.total) },
               { value: stats.data?.withDevices, label: 'with devices' },
               { value: stats.data?.withoutDevices, label: 'without devices' },
             ]

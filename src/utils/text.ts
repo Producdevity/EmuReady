@@ -1,5 +1,9 @@
+export function pluralize(word: string, count: number | undefined) {
+  return count === 1 ? word : `${word}s`
+}
+
 export function formatCountLabel(word: string, count: number) {
-  return `${count.toLocaleString('en')} ${word}${count === 1 ? '' : 's'}`
+  return `${count.toLocaleString('en')} ${pluralize(word, count)}`
 }
 
 export function normalizeWhitespace(value: string): string {

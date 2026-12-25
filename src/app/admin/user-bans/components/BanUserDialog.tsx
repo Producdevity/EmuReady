@@ -95,6 +95,7 @@ export function BanUserDialog(props: Props) {
           {(field) => (
             <Autocomplete
               {...field}
+              aria-label="User"
               options={userOptions}
               value={userId}
               onChange={setUserId}

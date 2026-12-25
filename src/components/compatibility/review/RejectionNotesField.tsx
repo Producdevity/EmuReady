@@ -2,14 +2,7 @@
 
 import { useId } from 'react'
 import { Button, TextArea } from '@/components/ui'
-
-const REJECTION_PRESETS = [
-  'Spam',
-  'Low effort',
-  'Missing information',
-  'Incorrect information',
-  'Emulator version incorrect/missing',
-] as const
+import { REJECTION_REASONS } from './rejectionReasons'
 
 interface Props {
   value: string
@@ -25,7 +18,7 @@ export function RejectionNotesField(props: Props) {
         Rejection Notes (Optional)
       </label>
       <div className="mb-3 flex flex-wrap gap-2">
-        {REJECTION_PRESETS.map((preset) => (
+        {REJECTION_REASONS.map((preset) => (
           <Button
             key={preset}
             variant="secondary"

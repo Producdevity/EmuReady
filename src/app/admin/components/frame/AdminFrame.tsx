@@ -52,7 +52,7 @@ export function AdminFrame(props: Props) {
       : ((getActiveMenuItem(pathname, groups) ?? page)?.label ?? 'Overview')
 
   return (
-    <div className="page-width items-start gap-10 pt-4.5 pb-16 desk:grid desk:grid-cols-[15.5rem_minmax(0,1fr)] desk:pt-7">
+    <div className="group/admin page-width gap-10 pt-4.5 max-desk:flex max-desk:min-h-[calc(100dvh-var(--header-height))] max-desk:flex-col max-desk:gap-0 desk:grid desk:grid-cols-[15.5rem_minmax(0,1fr)] desk:items-start desk:pt-7 desk:pb-16">
       <nav
         aria-label="Admin"
         data-testid="admin-nav"
@@ -61,35 +61,42 @@ export function AdminFrame(props: Props) {
         <AdminMenu viewer={viewer} groups={groups} counts={counts} />
       </nav>
 
-      <Dialog open={isMenuOpen} onOpenChange={setIsMenuOpen}>
-        <DialogTrigger asChild>
-          <Button variant="secondary" isFullWidth className="mb-6 justify-start desk:hidden">
-            <Menu aria-hidden />
-            <span className="min-w-0 flex-1 truncate text-left">{`Admin: ${pageName}`}</span>
-            <ChevronDown aria-hidden />
-          </Button>
-        </DialogTrigger>
-        <DialogContent
-          className="content-start"
-          aria-describedby={undefined}
-          onOpenAutoFocus={(event) => event.preventDefault()}
-        >
-          <DialogHeader>
-            <DialogTitle>Admin</DialogTitle>
-          </DialogHeader>
-          <nav aria-label="Admin pages" className="-mx-2">
-            <AdminMenu
-              viewer={viewer}
-              groups={groups}
-              counts={counts}
-              areAllOpen
-              onNavigate={() => setIsMenuOpen(false)}
-            />
-          </nav>
-        </DialogContent>
-      </Dialog>
-
       <div className="min-w-0">{hasAccess ? props.children : <NoAccess />}</div>
+
+      <div className="pointer-events-none sticky bottom-0 z-20 -mx-(--page-side) mt-auto bg-linear-to-t from-ground from-66% to-transparent px-(--page-side) pt-6 pb-4 group-has-data-bottom-bar/admin:hidden desk:hidden">
+        <Dialog open={isMenuOpen} onOpenChange={setIsMenuOpen}>
+          <DialogTrigger asChild>
+            <Button
+              variant="secondary"
+              isFullWidth
+              aria-label={`Admin menu: ${pageName}`}
+              className="pointer-events-auto shadow-floating"
+            >
+              <Menu aria-hidden />
+              <span className="truncate">{pageName}</span>
+              <ChevronDown aria-hidden />
+            </Button>
+          </DialogTrigger>
+          <DialogContent
+            className="content-start"
+            aria-describedby={undefined}
+            onOpenAutoFocus={(event) => event.preventDefault()}
+          >
+            <DialogHeader>
+              <DialogTitle>Admin</DialogTitle>
+            </DialogHeader>
+            <nav aria-label="Admin pages" className="-mx-2">
+              <AdminMenu
+                viewer={viewer}
+                groups={groups}
+                counts={counts}
+                areAllOpen
+                onNavigate={() => setIsMenuOpen(false)}
+              />
+            </nav>
+          </DialogContent>
+        </Dialog>
+      </div>
     </div>
   )
 }

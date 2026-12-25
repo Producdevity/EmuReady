@@ -2,14 +2,22 @@
 
 import { Gamepad2 } from 'lucide-react'
 import Link from 'next/link'
+import { useRouter } from 'next/navigation'
 import { type ReactNode, useState } from 'react'
 import { BulkRejectDialog } from '@/app/admin/components/BulkRejectDialog'
 import { GameCover } from '@/app/admin/components/GameCover'
+import {
+  FailedDecisions,
+  isApproval,
+  type ReviewDecision,
+  ShortcutsLine,
+  useReviewQueue,
+} from '@/app/admin/components/queue'
+import { RatingMark } from '@/app/admin/components/RatingMark'
 import { type ReportStats } from '@/app/admin/components/report-stats'
 import { ADMIN_ROUTES } from '@/app/admin/config/routes'
 import { confirmBulkApproval } from '@/app/admin/utils'
 import {
-  AdminNotice,
   AdminPage,
   type AdminListQuery,
   type AdminPagination,
@@ -18,22 +26,10 @@ import {
   ReviewRiskAutoRejectPanel,
   SplitList,
 } from '@/components/admin'
-import {
-  getHighestReviewRiskSeverity,
-  getReviewRiskGroups,
-  type OpenReview,
-  ReviewReportDialog,
-  type ReviewSource,
-} from '@/components/compatibility/review'
-import {
-  Button,
-  FilterSelect,
-  PerformanceBadge,
-  SegmentedControl,
-  useConfirmDialog,
-} from '@/components/ui'
+import { REJECTION_REASONS, type ReviewSource } from '@/components/compatibility/review'
+import { Button, FilterSelect, SegmentedControl, useConfirmDialog } from '@/components/ui'
 import { REPORT_KINDS, reportHref } from '@/data/report-kinds'
-import { useOpenEntry, useSortSelect } from '@/hooks/admin'
+import { useSortSelect } from '@/hooks/admin'
 import { type ReportType } from '@/lib/analytics'
 import { api } from '@/lib/api'
 import { hasPermission, PERMISSIONS } from '@/utils/permission-system'
@@ -77,7 +73,6 @@ interface Props<TReport extends PendingReport, THardwareSortField extends string
   bulkApprove: (reportIds: string[]) => Promise<ServerMessage>
   bulkReject: (reportIds: string[], notes: string | undefined) => Promise<ServerMessage>
   autoReject: () => Promise<ServerMessage>
-  isDeciding: boolean
   isAutoRejecting: boolean
   refresh: () => Promise<unknown>
 }
@@ -104,40 +99,40 @@ export function PendingReportsAdminPage<
   })
   const pendingGames = gameStatsQuery.data?.pending ?? 0
   const sortSelect = useSortSelect(table, state.sortFields)
-  const openEntry = useOpenEntry(reports)
-  const [review, setReview] = useState<OpenReview<TReport> | null>(null)
+  const router = useRouter()
   const [isRejecting, setIsRejecting] = useState(false)
   const [isBulkRunning, setIsBulkRunning] = useState(false)
   const confirm = useConfirmDialog()
+
+  const getEditHref = (report: TReport) => `/admin${reportHref(reportType, report.id)}/edit`
+
+  async function send(report: TReport, decision: ReviewDecision) {
+    if (!isApproval(decision)) {
+      await props.reject(report.id, decision.notes)
+      return undefined
+    }
+    const result = await props.approve(report.id)
+    return result.status === ApprovalStatus.REJECTED
+      ? `${report.game.title} was rejected automatically because its author is banned.`
+      : undefined
+  }
+
+  const queue = useReviewQueue({
+    entries: reports,
+    pagination,
+    getTitle: (report) => report.game.title,
+    send,
+    refresh: props.refresh,
+    reasons: REJECTION_REASONS,
+    selection,
+    onEdit: canEdit ? (report) => router.push(getEditHref(report)) : undefined,
+  })
+  const { openEntry } = queue
 
   async function run(action: () => Promise<string>, failure: string) {
     const succeeded = await runWithToast(action, failure)
     await props.refresh()
     return succeeded
-  }
-
-  async function submitReview({ report, decision }: OpenReview<TReport>, notes?: string) {
-    const isApproval = decision === ApprovalStatus.APPROVED
-    const succeeded = isApproval
-      ? await run(async () => {
-          const result = await props.approve(report.id)
-          return result.status === ApprovalStatus.REJECTED
-            ? `${copy.label} rejected automatically because its author is banned.`
-            : `${copy.label} approved.`
-        }, `Failed to approve ${copy.noun}`)
-      : await run(async () => {
-          await props.reject(report.id, notes)
-          return `${copy.label} rejected.`
-        }, `Failed to reject ${copy.noun}`)
-    if (!succeeded) return
-    setReview(null)
-    openEntry.openNextAfter(report.id)
-  }
-
-  function approve(report: TReport) {
-    const approval = { report, decision: ApprovalStatus.APPROVED }
-    if (getHighestReviewRiskSeverity(getReviewRiskGroups(report))) setReview(approval)
-    else void submitReview(approval)
   }
 
   async function bulkApprove() {
@@ -203,6 +198,19 @@ export function PendingReportsAdminPage<
     <AdminPage
       title={reportType === 'pc' ? 'PC approvals' : 'Handheld approvals'}
       isHeaderHiddenOnPhone={openEntry.openId !== null}
+      subtitle={
+        pendingGames > 0 && (
+          <span className="flex items-start gap-2.5">
+            <Gamepad2 aria-hidden className="mt-0.5 size-5 shrink-0 text-warning" />
+            <span>
+              {`${formatCountLabel('game', pendingGames)} ${pendingGames === 1 ? 'waits' : 'wait'} for review. Approve a game before its reports. `}
+              <Link href={ADMIN_ROUTES.GAME_APPROVALS} className="text-accent hover:underline">
+                View games
+              </Link>
+            </span>
+          </span>
+        )
+      }
       facts={
         canViewStatistics
           ? [
@@ -226,8 +234,10 @@ export function PendingReportsAdminPage<
     >
       <SplitList
         label={`Pending ${copy.noun}s`}
-        backLabel={reportType === 'pc' ? 'PC approvals' : 'Handheld approvals'}
-        entries={reports}
+        backLabel="List"
+        entries={queue.rows}
+        leavingIds={queue.leavingIds}
+        steps={queue.steps}
         query={props.queue.query}
         pagination={pagination}
         onPageChange={table.setPage}
@@ -239,28 +249,17 @@ export function PendingReportsAdminPage<
             : { title: 'Nothing is waiting', detail: 'New reports appear here.' }
         }
         toolbar={
-          <AdminToolbar
-            search={{ value: table.search, onChange: table.setSearch, label: 'Search reports' }}
-          >
-            <FilterSelect label="Sort" options={sorts} {...sortSelect} />
-          </AdminToolbar>
+          <>
+            <FailedDecisions {...queue.failures} />
+            <AdminToolbar
+              search={{ value: table.search, onChange: table.setSearch, label: 'Search reports' }}
+            >
+              <FilterSelect label="Sort" options={sorts} {...sortSelect} />
+            </AdminToolbar>
+          </>
         }
         notice={
           <>
-            {pendingGames > 0 && (
-              <AdminNotice
-                icon={Gamepad2}
-                title={`${formatCountLabel('game', pendingGames)} ${pendingGames === 1 ? 'waits' : 'wait'} for review`}
-                className="mb-4.5"
-                action={
-                  <Button asChild variant="secondary" size="sm">
-                    <Link href={ADMIN_ROUTES.GAME_APPROVALS}>View games</Link>
-                  </Button>
-                }
-              >
-                Approve the game before its reports.
-              </AdminNotice>
-            )}
             {state.canAutoReject && isRiskOnly && (
               <ReviewRiskAutoRejectPanel
                 reportLabel={RISK_SCOPES[reportType]}
@@ -284,35 +283,33 @@ export function PendingReportsAdminPage<
           trailing: (
             <>
               <RiskIcon report={report} />
-              {report.performance && (
-                <PerformanceBadge
-                  rank={report.performance.rank}
-                  label={report.performance.label}
-                  description={report.performance.description}
-                />
-              )}
+              {report.performance && <RatingMark performance={report.performance} />}
             </>
           ),
+          problem: queue.getProblem(report.id),
         })}
         bulkBar={
-          <BulkBar
-            selectedIds={selection.ids}
-            pageIds={(reports ?? []).map((report) => report.id)}
-            onChange={selection.set}
-            getUrl={(id) => reportHref(reportType, id)}
-          >
-            <Button size="sm" onClick={() => void bulkApprove()} isLoading={isBulkRunning}>
-              Approve selected
-            </Button>
-            <Button
-              variant="danger"
-              size="sm"
-              onClick={() => setIsRejecting(true)}
-              disabled={isBulkRunning}
+          <>
+            <ShortcutsLine isOn={queue.shortcuts.isOn} onToggle={queue.shortcuts.toggle} />
+            <BulkBar
+              selectedIds={selection.ids}
+              pageIds={(reports ?? []).map((report) => report.id)}
+              onChange={selection.set}
+              getUrl={(id) => reportHref(reportType, id)}
             >
-              Reject selected
-            </Button>
-          </BulkBar>
+              <Button size="sm" onClick={() => void bulkApprove()} isLoading={isBulkRunning}>
+                Approve selected
+              </Button>
+              <Button
+                variant="danger"
+                size="sm"
+                onClick={() => setIsRejecting(true)}
+                disabled={isBulkRunning}
+              >
+                Reject selected
+              </Button>
+            </BulkBar>
+          </>
         }
         detail={
           current && (
@@ -321,10 +318,8 @@ export function PendingReportsAdminPage<
               report={current}
               hardware={props.getHardware(current)}
               reportHref={reportHref(reportType, current.id)}
-              editHref={canEdit ? `/admin${reportHref(reportType, current.id)}/edit` : undefined}
-              isDeciding={props.isDeciding}
-              onApprove={() => approve(current)}
-              onReject={() => setReview({ report: current, decision: ApprovalStatus.REJECTED })}
+              editHref={canEdit ? getEditHref(current) : undefined}
+              bar={queue.bar}
             >
               {props.renderContext?.(current)}
             </PendingReportCard>
@@ -332,16 +327,6 @@ export function PendingReportsAdminPage<
         }
       />
 
-      {review && (
-        <ReviewReportDialog
-          reportType={reportType}
-          report={review.report}
-          decision={review.decision}
-          isSubmitting={props.isDeciding}
-          onClose={() => setReview(null)}
-          onSubmit={(notes) => void submitReview(review, notes)}
-        />
-      )}
       {isRejecting && (
         <BulkRejectDialog
           count={selection.ids.length}

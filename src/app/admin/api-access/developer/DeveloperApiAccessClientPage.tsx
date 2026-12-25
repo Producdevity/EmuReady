@@ -15,6 +15,7 @@ import { useAdminTable, useOpenEntry, useSortSelect } from '@/hooks/admin'
 import { api } from '@/lib/api'
 import { ApiKeySortFieldSchema } from '@/schemas/apiAccess'
 import { roleIncludesRole } from '@/utils/permission-system'
+import { pluralize } from '@/utils/text'
 import { Prisma, Role } from '@orm'
 
 const SORT_OPTIONS = [
@@ -81,9 +82,12 @@ export default function DeveloperApiAccessClientPage() {
         stats.isError
           ? undefined
           : [
-              { value: stats.data?.total, label: 'keys' },
+              { value: stats.data?.total, label: pluralize('key', stats.data?.total) },
               { value: stats.data?.active, label: 'active' },
-              { value: stats.data?.recentRequests, label: 'requests in 24 hours' },
+              {
+                value: stats.data?.recentRequests,
+                label: `${pluralize('request', stats.data?.recentRequests)} in 24 hours`,
+              },
             ]
       }
     >

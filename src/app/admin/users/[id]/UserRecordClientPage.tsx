@@ -118,12 +118,12 @@ export default function UserRecordClientPage(props: Props) {
             </Link>
           </Button>
           {can.canBan && (
-            <Button variant="secondary" size="sm" icon={Ban} onClick={() => setDialog('ban')}>
+            <Button variant="danger" size="sm" icon={Ban} onClick={() => setDialog('ban')}>
               Ban user
             </Button>
           )}
           {can.canDelete && (
-            <Button variant="secondary" size="sm" icon={Trash2} onClick={() => setDialog('delete')}>
+            <Button variant="danger" size="sm" icon={Trash2} onClick={() => setDialog('delete')}>
               Delete user
             </Button>
           )}

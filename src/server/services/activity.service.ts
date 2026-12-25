@@ -32,7 +32,7 @@ const PERCENTAGE_MULTIPLIER = 100
 const FULL_PERCENTAGE = 100
 const ZERO_PERCENTAGE = 0
 
-export namespace ActivityTypes {
+namespace ActivityTypes {
   export type RecentUser = {
     id: string
     name: string | null

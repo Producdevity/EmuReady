@@ -79,7 +79,7 @@ export function ReleaseForm() {
               People who follow new releases get a notification.
             </p>
           )}
-          <div className="grid gap-4 sm:grid-cols-2">
+          <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
             <FormField label="Version" error={errors.versionName} isRequired>
               {(field) => (
                 <Input

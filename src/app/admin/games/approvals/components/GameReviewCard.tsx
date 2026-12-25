@@ -1,21 +1,25 @@
-import { Check, Copy, ExternalLink, Pencil, X } from 'lucide-react'
-import Link from 'next/link'
+import { Copy, ExternalLink, Pencil } from 'lucide-react'
 import { AdminUserLink } from '@/app/admin/components/AdminUserLink'
+import { DecisionBar, type DecisionBarState } from '@/app/admin/components/queue'
 import { ADMIN_ROUTES } from '@/app/admin/config/routes'
 import { GameImageViewer } from '@/app/admin/games/components/GameImageViewer'
 import { PlainDetails, StatusBadge } from '@/components/admin'
-import { Badge, Button, Card, DetailRow, LocalizedDate } from '@/components/ui'
+import {
+  ActionMenuItem,
+  ActionMenuLink,
+  Badge,
+  Card,
+  DetailRow,
+  LocalizedDate,
+} from '@/components/ui'
 import { getTgdbGameId } from '@/schemas/gameMetadata'
 import { copyToClipboard } from '@/utils/copyToClipboard'
-import { ApprovalStatus } from '@orm'
 import { type ReviewedGame } from './reviewed-game'
 
 interface Props {
   game: ReviewedGame
   canEdit: boolean
-  isDeciding: boolean
-  onApprove: () => void
-  onReject: () => void
+  bar: DecisionBarState
 }
 
 export function GameReviewCard(props: Props) {
@@ -23,13 +27,35 @@ export function GameReviewCard(props: Props) {
   const tgdbGameId = getTgdbGameId(game)
 
   return (
-    <Card>
-      <div className="mb-4 flex flex-wrap items-center gap-3">
+    <Card className="flex flex-col duration-200 motion-safe:animate-in motion-safe:fade-in motion-safe:slide-in-from-right-3">
+      <div className="flex flex-wrap items-center gap-3">
         <h2 className="mr-auto text-section wrap-anywhere">{game.title}</h2>
         {game.isErotic && <Badge variant="danger">18+</Badge>}
         <StatusBadge status={game.status} />
       </div>
-      <GameImageViewer game={game} />
+      <DecisionBar title={game.title} status={game.status} bar={props.bar}>
+        {props.canEdit && (
+          <ActionMenuLink
+            icon={Pencil}
+            label="Edit game"
+            href={`${ADMIN_ROUTES.GAMES}/${game.id}`}
+          />
+        )}
+        <ActionMenuLink
+          icon={ExternalLink}
+          label="View game"
+          href={`/games/${game.id}`}
+          target="_blank"
+        />
+        <ActionMenuItem
+          icon={Copy}
+          label="Copy ID"
+          onSelect={() => copyToClipboard(game.id, 'game ID')}
+        />
+      </DecisionBar>
+      <div className="mt-4">
+        <GameImageViewer game={game} />
+      </div>
       <PlainDetails className="mt-3">
         <DetailRow label="System">{game.system.name}</DetailRow>
         <DetailRow label="Added by">
@@ -52,31 +78,6 @@ export function GameReviewCard(props: Props) {
           </DetailRow>
         )}
       </PlainDetails>
-      <div className="mt-6 flex flex-wrap gap-3">
-        {game.status !== ApprovalStatus.APPROVED && (
-          <Button icon={Check} onClick={props.onApprove} isLoading={props.isDeciding}>
-            Approve
-          </Button>
-        )}
-        {game.status !== ApprovalStatus.REJECTED && (
-          <Button variant="danger" icon={X} onClick={props.onReject} disabled={props.isDeciding}>
-            Reject
-          </Button>
-        )}
-        {props.canEdit && (
-          <Button asChild variant="secondary" icon={Pencil}>
-            <Link href={`${ADMIN_ROUTES.GAMES}/${game.id}`}>Edit</Link>
-          </Button>
-        )}
-        <Button asChild variant="secondary" icon={ExternalLink}>
-          <Link href={`/games/${game.id}`} target="_blank">
-            View game
-          </Link>
-        </Button>
-        <Button variant="secondary" icon={Copy} onClick={() => copyToClipboard(game.id, 'game ID')}>
-          Copy ID
-        </Button>
-      </div>
     </Card>
   )
 }

@@ -6,6 +6,7 @@ import { AdminErrorState, AdminFacts } from '@/components/admin'
 import { EmptyState, List, ListSkeleton, Section } from '@/components/ui'
 import { api } from '@/lib/api'
 import getErrorMessage from '@/utils/getErrorMessage'
+import { pluralize } from '@/utils/text'
 import { VoteShareRow } from './VoteShareRow'
 
 interface Props {
@@ -33,7 +34,10 @@ export function VotesByUser(props: Props) {
     <>
       <AdminFacts
         facts={[
-          { value: summary?.totalVotes, label: 'votes on reports' },
+          {
+            value: summary?.totalVotes,
+            label: `${pluralize('vote', summary?.totalVotes)} on reports`,
+          },
           { value: summary?.upvotes, label: 'Yes' },
           { value: summary?.downvotes, label: 'No' },
           { value: summary?.votesLast24h, label: 'in 24 hours' },
@@ -43,8 +47,9 @@ export function VotesByUser(props: Props) {
         ]}
       />
       {analysis && <VoteWarning flags={analysis.flags} />}
-      <div className="grid items-start gap-x-7 gap-y-11 desk:grid-cols-2">
-        <Section title="Most votes for">
+      <div className="grid grid-cols-1 items-start gap-x-7 gap-y-11 desk:grid-cols-2">
+        <Section title="Votes went to">
+          <p className="-mt-2 mb-3 text-sm text-soft">Users with the most No votes come first.</p>
           {!analysis ? (
             <ListSkeleton rows={4} />
           ) : authors.length === 0 ? (
