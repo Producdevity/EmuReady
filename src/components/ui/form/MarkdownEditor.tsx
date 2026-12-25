@@ -89,7 +89,11 @@ interface Props extends Pick<
   onChange: (value: string) => void
   rows?: number
   size?: FieldSize
+  /** Starts at the height of its rows and grows with the text. */
+  isGrowing?: boolean
+  isToolbarHidden?: boolean
   label?: string
+  'aria-label'?: string
   error?: string
 }
 
@@ -140,7 +144,10 @@ export function MarkdownEditor(props: Props) {
       )}
 
       <FieldShell className="flex-col items-stretch overflow-hidden">
-        <div className="flex items-center gap-1 border-b px-2 py-1">
+        <div
+          hidden={props.isToolbarHidden}
+          className="flex items-center gap-1 border-b px-2 py-1 transition-[opacity,translate] duration-220 ease-spring starting:translate-y-2.5 starting:opacity-0"
+        >
           <div
             role="toolbar"
             aria-label="Formatting"
@@ -158,11 +165,13 @@ export function MarkdownEditor(props: Props) {
               />
             ))}
           </div>
-          <MarkdownToolbarButton
-            title={isExpanded ? 'Collapse editor' : 'Expand editor'}
-            icon={isExpanded ? Minimize2 : Maximize2}
-            onClick={() => setIsExpanded(!isExpanded)}
-          />
+          {!props.isGrowing && (
+            <MarkdownToolbarButton
+              title={isExpanded ? 'Collapse editor' : 'Expand editor'}
+              icon={isExpanded ? Minimize2 : Maximize2}
+              onClick={() => setIsExpanded(!isExpanded)}
+            />
+          )}
           <MarkdownToolbarButton
             title={isPreview ? 'Edit the text' : 'Preview the text'}
             icon={isPreview ? EyeOff : Eye}
@@ -181,8 +190,12 @@ export function MarkdownEditor(props: Props) {
         </div>
 
         <div
-          className="resize-y overflow-hidden"
-          style={{ height: isExpanded ? EXPANDED_HEIGHT : height, minHeight: height }}
+          className={cn(!props.isGrowing && 'resize-y overflow-hidden')}
+          style={
+            props.isGrowing
+              ? { minHeight: height }
+              : { height: isExpanded ? EXPANDED_HEIGHT : height, minHeight: height }
+          }
         >
           {isPreview && (
             <div className="h-full overflow-y-auto p-3">
@@ -198,6 +211,7 @@ export function MarkdownEditor(props: Props) {
             ref={textAreaRef}
             id={id}
             name={props.name}
+            rows={props.rows}
             value={text}
             onChange={(event) => props.onChange(event.target.value)}
             onBlur={props.onBlur}
@@ -205,11 +219,13 @@ export function MarkdownEditor(props: Props) {
             placeholder={props.placeholder ?? 'Write your comment...'}
             maxLength={props.maxLength}
             disabled={props.disabled}
+            aria-label={props['aria-label']}
             aria-invalid={props.error ? true : undefined}
             aria-describedby={props.error ? errorId : undefined}
             className={cn(
               getFieldControlClassName({ size: props.size }),
-              'h-full resize-none',
+              'resize-none',
+              props.isGrowing ? 'field-sizing-content max-h-80' : 'h-full',
               isPreview ? 'hidden' : 'block',
             )}
           />

@@ -74,11 +74,9 @@ export function Slider(props: Props) {
             style={{ left: getPosition(index) }}
           />
         ))}
-        <SliderKnob
-          position={getPosition(position)}
-          isUnset={value === null}
-          className={stops[position]?.className}
-        />
+        {value !== null && (
+          <SliderKnob position={getPosition(value)} className={stops[value]?.className} />
+        )}
         <input
           {...inputProps}
           type="range"
