@@ -1,27 +1,20 @@
 import {
+  type InboxFilter,
+  NOTIFICATION_COMMENT_SELECT,
+  NOTIFICATION_GAME_SELECT,
   NOTIFICATION_INBOX_ORDER,
   NOTIFICATION_INBOX_SELECT,
   type NotificationInboxRecord,
+  notificationInboxWhere,
+  visibleCommentWhere,
 } from '@/features/notifications/server/persistence/notification-inbox.prisma'
+import { type ListingType } from '@/schemas/common'
 import {
   PrismaRepository,
   type PrismaRepositoryClient,
 } from '@/server/persistence/prisma.repository'
-import { type NotificationCategory, type Prisma } from '@orm'
+import { type Prisma } from '@orm'
 import { deleteReadNotifications, getNotificationActorSummaries } from '@orm/sql'
-
-export interface InboxFilter {
-  isRead?: boolean
-  category?: NotificationCategory
-}
-
-function inboxWhere(userId: string, filter: InboxFilter): Prisma.NotificationWhereInput {
-  return {
-    userId,
-    ...(filter.isRead === undefined ? {} : { isRead: filter.isRead }),
-    ...(filter.category === undefined ? {} : { category: filter.category }),
-  }
-}
 
 // Marking a row read closes its group, so the next event for that group starts a new row.
 const READ_DATA = { isRead: true } satisfies Prisma.NotificationUpdateManyMutationInput
@@ -37,7 +30,7 @@ export class NotificationInboxRepository extends PrismaRepository {
     page: { skip: number; take: number },
   ): Promise<NotificationInboxRecord[]> {
     const records = await this.prisma.notification.findMany({
-      where: inboxWhere(userId, filter),
+      where: notificationInboxWhere(userId, filter),
       select: NOTIFICATION_INBOX_SELECT,
       orderBy: NOTIFICATION_INBOX_ORDER,
       skip: page.skip,
@@ -54,14 +47,50 @@ export class NotificationInboxRepository extends PrismaRepository {
       const summary = summaryById.get(record.id)
       return {
         ...record,
-        latestActorName: summary?.latestActorName ?? null,
+        latestActor: summary?.latestActorId
+          ? {
+              id: summary.latestActorId,
+              name: summary.latestActorName,
+              profileImage: summary.latestActorImage,
+            }
+          : null,
         actorCount: summary?.actorCount ?? 0,
       }
     })
   }
 
+  async gamesOfReports(reportType: ListingType, reportIds: string[]) {
+    if (reportIds.length === 0) return []
+    const query = {
+      where: { id: { in: reportIds } },
+      select: { id: true, game: { select: NOTIFICATION_GAME_SELECT } },
+    }
+    return reportType === 'handheld'
+      ? this.prisma.listing.findMany(query)
+      : this.prisma.pcListing.findMany(query)
+  }
+
+  async games(ids: string[]) {
+    if (ids.length === 0) return []
+    return this.prisma.game.findMany({
+      where: { id: { in: ids } },
+      select: NOTIFICATION_GAME_SELECT,
+    })
+  }
+
+  async comments(reportType: ListingType, readerId: string, ids: string[]) {
+    if (ids.length === 0) return []
+    const query = {
+      where: { id: { in: ids }, ...visibleCommentWhere(readerId) },
+      select: NOTIFICATION_COMMENT_SELECT,
+    }
+    return reportType === 'handheld'
+      ? this.prisma.comment.findMany(query)
+      : this.prisma.pcListingComment.findMany(query)
+  }
+
   async count(userId: string, filter: InboxFilter): Promise<number> {
-    return this.prisma.notification.count({ where: inboxWhere(userId, filter) })
+    return this.prisma.notification.count({ where: notificationInboxWhere(userId, filter) })
   }
 
   async markRead(userId: string, id: string): Promise<number> {

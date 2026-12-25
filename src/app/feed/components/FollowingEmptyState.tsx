@@ -24,7 +24,7 @@ export function FollowingEmptyState() {
   return (
     <div className="space-y-8">
       <Card>
-        <p className="text-lg font-semibold">No reports from people you follow</p>
+        <p className="text-lg font-semibold">No reports from users you follow</p>
         <p className="mt-1 text-soft">Follow users to see their new reports here.</p>
         <Button asChild variant="secondary" className="mt-4">
           <Link href={REPORT_KINDS.handheld.path}>View all reports</Link>

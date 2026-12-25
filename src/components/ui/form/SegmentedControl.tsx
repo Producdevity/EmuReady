@@ -14,6 +14,7 @@ export interface SegmentedControlOption<T extends string> {
   value: T
   label: string
   icon?: LucideIcon
+  count?: number
 }
 
 interface Props<T extends string> extends Pick<
@@ -76,6 +77,9 @@ export function SegmentedControl<T extends string>(props: Props<T>) {
             {isSelected && <ChoicePad layoutId={name} />}
             {Icon && <Icon aria-hidden className="size-4" />}
             {option.label}
+            {option.count !== undefined && (
+              <span className="font-medium text-soft tabular-nums">{option.count}</span>
+            )}
           </label>
         )
       })}

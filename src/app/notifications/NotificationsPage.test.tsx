@@ -1,6 +1,6 @@
 import { fireEvent, render, screen, waitFor, within } from '@testing-library/react'
 import { beforeEach, expect, it, vi } from 'vitest'
-import { ConfirmDialogProvider } from '@/components/ui'
+import { Toaster } from '@/components/ui/Toaster'
 import { NotificationCategory, NotificationType } from '@orm'
 import { type NotificationItem } from './notification'
 import NotificationsPage from './NotificationsPage'
@@ -12,6 +12,7 @@ const mocks = vi.hoisted(() => ({
   markAsRead: vi.fn(),
   markAllAsRead: vi.fn(),
   remove: vi.fn(),
+  createComment: vi.fn(),
 }))
 
 vi.mock('@orm', async () => ({ ...(await vi.importActual<typeof Orm>('@orm')) }))
@@ -20,11 +21,23 @@ vi.mock('@clerk/nextjs', () => ({
   SignInButton: (props: { children: React.ReactNode }) => props.children,
 }))
 vi.mock('next/navigation', () => ({ useRouter: () => ({ push: vi.fn() }) }))
+vi.mock('@/features/human-verification/client', () => ({
+  useSubmitWithHumanVerification: () => (submit: () => Promise<unknown>) => submit(),
+}))
+vi.mock('@/lib/analytics', () => ({ trackEvent: vi.fn() }))
 vi.mock('@/lib/api', () => {
   const mutation = (mutateAsync: () => unknown) => ({ useMutation: () => ({ mutateAsync }) })
   return {
     api: {
-      useUtils: () => ({ notifications: { invalidate: vi.fn() } }),
+      useUtils: () => ({
+        notifications: {
+          invalidate: vi.fn(),
+          getNotificationStats: { getData: vi.fn(), setData: vi.fn() },
+          getUnreadCount: { getData: vi.fn(), setData: vi.fn() },
+        },
+      }),
+      listings: { createComment: mutation(mocks.createComment) },
+      pcListings: { createComment: mutation(mocks.createComment) },
       notifications: {
         get: { useQuery: mocks.inbox },
         getNotificationStats: {
@@ -58,6 +71,14 @@ function createNotification(changes: Partial<NotificationItem>): NotificationIte
     metadata: null,
     isRead: false,
     createdAt: new Date(),
+    details: {
+      actor: null,
+      actorCount: 0,
+      game: null,
+      report: null,
+      comment: null,
+      reason: null,
+    },
     ...changes,
   }
 }
@@ -68,7 +89,12 @@ const notifications = [
 ]
 
 function renderPage() {
-  return render(<NotificationsPage />, { wrapper: ConfirmDialogProvider })
+  return render(
+    <>
+      <NotificationsPage />
+      <Toaster />
+    </>,
+  )
 }
 
 beforeEach(() => {
@@ -107,7 +133,7 @@ it('asks the server for one kind and for unread notifications', () => {
   renderPage()
 
   fireEvent.click(screen.getByRole('button', { name: /^Moderation/ }))
-  fireEvent.click(screen.getByRole('radio', { name: 'Unread' }))
+  fireEvent.click(screen.getByRole('radio', { name: /^Unread/ }))
 
   expect(mocks.inbox).toHaveBeenLastCalledWith(
     expect.objectContaining({ category: NotificationCategory.MODERATION, isRead: false, page: 1 }),
@@ -138,22 +164,127 @@ it('keeps notifications without an address readable', () => {
   expect(screen.queryByRole('link', { name: /LunaPad/ })).not.toBeInTheDocument()
 })
 
-it('deletes the selected notifications after a confirmation', async () => {
-  renderPage()
+it('deletes the selected notifications when Undo goes away', async () => {
+  const page = renderPage()
 
   fireEvent.click(screen.getByRole('button', { name: 'Select' }))
   expect(screen.getByRole('button', { name: 'Cancel' })).toHaveFocus()
   fireEvent.click(screen.getByRole('button', { name: 'Select all' }))
   expect(screen.getByText('2 selected')).toBeInTheDocument()
-
   fireEvent.click(screen.getByRole('button', { name: 'Delete' }))
-  const dialog = within(await screen.findByRole('alertdialog'))
-  expect(mocks.remove).not.toHaveBeenCalled()
-  fireEvent.click(dialog.getByRole('button', { name: 'Delete' }))
 
-  await waitFor(() => expect(mocks.remove).toHaveBeenCalledTimes(2))
+  expect(await screen.findByText('2 notifications deleted')).toBeInTheDocument()
   expect(screen.queryByText('2 selected')).not.toBeInTheDocument()
   expect(screen.getByRole('region', { name: 'Notifications' })).toHaveFocus()
+  expect(mocks.remove).not.toHaveBeenCalled()
+
+  page.unmount()
+  await waitFor(() => expect(mocks.remove).toHaveBeenCalledTimes(2))
+})
+
+it('brings a deleted notification back without telling the server', async () => {
+  const page = renderPage()
+
+  fireEvent.click(screen.getByRole('button', { name: 'Delete "Your report was approved"' }))
+  await waitFor(() => expect(screen.queryByText('Your report was approved')).toBeNull())
+  fireEvent.click(await screen.findByRole('button', { name: 'Undo' }))
+
+  expect(await screen.findByText('Your report was approved')).toBeInTheDocument()
+  page.unmount()
+  expect(mocks.remove).not.toHaveBeenCalled()
+})
+
+it('sends a pending action while the page is being closed', async () => {
+  const fetchMock = vi.fn(() => Promise.resolve(new Response()))
+  vi.stubGlobal('fetch', fetchMock)
+  const page = renderPage()
+
+  fireEvent.click(screen.getByRole('button', { name: 'Mark all read' }))
+  expect(await screen.findByText('All notifications marked as read')).toBeInTheDocument()
+  expect(screen.queryByRole('button', { name: /^Mark "/ })).not.toBeInTheDocument()
+  window.dispatchEvent(new Event('pagehide'))
+
+  expect(fetchMock).toHaveBeenCalledExactlyOnceWith(
+    '/api/trpc/notifications.markAllAsRead',
+    expect.objectContaining({ method: 'POST', keepalive: true }),
+  )
+  page.unmount()
+  expect(mocks.markAllAsRead).not.toHaveBeenCalled()
+  vi.unstubAllGlobals()
+})
+
+it('shows the newest comment and replies to it in place', async () => {
+  mocks.inbox.mockReturnValue({
+    data: {
+      notifications: [
+        createNotification({
+          details: {
+            actor: { id: 'luna', name: 'LunaPad', profileImage: null },
+            actorCount: 3,
+            game: null,
+            report: {
+              type: 'handheld',
+              id: 'report-1',
+              gameTitle: 'Mario Kart 8 Deluxe',
+              hardware: 'AYN Odin 2 Max',
+            },
+            comment: { id: 'newest', content: 'Did you clear the shader cache first?' },
+            reason: null,
+          },
+        }),
+      ],
+    },
+  })
+  renderPage()
+
+  expect(
+    screen.getByRole('link', { name: /LunaPad and 2 others commented on your Handheld Report/ }),
+  ).toHaveTextContent('Did you clear the shader cache first?')
+
+  fireEvent.click(screen.getByRole('button', { name: 'Reply' }))
+  const field = screen.getByRole('textbox', { name: 'Reply to LunaPad' })
+  expect(field).toHaveFocus()
+  fireEvent.change(field, { target: { value: ' Yes ' } })
+  fireEvent.click(screen.getByRole('button', { name: 'Post reply' }))
+
+  expect(await screen.findByText('Your reply was posted.')).toHaveFocus()
+  expect(mocks.createComment).toHaveBeenCalledWith(
+    expect.objectContaining({ reportId: 'report-1', parentId: 'newest', content: 'Yes' }),
+  )
+  expect(mocks.markAsRead).toHaveBeenCalledWith({ notificationId: 'comment' })
+})
+
+it('offers a new report for a rejected one', () => {
+  mocks.inbox.mockReturnValue({
+    data: {
+      notifications: [
+        createNotification({
+          type: NotificationType.LISTING_REJECTED,
+          details: {
+            actor: null,
+            actorCount: 0,
+            game: {
+              id: 'game-1',
+              title: 'Hades',
+              boxartUrl: null,
+              bannerUrl: null,
+              imageUrl: null,
+            },
+            report: { type: 'pc', id: 'report-1', gameTitle: 'Hades', hardware: 'Ryzen 7 7840U' },
+            comment: null,
+            reason: 'Missing driver version',
+          },
+        }),
+      ],
+    },
+  })
+  renderPage()
+
+  expect(screen.getByText('Missing driver version')).toBeInTheDocument()
+  expect(screen.getByRole('link', { name: 'Add a corrected report' })).toHaveAttribute(
+    'href',
+    '/pc-listings/new?gameId=game-1',
+  )
 })
 
 it('offers another try when the notifications could not be loaded', () => {

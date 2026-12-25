@@ -53,7 +53,7 @@ const socialIncludes = {
     author: { select: USER_PUBLIC_IDENTITY_SELECT },
     game: { select: feedGameSelect },
     device: {
-      select: { modelName: true, brand: { select: { name: true } } },
+      select: { id: true, modelName: true, socId: true, brand: { select: { name: true } } },
     },
     emulator: { select: { name: true } },
     performance: { select: { label: true, rank: true, description: true } },
@@ -486,10 +486,16 @@ export class SocialRepository extends BaseRepository {
     currentUserId: string,
     page: number,
     limit: number,
-    options?: { scope?: 'following' | 'community'; type?: 'all' | 'listing' | 'pcListing' },
+    options?: {
+      scope?: 'following' | 'community'
+      type?: 'all' | 'listing' | 'pcListing'
+      /** Only Handheld Reports for a device or chip the user saved. */
+      isOwnHardware?: boolean
+    },
   ) {
     const scope = options?.scope ?? 'following'
-    const type = options?.type ?? 'all'
+    const isOwnHardware = options?.isOwnHardware ?? false
+    const type = isOwnHardware ? 'listing' : (options?.type ?? 'all')
     const pagination = resolvePagination({ page, limit })
 
     let authorFilter: Prisma.ListingWhereInput['authorId'] | undefined
@@ -518,11 +524,21 @@ export class SocialRepository extends BaseRepository {
 
     const fetchCount = pagination.skip + pagination.take
 
-    const listingWhere = {
+    const listingWhere: Prisma.ListingWhereInput = {
       ...(authorFilter ? { authorId: authorFilter } : {}),
       status: ApprovalStatus.APPROVED,
       ...NOT_DELETED,
       ...activityFilter,
+      ...(isOwnHardware
+        ? {
+            device: {
+              OR: [
+                { userPreferences: { some: { userId: currentUserId } } },
+                { soc: { userPreferences: { some: { userId: currentUserId } } } },
+              ],
+            },
+          }
+        : {}),
     }
     const pcListingWhere = {
       ...(pcAuthorFilter ? { authorId: pcAuthorFilter } : {}),

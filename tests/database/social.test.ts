@@ -698,6 +698,38 @@ describe('activity feed', () => {
     expect(pcOnly.pagination.total).toBe(1)
   })
 
+  it('can be limited to the devices and chips the viewer saved', async () => {
+    const [viewer, author] = await createUsers(2)
+    await followAt(viewer, author)
+    const soc = await fixtures.createSoc()
+    const [ownDevice, sameChip] = [
+      await fixtures.createDevice(),
+      await fixtures.createDevice({ socId: soc.id }),
+    ]
+    await db.userDevicePreference.create({
+      data: { userId: viewer.id, deviceId: ownDevice.id },
+    })
+    await db.userSocPreference.create({ data: { userId: viewer.id, socId: soc.id } })
+    const game = await fixtures.createGame()
+    const reports = []
+    for (const [index, { id: deviceId }] of [ownDevice, sameChip].entries()) {
+      reports.push(
+        await fixtures.createListing(
+          catalog,
+          { gameId: game.id, deviceId },
+          { authorId: author.id, createdAt: minutesAgo(index + 1) },
+        ),
+      )
+    }
+    await handheldReport(author, minutesAgo(3))
+    await pcReport(author, minutesAgo(4))
+
+    const feed = await repository.getActivityFeed(viewer.id, 1, 10, { isOwnHardware: true })
+
+    expect(ids(feed)).toEqual(reports.map((report) => report.id))
+    expect(feed.pagination.total).toBe(2)
+  })
+
   it('leaves out reports of authors who opted out of the feed but keeps those without a settings row', async () => {
     const [viewer, withoutSettings] = await createUsers(2)
     const optedOut = await fixtures.createUser({ settings: { showActivityInFeed: false } })

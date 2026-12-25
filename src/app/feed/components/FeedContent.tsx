@@ -1,8 +1,10 @@
 'use client'
 
 import { keepPreviousData } from '@tanstack/react-query'
+import Link from 'next/link'
 import { isIncludedIn } from 'remeda'
 import {
+  Button,
   EmptyState,
   GroupedList,
   ListSkeleton,
@@ -10,11 +12,13 @@ import {
   Pagination,
   SegmentedControl,
 } from '@/components/ui'
+import { REPORT_KINDS } from '@/data/report-kinds'
 import { useUrlParams } from '@/hooks/useUrlParams'
 import { api } from '@/lib/api'
 import { useLocalizedDate } from '@/utils/date'
 import { FeedRow } from './FeedRow'
 import { FollowingEmptyState } from './FollowingEmptyState'
+import { OwnHardwareButton } from './OwnHardwareButton'
 
 const PAGE_SIZE = 20
 
@@ -25,7 +29,7 @@ type FeedScope = (typeof SCOPES)[number]
 type FeedType = (typeof TYPES)[number]
 
 const SCOPE_OPTIONS: { value: FeedScope; label: string }[] = [
-  { value: 'following', label: 'People I follow' },
+  { value: 'following', label: 'Users I follow' },
   { value: 'community', label: 'Everyone' },
 ]
 const TYPE_OPTIONS: { value: FeedType; label: string }[] = [
@@ -42,15 +46,18 @@ export function FeedContent() {
   const scope = isIncludedIn(scopeParam, SCOPES) ? scopeParam : 'following'
   const typeParam = params.get('type')
   const type = isIncludedIn(typeParam, TYPES) ? typeParam : 'all'
+  const isOwnHardware = params.get('hardware') === 'mine' && type !== 'pcListing'
   const page = Math.max(1, Math.trunc(Number(params.get('page'))) || 1)
 
   const feedQuery = api.social.getActivityFeed.useQuery(
-    { page, limit: PAGE_SIZE, scope, type },
+    { page, limit: PAGE_SIZE, scope, type, isOwnHardware },
     { placeholderData: keepPreviousData },
   )
+  const preferences = api.userPreferences.get.useQuery().data
+  const ownDeviceIds = new Set(preferences?.devicePreferences.map((own) => own.deviceId))
   const feed = feedQuery.data
 
-  function setFilter(name: 'scope' | 'type', value: string, defaultValue: string) {
+  function setFilter(name: 'scope' | 'type' | 'hardware', value: string, defaultValue: string) {
     changeParams((next) => {
       if (value === defaultValue) next.delete(name)
       else next.set(name, value)
@@ -85,6 +92,15 @@ export function FeedContent() {
             onChange={(value) => setFilter('type', value, 'all')}
             className="max-sm:w-full"
           />
+          {preferences && type !== 'pcListing' && (
+            <OwnHardwareButton
+              isActive={isOwnHardware}
+              hasHardware={
+                preferences.devicePreferences.length > 0 || preferences.socPreferences.length > 0
+              }
+              onChange={(isActive) => setFilter('hardware', isActive ? 'mine' : 'any', 'any')}
+            />
+          )}
         </div>
 
         {feedQuery.isPending ? (
@@ -96,8 +112,28 @@ export function FeedContent() {
             items={feedQuery.data.items}
             getHeading={(item) => formatDay(item.data.createdAt)}
           >
-            {(item) => <FeedRow key={item.data.id} item={item} />}
+            {(item) => <FeedRow key={item.data.id} item={item} ownDeviceIds={ownDeviceIds} />}
           </GroupedList>
+        ) : isOwnHardware ? (
+          <EmptyState
+            title="No reports for my device"
+            detail={
+              scope === 'following'
+                ? 'Nobody you follow added a report for your device or chip.'
+                : 'Nobody added a report for your device or chip.'
+            }
+            className="rounded-card bg-card-face shadow-raised"
+          >
+            {scope === 'following' ? (
+              <Button variant="secondary" onClick={() => setFilter('hardware', 'any', 'any')}>
+                View all reports
+              </Button>
+            ) : (
+              <Button asChild variant="secondary">
+                <Link href={REPORT_KINDS.handheld.path}>View all reports</Link>
+              </Button>
+            )}
+          </EmptyState>
         ) : scope === 'following' && type === 'all' ? (
           <FollowingEmptyState />
         ) : (

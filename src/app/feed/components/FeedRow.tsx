@@ -1,5 +1,5 @@
 import Link from 'next/link'
-import { Avatar, Cover, LocalizedDate, RatingRail } from '@/components/ui'
+import { Cover, LocalizedDate, RatingRail } from '@/components/ui'
 import { reportHref } from '@/data/report-kinds'
 import { type RouterOutput } from '@/types/trpc'
 import { brandedName, graphicsLabel } from '@/utils/hardware-label'
@@ -9,6 +9,7 @@ export type FeedItem = RouterOutput['social']['getActivityFeed']['items'][number
 
 interface Props {
   item: FeedItem
+  ownDeviceIds: ReadonlySet<string>
 }
 
 export function FeedRow(props: Props) {
@@ -17,10 +18,12 @@ export function FeedRow(props: Props) {
     props.item.type === 'listing'
       ? brandedName(props.item.data.device)
       : `${brandedName(props.item.data.cpu)}, ${graphicsLabel(props.item.data.gpu)}`
+  const isOwnDevice =
+    props.item.type === 'listing' && props.ownDeviceIds.has(props.item.data.device.id)
 
   return (
     <li className="relative flex items-center gap-3 px-4 py-3 first:rounded-t-[inherit] last:rounded-b-[inherit] hover:bg-accent/5 desk:gap-3.5 desk:px-5">
-      <Avatar name={report.author?.name} src={report.author?.profileImage} />
+      <Cover title={report.game.title} src={getGameCoverUrl(report.game)} size="sm" />
       {/* The author comes first on screen, the report is what the row opens. */}
       <div className="flex min-w-0 flex-1 flex-col">
         <Link
@@ -41,15 +44,11 @@ export function FeedRow(props: Props) {
           <LocalizedDate date={report.createdAt} format="timeOfDay" />
         </p>
         <p className="order-3 text-sm wrap-anywhere text-soft">
-          {hardware}, {report.emulator.name}
+          <span>{hardware}</span>
+          {isOwnDevice && <span className="font-semibold text-accent"> My device</span>}
+          <span>, {report.emulator.name}</span>
         </p>
       </div>
-      <Cover
-        title={report.game.title}
-        src={getGameCoverUrl(report.game)}
-        size="sm"
-        className="max-sm:hidden"
-      />
       <div className="w-22 shrink-0">
         <p title={report.performance.description ?? undefined} className="font-semibold">
           {report.performance.label}

@@ -1,10 +1,11 @@
 'use client'
 
 import { keepPreviousData } from '@tanstack/react-query'
-import { CheckCheck, ListChecks, Search, Settings } from 'lucide-react'
+import { Check, CheckCheck, ListChecks, Search, Settings } from 'lucide-react'
 import Link from 'next/link'
 import { useRouter } from 'next/navigation'
 import { useRef, useState } from 'react'
+import { type NotificationItem } from '@/app/notifications/notification'
 import { useNotificationActions } from '@/app/notifications/useNotificationActions'
 import {
   ActionMenu,
@@ -17,25 +18,20 @@ import {
   LoadError,
   Pagination,
   SegmentedControl,
-  useConfirmDialog,
 } from '@/components/ui'
+import useDebouncedValue from '@/hooks/useDebouncedValue'
 import { api } from '@/lib/api'
 import { useLocalizedDate } from '@/utils/date'
-import { formatCountLabel } from '@/utils/text'
 import toggleInSet from '@/utils/toggleInSet'
 import { type NotificationKind, NotificationKinds } from './NotificationKinds'
 import { NotificationRow } from './NotificationRow'
 import { SelectionBar } from './SelectionBar'
 
 const PAGE_SIZE = 20
+const SEARCH_DELAY_MS = 300
 const SETTINGS_HREF = '/profile?tab=notifications'
 
-const READ_OPTIONS = [
-  { value: 'all', label: 'All' },
-  { value: 'unread', label: 'Unread' },
-] as const
-
-type ReadFilter = (typeof READ_OPTIONS)[number]['value']
+type ReadFilter = 'all' | 'unread'
 
 function focusOnMount(element: HTMLElement | null) {
   element?.focus()
@@ -43,7 +39,6 @@ function focusOnMount(element: HTMLElement | null) {
 
 export function NotificationInbox() {
   const router = useRouter()
-  const confirm = useConfirmDialog()
   const { formatDay } = useLocalizedDate()
   const resultsRef = useRef<HTMLElement>(null)
   const [kind, setKind] = useState<NotificationKind>('all')
@@ -53,6 +48,7 @@ export function NotificationInbox() {
   /** Null outside the select mode. */
   const [selectedIds, setSelectedIds] = useState<ReadonlySet<string> | null>(null)
   const actions = useNotificationActions()
+  const search = useDebouncedValue(searchTerm.trim(), SEARCH_DELAY_MS)
 
   const statsQuery = api.notifications.getNotificationStats.useQuery()
   const inboxQuery = api.notifications.get.useQuery(
@@ -61,18 +57,18 @@ export function NotificationInbox() {
       page,
       category: kind === 'all' ? undefined : kind,
       isRead: readFilter === 'unread' ? false : undefined,
+      search: search || undefined,
     },
     { placeholderData: keepPreviousData },
   )
 
   const stats = statsQuery.data
   const pagination = inboxQuery.data?.pagination
-  const notifications = inboxQuery.data?.notifications ?? []
-  const search = searchTerm.trim().toLowerCase()
-  const shown = notifications.filter((notification) =>
-    `${notification.title} ${notification.message}`.toLowerCase().includes(search),
-  )
-  const selected = shown.filter((notification) => selectedIds?.has(notification.id))
+  const shown = (inboxQuery.data?.notifications ?? [])
+    .filter((notification) => !actions.isGone(notification.id))
+    .map(actions.withReadState)
+  const notifications = shown.filter((notification) => !actions.isRemoved(notification.id))
+  const selected = notifications.filter((notification) => selectedIds?.has(notification.id))
   const isFiltered = kind !== 'all' || readFilter !== 'all' || search !== ''
 
   function showFrom(nextPage: number) {
@@ -85,38 +81,13 @@ export function NotificationInbox() {
     resultsRef.current?.focus({ preventScroll: true })
   }
 
-  async function markRead(ids: readonly string[]) {
-    const isRemovedFromView = readFilter === 'unread'
-    if (isRemovedFromView) focusResults()
-    const isDone = await actions.markRead(ids)
-    if (isDone && isRemovedFromView) leaveEmptyPage(ids.length)
-  }
-
-  async function remove(ids: readonly string[]) {
+  function remove(items: readonly NotificationItem[]) {
     focusResults()
-    if (await actions.remove(ids)) leaveEmptyPage(ids.length)
-  }
-
-  function leaveEmptyPage(removedCount: number) {
-    if (page > 1 && removedCount >= notifications.length) setPage(page - 1)
-  }
-
-  async function markSelectedRead() {
-    await markRead(selected.filter((item) => !item.isRead).map((item) => item.id))
-    setSelectedIds(null)
-  }
-
-  async function removeSelected() {
-    const ids = selected.map((notification) => notification.id)
-    const isConfirmed = await confirm({
-      title: `Delete ${formatCountLabel('notification', ids.length)}?`,
-      description: 'Deleted notifications cannot be restored.',
-      confirmText: 'Delete',
-      confirmVariant: 'danger',
+    const isPageEmpty = page > 1 && items.length >= notifications.length
+    if (isPageEmpty) setPage(page - 1)
+    actions.remove(items, () => {
+      if (isPageEmpty) setPage(page)
     })
-    if (!isConfirmed) return
-    await remove(ids)
-    setSelectedIds(null)
   }
 
   const startSelecting = () => setSelectedIds(new Set())
@@ -144,31 +115,38 @@ export function NotificationInbox() {
         ) : (
           <>
             <div className="flex flex-wrap gap-3 max-desk:hidden">
-              <Button asChild variant="secondary" icon={Settings}>
-                <Link href={SETTINGS_HREF}>Settings</Link>
-              </Button>
-              <Button variant="secondary" disabled={shown.length === 0} onClick={startSelecting}>
-                Select
-              </Button>
               <Button
                 variant="secondary"
-                disabled={!stats?.unread || actions.isBusy}
+                icon={Check}
+                disabled={!stats?.unread}
                 onClick={actions.markAllRead}
               >
                 Mark all read
+              </Button>
+              <Button
+                variant="secondary"
+                disabled={notifications.length === 0}
+                onClick={startSelecting}
+              >
+                Select
+              </Button>
+              <Button asChild variant="secondary" size="icon" icon={Settings}>
+                <Link href={SETTINGS_HREF} title="Settings">
+                  <span className="sr-only">Settings</span>
+                </Link>
               </Button>
             </div>
             <ActionMenu label="Notification actions" className="desk:hidden">
               <ActionMenuItem
                 icon={CheckCheck}
                 label="Mark all read"
-                disabled={!stats?.unread || actions.isBusy}
+                disabled={!stats?.unread}
                 onSelect={actions.markAllRead}
               />
               <ActionMenuItem
                 icon={ListChecks}
                 label="Select"
-                disabled={shown.length === 0}
+                disabled={notifications.length === 0}
                 onSelect={startSelecting}
               />
               <ActionMenuItem
@@ -195,16 +173,22 @@ export function NotificationInbox() {
           <div className="flex flex-wrap gap-3.5">
             <Input
               type="search"
-              aria-label="Search notifications on this page"
-              placeholder="Search notifications on this page"
+              aria-label="Search notifications"
+              placeholder="Search notifications"
               value={searchTerm}
-              onChange={(event) => setSearchTerm(event.target.value)}
+              onChange={(event) => {
+                setSearchTerm(event.target.value)
+                showFrom(1)
+              }}
               leftIcon={<Search className="size-5" />}
               className="flex-[1_1_15rem]"
             />
             <SegmentedControl
               label="Read or unread"
-              options={READ_OPTIONS}
+              options={[
+                { value: 'all', label: 'All' },
+                { value: 'unread', label: 'Unread', count: stats?.unread },
+              ]}
               value={readFilter}
               onChange={(nextFilter) => {
                 setReadFilter(nextFilter)
@@ -248,12 +232,13 @@ export function NotificationInbox() {
                     key={notification.id}
                     notification={notification}
                     isSelected={selectedIds && selectedIds.has(notification.id)}
-                    isBusy={actions.isBusy}
+                    isLeaving={actions.isRemoved(notification.id)}
+                    onGone={() => actions.markGone(notification.id)}
                     onSelect={() =>
                       setSelectedIds(toggleInSet(new Set(selectedIds), notification.id))
                     }
-                    onMarkRead={() => markRead([notification.id])}
-                    onDelete={() => remove([notification.id])}
+                    onMarkRead={() => void actions.markRead([notification])}
+                    onDelete={() => remove([notification])}
                   />
                 )}
               </GroupedList>
@@ -277,15 +262,25 @@ export function NotificationInbox() {
           {selectedIds && (
             <SelectionBar
               selectedCount={selected.length}
-              itemCount={shown.length}
-              isBusy={actions.isBusy}
+              itemCount={notifications.length}
               onSelectAll={() =>
                 setSelectedIds(
-                  new Set(selected.length === shown.length ? [] : shown.map((item) => item.id)),
+                  new Set(
+                    selected.length === notifications.length
+                      ? []
+                      : notifications.map((item) => item.id),
+                  ),
                 )
               }
-              onMarkRead={markSelectedRead}
-              onDelete={removeSelected}
+              onMarkRead={() => {
+                void actions.markRead(selected)
+                setSelectedIds(null)
+                focusResults()
+              }}
+              onDelete={() => {
+                remove(selected)
+                setSelectedIds(null)
+              }}
             />
           )}
         </div>

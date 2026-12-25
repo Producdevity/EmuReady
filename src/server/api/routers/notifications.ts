@@ -26,7 +26,7 @@ export const notificationsRouter = createTRPCRouter({
     .input(GetNotificationsSchema)
     .output(NotificationInboxPageSchema)
     .query(async ({ ctx, input }) =>
-      createNotificationInboxService(ctx.prisma).list(ctx.session.user.id, input),
+      createNotificationInboxService(ctx.prisma).listWithDetails(ctx.session.user.id, input),
     ),
 
   getUnreadCount: protectedProcedure

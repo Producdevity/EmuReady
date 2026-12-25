@@ -58,7 +58,7 @@ test.describe('Notification System', () => {
       await page.waitForLoadState('domcontentloaded')
 
       await expect(page.getByRole('heading', { name: /notifications/i })).toBeVisible()
-      await expect(page.getByPlaceholder(/search notifications on this page/i)).toBeVisible()
+      await expect(page.getByPlaceholder(/search notifications/i)).toBeVisible()
     })
 
     test('should filter by kind', async ({ page }) => {

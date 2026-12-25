@@ -1,6 +1,13 @@
 import { describe, expect, it } from 'vitest'
-import { NotificationCategory, NotificationType } from '@orm/client'
-import { createUser, db, inbox, setupNotificationDatabase } from './notifications.fixtures'
+import { type NotificationParams } from '@/features/notifications/shared/notification-params.schemas'
+import { NotificationCategory, NotificationType, type User } from '@orm/client'
+import {
+  createHandheldReport,
+  createUser,
+  db,
+  inbox,
+  setupNotificationDatabase,
+} from './notifications.fixtures'
 
 setupNotificationDatabase()
 
@@ -116,5 +123,98 @@ describe('listing the inbox', () => {
 
     expect(titles(page)).toEqual(['mine'])
     expect(page.pagination.total).toBe(1)
+  })
+})
+
+describe('listing the inbox with details', () => {
+  async function commentNotification(commentAuthor: User, content = 'Which driver?') {
+    const reader = await createUser('reader')
+    const { listing, game } = await createHandheldReport(reader)
+    const comment = await db.comment.create({
+      data: { listingId: listing.id, userId: commentAuthor.id, content },
+    })
+    const params: NotificationParams = {
+      kind: 'report',
+      report: {
+        reportType: 'handheld',
+        id: listing.id,
+        gameTitle: game.title,
+        hardware: 'Test Pocket 5',
+        emulator: 'Dolphin',
+      },
+      commentId: comment.id,
+    }
+    await db.notification.create({
+      data: {
+        userId: reader.id,
+        type: NotificationType.LISTING_COMMENT,
+        category: NotificationCategory.ENGAGEMENT,
+        params,
+        actors: { create: { userId: commentAuthor.id } },
+      },
+    })
+    return { reader, comment, listing, game }
+  }
+
+  async function details(reader: User) {
+    const page = await inbox.listWithDetails(reader.id, { limit: 10 })
+    return page.notifications[0]?.details
+  }
+
+  it('adds the person, the report, its game and the newest comment', async () => {
+    const author = await createUser('commenter')
+    const { reader, comment, listing, game } = await commentNotification(author)
+
+    expect(await details(reader)).toMatchObject({
+      actor: { id: author.id, name: 'commenter' },
+      actorCount: 1,
+      game: { id: game.id },
+      report: { type: 'handheld', id: listing.id, gameTitle: game.title },
+      comment: { id: comment.id, content: 'Which driver?' },
+    })
+  })
+
+  it('leaves out a deleted comment', async () => {
+    const { reader, comment } = await commentNotification(await createUser('commenter'))
+    await db.comment.update({ where: { id: comment.id }, data: { deletedAt: new Date() } })
+
+    expect(await details(reader)).toMatchObject({ comment: null })
+  })
+
+  it('leaves out the comment of a user who is blocked either way', async () => {
+    const [blocked, blocker] = [await createUser('blocked'), await createUser('blocker')]
+    const first = await commentNotification(blocked)
+    const second = await commentNotification(blocker)
+    await db.userBlock.createMany({
+      data: [
+        { blockerId: first.reader.id, blockedId: blocked.id },
+        { blockerId: blocker.id, blockedId: second.reader.id },
+      ],
+    })
+
+    expect(await details(first.reader)).toMatchObject({ comment: null })
+    expect(await details(second.reader)).toMatchObject({ comment: null })
+  })
+
+  it('leaves out the comment of a banned user', async () => {
+    const [author, moderator] = [await createUser('banned'), await createUser('moderator')]
+    const { reader } = await commentNotification(author)
+    await db.userBan.create({
+      data: { userId: author.id, bannedById: moderator.id, reason: 'Spam' },
+    })
+
+    expect(await details(reader)).toMatchObject({ comment: null })
+  })
+
+  it('searches the game, the person and written titles', async () => {
+    const { reader } = await commentNotification(await createUser('LunaPad'))
+    await createInboxRows(reader.id, [{ title: 'Maintenance on Sunday', minutesAgo: 1 }])
+    const search = async (text: string) =>
+      (await inbox.listWithDetails(reader.id, { limit: 10, search: text })).pagination.total
+
+    expect(await search('metroid')).toBe(1)
+    expect(await search('lunapad')).toBe(1)
+    expect(await search('maintenance')).toBe(1)
+    expect(await search('nothing like this')).toBe(0)
   })
 })
