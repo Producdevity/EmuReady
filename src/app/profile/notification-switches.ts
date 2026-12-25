@@ -1,9 +1,9 @@
 import { NotificationType } from '@orm'
 
 export interface NotificationSwitch {
+  type: NotificationType
   label: string
-  /** What the switch turns on, with the names used when only some are on. */
-  types: { type: NotificationType; name: string }[]
+  /** When the notification is sent, where the label does not say it. */
   detail?: string
   /** The saved hardware or followed games the notifications are about. */
   subject?: 'games' | 'devices' | 'chips'
@@ -14,80 +14,89 @@ interface NotificationSwitchGroup {
   switches: NotificationSwitch[]
 }
 
-function single(label: string, type: NotificationType, subject?: NotificationSwitch['subject']) {
-  return { label, types: [{ type, name: label }], subject }
-}
-
-/** The switches of the website. The mobile app shows one per type with the labels of the API. */
+/** The switches of the website. The mobile app shows them with the labels of the API. */
 export const NOTIFICATION_SWITCH_GROUPS: NotificationSwitchGroup[] = [
   {
     title: 'My reports',
     switches: [
-      single('Comments', NotificationType.LISTING_COMMENT),
-      single('Helpful votes', NotificationType.LISTING_VOTE_UP),
-      single('Not helpful votes', NotificationType.LISTING_VOTE_DOWN),
+      { type: NotificationType.LISTING_COMMENT, label: 'Comments' },
+      { type: NotificationType.LISTING_VOTE_UP, label: 'Helpful votes' },
+      { type: NotificationType.LISTING_VOTE_DOWN, label: 'Not helpful votes' },
+      { type: NotificationType.LISTING_APPROVED, label: 'Approved' },
+      { type: NotificationType.LISTING_REJECTED, label: 'Rejected' },
+      { type: NotificationType.LISTING_DELETED, label: 'Deleted by a moderator' },
       {
-        label: 'Approved, rejected or deleted',
-        types: [
-          { type: NotificationType.LISTING_APPROVED, name: 'approved' },
-          { type: NotificationType.LISTING_REJECTED, name: 'rejected' },
-          { type: NotificationType.LISTING_DELETED, name: 'deleted' },
-        ],
+        type: NotificationType.LISTING_DEVELOPER_VERIFIED,
+        label: 'Verified by an emulator developer',
       },
-      single('Verified by a developer', NotificationType.LISTING_DEVELOPER_VERIFIED),
     ],
   },
   {
     title: 'My comments',
     switches: [
-      single('Replies', NotificationType.COMMENT_REPLY),
-      single('Upvotes', NotificationType.COMMENT_UPVOTED),
-      single('Downvotes', NotificationType.COMMENT_DOWNVOTED),
+      { type: NotificationType.COMMENT_REPLY, label: 'Replies' },
+      { type: NotificationType.COMMENT_UPVOTED, label: 'Upvotes' },
+      { type: NotificationType.COMMENT_DOWNVOTED, label: 'Downvotes' },
     ],
   },
   {
     title: 'New reports',
     switches: [
       {
-        label: 'Games I follow',
-        types: [
-          { type: NotificationType.FOLLOWED_GAME_NEW_LISTING, name: 'Handheld Reports' },
-          { type: NotificationType.FOLLOWED_GAME_NEW_PC_LISTING, name: 'PC Reports' },
-        ],
+        type: NotificationType.FOLLOWED_GAME_NEW_LISTING,
+        label: 'Handheld Reports for games I follow',
         subject: 'games',
       },
-      single('My devices', NotificationType.NEW_DEVICE_LISTING, 'devices'),
-      single('My chips', NotificationType.NEW_SOC_LISTING, 'chips'),
+      {
+        type: NotificationType.FOLLOWED_GAME_NEW_PC_LISTING,
+        label: 'PC Reports for games I follow',
+        subject: 'games',
+      },
+      {
+        type: NotificationType.NEW_DEVICE_LISTING,
+        label: 'Handheld Reports for my devices',
+        subject: 'devices',
+      },
+      {
+        type: NotificationType.NEW_SOC_LISTING,
+        label: 'Handheld Reports for devices with my chips',
+        subject: 'chips',
+      },
+    ],
+  },
+  {
+    title: 'My account',
+    switches: [
+      {
+        type: NotificationType.GAME_SUBMISSION_REVIEWED,
+        label: 'Games I added',
+        detail: 'When a game is approved or rejected',
+      },
+      {
+        type: NotificationType.REPORT_STATUS_CHANGED,
+        label: 'Reports I flagged',
+        detail: 'When a moderator has reviewed the flag',
+      },
+      { type: NotificationType.ROLE_CHANGED, label: 'Changes to my role' },
+      { type: NotificationType.USER_BANNED, label: 'Account banned' },
+      { type: NotificationType.USER_UNBANNED, label: 'Ban lifted' },
     ],
   },
   {
     title: 'EmuReady',
     switches: [
+      { type: NotificationType.FEATURE_ANNOUNCEMENT, label: 'New versions and announcements' },
+      { type: NotificationType.POLICY_UPDATE, label: 'Changes to the terms and policies' },
       {
-        label: 'New versions and announcements',
-        types: [
-          { type: NotificationType.FEATURE_ANNOUNCEMENT, name: 'versions and announcements' },
-          { type: NotificationType.POLICY_UPDATE, name: 'policy changes' },
-        ],
-        detail: 'Also changes to the policies',
-      },
-      single('Maintenance', NotificationType.MAINTENANCE_NOTICE),
-      {
-        label: 'Decisions about games I added and reports I flagged',
-        types: [
-          { type: NotificationType.GAME_SUBMISSION_REVIEWED, name: 'games I added' },
-          { type: NotificationType.REPORT_STATUS_CHANGED, name: 'reports I flagged' },
-        ],
+        type: NotificationType.MAINTENANCE_NOTICE,
+        label: 'Maintenance',
+        detail: 'Planned maintenance and downtime',
       },
       {
-        label: 'Changes to my role, and bans',
-        types: [
-          { type: NotificationType.ROLE_CHANGED, name: 'my role' },
-          { type: NotificationType.USER_BANNED, name: 'bans' },
-          { type: NotificationType.USER_UNBANNED, name: 'the end of a ban' },
-        ],
+        type: NotificationType.REPORT_CREATED,
+        label: 'New flagged reports',
+        detail: 'Only moderators get these',
       },
-      single('New flagged reports', NotificationType.REPORT_CREATED),
     ],
   },
 ]

@@ -1,14 +1,9 @@
-import {
-  NOTIFICATION_SWITCH_GROUPS,
-  type NotificationSwitch,
-} from '@/app/profile/notification-switches'
+import { NOTIFICATION_SWITCH_GROUPS } from '@/app/profile/notification-switches'
 import { useNotificationPreferences } from '@/app/profile/useNotificationPreferences'
-import { List, ListSkeleton, LoadError, Section, SwitchRow } from '@/components/ui'
-import { isInAppEnabledByDefault } from '@/features/notifications/shared/notification-types'
+import { Button, List, ListRow, ListSkeleton, LoadError, Section, SwitchRow } from '@/components/ui'
 import { api } from '@/lib/api'
 import toast from '@/lib/toast'
 import { formatCountLabel } from '@/utils/text'
-import { CombinedSwitchRow } from './CombinedSwitchRow'
 
 interface Props {
   userId: string
@@ -33,6 +28,7 @@ export function NotificationSettings(props: Props) {
   }
 
   const enabled = types.filter(isEnabled)
+  const disabled = types.filter((type) => !isEnabled(type))
   const subjects = {
     games:
       games?.visibility === 'visible'
@@ -42,44 +38,48 @@ export function NotificationSettings(props: Props) {
     chips: hardware && formatCountLabel('chip', hardware.socPreferences.length),
   }
 
+  /** Changes only the types that differ, so Undo brings the exact choice back. */
   function turnAll(isOn: boolean) {
-    if (isOn) {
-      change(types?.filter(isInAppEnabledByDefault) ?? [], true)
-      return
-    }
-    change(enabled, false)
-    toast.success('All notifications turned off', {
-      action: { label: 'Undo', onClick: () => change(enabled, true) },
+    const changed = isOn ? disabled : enabled
+    change(changed, isOn)
+    toast.success(`All notifications turned ${isOn ? 'on' : 'off'}`, {
+      action: { label: 'Undo', onClick: () => change(changed, !isOn) },
     })
-  }
-
-  function renderSwitch(item: NotificationSwitch) {
-    const settings = item.types.filter(({ type }) => types?.includes(type))
-    if (settings.length === 0) return null
-    return (
-      <CombinedSwitchRow
-        key={item.label}
-        label={item.label}
-        detail={item.subject ? subjects[item.subject] : item.detail}
-        settings={settings.map(({ type, name }) => ({ id: type, name, isOn: isEnabled(type) }))}
-        onChange={change}
-      />
-    )
   }
 
   return (
     <div className="space-y-7">
       <List>
-        <SwitchRow
-          label="Notifications"
-          detail={enabled.length === 0 ? 'Everything below is off' : undefined}
-          checked={enabled.length > 0}
-          onChange={turnAll}
+        <ListRow
+          title="Notifications"
+          detail={`${enabled.length} of ${types.length} on`}
+          trailing={
+            <div className="flex flex-wrap justify-end gap-2">
+              <Button variant="secondary" size="sm" onClick={() => turnAll(true)}>
+                Turn all on
+              </Button>
+              <Button variant="secondary" size="sm" onClick={() => turnAll(false)}>
+                Turn all off
+              </Button>
+            </div>
+          }
         />
       </List>
       {NOTIFICATION_SWITCH_GROUPS.map((group) => (
         <Section key={group.title} title={group.title}>
-          <List>{group.switches.map(renderSwitch)}</List>
+          <List>
+            {group.switches
+              .filter(({ type }) => types.includes(type))
+              .map(({ type, label, detail, subject }) => (
+                <SwitchRow
+                  key={type}
+                  label={label}
+                  detail={subject ? subjects[subject] : detail}
+                  checked={isEnabled(type)}
+                  onChange={(isOn) => change([type], isOn)}
+                />
+              ))}
+          </List>
         </Section>
       ))}
     </div>

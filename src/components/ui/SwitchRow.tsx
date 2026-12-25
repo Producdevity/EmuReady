@@ -4,10 +4,7 @@ import { SwitchField } from './form/SwitchField'
 interface Props {
   label: string
   detail?: ReactNode
-  /** Mixed when the row stands for several settings that differ. */
-  checked: boolean | 'mixed'
-  /** Whether the row stands for several settings. */
-  isGroup?: boolean
+  checked: boolean
   onChange: (checked: boolean) => void
 }
 

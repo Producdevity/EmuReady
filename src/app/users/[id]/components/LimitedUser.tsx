@@ -31,7 +31,7 @@ export function LimitedUser(props: Props) {
         <p className="mt-1 text-soft">
           {user.blockedByViewer
             ? 'You do not see each other’s reports, comments and votes.'
-            : 'Only the name is public.'}
+            : 'Only the name, picture and join date are shown.'}
         </p>
         {user.blockedByViewer ? (
           <Button

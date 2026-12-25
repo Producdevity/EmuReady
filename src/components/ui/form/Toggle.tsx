@@ -3,13 +3,17 @@
 import * as SwitchPrimitive from '@radix-ui/react-switch'
 import { type ReactNode, useId } from 'react'
 import { cn } from '@/lib/utils'
-import { toggleStyles } from './toggle-styles'
+
+const sizeClasses = {
+  sm: { track: 'h-6 w-10.5', thumb: 'size-4.5 data-[state=checked]:translate-x-4.5' },
+  md: { track: 'h-7.5 w-13', thumb: 'size-6 data-[state=checked]:translate-x-5.5' },
+}
 
 interface Props {
   checked: boolean
   onChange: (checked: boolean) => void
   disabled?: boolean
-  size?: keyof typeof toggleStyles.sizes
+  size?: keyof typeof sizeClasses
   className?: string
 }
 
@@ -20,7 +24,7 @@ type Name =
 
 export function Toggle(props: Props & Name & { 'aria-describedby'?: string }) {
   const id = useId()
-  const size = toggleStyles.sizes[props.size ?? 'md']
+  const size = sizeClasses[props.size ?? 'md']
 
   const control = (
     <SwitchPrimitive.Root
@@ -31,9 +35,18 @@ export function Toggle(props: Props & Name & { 'aria-describedby'?: string }) {
       aria-label={props['aria-label']}
       aria-labelledby={props['aria-labelledby']}
       aria-describedby={props['aria-describedby']}
-      className={cn(toggleStyles.track, size.track, props.label === undefined && props.className)}
+      className={cn(
+        'relative inline-flex shrink-0 touch-area cursor-pointer items-center rounded-full bg-well px-0.75 shadow-sunken transition-colors disabled:cursor-not-allowed disabled:opacity-50 data-[state=checked]:bg-fill data-[state=checked]:shadow-none',
+        size.track,
+        props.label === undefined && props.className,
+      )}
     >
-      <SwitchPrimitive.Thumb className={cn(toggleStyles.thumb, size.thumb)} />
+      <SwitchPrimitive.Thumb
+        className={cn(
+          'pointer-events-none block rounded-full bg-switch-face shadow-low transition-transform data-[state=unchecked]:shadow-off-knob duration-280 ease-spring',
+          size.thumb,
+        )}
+      />
     </SwitchPrimitive.Root>
   )
 
