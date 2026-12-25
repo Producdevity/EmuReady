@@ -24,7 +24,7 @@ export function SettingsRow(props: Props) {
       isPending={isSet && !names.selected}
       isSet={isSet}
       isOpen={panels.panel === 'settings'}
-      onOpen={() => panels.togglePanel(hasOneEmulator ? 'settings' : 'emulatorIds')}
+      onOpen={(row) => panels.togglePanel(hasOneEmulator ? 'settings' : 'emulatorIds', row)}
       onClear={() =>
         controls.change({ ...filters, settings: [] }, { name: 'emulator_settings', labels: [] })
       }

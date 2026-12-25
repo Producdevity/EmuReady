@@ -34,7 +34,7 @@ export function OptionFilterRow(props: Props) {
       isPending={isNamePending}
       isSet={isSet}
       isOpen={panels.panel === panel}
-      onOpen={() => panels.togglePanel(panel)}
+      onOpen={(row) => panels.togglePanel(panel, row)}
       onClear={() => controls.change(props.cleared, { name: props.event, labels: [] })}
     />
   )

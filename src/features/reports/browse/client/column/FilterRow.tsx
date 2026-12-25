@@ -11,7 +11,7 @@ interface Props {
   isOpen?: boolean
   /** The value explains what to do first instead of naming a choice. */
   isHint?: boolean
-  onOpen: () => void
+  onOpen: (row: HTMLElement) => void
   onClear: () => void
 }
 
@@ -28,7 +28,7 @@ export function FilterRow(props: Props) {
       <button
         type="button"
         aria-expanded={isOpen ?? false}
-        onClick={props.onOpen}
+        onClick={(event) => props.onOpen(event.currentTarget)}
         className="flex min-w-0 flex-1 cursor-pointer items-center py-2 pl-5 text-left focus-visible:-outline-offset-3"
       >
         <span className="min-w-0 flex-1">

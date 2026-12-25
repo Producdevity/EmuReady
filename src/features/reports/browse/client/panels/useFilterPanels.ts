@@ -11,13 +11,11 @@ export function useFilterPanels() {
   const [isSheetOpen, setIsSheetOpen] = useState(false)
   const openerRef = useRef<HTMLElement | null>(null)
 
-  const openPanel = useCallback((next: FilterPanelId) => {
-    const focused = document.activeElement
-    if (focused instanceof HTMLElement) {
-      openerRef.current = focused
-      const { top, height } = focused.getBoundingClientRect()
-      setOpenedAt(top + height / 2)
-    }
+  // Safari does not focus a pressed button, so the row hands over itself.
+  const openPanel = useCallback((next: FilterPanelId, opener: HTMLElement) => {
+    openerRef.current = opener
+    const { top, height } = opener.getBoundingClientRect()
+    setOpenedAt(top + height / 2)
     setPanel(next)
   }, [])
 
@@ -56,9 +54,9 @@ export function useFilterPanels() {
     panel,
     /** Where in the window the row stands that opened the panel. */
     openedAt,
-    openPanel,
     closePanel,
-    togglePanel: (id: FilterPanelId) => (panel === id ? closePanel() : openPanel(id)),
+    togglePanel: (id: FilterPanelId, opener: HTMLElement) =>
+      panel === id ? closePanel() : openPanel(id, opener),
     isSheetOpen,
     setSheet,
     overlay,
