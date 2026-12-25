@@ -128,14 +128,14 @@ describe('account', () => {
     clerk.useUser.mockReturnValue({ isLoaded: true, user: null })
     renderPage('manual')
 
-    expect(screen.getByRole('heading', { name: 'Sign in to add a game' })).toBeInTheDocument()
+    expect(screen.getByText('Sign in to add a game')).toBeInTheDocument()
     expect(requestedPaths).not.toContain('users.me')
   })
 
   it('does not ask signed-in users to sign in while their account loads', () => {
     renderPage('manual', { answers: { 'users.me': () => new Promise(() => {}) } })
 
-    expect(screen.queryByRole('heading', { name: 'Sign in to add a game' })).not.toBeInTheDocument()
+    expect(screen.queryByText('Sign in to add a game')).not.toBeInTheDocument()
   })
 
   it('sends users who may not fill in a game themselves to the search', async () => {

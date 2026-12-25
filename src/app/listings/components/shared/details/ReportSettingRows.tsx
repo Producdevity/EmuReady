@@ -14,7 +14,7 @@ interface Props {
 
 export function ReportSettingRows(props: Props) {
   return (
-    <dl className={cn('grid gap-x-10', props.isWide && 'desk:grid-cols-2')}>
+    <dl className={cn('grid gap-x-10', props.isWide && 'xl:grid-cols-2')}>
       {props.settings.map((setting) => {
         const field = setting.customFieldDefinition
         const isLongText = field.type === CustomFieldType.TEXTAREA
@@ -26,7 +26,7 @@ export function ReportSettingRows(props: Props) {
             key={setting.id}
             className={cn(
               'min-h-11.5 border-t py-2 first:border-t-0',
-              props.isWide && 'desk:nth-2:border-t-0',
+              props.isWide && 'xl:nth-2:border-t-0',
               isLongText
                 ? 'col-span-full'
                 : 'grid grid-cols-[minmax(0,1fr)_fit-content(60%)] items-center gap-x-5',

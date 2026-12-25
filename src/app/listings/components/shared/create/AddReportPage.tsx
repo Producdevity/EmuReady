@@ -2,8 +2,8 @@
 
 import { useAuth } from '@clerk/nextjs'
 import { usePathname } from 'next/navigation'
-import { SignInPrompt } from '@/components/auth/SignInPrompt'
-import { Button, EmptyState } from '@/components/ui'
+import { SignedOutPage } from '@/components/auth/SignedOutPage'
+import { LoadError } from '@/components/ui'
 import { REPORT_KINDS } from '@/data/report-kinds'
 import { api } from '@/lib/api'
 import { roleIncludesRole } from '@/utils/permission-system'
@@ -22,21 +22,17 @@ export function AddReportPage() {
 
   if (viewerQuery.isError) {
     return (
-      <EmptyState title="Your account could not be loaded" className="py-24">
-        <Button variant="secondary" onClick={() => void viewerQuery.refetch()}>
-          Try again
-        </Button>
-      </EmptyState>
+      <LoadError
+        title="Your account could not be loaded"
+        onRetry={() => viewerQuery.refetch()}
+        isRetrying={viewerQuery.isRefetching}
+        className="py-24"
+      />
     )
   }
 
   if (!viewerQuery.data) {
-    return (
-      <SignInPrompt
-        title="Sign in to add a report"
-        detail="Your name is shown on the reports you add."
-      />
-    )
+    return <SignedOutPage title="Add report" detail="Sign in to add a report" />
   }
 
   return (

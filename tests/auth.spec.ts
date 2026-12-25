@@ -58,14 +58,14 @@ test.describe('Unauthenticated User - Clerk Redirects', () => {
 test.describe('Unauthenticated User - Mobile', () => {
   test.use({ viewport: { width: 375, height: 667 } })
 
-  test('should show auth buttons in mobile menu', async ({ page }) => {
+  test('should show sign in in the header and sign up in the menu', async ({ page }) => {
     const homePage = new HomePage(page)
     await homePage.goto()
 
-    await homePage.openMobileMenu()
-
     const authPage = new AuthPage(page)
     await expect(authPage.signInButton).toBeVisible()
+
+    await homePage.openMobileMenu()
     await expect(authPage.signUpButton).toBeVisible()
   })
 })
@@ -73,13 +73,13 @@ test.describe('Unauthenticated User - Mobile', () => {
 test.describe('Protected Routes', () => {
   test('should require authentication for add game page', async ({ page }) => {
     await page.goto('/games/new')
-    await expect(page.getByRole('heading', { name: 'Sign in to add a game' })).toBeVisible()
+    await expect(page.getByText('Sign in to add a game')).toBeVisible()
     await expect(page.locator('main form')).toHaveCount(0)
   })
 
   test('should require authentication for add listing page', async ({ page }) => {
     await page.goto('/listings/new')
-    await expect(page.getByRole('heading', { name: 'Sign in to add a report' })).toBeVisible()
+    await expect(page.getByText('Sign in to add a report')).toBeVisible()
     await expect(page.locator('main form')).toHaveCount(0)
   })
 

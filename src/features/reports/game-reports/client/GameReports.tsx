@@ -1,7 +1,7 @@
 'use client'
 
 import { useEffect, useEffectEvent, useRef } from 'react'
-import { Button, EmptyState, ListSkeleton, Skeleton } from '@/components/ui'
+import { ListSkeleton, LoadError, Skeleton } from '@/components/ui'
 import { api } from '@/lib/api'
 import { scrollToElement } from '@/utils/scroll-to-element'
 import { GameReportTypeTabs } from './GameReportTypeTabs'
@@ -48,11 +48,7 @@ export function GameReports(props: Props) {
 
   if (facetsQuery.isError) {
     return (
-      <EmptyState title="The reports could not be loaded">
-        <Button variant="secondary" onClick={() => void facetsQuery.refetch()}>
-          Try again
-        </Button>
-      </EmptyState>
+      <LoadError title="The reports could not be loaded" onRetry={() => facetsQuery.refetch()} />
     )
   }
 

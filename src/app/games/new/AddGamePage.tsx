@@ -3,8 +3,8 @@
 import { useUser } from '@clerk/nextjs'
 import { useRouter, useSearchParams } from 'next/navigation'
 import { useEffect, useEffectEvent } from 'react'
-import { SignInPrompt } from '@/components/auth/SignInPrompt'
-import { Button, EmptyState, SegmentedTabs } from '@/components/ui'
+import { SignedOutPage } from '@/components/auth/SignedOutPage'
+import { LoadError, SegmentedTabs } from '@/components/ui'
 import { api } from '@/lib/api'
 import { roleIncludesRole } from '@/utils/permission-system'
 import { Role } from '@orm'
@@ -43,21 +43,17 @@ export function AddGamePage(props: Props) {
   }, [mustSearch])
 
   if (clerkUser.isLoaded && !clerkUser.user) {
-    return (
-      <SignInPrompt
-        title="Sign in to add a game"
-        detail="Your name is shown on the games you add."
-      />
-    )
+    return <SignedOutPage title="Add game" detail="Sign in to add a game" />
   }
 
   if (viewerQuery.isError || viewer === null) {
     return (
-      <EmptyState title="Your account could not be loaded" className="py-24">
-        <Button variant="secondary" onClick={() => void viewerQuery.refetch()}>
-          Try again
-        </Button>
-      </EmptyState>
+      <LoadError
+        title="Your account could not be loaded"
+        onRetry={() => viewerQuery.refetch()}
+        isRetrying={viewerQuery.isRefetching}
+        className="py-24"
+      />
     )
   }
 

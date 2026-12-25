@@ -18,7 +18,9 @@ test.describe('IGDB Search', () => {
 
     await expect(getPicker(page, 'System')).toBeVisible()
     await expect(page.getByRole('searchbox', { name: 'Game title' })).toBeVisible()
-    await expect(page.getByRole('button', { name: 'Search', exact: true })).toBeVisible()
+    await expect(
+      page.getByRole('main').getByRole('button', { name: 'Search', exact: true }),
+    ).toBeVisible()
   })
 
   test('should require system selection before search', async ({ page }) => {
@@ -26,7 +28,7 @@ test.describe('IGDB Search', () => {
     await page.waitForLoadState('domcontentloaded')
 
     await page.getByRole('searchbox', { name: 'Game title' }).fill('Mario')
-    await page.getByRole('button', { name: 'Search', exact: true }).click()
+    await page.getByRole('main').getByRole('button', { name: 'Search', exact: true }).click()
 
     await expect(page.getByText('Choose a system first')).toBeVisible()
   })
@@ -35,7 +37,9 @@ test.describe('IGDB Search', () => {
     await page.goto('/games/new/search/v2')
     await page.waitForLoadState('domcontentloaded')
 
-    await expect(page.getByRole('button', { name: 'Search', exact: true })).toBeDisabled()
+    await expect(
+      page.getByRole('main').getByRole('button', { name: 'Search', exact: true }),
+    ).toBeDisabled()
   })
 
   test('should enable search button when query has 2+ characters', async ({ page }) => {
@@ -44,6 +48,8 @@ test.describe('IGDB Search', () => {
 
     await page.getByRole('searchbox', { name: 'Game title' }).fill('Ma')
 
-    await expect(page.getByRole('button', { name: 'Search', exact: true })).toBeEnabled()
+    await expect(
+      page.getByRole('main').getByRole('button', { name: 'Search', exact: true }),
+    ).toBeEnabled()
   })
 })
