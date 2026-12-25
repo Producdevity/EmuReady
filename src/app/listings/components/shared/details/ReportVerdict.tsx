@@ -3,7 +3,7 @@ import { Badge, RatingRail, Verdict } from '@/components/ui'
 import { type DetailedReport } from './report'
 
 interface Props {
-  performance: DetailedReport['performance']
+  performance: Pick<DetailedReport['performance'], 'label' | 'rank' | 'description'>
   hardwareName: ReactNode
   hardwareDetail: ReactNode
   /** How the hardware relates to the viewer's own. */

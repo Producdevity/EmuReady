@@ -5,6 +5,7 @@ import { type ListingType } from '@/schemas/common'
 import { getReportForSEO } from '@/server/db/seo-queries'
 import { HandheldReportDetails } from './HandheldReportDetails'
 import { PcReportDetails } from './PcReportDetails'
+import { getReportPreview } from './report-preview'
 
 interface Props {
   reportType: ListingType
@@ -14,11 +15,12 @@ interface Props {
 export async function ReportDetailContent(props: Props) {
   const { id } = await props.params
   const report = await getReportForSEO(props.reportType, id)
+  const preview = report ? getReportPreview(props.reportType, report) : undefined
   const details =
     props.reportType === 'handheld' ? (
-      <HandheldReportDetails reportId={id} />
+      <HandheldReportDetails reportId={id} preview={preview} />
     ) : (
-      <PcReportDetails reportId={id} />
+      <PcReportDetails reportId={id} preview={preview} />
     )
 
   if (!report) return details

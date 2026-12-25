@@ -51,3 +51,25 @@ it('asks for the game, its filters and its first reports together, before Clerk 
   expect(await screen.findByRole('heading', { name: /Metroid Prime/ })).toBeInTheDocument()
   expect(byId).toHaveBeenCalledOnce()
 })
+
+it('shows the title and system that the server knows while the game loads', async () => {
+  const game = Promise.withResolvers<ReturnType<typeof byId>>()
+  render(
+    <GameDetailsPage
+      gameId={gameId}
+      preview={{ title: 'Metroid Prime', cover: '/cover.png', systemName: 'GameCube' }}
+    />,
+    {
+      wrapper: createApiWrapper({
+        'games.byId': () => game.promise,
+        'gameReports.facets': facets,
+        'gameReports.handheld': firstPage,
+      }),
+    },
+  )
+  expect(screen.getByRole('heading', { name: 'Metroid Prime' })).toBeInTheDocument()
+  expect(screen.getByText('GameCube')).toBeInTheDocument()
+
+  game.resolve(byId())
+  expect(await screen.findByRole('link', { name: 'GameCube' })).toBeInTheDocument()
+})
