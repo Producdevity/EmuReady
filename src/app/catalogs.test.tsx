@@ -152,6 +152,22 @@ describe('DevicesPage', () => {
     expect(within(most).getByRole('link', { name: /AYN Odin 2/ })).toHaveTextContent('12')
   })
 
+  it('highlights one row of the open device, and the pressed one after a click', async () => {
+    renderPage(<DevicesPage />, `/devices?deviceId=${odinId}`)
+    const most = await screen.findByRole('region', { name: 'Most reported' })
+    const inMost = within(most).getByRole('link', { name: /Odin 2/ })
+    const inBrand = within(screen.getByRole('region', { name: 'AYN' })).getByRole('link', {
+      name: /Odin 2/,
+    })
+    expect(inMost).toHaveAttribute('aria-current', 'page')
+    expect(inBrand).not.toHaveAttribute('aria-current')
+
+    await userEvent.click(inBrand)
+
+    expect(inBrand).toHaveAttribute('aria-current', 'page')
+    expect(inMost).not.toHaveAttribute('aria-current')
+  })
+
   it('leaves both out of a search', async () => {
     user.isSignedIn = true
     renderPage(<DevicesPage />, '/devices?search=odin')
