@@ -167,14 +167,14 @@ function submitButton(page: Page) {
 
 /** Without a last report the form starts empty. */
 async function mockNoLastReport(page: Page) {
-  const lists = ['listings.get', 'pcListings.get']
+  const lastReports = 'reportHistory.lastReports'
   await page.route(
-    (url) => procedures(url.href).some((procedure) => lists.includes(procedure)),
+    (url) => procedures(url.href).includes(lastReports),
     async (route) => {
       const response = await route.fetch()
       const results = BatchOutput.parse(await response.json())
       for (const [index, procedure] of procedures(route.request().url()).entries()) {
-        if (lists.includes(procedure)) results[index] = success({ listings: [], pcListings: [] })
+        if (procedure === lastReports) results[index] = success({ handheld: null, pc: null })
       }
       await route.fulfill({ response, json: results })
     },
