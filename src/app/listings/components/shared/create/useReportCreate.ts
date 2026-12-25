@@ -16,6 +16,7 @@ import {
   pcReportFormSchema,
   type ReportFormValues,
 } from '@/features/reports/create/shared/report-create-form.schemas'
+import { useRefreshReportLists } from '@/hooks/useRefreshReportLists'
 import { useReportFormAnalytics } from '@/hooks/useReportFormAnalytics'
 import { api } from '@/lib/api'
 import toast from '@/lib/toast'
@@ -41,7 +42,7 @@ export function useReportCreate(params: Params) {
   const { label } = REPORT_KINDS[reportType]
   const router = useRouter()
   const searchParams = useSearchParams()
-  const utils = api.useUtils()
+  const refreshLists = useRefreshReportLists()
   const submitWithHumanVerification = useSubmitWithHumanVerification()
   const analytics = useReportFormAnalytics(reportType)
   const createHandheld = api.listings.create.useMutation()
@@ -131,11 +132,7 @@ export function useReportCreate(params: Params) {
       settings.remember(report.authorId, report.emulatorId, data.customFieldValues)
       analytics.trackCreate()
 
-      await Promise.all([
-        (reportType === 'handheld' ? utils.listings : utils.pcListings).get.invalidate(),
-        utils.games.byId.invalidate({ id: data.gameId }),
-        utils.reportHistory.invalidate(),
-      ])
+      void refreshLists()
       router.push(`${reportHref(reportType, report.id)}/added`)
     } catch (error) {
       analytics.trackServerError()

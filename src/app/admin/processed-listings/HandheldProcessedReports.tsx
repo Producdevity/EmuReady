@@ -5,6 +5,7 @@ import {
 import { HANDHELD_COLUMNS } from '@/app/admin/components/report-hardware-columns'
 import storageKeys from '@/data/storageKeys'
 import { ProcessedHandheldReportSortField } from '@/features/reports/approval/shared/report-review-query.schemas'
+import { useRefreshReportLists } from '@/hooks/useRefreshReportLists'
 import { api } from '@/lib/api'
 import { brandedName } from '@/utils/hardware-label'
 
@@ -13,7 +14,7 @@ export function HandheldProcessedReports() {
     ProcessedHandheldReportSortField.options,
     'processedAt',
   )
-  const utils = api.useUtils()
+  const refreshLists = useRefreshReportLists()
   const reportsQuery = api.listings.getProcessed.useQuery(input, {
     placeholderData: (previous) => previous,
   })
@@ -38,14 +39,7 @@ export function HandheldProcessedReports() {
       }
       resetToPending={(reportId) => resetToPending.mutateAsync({ reportId })}
       isSaving={overrideStatus.isPending || resetToPending.isPending}
-      refresh={() =>
-        Promise.all([
-          utils.listings.getProcessed.invalidate(),
-          utils.listings.getPending.invalidate(),
-          utils.listings.get.invalidate(),
-          utils.listings.stats.invalidate(),
-        ])
-      }
+      refresh={refreshLists}
     />
   )
 }

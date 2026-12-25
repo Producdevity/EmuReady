@@ -2,6 +2,7 @@
 
 import Link from 'next/link'
 import { Button, LocalizedDate, useConfirmDialog } from '@/components/ui'
+import { useRefreshReportLists } from '@/hooks/useRefreshReportLists'
 import { api } from '@/lib/api'
 import toast from '@/lib/toast'
 import getErrorMessage from '@/utils/getErrorMessage'
@@ -17,16 +18,11 @@ interface Props {
 export function GameReviewBar(props: Props) {
   const { game, viewer } = props
   const confirm = useConfirmDialog()
-  const utils = api.useUtils()
+  const refreshLists = useRefreshReportLists()
   const review = api.games.approveGame.useMutation({
     onSuccess: async (reviewed) => {
       toast.success(reviewed.status === ApprovalStatus.APPROVED ? 'Game approved' : 'Game rejected')
-      await Promise.all([
-        utils.games.byId.invalidate({ id: game.id }),
-        utils.games.get.invalidate(),
-        utils.games.stats.invalidate(),
-        utils.games.getPendingGames.invalidate(),
-      ])
+      await refreshLists()
     },
     onError: (error) => toast.error(getErrorMessage(error)),
   })
