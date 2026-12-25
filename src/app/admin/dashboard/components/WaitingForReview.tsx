@@ -21,6 +21,12 @@ const OLDEST = {
 const WITH_RISK = { page: 1, limit: 1, riskFilter: REVIEW_RISK_FILTERS.RISKY } as const
 const PENDING_FLAGS = { ...OLDEST, status: ReportStatus.PENDING } as const
 
+function getOldestReport(
+  report: { createdAt: Date; author: { name: string | null } | null } | undefined,
+) {
+  return report && { createdAt: report.createdAt, user: report.author }
+}
+
 export function WaitingForReview(props: Props) {
   const { role, permissions } = props.viewer
   const isStaff = roleIncludesRole(role, Role.MODERATOR)
@@ -38,8 +44,9 @@ export function WaitingForReview(props: Props) {
   const handheldFlags = api.listingReports.get.useQuery(PENDING_FLAGS, { enabled: canSeeFlags })
   const pcFlags = api.pcListingReports.get.useQuery(PENDING_FLAGS, { enabled: canSeeFlags })
   const oldestFlag = [handheldFlags.data?.reports[0], pcFlags.data?.reports[0]]
-    .flatMap((flag) => flag?.createdAt ?? [])
-    .toSorted((a, b) => a.getTime() - b.getTime())[0]
+    .flatMap((flag) => flag ?? [])
+    .toSorted((a, b) => a.createdAt.getTime() - b.createdAt.getTime())[0]
+  const oldestGame = games.data?.games[0]
 
   return (
     <Section title="Waiting for review">
@@ -49,7 +56,7 @@ export function WaitingForReview(props: Props) {
           title="Handheld approvals"
           icon={Check}
           count={handheld.data?.pagination.total}
-          oldest={handheld.data?.listings[0]?.createdAt}
+          oldest={getOldestReport(handheld.data?.listings[0])}
           riskCount={handheldRisk.data?.pagination.total}
           hasError={Boolean(handheld.error)}
         />
@@ -58,7 +65,7 @@ export function WaitingForReview(props: Props) {
           title="PC approvals"
           icon={Monitor}
           count={pc.data?.pagination.total}
-          oldest={pc.data?.pcListings[0]?.createdAt}
+          oldest={getOldestReport(pc.data?.pcListings[0])}
           riskCount={pcRisk.data?.pagination.total}
           hasError={Boolean(pc.error)}
         />
@@ -68,7 +75,7 @@ export function WaitingForReview(props: Props) {
             title="Game approvals"
             icon={Gamepad2}
             count={games.data?.pagination.total}
-            oldest={games.data?.games[0]?.submittedAt ?? undefined}
+            oldest={oldestGame && { createdAt: oldestGame.submittedAt, user: oldestGame.submitter }}
             hasError={Boolean(games.error)}
           />
         )}
@@ -82,7 +89,7 @@ export function WaitingForReview(props: Props) {
               pcFlags.data &&
               handheldFlags.data.pagination.total + pcFlags.data.pagination.total
             }
-            oldest={oldestFlag}
+            oldest={oldestFlag && { createdAt: oldestFlag.createdAt, user: oldestFlag.reportedBy }}
             hasError={Boolean(handheldFlags.error ?? pcFlags.error)}
           />
         )}

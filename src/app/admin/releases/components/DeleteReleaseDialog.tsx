@@ -1,5 +1,6 @@
 import { useState } from 'react'
-import { FormDialog, SwitchRow } from '@/components/admin'
+import { FormDialog } from '@/components/admin'
+import { SwitchField } from '@/components/ui'
 import { api } from '@/lib/api'
 import toast from '@/lib/toast'
 import getErrorMessage from '@/utils/getErrorMessage'
@@ -45,7 +46,7 @@ export function DeleteReleaseDialog(props: Props) {
       onSubmit={() => deleteRelease.mutate({ id: release.id, deleteFile })}
     >
       <p>The release and the log of its downloads are deleted.</p>
-      <SwitchRow
+      <SwitchField
         label="Delete the APK file too"
         hint="The address stops working. This cannot be undone."
         checked={deleteFile}

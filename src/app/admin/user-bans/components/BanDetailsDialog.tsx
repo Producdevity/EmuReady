@@ -4,7 +4,8 @@ import { getBanState, type UserBan } from '@/app/admin/user-bans/ban'
 import { getUserName } from '@/app/admin/utils/user-name'
 import { CopyValue, PlainDetails } from '@/components/admin'
 import { Button, DetailRow, LocalizedDate, Modal } from '@/components/ui'
-import { api } from '@/lib/api'
+import { formatUserRole } from '@/utils/format'
+import { BannedUserFlags } from './BannedUserFlags'
 import { BanStateBadge } from './BanStateBadge'
 
 interface Props {
@@ -17,8 +18,6 @@ interface Props {
 export function BanDetailsDialog(props: Props) {
   const { ban } = props
   const name = getUserName(ban.user)
-  const reportsQuery = api.userBans.getUserReports.useQuery({ userId: ban.userId })
-  const flags = reportsQuery.data
 
   return (
     <Modal isOpen onClose={props.onClose} title={`Ban of ${name}`} size="lg">
@@ -33,6 +32,9 @@ export function BanDetailsDialog(props: Props) {
           >
             {name}
           </Link>
+          <span className="block text-sm text-soft">
+            {`${ban.user.email}, ${formatUserRole(ban.user.role)}`}
+          </span>
         </DetailRow>
         <DetailRow label="Reason">{ban.reason}</DetailRow>
         <DetailRow label="Banned">
@@ -56,13 +58,6 @@ export function BanDetailsDialog(props: Props) {
             <span className="whitespace-pre-line">{ban.notes}</span>
           </DetailRow>
         )}
-        <DetailRow label="Flags on reports">
-          {flags
-            ? `${flags.listingReports.length} Handheld, ${flags.pcListingReports.length} PC`
-            : reportsQuery.error
-              ? 'Not available'
-              : 'Loading'}
-        </DetailRow>
         <DetailRow label="Ban ID">
           <CopyValue label="the ban ID" value={ban.id} />
         </DetailRow>
@@ -70,6 +65,7 @@ export function BanDetailsDialog(props: Props) {
           <CopyValue label="the user ID" value={ban.userId} />
         </DetailRow>
       </PlainDetails>
+      <BannedUserFlags userId={ban.userId} />
       <div className="mt-6 flex justify-end gap-3">
         <Button variant="secondary" onClick={props.onClose}>
           Close

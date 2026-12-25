@@ -1,7 +1,6 @@
 import { ChevronRight, ExternalLink, Plus } from 'lucide-react'
 import { ADMIN_ROUTES } from '@/app/admin/config/routes'
-import { IconTile } from '@/components/admin'
-import { List, ListRow } from '@/components/ui'
+import { IconTile, List, ListRow } from '@/components/ui'
 import { type RouterOutput } from '@/types/trpc'
 
 interface Props {

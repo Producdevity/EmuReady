@@ -30,6 +30,7 @@ function apiKey(id: string, name: string, isSystemKey = false) {
   }
 }
 const rotate = vi.fn<(input: unknown) => unknown>()
+const recordList = vi.fn<(input: unknown) => object>()
 
 beforeEach(() => {
   vi.clearAllMocks()
@@ -41,7 +42,8 @@ async function showPage(role: Role) {
   const Wrapper = createApiWrapper({
     'users.me': () => ({ id: 'viewer', role, permissions: [] }),
     'apiKeys.adminStats': () => ({ total: 2, active: 2, system: 1, recentRequests: 9 }),
-    'apiKeys.adminList': () => ({
+    'apiKeys.adminList': (input: unknown) => ({
+      ...recordList(input),
       keys: [apiKey('key-1', 'Discord bot'), apiKey('key-2', 'Mobile app', true)],
       pagination: {
         page: 1,
@@ -95,4 +97,14 @@ it('lets a Super Admin revoke a system key', async () => {
   await showPage(Role.SUPER_ADMIN)
   await userEvent.click(screen.getByRole('button', { name: 'Actions for Mobile app' }))
   expect(await screen.findByRole('button', { name: 'Revoke' })).toBeVisible()
+})
+
+it('tells system keys apart and filters by them', async () => {
+  await showPage(Role.SUPER_ADMIN)
+  expect(screen.getByText(/^System key, Kofi/)).toBeInTheDocument()
+
+  await userEvent.selectOptions(screen.getByRole('combobox', { name: 'Kind' }), 'System keys')
+  await waitFor(() =>
+    expect(recordList).toHaveBeenLastCalledWith(expect.objectContaining({ isSystemKey: true })),
+  )
 })

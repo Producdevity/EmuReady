@@ -11,6 +11,7 @@ export interface AdminReport {
   status: ApprovalStatus
   createdAt: Date
   game: {
+    id: string
     title: string
     boxartUrl: string | null
     bannerUrl: string | null

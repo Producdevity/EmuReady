@@ -1,6 +1,6 @@
 import { CatalogForm, type CatalogFormControl, useDraft } from '@/app/admin/components/catalog'
-import { SwitchRow } from '@/components/admin'
-import { FormField, Input } from '@/components/ui'
+import { getUserName } from '@/app/admin/utils/user-name'
+import { FormField, Input, LocalizedDate, SwitchField } from '@/components/ui'
 import { api } from '@/lib/api'
 import { CreateBadgeSchema } from '@/schemas/badge'
 import { type RouterOutput } from '@/types/trpc'
@@ -51,7 +51,17 @@ export function BadgeForm(props: Props) {
       check={check}
       save={save}
       note="A badge that users have cannot be deleted. Turn it off instead."
-      aside={entry && <BadgeUsers badgeId={entry.id} />}
+      aside={
+        entry && (
+          <>
+            <p className="mt-2 text-sm text-soft">
+              {entry.creator ? `Added by ${getUserName(entry.creator)}, ` : 'Added '}
+              <LocalizedDate date={entry.createdAt} format="date" />
+            </p>
+            <BadgeUsers badgeId={entry.id} />
+          </>
+        )
+      }
     >
       <FormField label="Name" error={errors.name} isRequired>
         {(field) => (
@@ -113,7 +123,7 @@ export function BadgeForm(props: Props) {
         )}
       </FormField>
       {entry && (
-        <SwitchRow
+        <SwitchField
           label="Active"
           hint="Can be given to users"
           checked={draft.isActive}

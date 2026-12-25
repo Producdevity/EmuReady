@@ -28,6 +28,7 @@ import { api } from '@/lib/api'
 import { VerifiedDeveloperSortField } from '@/schemas/verifiedDeveloper'
 import { type RouterOutput } from '@/types/trpc'
 import { runWithToast } from '@/utils/runWithToast'
+import { pluralize } from '@/utils/text'
 import { Prisma } from '@orm'
 import { DeveloperDialog } from './components/DeveloperDialog'
 
@@ -107,6 +108,7 @@ export default function AdminVerifiedDevelopersClientPage() {
     },
     { placeholderData: (previous) => previous },
   )
+  const totals = api.verifiedDevelopers.totals.useQuery()
   const isFiltered = Boolean(table.debouncedSearch || filters.emulatorId)
 
   async function remove(row: Row) {
@@ -129,6 +131,20 @@ export default function AdminVerifiedDevelopersClientPage() {
     <AdminPage
       title="Verified developers"
       subtitle="Developers who can change the settings of their emulator and verify reports."
+      facts={
+        totals.isError
+          ? undefined
+          : [
+              {
+                value: totals.data?.developers,
+                label: pluralize('developer', totals.data?.developers),
+              },
+              {
+                value: totals.data?.emulators,
+                label: `${pluralize('emulator', totals.data?.emulators)} with a developer`,
+              },
+            ]
+      }
       actions={
         <Button icon={Plus} onClick={() => setIsAdding(true)}>
           Add developer

@@ -1,9 +1,8 @@
 import { useState } from 'react'
 import { z } from 'zod'
-import { AdminListView, AdminToolbar, StatusBadge } from '@/components/admin'
-import { Cover, FilterSelect, List, ListRow, LocalizedDate } from '@/components/ui'
-import { REPORT_KINDS, reportHref } from '@/data/report-kinds'
-import { FLAG_REASON_NAMES } from '@/features/reports/flag/shared/flag-reasons'
+import { FlagRow } from '@/app/admin/components/FlagRow'
+import { AdminListView, AdminToolbar } from '@/components/admin'
+import { FilterSelect, List } from '@/components/ui'
 import { api } from '@/lib/api'
 import { ReportStatus } from '@orm'
 
@@ -58,32 +57,7 @@ export function UserFlagsTab(props: Props) {
         {(flags) => (
           <List surface="flat">
             {flags.map((flag) => (
-              <ListRow
-                key={`${flag.listingType}-${flag.id}`}
-                href={reportHref(flag.listingType, flag.listingId)}
-                title={flag.gameTitle}
-                leading={<Cover title={flag.gameTitle} src={null} size="sm" />}
-                detail={
-                  <>
-                    <span className="block">
-                      {`${REPORT_KINDS[flag.listingType].label}, ${FLAG_REASON_NAMES[flag.reason]}, flagged by ${flag.reportedBy.name ?? 'a user without a name'}, `}
-                      <LocalizedDate date={flag.createdAt} format="date" />
-                    </span>
-                    {flag.description && <span className="block">{flag.description}</span>}
-                    {flag.reviewedBy && (
-                      <span className="block">
-                        {[
-                          `Reviewed by ${flag.reviewedBy.name ?? 'a user without a name'}`,
-                          flag.reviewNotes,
-                        ]
-                          .filter(Boolean)
-                          .join(': ')}
-                      </span>
-                    )}
-                  </>
-                }
-                trailing={<StatusBadge status={flag.status} />}
-              />
+              <FlagRow key={`${flag.listingType}-${flag.id}`} flag={flag} />
             ))}
           </List>
         )}

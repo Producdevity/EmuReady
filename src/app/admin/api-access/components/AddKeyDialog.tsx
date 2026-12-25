@@ -7,8 +7,8 @@ import {
   readExpiry,
   readLimits,
 } from '@/app/admin/api-access/key-limits'
-import { FormDialog, SwitchRow } from '@/components/admin'
-import { Autocomplete, FormField, Input } from '@/components/ui'
+import { FormDialog } from '@/components/admin'
+import { Autocomplete, FormField, Input, SwitchField } from '@/components/ui'
 import { type SelectOption } from '@/components/ui/form/combobox/types'
 import { useUserOptions } from '@/features/users/client/hooks/useUserOptions'
 import { api } from '@/lib/api'
@@ -104,7 +104,7 @@ export function AddKeyDialog(props: Props) {
         isUnlimited={isSystemKey}
       />
       {props.canAddSystemKey && (
-        <SwitchRow
+        <SwitchField
           label="System key without limits"
           hint="Only for the apps of EmuReady itself"
           checked={isSystemKey}

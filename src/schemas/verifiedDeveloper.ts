@@ -45,3 +45,9 @@ export const IsVerifiedDeveloperSchema = z.object({
   userId: z.uuid(),
   emulatorId: z.uuid(),
 })
+
+export const VerifiedDeveloperTotalsSchema = z.object({
+  developers: z.number().int().min(0),
+  /** Emulators with at least one verified developer. */
+  emulators: z.number().int().min(0),
+})

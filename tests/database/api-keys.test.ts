@@ -147,6 +147,19 @@ describe('API keys', () => {
     expect((await keysOf(user.id))[0].revokedAt).not.toBeNull()
   })
 
+  it('lists only system keys or only the others', async () => {
+    const { user, caller: admin } = await callerAs(Role.ADMIN)
+    const system = await createKey(user.id, true)
+    const other = await createKey(user.id)
+
+    const ids = async (isSystemKey?: boolean) =>
+      (await admin.adminList({ userId: user.id, isSystemKey })).keys.map((key) => key.id).sort()
+
+    expect(await ids(true)).toEqual([system.id])
+    expect(await ids(false)).toEqual([other.id])
+    expect(await ids()).toEqual([system.id, other.id].sort())
+  })
+
   it('leaves system keys to super admins', async () => {
     const { user, caller: admin } = await callerAs(Role.ADMIN)
     const { caller: superAdmin } = await callerAs(Role.SUPER_ADMIN)

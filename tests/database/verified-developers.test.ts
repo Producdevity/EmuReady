@@ -68,6 +68,18 @@ beforeAll(async () => {
 afterAll(fixtures.cleanup)
 
 describe('VerifiedDeveloperRepository', () => {
+  it('counts every developer and every emulator once', async () => {
+    const before = await repository.totals()
+    const { id } = await db.verifiedDeveloper.create({
+      data: { userId: developer.id, emulatorId: unverified.emulator.id },
+    })
+
+    const after = await repository.totals()
+    await db.verifiedDeveloper.delete({ where: { id } })
+
+    expect(after).toEqual({ developers: before.developers, emulators: before.emulators + 1 })
+  })
+
   it('lists the emulators a developer is verified for', async () => {
     expect(await repository.emulatorIds(developer.id)).toEqual([verified.emulator.id])
     expect(await repository.emulators(developer.id)).toEqual([

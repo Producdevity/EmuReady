@@ -1,6 +1,6 @@
 'use client'
 
-import { ExternalLink, Pencil, Trash2, Undo2 } from 'lucide-react'
+import { ExternalLink, Gamepad2, Pencil, Trash2, Undo2 } from 'lucide-react'
 import { type ReactNode, useMemo, useState } from 'react'
 import {
   type AdminReport,
@@ -229,6 +229,7 @@ export function ManageReportsAdminPage<TReport extends ManagedReport, THardware 
               />
             )}
             <ActionMenuLink icon={ExternalLink} label="View report" href={viewHref(report)} />
+            <ActionMenuLink icon={Gamepad2} label="View game" href={`/games/${report.game.id}`} />
             {canErase && report.deletion && (
               <ActionMenuItem
                 icon={Trash2}

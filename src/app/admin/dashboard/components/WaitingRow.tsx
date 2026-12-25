@@ -1,6 +1,5 @@
 import { ChevronRight, type LucideIcon } from 'lucide-react'
-import { IconTile } from '@/components/admin'
-import { ListRow } from '@/components/ui'
+import { IconTile, ListRow } from '@/components/ui'
 import { useLocalizedDate } from '@/utils/date'
 
 interface Props {
@@ -8,15 +7,17 @@ interface Props {
   title: string
   icon: LucideIcon
   count: number | undefined
-  oldest: Date | undefined
+  oldest: { createdAt: Date | null; user: { name: string | null } | null } | undefined
   riskCount?: number
   hasError: boolean
 }
 
 export function WaitingRow(props: Props) {
   const { formatTimeAgo } = useLocalizedDate()
+  const { oldest } = props
   const facts = [
-    props.oldest && `Oldest: ${formatTimeAgo(props.oldest)}.`,
+    oldest?.createdAt &&
+      `Oldest: ${[formatTimeAgo(oldest.createdAt), oldest.user?.name && `by ${oldest.user.name}`].filter(Boolean).join(', ')}.`,
     props.riskCount ? `${props.riskCount} with a risk warning.` : undefined,
   ].filter(Boolean)
   const detail = props.hasError
