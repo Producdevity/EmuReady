@@ -5,7 +5,7 @@ export const WORST_GOOD_RANK = 2
 export const MIN_REPORTS_TO_JUDGE = 5
 
 export const RUNS_WELL_SHARE = 0.7
-export const RUNS_POORLY_SHARE = 0.4
+const RUNS_POORLY_SHARE = 0.4
 
 export interface RatingShare {
   /** Reports that say Great or better. */

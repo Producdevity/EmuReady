@@ -29,7 +29,7 @@ interface RatedScope {
   socIds?: string[]
 }
 
-export class WellRatedGamesService {
+class WellRatedGamesService {
   constructor(
     private readonly repository: Pick<
       WellRatedGamesRepository,

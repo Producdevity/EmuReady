@@ -7,7 +7,7 @@ import { FollowedGamesRepository } from './followed-games.repository'
 
 const NEW_REPORT_DAYS = 7
 
-export class FollowedGamesService {
+class FollowedGamesService {
   constructor(
     private readonly repository: FollowedGamesRepository,
     private readonly counts: Pick<ReportCountsRepository, 'ratingScale'>,

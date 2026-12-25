@@ -10,5 +10,5 @@ export function useReportEditAccess(reportType: ListingType, reportId: string) {
     { enabled: Boolean(user), refetchOnWindowFocus: true },
   )
 
-  return accessQuery.isError ? undefined : accessQuery.data
+  return user && !accessQuery.isError ? accessQuery.data : undefined
 }

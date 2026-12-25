@@ -11,7 +11,7 @@ const SETTING_COUNT = 8
 
 type Setting = EmulatorSettings['settings'][number]
 
-export class EmulatorSettingsService {
+class EmulatorSettingsService {
   constructor(
     private readonly repository: Pick<
       EmulatorSettingsRepository,

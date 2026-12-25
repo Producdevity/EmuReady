@@ -1,10 +1,10 @@
 'use client'
 
-import { Link2, Pencil } from 'lucide-react'
-import Link from 'next/link'
-import { Button, CopyButton } from '@/components/ui'
-import { editReportHref, reportHref } from '@/data/report-kinds'
+import { Link2 } from 'lucide-react'
+import { CopyButton } from '@/components/ui'
+import { reportHref } from '@/data/report-kinds'
 import { SaveReportButton } from '@/features/bookmarks/client/components/SaveReportButton'
+import { EditReportLink } from '@/features/reports/edit/client/EditReportLink'
 import { useReportEditAccess } from '@/features/reports/edit/client/useReportEditAccess'
 import { formatCountLabel } from '@/utils/text'
 import { type ReportPart, type Viewer } from './report'
@@ -28,13 +28,7 @@ export function ReportActions(props: Props) {
       <div className="flex flex-wrap gap-2.5 max-desk:*:flex-auto">
         {!isDeleted && (
           <>
-            {access?.canEdit && (
-              <Button asChild variant="secondary" size="sm" icon={Pencil}>
-                <Link href={editReportHref(reportType, report.id)} aria-label="Edit report">
-                  Edit
-                </Link>
-              </Button>
-            )}
+            <EditReportLink reportType={reportType} reportId={report.id} />
             <SaveReportButton reportType={reportType} reportId={report.id} />
             <CopyButton
               label="Copy link"
