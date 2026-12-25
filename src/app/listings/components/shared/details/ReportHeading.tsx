@@ -38,7 +38,7 @@ export function ReportHeading(props: Props) {
             {author ? (
               <Link
                 href={`/users/${author.id}`}
-                className="relative touch-area font-medium hover:text-accent"
+                className="relative touch-area min-w-0 font-medium wrap-anywhere hover:text-accent"
               >
                 {author.name ?? 'Anonymous'}
               </Link>

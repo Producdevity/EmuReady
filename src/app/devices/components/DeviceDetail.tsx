@@ -3,7 +3,15 @@
 import { keepPreviousData } from '@tanstack/react-query'
 import Link from 'next/link'
 import { RetroCatalogButton } from '@/components/retrocatalog'
-import { Button, Card, DetailList, DetailRow, EmptyState, Skeleton } from '@/components/ui'
+import {
+  Button,
+  Card,
+  DetailList,
+  DetailRow,
+  EmptyState,
+  LoadError,
+  Skeleton,
+} from '@/components/ui'
 import { RatingAnswer } from '@/features/reports/ratings/client/RatingAnswer'
 import { RatingOverview } from '@/features/reports/ratings/client/RatingOverview'
 import { useReportRatings } from '@/features/reports/ratings/client/useReportRatings'
@@ -11,6 +19,7 @@ import { wellRatedTitle } from '@/features/reports/ratings/client/well-rated-tit
 import { WellRatedGames } from '@/features/reports/ratings/client/WellRatedGames'
 import { runsPoorly, runsWell } from '@/features/reports/shared/good-ratings'
 import { api } from '@/lib/api'
+import { isRefusedTRPCError } from '@/lib/trpc-client-errors'
 import { brandedName } from '@/utils/hardware-label'
 import { DeviceSystems } from './DeviceSystems'
 import { OwnDeviceButton } from './OwnDeviceButton'
@@ -22,7 +31,7 @@ interface Props {
 }
 
 export function DeviceDetail(props: Props) {
-  const { data: device, isError } = api.devices.byId.useQuery(
+  const deviceQuery = api.devices.byId.useQuery(
     { id: props.deviceId },
     { placeholderData: keepPreviousData },
   )
@@ -36,7 +45,18 @@ export function DeviceDetail(props: Props) {
     { placeholderData: keepPreviousData },
   )
 
-  if (isError) return <EmptyState title="This device could not be found" />
+  const device = deviceQuery.data
+  if (deviceQuery.isError && !isRefusedTRPCError(deviceQuery.error)) {
+    return (
+      <LoadError
+        title="The device could not be loaded"
+        error={deviceQuery.error}
+        onRetry={() => deviceQuery.refetch()}
+        isRetrying={deviceQuery.isRefetching}
+      />
+    )
+  }
+  if (deviceQuery.isError) return <EmptyState title="This device could not be found" />
   if (!device) return <Skeleton className="h-120 rounded-card" />
 
   const hasReports = ratings.total !== 0
