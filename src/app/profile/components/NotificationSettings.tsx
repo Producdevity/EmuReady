@@ -5,7 +5,6 @@ import {
 import { useNotificationPreferences } from '@/app/profile/useNotificationPreferences'
 import { List, ListSkeleton, LoadError, Section, SwitchRow } from '@/components/ui'
 import { isInAppEnabledByDefault } from '@/features/notifications/shared/notification-types'
-import { UNDO_MS } from '@/hooks/useUndoableAction'
 import { api } from '@/lib/api'
 import toast from '@/lib/toast'
 import { formatCountLabel } from '@/utils/text'
@@ -49,7 +48,6 @@ export function NotificationSettings(props: Props) {
     }
     change(enabled, false)
     toast.success('All notifications turned off', {
-      duration: UNDO_MS,
       action: { label: 'Undo', onClick: () => change(enabled, true) },
     })
   }
