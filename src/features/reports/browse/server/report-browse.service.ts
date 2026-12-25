@@ -1,5 +1,4 @@
 import { type z } from 'zod'
-import { RATING_COUNT } from '@/data/ratings'
 import { type BrowseReportsSchema } from '@/features/reports/browse/shared/browse-reports.schemas'
 import {
   applyFilterChange,
@@ -55,7 +54,7 @@ export class ReportBrowseService {
     { filters }: z.output<typeof GetReportSummarySchema>,
     viewer: ListViewer,
   ): Promise<z.output<typeof ReportSummarySchema>> {
-    const unrated = { ...filters, minRating: RATING_COUNT }
+    const unrated = { ...filters, ratings: [] }
     const count = (part: ReportFilters) => this.ratings(part, viewer)
     const [ratings, otherType, sameChip] = await Promise.all([
       count(unrated),
@@ -152,13 +151,13 @@ export class ReportBrowseService {
 
 /** Switching between Handheld and PC keeps what both have, so this is what the other tab shows. */
 function otherTypeFilters(filters: ReportFilters): ReportFilters {
-  const { gameId, search, searchTitles, minRating, systemIds, emulatorIds, onlyMine } = filters
+  const { gameId, search, searchTitles, ratings, systemIds, emulatorIds, onlyMine } = filters
   return ReportFiltersSchema.parse({
     type: filters.type === 'handheld' ? 'pc' : 'handheld',
     gameId,
     search,
     searchTitles,
-    minRating,
+    ratings,
     systemIds,
     emulatorIds,
     onlyMine,

@@ -45,7 +45,18 @@ beforeEach(() => {
           badges: [badge('founder', 'Founder', 12), badge('hunter', 'Bug hunter', 0)],
           pagination: { total: 2, pages: 1, page: 1, limit: 20 },
         }),
-        'badges.byId': () => ({ userBadges: [] }),
+        'badges.byId': () => ({
+          userBadges: ['unnamed', null].map((giver) => ({
+            id: `held-${giver}`,
+            user: { id: 'kofi', name: 'Kofi', email: 'kofi@emuready.test' },
+            assignedAt: new Date('2026-12-01T12:00:00Z'),
+            assignedByUser: giver && {
+              id: giver,
+              name: null,
+              email: 'staff@emuready.test',
+            },
+          })),
+        }),
         'badges.stats': () => ({ total: 2, active: 2, inactive: 0, totalAssignments: 12 }),
         'badges.delete': remove,
       }),
@@ -77,4 +88,9 @@ it('explains why nothing can be deleted', async () => {
 
 it('says who added a badge and when', async () => {
   expect(await screen.findByText(/Added by Osei/)).toHaveTextContent('Dec 1, 2026')
+})
+
+it('says who gave a badge, also without a name', async () => {
+  expect(await screen.findByText(/Given by staff@emuready.test/)).toBeInTheDocument()
+  expect(screen.getByText(/Given by a deleted account/)).toBeInTheDocument()
 })

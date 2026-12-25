@@ -41,6 +41,7 @@ export function RatingForm(props: Props) {
     <CatalogForm
       noun="rating"
       control={props.control}
+      draft={draft}
       check={check}
       save={save}
       note="The reports of a deleted rating move to another rating."

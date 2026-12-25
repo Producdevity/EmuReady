@@ -5,6 +5,7 @@ import { api } from '@/lib/api'
 import { getTrustLevel } from '@/lib/trust/config'
 import { formatUserRole } from '@/utils/format'
 import { roleIncludesRole } from '@/utils/permission-system'
+import { formatCountLabel } from '@/utils/text'
 import { Role } from '@orm'
 import { UserEntitlements } from './UserEntitlements'
 
@@ -20,6 +21,7 @@ export function UserSummary(props: Props) {
   const { user, can } = props
   const viewer = api.users.me.useQuery().data
   const profile = api.users.getUserById.useQuery({ userId: user.id }).data
+  const flags = api.listingReports.getUserReportStats.useQuery({ userId: user.id })
   const badgeNames = profile?.userBadges.map((held) => held.badge.name)
 
   return (
@@ -79,6 +81,15 @@ export function UserSummary(props: Props) {
         <DetailRow label="Reports">{user._count.listings.toLocaleString('en')}</DetailRow>
         <DetailRow label="Comments">{user._count.comments.toLocaleString('en')}</DetailRow>
         <DetailRow label="Votes">{user._count.votes.toLocaleString('en')}</DetailRow>
+        <DetailRow label="Flags">
+          {flags.data
+            ? flags.data.totalReports > 0
+              ? `${flags.data.totalReports.toLocaleString('en')} on ${formatCountLabel('report', flags.data.reportedListingsCount)}`
+              : '0'
+            : flags.error
+              ? 'Could not be loaded'
+              : '...'}
+        </DetailRow>
         <DetailRow label="Followers">{user._count.followers.toLocaleString('en')}</DetailRow>
       </DetailList>
     </div>

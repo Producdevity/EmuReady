@@ -1,5 +1,6 @@
 import { useState } from 'react'
 import { ADMIN_ROUTES } from '@/app/admin/config/routes'
+import { getUserName } from '@/app/admin/utils/user-name'
 import { AdminErrorState } from '@/components/admin'
 import { Avatar, Button, List, ListRow, ListSkeleton, LocalizedDate } from '@/components/ui'
 import { api } from '@/lib/api'
@@ -37,7 +38,7 @@ export function BadgeUsers(props: Props) {
               title={user.name ?? user.email}
               detail={
                 <>
-                  <span>{`Given by ${assignedByUser?.name ?? 'a deleted account'}, `}</span>
+                  <span>{`Given by ${assignedByUser ? getUserName(assignedByUser) : 'a deleted account'}, `}</span>
                   <LocalizedDate date={assignedAt} format="date" />
                 </>
               }

@@ -1,47 +1,42 @@
-import { RatingMatrix, Skeleton, Slider } from '@/components/ui'
-import { getRatingColors } from '@/data/ratings'
+import { RatingRange, Skeleton } from '@/components/ui'
 import { type GameReportFacets } from '@/features/reports/game-reports/shared/game-report-list.schemas'
-import { type GameRating, useGameRatings } from './useGameRatings'
+import { filterAnalytics } from '@/lib/analytics/filterAnalytics'
+import { type ListingType } from '@/schemas/common'
+import { useGameRatings } from './useGameRatings'
+import { type GameReportsState } from './useGameReportsState'
 
 interface Props {
+  type: ListingType
   performance: GameReportFacets['handheld']['performance']
-  /** The ratings that are shown. None means all of them. */
-  selectedIds: number[]
-  onMinimumChange: (ratings: GameRating[]) => void
+  state: Pick<GameReportsState, 'performanceIds' | 'adjustFilter'>
 }
 
 export function GameRatingOverview(props: Props) {
+  const { state } = props
   const ratings = useGameRatings(props.performance)
-  const worstFirst = ratings?.toReversed() ?? []
-  const minimumIndex = Math.max(
-    0,
-    worstFirst.findIndex((rating) => props.selectedIds.includes(rating.id)),
-  )
+  if (!ratings) return <Skeleton className="h-68 rounded-card" />
+
+  const chosen = ratings.filter((rating) => state.performanceIds.includes(rating.id))
+  const ratingsOf = (ranks: number[]) => ratings.filter((rating) => ranks.includes(rating.rank))
 
   return (
-    <div className="space-y-4 rounded-card bg-well p-4.5 shadow-sunken-deep">
-      {ratings ? (
-        <>
-          <RatingMatrix
-            ratings={ratings}
-            rows={6}
-            dotsPerRow={3}
-            minimumRank={minimumIndex > 0 ? worstFirst[minimumIndex]?.rank : undefined}
-          />
-          <Slider
-            label="Minimum rating"
-            lit="after"
-            stops={worstFirst.map((rating, index) => ({
-              label: index === 0 ? 'Any' : rating.label,
-              className: getRatingColors(rating.rank).fill,
-            }))}
-            value={minimumIndex}
-            onChange={(index) => props.onMinimumChange(index === 0 ? [] : worstFirst.slice(index))}
-          />
-        </>
-      ) : (
-        <Skeleton className="h-48 rounded-control" />
-      )}
-    </div>
+    <RatingRange
+      ratings={ratings}
+      shown={chosen.length < ratings.length ? chosen.map((rating) => rating.rank) : []}
+      rows={6}
+      onChange={(ranks) =>
+        state.adjustFilter(
+          'performanceIds',
+          ratingsOf(ranks).map((rating) => rating.id),
+        )
+      }
+      onFinish={(ranks) =>
+        filterAnalytics.select(
+          props.type,
+          'performance',
+          ratingsOf(ranks).map((rating) => rating.label),
+        )
+      }
+    />
   )
 }

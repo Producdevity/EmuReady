@@ -14,7 +14,20 @@ export function HomeIntro() {
     <div>
       <h1 className="text-hero text-balance">Check if a game runs on your device</h1>
       <p className="mt-3 max-w-xl text-[1.0625rem] leading-relaxed text-soft desk:mt-4.5 desk:text-lg">
-        {reports ? `${reports} Compatibility Reports` : 'Compatibility Reports'} from players, for{' '}
+        {reports ? `${reports} Compatibility Reports` : 'Compatibility Reports'} from players for{' '}
+        <Link
+          href="/games"
+          className={linkClassName}
+          onClick={() =>
+            trackEvent('navigation_click', {
+              menu_item: 'Browse Games',
+              nav_location: 'home_actions',
+            })
+          }
+        >
+          {data ? `${data.games.toLocaleString('en')} games` : 'games'}
+        </Link>
+        , on{' '}
         <Link
           href="/listings"
           className={linkClassName}
@@ -29,7 +42,7 @@ export function HomeIntro() {
             ? `${data.devices.toLocaleString('en')} handhelds and phones`
             : 'handhelds and phones'}
         </Link>
-        , and for{' '}
+        , and on{' '}
         <Link
           href="/pc-listings"
           className={linkClassName}

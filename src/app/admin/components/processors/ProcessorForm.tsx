@@ -45,6 +45,7 @@ export function ProcessorForm(props: Props) {
     <CatalogForm
       noun={noun}
       control={props.control}
+      draft={draft}
       check={check}
       save={save}
       note={

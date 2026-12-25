@@ -8,23 +8,16 @@ import { NoResults } from '@/features/reports/browse/client/results/NoResults'
 import { ResultPages } from '@/features/reports/browse/client/results/ResultPages'
 import { ResultsArea } from '@/features/reports/browse/client/results/ResultsArea'
 import { TitleSkeleton } from '@/features/reports/browse/client/results/TitleSkeleton'
-import { type ReportSort } from '@/features/reports/browse/shared/report-browse.schemas'
 import { useMediaQuery } from '@/hooks/useMediaQuery'
 import { formatCountLabel } from '@/utils/text'
 import { AddReportLink } from './AddReportLink'
 import { ColumnsMenu } from './ColumnsMenu'
-import { type ReportColumn } from './report-columns'
+import { getPhoneSorts } from './phone-sorts'
 import { type ReportRow } from './report-row'
 import { ReportCards } from './ReportCards'
 import { ReportSkeletons } from './ReportSkeletons'
 import { ReportTable } from './ReportTable'
 import { type ReportsBrowserState } from './useReportsBrowser'
-
-const PHONE_SORTS: { value: ReportSort; label: string }[] = [
-  { value: 'date', label: 'Newest' },
-  { value: 'helpful', label: 'Most helpful votes' },
-  { value: 'rating', label: 'Best rating' },
-]
 
 interface Props {
   browser: ReportsBrowserState
@@ -38,6 +31,7 @@ export function ReportsBrowser(props: Props) {
   const { type, panels, controls, summary, list, reportsQuery, reports, pagination } = browser
   const isWide = useMediaQuery(WIDE_QUERY)
   const noun = REPORT_KINDS[type].label
+  const phoneSorts = getPhoneSorts(browser.allColumns)
 
   return (
     <BrowseLayout
@@ -60,9 +54,12 @@ export function ReportsBrowser(props: Props) {
       }
       phoneControls={
         <SortSelect
-          options={getPhoneSorts(list.sort, browser.columns)}
-          value={list.sort}
-          onChange={browser.setSort}
+          options={phoneSorts}
+          value={`${list.sort}:${list.sortDirection}`}
+          onChange={(value) => {
+            const chosen = phoneSorts.find((option) => option.value === value)
+            if (chosen) browser.setSort(chosen.sort, chosen.sortDirection)
+          }}
         />
       }
     >
@@ -106,7 +103,16 @@ export function ReportsBrowser(props: Props) {
       )
     }
     // While another type loads, the rows of the previous one are still on screen.
-    if (!isWide) return <ReportCards type={reportsQuery.data?.type ?? type} reports={rows} />
+    if (!isWide) {
+      return (
+        <ReportCards
+          type={reportsQuery.data?.type ?? type}
+          reports={rows}
+          viewer={browser.viewer}
+          renderSaveButton={props.renderSaveButton}
+        />
+      )
+    }
     return (
       <ReportTable
         type={reportsQuery.data?.type ?? type}
@@ -125,11 +131,4 @@ export function ReportsBrowser(props: Props) {
     if (pagination) return formatCountLabel(noun, pagination.total)
     return reportsQuery.isError ? `${noun}s` : <TitleSkeleton noun={`${noun}s`} />
   }
-}
-
-/** Keeps an order that was chosen on a wide screen in the list. */
-function getPhoneSorts(sort: ReportSort, columns: ReportColumn[]) {
-  if (PHONE_SORTS.some((option) => option.value === sort)) return PHONE_SORTS
-  const column = columns.find((item) => item.sort === sort)
-  return column ? [...PHONE_SORTS, { value: sort, label: column.label }] : PHONE_SORTS
 }

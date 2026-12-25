@@ -1,5 +1,4 @@
 import { type ReactNode, useState } from 'react'
-import { RATING_COUNT } from '@/data/ratings'
 import { OPTION_FILTER_TEXT } from '@/features/reports/browse/client/filters/option-filters'
 import { type ReportFilterControls } from '@/features/reports/browse/client/filters/useReportFilters'
 import {
@@ -55,7 +54,7 @@ export function OptionPanel(props: Props) {
   const { search, openGroup } = view
 
   const optionsQuery = api.reportBrowse.options.useQuery(
-    { filters: { ...withoutOptions(applied, filter), minRating: RATING_COUNT }, filter },
+    { filters: { ...withoutOptions(applied, filter), ratings: [] }, filter },
     {
       enabled: controls.isReady,
       placeholderData: (previous, query) =>
@@ -102,7 +101,7 @@ export function OptionPanel(props: Props) {
               name={option.name}
               detail={option.detail}
               ratings={option.ratings}
-              minRating={filters.minRating}
+              shownRatings={filters.ratings}
               isSelected={ids.includes(option.id)}
               onToggle={() =>
                 choose(

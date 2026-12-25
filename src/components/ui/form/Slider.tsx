@@ -1,15 +1,15 @@
 import { type ComponentProps } from 'react'
 import { cn } from '@/lib/utils'
-import { KEYS_TOWARDS_START, sliderInputClassName, sliderTrackClassName } from './slider-parts'
+import {
+  getStopPosition,
+  KEYS_TOWARDS_START,
+  sliderInputClassName,
+  type SliderStop,
+  sliderTrackClassName,
+} from './slider-parts'
+import { SliderDots } from './SliderDots'
 import { SliderKnob } from './SliderKnob'
-
-interface Stop {
-  label: string
-  /** Says more than the name of the stop, such as "Great or better". */
-  valueLabel?: string
-  /** Colors the stop and the knob, such as `text-rating-perfect`. */
-  className?: string
-}
+import { SliderLabels } from './SliderLabels'
 
 interface Props extends Pick<
   ComponentProps<'input'>,
@@ -24,7 +24,7 @@ interface Props extends Pick<
   | 'aria-describedby'
 > {
   label: string
-  stops: readonly Stop[]
+  stops: readonly SliderStop[]
   value: number | null
   onChange: (value: number) => void
   /** Lights the stops from the chosen one to this end. */
@@ -49,9 +49,7 @@ export function Slider(props: Props) {
     ...inputProps
   } = props
   const position = value ?? 0
-  const valueLabel =
-    value === null ? 'Not chosen' : (stops[value]?.valueLabel ?? stops[value]?.label)
-  const getPosition = (index: number) => `${((index + 0.5) / stops.length) * 100}%`
+  const valueLabel = value === null ? 'Not chosen' : stops[value]?.label
   const isLit = (index: number) =>
     value === null || (lit === 'after' ? index >= value : index <= value)
 
@@ -64,18 +62,12 @@ export function Slider(props: Props) {
         </span>
       )}
       <span className={sliderTrackClassName}>
-        {stops.map((item, index) => (
-          <span
-            key={getPosition(index)}
-            className={cn(
-              'absolute top-1/2 size-2.75 -translate-1/2 rounded-full transition-colors duration-250',
-              isLit(index) ? cn('bg-current text-accent', item.className) : 'bg-dot',
-            )}
-            style={{ left: getPosition(index) }}
-          />
-        ))}
+        <SliderDots stops={stops} isLit={isLit} />
         {value !== null && (
-          <SliderKnob position={getPosition(value)} className={stops[value]?.className} />
+          <SliderKnob
+            position={getStopPosition(value, stops.length)}
+            className={stops[value]?.className}
+          />
         )}
         <input
           {...inputProps}
@@ -96,20 +88,11 @@ export function Slider(props: Props) {
         />
       </span>
       {hasStopLabels && (
-        <span aria-hidden className="mt-2.5 flex">
-          {stops.map((item, index) => (
-            <span
-              key={getPosition(index)}
-              className={cn(
-                'min-w-0 flex-1 text-center text-[0.78rem] leading-4 tracking-tight wrap-normal @max-[27rem]:text-[0.6875rem] @max-[27rem]:even:pt-4',
-                index === value && 'font-semibold',
-                lit && !isLit(index) && 'text-soft',
-              )}
-            >
-              {item.label || '\u00a0'}
-            </span>
-          ))}
-        </span>
+        <SliderLabels
+          stops={stops}
+          isChosen={(index) => index === value}
+          isSoft={(index) => lit !== undefined && !isLit(index)}
+        />
       )}
     </label>
   )

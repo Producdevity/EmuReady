@@ -1,4 +1,4 @@
-import { render, screen, waitFor, within } from '@testing-library/react'
+import { fireEvent, render, screen, waitFor, within } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
 import { endOfDay } from 'date-fns'
 import { beforeEach, describe, expect, it, vi } from 'vitest'
@@ -176,6 +176,27 @@ describe('banning from a link', () => {
     const { expiresAt } = input as { expiresAt: Date }
     expect(expiresAt).toEqual(endOfDay(expiresAt))
     expect(expiresAt.getTime()).toBeGreaterThan(Date.now())
+  })
+
+  it('says what a ban does and ends it at the chosen time', async () => {
+    renderPage({ address })
+    const dialog = within(await screen.findByRole('dialog', { name: 'Ban user' }))
+    await dialog.findByText('kofi')
+    expect(dialog.getByText(/no longer see the reports, comments and profile/)).toBeVisible()
+    expect(dialog.getByText(/Trust from these votes is reversed/)).toBeVisible()
+    const nextYear = new Date().getFullYear() + 1
+    fireEvent.change(dialog.getByLabelText(/Last day/), { target: { value: `${nextYear}-02-03` } })
+    fireEvent.change(dialog.getByLabelText(/^Until/, { selector: 'input[type=time]' }), {
+      target: { value: '18:30' },
+    })
+    await userEvent.click(dialog.getByRole('button', { name: 'Spam' }))
+    await userEvent.click(dialog.getByRole('button', { name: 'Ban user' }))
+
+    await waitFor(() =>
+      expect(create).toHaveBeenCalledWith(
+        expect.objectContaining({ expiresAt: new Date(nextYear, 1, 3, 18, 30, 59, 999) }),
+      ),
+    )
   })
 
   it('bans permanently without an end', async () => {

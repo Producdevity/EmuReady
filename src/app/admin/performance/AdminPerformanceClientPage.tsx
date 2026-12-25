@@ -9,8 +9,10 @@ import { api } from '@/lib/api'
 import toast from '@/lib/toast'
 import { cn } from '@/lib/utils'
 import { PerformanceScaleSortField } from '@/schemas/performanceScale'
+import { hasPermission, PERMISSIONS } from '@/utils/permission-system'
 import { formatCountLabel, pluralize } from '@/utils/text'
 import { DeleteRatingDialog } from './components/DeleteRatingDialog'
+import { RatingDetails } from './components/RatingDetails'
 import { RatingForm } from './components/RatingForm'
 import { countReports, type RatingEntry, toRatingEntry } from './performance-scale'
 
@@ -27,6 +29,8 @@ export default function AdminPerformanceClientPage() {
     defaultSortDirection: 'asc',
   })
   const utils = api.useUtils()
+  const viewer = api.users.me.useQuery().data
+  const canChange = hasPermission(viewer?.permissions, PERMISSIONS.MANAGE_SYSTEMS)
   const query = api.performanceScales.getWithCounts.useQuery(
     {
       search: table.debouncedSearch || undefined,
@@ -36,7 +40,9 @@ export default function AdminPerformanceClientPage() {
     { placeholderData: (previous) => previous },
   )
   const entries = useMemo(() => query.data?.map(toRatingEntry), [query.data])
-  const stats = api.performanceScales.stats.useQuery()
+  const stats = api.performanceScales.stats.useQuery(undefined, {
+    enabled: hasPermission(viewer?.permissions, PERMISSIONS.VIEW_STATISTICS),
+  })
   const deleteRating = api.performanceScales.delete.useMutation()
   const [replacing, setReplacing] = useState<RatingEntry | null>(null)
 
@@ -45,13 +51,11 @@ export default function AdminPerformanceClientPage() {
       title="Ratings"
       noun="rating"
       facts={
-        stats.isError
-          ? undefined
-          : [
-              { value: stats.data?.total, label: pluralize('rating', stats.data?.total) },
-              { value: stats.data?.withListings, label: 'with reports' },
-              { value: stats.data?.withoutListings, label: 'without reports' },
-            ]
+        stats.data && [
+          { value: stats.data.total, label: pluralize('rating', stats.data.total) },
+          { value: stats.data.withListings, label: 'with reports' },
+          { value: stats.data.withoutListings, label: 'without reports' },
+        ]
       }
       entries={entries}
       query={query}
@@ -70,6 +74,7 @@ export default function AdminPerformanceClientPage() {
         ),
         count: formatCountLabel('report', countReports(rating)),
       })}
+      canChange={canChange}
       isInUse={() => false}
       shouldConfirmDelete={(rating) => {
         if (countReports(rating) === 0) return true
@@ -78,7 +83,13 @@ export default function AdminPerformanceClientPage() {
       }}
       remove={(rating) => deleteRating.mutateAsync({ id: rating.scaleId })}
       refresh={() => utils.performanceScales.invalidate()}
-      renderForm={(control) => <RatingForm key={control.entry?.id ?? 'new'} control={control} />}
+      renderForm={(control) =>
+        canChange ? (
+          <RatingForm key={control.entry?.id ?? 'new'} control={control} />
+        ) : (
+          viewer && control.entry && <RatingDetails rating={control.entry} />
+        )
+      }
     >
       {replacing && (
         <DeleteRatingDialog

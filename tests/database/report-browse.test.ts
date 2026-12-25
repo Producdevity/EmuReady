@@ -129,7 +129,7 @@ describe.each(kinds)('browsing $kind reports', (kind) => {
 
     const all = await caller(member).summary({ filters: kind.filters([system.id]) })
     const best = await caller(member).summary({
-      filters: kind.filters([system.id], { minRating: 1 }),
+      filters: kind.filters([system.id], { ratings: [1] }),
     })
 
     expect(all.ratings).toEqual(counts(2, 2))
@@ -141,7 +141,7 @@ describe.each(kinds)('browsing $kind reports', (kind) => {
 
     const all = await caller(member).reports({ filters: kind.filters([system.id]) })
     const best = await caller(member).reports({
-      filters: kind.filters([system.id], { minRating: 3 }),
+      filters: kind.filters([system.id], { ratings: [1, 2, 3] }),
     })
     const mine = await caller(member).reports({
       filters: kind.filters([system.id], { onlyMine: true }),
@@ -188,7 +188,7 @@ describe.each(kinds)('browsing $kind reports', (kind) => {
     const filters = kind.filters([system.id])
 
     const games = await caller().games({ filters })
-    const best = await caller().games({ filters: { ...filters, minRating: 1 } })
+    const best = await caller().games({ filters: { ...filters, ratings: [1] } })
     const without = await caller().games({ filters, scope: 'withoutReports' })
     const all = await caller().games({ filters, scope: 'all', limit: 2, page: 2 })
 
@@ -254,14 +254,14 @@ describe.each(kinds)('browsing $kind reports', (kind) => {
     const { system, first, used, other } = await twoGames()
     await kind.createReport(first.id, used, {})
     const typo = kind.filters([system.id], { [kind.hardware]: [used], search: 'nowhere' })
-    const tooStrict = kind.filters([system.id], { [kind.hardware]: [other], minRating: 1 })
+    const tooStrict = kind.filters([system.id], { [kind.hardware]: [other], ratings: [1] })
 
     expect(await caller().filterChanges({ filters: typo })).toEqual([
       { change: 'search', reportCount: 3 },
     ])
     expect(await caller().filterChanges({ filters: tooStrict })).toEqual([
       { change: kind.hardware, reportCount: 3 },
-      { change: 'minRating', reportCount: 2 },
+      { change: 'ratings', reportCount: 2 },
     ])
   })
 

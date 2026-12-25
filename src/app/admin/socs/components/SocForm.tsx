@@ -76,6 +76,7 @@ export function SocForm(props: Props) {
     <CatalogForm
       noun="chip"
       control={props.control}
+      draft={draft}
       check={check}
       save={save}
       note="A chip with devices cannot be deleted."

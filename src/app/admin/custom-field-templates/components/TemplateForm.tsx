@@ -50,6 +50,7 @@ export function TemplateForm(props: Props) {
     <CatalogForm
       noun="template"
       control={props.control}
+      draft={draft}
       check={() => {
         setIsChecked(true)
         return parsed.success

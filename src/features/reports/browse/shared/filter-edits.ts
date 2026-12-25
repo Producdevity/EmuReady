@@ -1,4 +1,3 @@
-import { RATING_COUNT } from '@/data/ratings'
 import { PcOs } from '@orm'
 import { type FilterChange, type OptionFilter } from './report-browse.schemas'
 import { type ReportFilters, type SettingFilter } from './report-filters.schemas'
@@ -34,8 +33,8 @@ export function applyFilterChange(
       return filters.type === 'handheld' ? { ...filters, sameChip: true } : filters
     case 'memory':
       return filters.type === 'pc' ? { ...filters, minMemory: null, maxMemory: null } : filters
-    case 'minRating':
-      return { ...filters, minRating: RATING_COUNT }
+    case 'ratings':
+      return { ...filters, ratings: [] }
     case 'search':
       return { ...filters, search: '' }
     case 'settings':
@@ -65,7 +64,7 @@ export function possibleFilterChanges(filters: ReportFilters): FilterChange['cha
     ['systemIds', filters.systemIds.length > 0],
     ['emulatorIds', filters.emulatorIds.length > 0],
     ['settings', filters.settings.length > 0],
-    ['minRating', filters.minRating < RATING_COUNT],
+    ['ratings', filters.ratings.length > 0],
     ['search', filters.search !== ''],
     ['onlyMine', filters.onlyMine],
   ]

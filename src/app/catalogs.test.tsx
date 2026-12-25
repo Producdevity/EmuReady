@@ -256,6 +256,19 @@ describe('DevicesPage', () => {
     )
   })
 
+  it('sorts the devices by their chip, from Z to A', async () => {
+    renderPage(<DevicesPage />, '/devices')
+    await screen.findByRole('region', { name: 'AYN' })
+
+    await userEvent.selectOptions(screen.getByRole('combobox', { name: 'Order' }), 'Chip, Z to A')
+
+    await waitFor(() =>
+      expect(deviceList).toHaveBeenLastCalledWith(
+        expect.objectContaining({ sortField: 'soc', sortDirection: 'desc' }),
+      ),
+    )
+  })
+
   it('adds a device to the saved ones without dropping the others', async () => {
     user.isSignedIn = true
     renderPage(<DevicesPage />, `/devices?deviceId=${odinId}`)

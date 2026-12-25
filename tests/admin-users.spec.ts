@@ -53,7 +53,8 @@ test.describe('Admin users', () => {
     await header.getByRole('button').click()
     await expect(header).toHaveAttribute('aria-sort', 'descending')
 
-    await getRows(page).first().getByRole('link').click()
+    await expect(getRows(page)).toHaveCount(1)
+    await getRows(page).getByRole('link').click()
     await expect(page).toHaveURL(/\/admin\/users\/[^/?]+$/)
     await expect(page.getByText(AUTHOR_EMAIL)).toBeVisible()
 

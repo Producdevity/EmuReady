@@ -1,4 +1,5 @@
 import { ADMIN_ROUTES } from '@/app/admin/config/routes'
+import { formatChange } from '@/app/admin/dashboard/format-change'
 import { AdminErrorState, StatusBadge } from '@/components/admin'
 import { Avatar, Badge, ListRow, ListSkeleton, LocalizedDate } from '@/components/ui'
 import { REPORT_KINDS, reportHref } from '@/data/report-kinds'
@@ -11,7 +12,12 @@ interface Props {
   period: TimeRange
 }
 
-const UNKNOWN_USER = 'Deleted user'
+const BEFORE: Record<TimeRange, string> = {
+  '24h': 'the 24 hours before',
+  '48h': 'the 48 hours before',
+  '7d': 'the 7 days before',
+}
+const UNNAMED_USER = 'Unnamed user'
 
 export function RecentActivity(props: Props) {
   const { period } = props
@@ -46,6 +52,7 @@ export function RecentActivity(props: Props) {
   }
 
   const { permissions, platformStats } = activity
+  const before = BEFORE[period]
 
   return (
     <div
@@ -55,6 +62,7 @@ export function RecentActivity(props: Props) {
       {permissions.canSeeUsers && (
         <RecentSection
           title={`New users, ${platformStats.newUsersCount.toLocaleString('en')}`}
+          note={`${formatChange(platformStats.newUsersChange)} compared with ${before}`}
           viewAllHref={ADMIN_ROUTES.USERS}
           empty="No new users in this period"
         >
@@ -79,8 +87,14 @@ export function RecentActivity(props: Props) {
             <ListRow
               key={ban.id}
               href={`${ADMIN_ROUTES.USERS}/${ban.userId}`}
-              title={ban.userName ?? UNKNOWN_USER}
-              detail={[ban.reason, ban.bannedBy && `by ${ban.bannedBy}`].filter(Boolean).join(', ')}
+              title={ban.userName ?? UNNAMED_USER}
+              detail={
+                <>
+                  {[ban.reason, ban.bannedBy && `by ${ban.bannedBy}`].filter(Boolean).join(', ')}
+                  {', '}
+                  <LocalizedDate date={ban.createdAt} format="timeAgo" />
+                </>
+              }
               leading={<Avatar name={ban.userName} />}
               trailing={
                 ban.expiresAt ? (
@@ -95,6 +109,7 @@ export function RecentActivity(props: Props) {
       )}
       <RecentSection
         title={`New reports, ${(platformStats.newListingsCount + platformStats.newPcListingsCount).toLocaleString('en')}`}
+        note={`Handheld ${platformStats.newListingsCount.toLocaleString('en')} (${formatChange(platformStats.newListingsChange)}), PC ${platformStats.newPcListingsCount.toLocaleString('en')} (${formatChange(platformStats.newPcListingsChange)}), compared with ${before}`}
         viewAllHref={permissions.canSeeUsers ? ADMIN_ROUTES.MANAGE_LISTINGS : '/listings'}
         empty="No new reports in this period"
       >
@@ -103,13 +118,19 @@ export function RecentActivity(props: Props) {
             key={report.id}
             href={reportHref(report.type, report.id)}
             title={report.gameTitle}
-            detail={[
-              report.deviceName ??
-                report.gpuName ??
-                report.cpuName ??
-                REPORT_KINDS[report.type].label,
-              report.authorName ?? UNKNOWN_USER,
-            ].join(', ')}
+            detail={
+              <>
+                {[
+                  report.deviceName ??
+                    report.gpuName ??
+                    report.cpuName ??
+                    REPORT_KINDS[report.type].label,
+                  report.authorName ?? (report.authorId ? UNNAMED_USER : 'Deleted user'),
+                ].join(', ')}
+                {', '}
+                <LocalizedDate date={report.createdAt} format="timeAgo" />
+              </>
+            }
             trailing={<StatusBadge status={report.status} />}
           />
         ))}
@@ -120,7 +141,12 @@ export function RecentActivity(props: Props) {
             key={comment.id}
             href={reportHref(comment.listingType, comment.listingId)}
             title={comment.content}
-            detail={`${comment.authorName ?? UNKNOWN_USER}, on ${comment.gameTitle}`}
+            detail={
+              <>
+                {`${comment.authorName ?? UNNAMED_USER}, on ${comment.gameTitle}, `}
+                <LocalizedDate date={comment.createdAt} format="timeAgo" />
+              </>
+            }
           />
         ))}
       </RecentSection>
@@ -135,9 +161,15 @@ export function RecentActivity(props: Props) {
               key={flag.id}
               href={reportHref(flag.type === 'listing' ? 'handheld' : 'pc', flag.targetId)}
               title={FLAG_REASON_NAMES[flag.reason]}
-              detail={[flag.description, `by ${flag.reporterName ?? UNKNOWN_USER}`]
-                .filter(Boolean)
-                .join(', ')}
+              detail={
+                <>
+                  {[flag.description, `by ${flag.reporterName ?? UNNAMED_USER}`]
+                    .filter(Boolean)
+                    .join(', ')}
+                  {', '}
+                  <LocalizedDate date={flag.createdAt} format="timeAgo" />
+                </>
+              }
               trailing={<StatusBadge status={flag.status} />}
             />
           ))}

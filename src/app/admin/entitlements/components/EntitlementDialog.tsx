@@ -21,7 +21,7 @@ export function EntitlementDialog(props: Props) {
 
   async function change() {
     const changed = isActive
-      ? await revoke(entitlement.id, getUserName(user))
+      ? await revoke(entitlement, getUserName(user))
       : await restore(entitlement.id)
     if (changed) props.onClose()
   }

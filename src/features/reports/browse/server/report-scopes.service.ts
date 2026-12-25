@@ -53,7 +53,7 @@ export class ReportScopesService {
       gameId: filters.gameId,
       systemIds: filters.systemIds,
       emulatorIds: filters.emulatorIds,
-      worstRank: filters.minRating,
+      ranks: filters.ratings,
       myListings: filters.onlyMine,
       approvalStatus: ApprovalStatus.APPROVED,
       settings: await this.settingAnswers(filters.type, filters.settings),

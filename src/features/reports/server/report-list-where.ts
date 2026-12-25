@@ -25,8 +25,7 @@ interface ReportListFilters {
   systemIds?: string[] | null
   emulatorIds?: string[] | null
   performanceIds?: number[] | null
-  /** Leaves out ratings below this rank. */
-  worstRank?: number
+  ranks?: number[]
   settings?: SettingAnswers[]
   /** Words of the game's title; `search` also looks at the emulator, hardware and notes. */
   gameTitle?: string
@@ -82,7 +81,7 @@ function sharedConditions(filters: ReportListFilters, hiddenUserIds: readonly st
     nonEmpty(filters.performanceIds)
       ? { performanceId: { in: filters.performanceIds } }
       : undefined,
-    filters.worstRank ? { performance: { rank: { lte: filters.worstRank } } } : undefined,
+    nonEmpty(filters.ranks) ? { performance: { rank: { in: filters.ranks } } } : undefined,
     ...(filters.settings ?? []).map(({ fieldId, values }) => ({
       customFieldValues: {
         some: {

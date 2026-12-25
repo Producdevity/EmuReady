@@ -1,6 +1,7 @@
 import { getRatingColors } from '@/data/ratings'
 import { type RatingCounts } from '@/features/reports/browse/shared/report-browse.schemas'
 import { cn } from '@/lib/utils'
+import { isRatingShown, type ShownRatings } from '@/utils/shown-ratings'
 
 const SMALLEST_DOT = 4
 const DOT_GROWTH = 9
@@ -9,8 +10,8 @@ const FULL_SIZE_FROM = 15
 
 interface Props {
   ratings: RatingCounts
-  /** Fades the ratings that are worse than this one. */
-  minRating: number
+  /** The others fade. */
+  shownRatings: ShownRatings
 }
 
 /** How the reports are spread over the ratings, the worst rating first. */
@@ -34,7 +35,7 @@ export function RatingDots(props: Props) {
               className={cn(
                 'rounded-full bg-current transition-opacity',
                 count === 0 ? 'text-dot' : getRatingColors(rank).fill,
-                count > 0 && rank > props.minRating && 'opacity-20',
+                count > 0 && !isRatingShown(props.shownRatings, rank) && 'opacity-20',
               )}
               style={{ width: size, height: size }}
             />

@@ -1,6 +1,8 @@
 import { Copy } from 'lucide-react'
 import { type ReactNode, useState } from 'react'
+import { isDeepEqual } from 'remeda'
 import { Button, Card } from '@/components/ui'
+import { useReportChanges } from '@/hooks/admin'
 import { logger } from '@/lib/logger'
 import toast from '@/lib/toast'
 import { copyToClipboard } from '@/utils/copyToClipboard'
@@ -11,6 +13,8 @@ interface Props {
   /** The kind of entry in the middle of a sentence, for example "device". */
   noun: string
   control: CatalogFormControl<{ id: string }>
+  /** The fields as they are now. */
+  draft: object
   /** Whether the fields can be saved. It shows what is missing. */
   check: () => boolean
   /** Resolves to the id of the entry. */
@@ -25,10 +29,13 @@ interface Props {
 export function CatalogForm(props: Props) {
   const { noun, control } = props
   const { entry } = control
+  const [saved, setSaved] = useState(props.draft)
   const [isSaving, setIsSaving] = useState(false)
   const [error, setError] = useState<string>()
   const title = entry ? `Edit ${noun}` : `Add ${noun}`
   const name = `${noun.charAt(0).toUpperCase()}${noun.slice(1)}`
+
+  useReportChanges(!isDeepEqual(saved, props.draft), control.setHasChanges)
 
   async function save() {
     setError(undefined)
@@ -36,6 +43,7 @@ export function CatalogForm(props: Props) {
     setIsSaving(true)
     try {
       const id = await props.save()
+      setSaved(props.draft)
       toast.success(entry ? `${name} saved` : `${name} added`)
       await control.onSaved(id)
     } catch (caught) {

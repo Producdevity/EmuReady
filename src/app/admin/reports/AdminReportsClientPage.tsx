@@ -13,7 +13,7 @@ import {
 } from '@/features/reports/delete/shared/report-delete.rules'
 import { FLAG_REASON_NAMES } from '@/features/reports/flag/shared/flag-reasons'
 import { FLAG_SORT_FIELDS } from '@/features/reports/flag/shared/report-flag.schemas'
-import { useAdminFilters, useAdminTable, useOpenEntry, useSortSelect } from '@/hooks/admin'
+import { useAdminFilters, useAdminTable, useEditedEntry, useSortSelect } from '@/hooks/admin'
 import { api } from '@/lib/api'
 import { hasPermission, PERMISSIONS } from '@/utils/permission-system'
 import { runWithToast } from '@/utils/runWithToast'
@@ -103,7 +103,7 @@ export default function AdminReportsClientPage() {
     : handheldQuery.data?.reports.map(toHandheldAdminReport)
 
   const sortSelect = useSortSelect(table, FLAG_SORT_FIELDS)
-  const openEntry = useOpenEntry(flags)
+  const openEntry = useEditedEntry(flags)
   const { current } = openEntry
   const updateHandheld = api.listingReports.updateStatus.useMutation()
   const updatePc = api.pcListingReports.updateStatus.useMutation()
@@ -129,6 +129,7 @@ export default function AdminReportsClientPage() {
       await mutation.mutateAsync({ id: flag.id, status, reviewNotes })
       return 'Flag saved.'
     }, 'Failed to save the flag')
+    if (succeeded) openEntry.forgetChanges()
     if (succeeded && filters.status === OPEN && FINAL_STATUSES.includes(status)) {
       openEntry.openNextAfter(flag.id)
     }
@@ -151,6 +152,10 @@ export default function AdminReportsClientPage() {
     }, 'Failed to delete the flag')
     if (succeeded) openEntry.openNextAfter(flag.id)
     await refresh()
+  }
+
+  async function changeType(type: string) {
+    if (isAdminReportKind(type) && (await openEntry.leave())) setFilter('type', type)
   }
 
   function withPending(label: string, pending: number | undefined) {
@@ -179,9 +184,7 @@ export default function AdminReportsClientPage() {
             { value: 'pc', label: withPending('PC', pcStats.data?.pending) },
           ]}
           value={filters.type}
-          onChange={(type) => {
-            if (isAdminReportKind(type)) setFilter('type', type)
-          }}
+          onChange={(type) => void changeType(type)}
         />
       }
     >
@@ -229,6 +232,7 @@ export default function AdminReportsClientPage() {
               flag={current}
               canManage={canManage}
               isSaving={updateHandheld.isPending || updatePc.isPending}
+              onChange={openEntry.setHasChanges}
               onSave={(status, notes) => void save(current, status, notes)}
               onDelete={() => void remove(current)}
               onDeleteReport={

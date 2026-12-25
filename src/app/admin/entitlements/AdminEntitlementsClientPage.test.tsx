@@ -14,12 +14,17 @@ vi.mock('@/lib/toast', () => ({ default: { success: vi.fn(), error: vi.fn() } })
 const revoke = vi.fn<(input: unknown) => unknown>()
 const restore = vi.fn<(input: unknown) => unknown>()
 
-function entitlement(id: string, name: string, status: EntitlementStatus) {
+function entitlement(
+  id: string,
+  name: string,
+  status: EntitlementStatus,
+  referenceId: string | null = null,
+) {
   return {
     id,
     status,
     source: EntitlementSource.MANUAL,
-    referenceId: null,
+    referenceId,
     notes: null,
     grantedAt: new Date('2026-12-01T10:00:00Z'),
     revokedAt: null,
@@ -44,7 +49,7 @@ function show() {
         'adminEntitlements.stats': () => ({ total: 2, active: 1, revoked: 1, sourceCounts: {} }),
         'adminEntitlements.list': () => ({
           items: [
-            entitlement('one', 'kofi', EntitlementStatus.ACTIVE),
+            entitlement('one', 'kofi', EntitlementStatus.ACTIVE, 'GPA.1234'),
             entitlement('two', 'tarn', EntitlementStatus.REVOKED),
           ],
           pagination: { total: 2, pages: 1, page: 1, limit: 20 },
@@ -69,6 +74,7 @@ describe('admin entitlements', () => {
     const question = await screen.findByRole('alertdialog', {
       name: 'Revoke the entitlement of kofi?',
     })
+    expect(question).toHaveTextContent('An admin can then give its reference to another account.')
     expect(revoke).not.toHaveBeenCalled()
     await userEvent.click(within(question).getByRole('button', { name: 'Revoke entitlement' }))
     await waitFor(() => expect(revoke).toHaveBeenCalledExactlyOnceWith({ entitlementId: 'one' }))

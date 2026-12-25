@@ -1,4 +1,4 @@
-import { addDays, endOfDay, format, isValid, parseISO } from 'date-fns'
+import { addDays, endOfMinute, format, isValid, parseISO } from 'date-fns'
 import { useState } from 'react'
 import { SuggestionLinks } from '@/app/admin/components/catalog/SuggestionLinks'
 import { useAdminUser } from '@/app/admin/users/useAdminUser'
@@ -24,6 +24,7 @@ import { getBanObstacle } from './getBanObstacle'
 const MAX_REASON_LENGTH = 500
 const DEFAULT_BAN_DAYS = 30
 const DATE_FORMAT = 'yyyy-MM-dd'
+const LAST_MINUTE = '23:59'
 
 const REASONS = [
   'Spam',
@@ -56,13 +57,14 @@ export function BanUserDialog(props: Props) {
   const [lastDay, setLastDay] = useState(() =>
     format(addDays(today, DEFAULT_BAN_DAYS), DATE_FORMAT),
   )
+  const [endTime, setEndTime] = useState(LAST_MINUTE)
   const [isNullifyingVotes, setIsNullifyingVotes] = useState(false)
   const [notes, setNotes] = useState('')
 
   const userQuery = useAdminUser(userId)
   const user = userQuery.data
   const obstacle = user ? getBanObstacle(viewer, user) : null
-  const expiresAt = endOfDay(parseISO(lastDay))
+  const expiresAt = endOfMinute(parseISO(`${lastDay}T${endTime}`))
   const isDateMissing = length === 'date' && !(isValid(expiresAt) && expiresAt > today)
 
   const ban = api.userBans.create.useMutation({
@@ -80,6 +82,7 @@ export function BanUserDialog(props: Props) {
   return (
     <FormDialog
       title="Ban user"
+      description="Others, except moderators, no longer see the reports, comments and profile. The user can no longer vote, save or follow, and pending reports cannot be approved."
       submitLabel="Ban user"
       submitVariant="danger"
       isSaving={ban.isPending}
@@ -139,30 +142,42 @@ export function BanUserDialog(props: Props) {
           onChange={setLength}
         />
         {length === 'date' && (
-          <FormField
-            label="Last day"
-            error={isDateMissing ? 'Choose today or a later day' : undefined}
-            isRequired
-          >
-            {(field) => (
-              <Input
-                {...field}
-                type="date"
-                min={format(today, DATE_FORMAT)}
-                value={lastDay}
-                onChange={(event) => setLastDay(event.target.value)}
-              />
-            )}
-          </FormField>
+          <div className="grid grid-cols-2 gap-4">
+            <FormField
+              label="Last day"
+              error={isDateMissing ? 'Choose a time in the future' : undefined}
+              isRequired
+            >
+              {(field) => (
+                <Input
+                  {...field}
+                  type="date"
+                  min={format(today, DATE_FORMAT)}
+                  value={lastDay}
+                  onChange={(event) => setLastDay(event.target.value)}
+                />
+              )}
+            </FormField>
+            <FormField label="Until" isRequired>
+              {(field) => (
+                <Input
+                  {...field}
+                  type="time"
+                  value={endTime}
+                  onChange={(event) => setEndTime(event.target.value)}
+                />
+              )}
+            </FormField>
+          </div>
         )}
       </div>
       <SwitchField
         label="Do not count the votes of this user"
-        hint={
+        hint={`${
           user
-            ? `${formatCountLabel('vote', user._count.votes)} on reports, and all votes on comments`
-            : 'Votes on reports and comments'
-        }
+            ? `${formatCountLabel('vote', user._count.votes)} on reports, and all votes on comments.`
+            : 'Votes on reports and comments.'
+        } Trust from these votes is reversed.`}
         checked={isNullifyingVotes}
         onChange={setIsNullifyingVotes}
       />

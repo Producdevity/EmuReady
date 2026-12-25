@@ -27,7 +27,9 @@ import { useLocalStorage } from '@/hooks/useLocalStorage'
 import { useSearchTracking } from '@/hooks/useSearchTracking'
 import { api } from '@/lib/api'
 import { type ListingType } from '@/schemas/common'
-import { getSameColumns, REPORT_COLUMNS } from './report-columns'
+import { type SortDirection } from '@/types/api'
+import { hasPermission, PERMISSIONS } from '@/utils/permission-system'
+import { getColumns, getSameColumns, type ReportListViewer } from './report-columns'
 
 const ReportsPerPageSchema = z.literal(REPORTS_PER_PAGE_OPTIONS)
 
@@ -63,9 +65,9 @@ export function useReportsBrowser(type: ListingType) {
     { enabled: controls.isReady, placeholderData: keepPreviousData },
   )
   const sameColumns = getSameColumns(controls.filters)
-  const columns = REPORT_COLUMNS[type][
-    controls.myDevices.isSignedIn ? 'signedIn' : 'signedOut'
-  ].filter((column) => !sameColumns.includes(column.key))
+  const viewer = useListViewer(controls.myDevices.isSignedIn)
+  const allColumns = getColumns(type, viewer)
+  const columns = allColumns.filter((column) => !sameColumns.includes(column.key))
   const visibility = useColumnVisibility(columns, { storageKey: storageKeys.reportColumns[type] })
 
   const trackSearch = useSearchTracking(type === 'handheld' ? 'handheld_reports' : 'pc_reports')
@@ -85,6 +87,8 @@ export function useReportsBrowser(type: ListingType) {
     reportsQuery,
     reports: reportsQuery.data?.reports,
     pagination: reportsQuery.data?.pagination,
+    viewer,
+    allColumns,
     columns,
     sameColumns,
     visibility,
@@ -106,8 +110,15 @@ export function useReportsBrowser(type: ListingType) {
         sortDirection: sort === list.sort ? reversed : firstDirection(sort),
       })
     },
-    setSort: (sort: ReportSort) => changeList({ sort, sortDirection: firstDirection(sort) }),
+    setSort: (sort: ReportSort, sortDirection: SortDirection) =>
+      changeList({ sort, sortDirection }),
   }
+}
+
+function useListViewer(isSignedIn: boolean): ReportListViewer {
+  const { data: user } = api.users.me.useQuery(undefined, { enabled: isSignedIn })
+  if (!isSignedIn) return 'signedOut'
+  return hasPermission(user?.permissions, PERMISSIONS.EDIT_ANY_LISTING) ? 'editor' : 'signedIn'
 }
 
 export type ReportsBrowserState = ReturnType<typeof useReportsBrowser>

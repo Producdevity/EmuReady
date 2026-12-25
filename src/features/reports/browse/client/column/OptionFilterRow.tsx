@@ -1,5 +1,4 @@
 import { type ActiveGroup } from '@/features/reports/browse/client/filters/active-filters'
-import { joinNames } from '@/features/reports/browse/client/filters/filter-text'
 import { type ReportFilterControls } from '@/features/reports/browse/client/filters/useReportFilters'
 import {
   type FilterPanelId,
@@ -7,6 +6,7 @@ import {
 } from '@/features/reports/browse/client/panels/useFilterPanels'
 import { type ReportFilters } from '@/features/reports/browse/shared/report-filters.schemas'
 import { type SelectableFilter } from '@/lib/analytics/filterAnalytics'
+import { joinNames } from '@/utils/text'
 import { FilterRow } from './FilterRow'
 
 interface Props {

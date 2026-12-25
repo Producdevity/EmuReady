@@ -1,6 +1,6 @@
-import { joinNames } from '@/features/reports/browse/client/filters/filter-text'
 import { type ReportFilterControls } from '@/features/reports/browse/client/filters/useReportFilters'
 import { type FilterPanels } from '@/features/reports/browse/client/panels/useFilterPanels'
+import { joinNames } from '@/utils/text'
 import { FilterRow } from './FilterRow'
 
 interface Props {

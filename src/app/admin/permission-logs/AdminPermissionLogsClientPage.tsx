@@ -40,6 +40,9 @@ const ROLE_OPTIONS: SelectChoice<Role | ''>[] = [
 const SORT_OPTIONS = [
   { value: 'createdAt:desc', label: 'Newest' },
   { value: 'createdAt:asc', label: 'Oldest' },
+  { value: 'action:asc', label: 'By action' },
+  { value: 'userId:asc', label: 'By who did it' },
+  { value: 'targetRole:asc', label: 'By role' },
 ]
 
 function toEntry(log: PermissionLog): LogEntry {

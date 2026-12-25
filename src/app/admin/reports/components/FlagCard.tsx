@@ -1,7 +1,7 @@
 import { useState } from 'react'
 import { AdminUserLink } from '@/app/admin/components/AdminUserLink'
 import { type AdminReportWithDetails } from '@/app/admin/reports/adminReport'
-import { PlainDetails, StatusBadge } from '@/components/admin'
+import { CopyValue, PlainDetails, StatusBadge } from '@/components/admin'
 import {
   Button,
   Card,
@@ -12,6 +12,7 @@ import {
   TextArea,
 } from '@/components/ui'
 import { FLAG_REASON_NAMES } from '@/features/reports/flag/shared/flag-reasons'
+import { useReportChanges } from '@/hooks/admin'
 import { api } from '@/lib/api'
 import { ReportStatus } from '@orm'
 import { FlaggedReport } from './FlaggedReport'
@@ -34,6 +35,8 @@ interface Props {
   flag: AdminReportWithDetails
   canManage: boolean
   isSaving: boolean
+  /** Whether the form has unsaved changes. */
+  onChange: (hasChanges: boolean) => void
   onSave: (status: ReportStatus, reviewNotes: string | undefined) => void
   onDelete: () => void
   /** Missing without the permission to delete reports of others. */
@@ -51,6 +54,7 @@ export function FlagCard(props: Props) {
   )
   const otherFlags = statsQuery.data && Math.max(0, statsQuery.data.totalReports - 1)
   const isChanged = status !== flag.status || notes.trim() !== (flag.reviewNotes ?? '')
+  useReportChanges(isChanged, props.onChange)
 
   return (
     <Card>
@@ -66,6 +70,9 @@ export function FlagCard(props: Props) {
       )}
       <FlaggedReport report={report} />
       <PlainDetails className="mt-3">
+        <DetailRow label="Author">
+          <AdminUserLink user={report.author} />
+        </DetailRow>
         <DetailRow label="Other flags on this report">{report.flagCount - 1}</DetailRow>
         {report.author && (
           <DetailRow label={`Other flags on ${report.author.name ?? 'this user'}`}>
@@ -76,10 +83,13 @@ export function FlagCard(props: Props) {
           <DetailRow label="Last change">
             <LocalizedDate date={flag.reviewedAt} format="dateTime" />
             <span className="block text-sm text-soft">
-              {`by ${flag.reviewedBy?.name ?? 'a former member'}`}
+              {`by ${flag.reviewedBy ? (flag.reviewedBy.name ?? 'a user without a name') : 'a former member'}`}
             </span>
           </DetailRow>
         )}
+        <DetailRow label="Flag ID">
+          <CopyValue label="the flag ID" value={flag.id} />
+        </DetailRow>
       </PlainDetails>
       {props.canManage ? (
         <form

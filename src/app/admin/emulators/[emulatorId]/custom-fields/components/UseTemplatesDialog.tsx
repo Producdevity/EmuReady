@@ -1,9 +1,11 @@
 import { useState } from 'react'
 import { FormDialog } from '@/components/admin'
 import { Checkbox, EmptyState, ListSkeleton } from '@/components/ui'
+import { CUSTOM_FIELD_TYPE_LABELS } from '@/features/emulators/shared/custom-field-types'
 import { api } from '@/lib/api'
 import toast from '@/lib/toast'
 import { formatCountLabel } from '@/utils/text'
+import { type CustomFieldType } from '@orm'
 
 /** The server takes no more in one go. */
 const MAX_TEMPLATES = 10
@@ -13,6 +15,11 @@ interface Props {
   /** The internal names the emulator has. */
   usedNames: ReadonlySet<string>
   onClose: () => void
+}
+
+function describeField(field: { label: string; type: CustomFieldType; isRequired: boolean }) {
+  const type = CUSTOM_FIELD_TYPE_LABELS[field.type]
+  return `${field.label} (${field.isRequired ? `${type}, required` : type})`
 }
 
 export function UseTemplatesDialog(props: Props) {
@@ -75,8 +82,13 @@ export function UseTemplatesDialog(props: Props) {
                     label={
                       <span className="min-w-0 flex-1">
                         <span className="block font-semibold wrap-anywhere">{template.name}</span>
+                        {template.description && (
+                          <span className="block text-sm wrap-anywhere">
+                            {template.description}
+                          </span>
+                        )}
                         <span className="block text-sm wrap-anywhere text-soft">
-                          {template.fields.map((field) => field.label).join(', ')}
+                          {template.fields.map(describeField).join(', ')}
                         </span>
                       </span>
                     }

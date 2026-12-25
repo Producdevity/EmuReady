@@ -1,6 +1,6 @@
 'use client'
 
-import { useEffect, useEffectEvent, useRef } from 'react'
+import { type ReactNode, useEffect, useEffectEvent, useRef } from 'react'
 import { ListSkeleton, LoadError, Skeleton } from '@/components/ui'
 import { api } from '@/lib/api'
 import { scrollToElement } from '@/utils/scroll-to-element'
@@ -13,6 +13,8 @@ import { handheldReportsInput, pcReportsInput } from './useGameReportsState'
 interface Props {
   gameId: string
   canEdit: boolean
+  /** Stands in for a game without reports. */
+  empty?: ReactNode
 }
 
 export function GameReports(props: Props) {
@@ -56,7 +58,7 @@ export function GameReports(props: Props) {
     )
   }
 
-  if (!facets || facets.handheld.total + facets.pc.total === 0) return null
+  if (!facets || facets.handheld.total + facets.pc.total === 0) return props.empty
 
   const tabs = <GameReportTypeTabs type={type} facets={facets} onTypeChange={state.setType} />
   if (facets[type].total === 0) return <div className="max-w-83">{tabs}</div>

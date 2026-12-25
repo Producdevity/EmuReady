@@ -134,7 +134,7 @@ function renderGameReports(
   return render(
     <>
       <GameAnswer gameId={gameId} />
-      <GameReports gameId={gameId} canEdit={false} />
+      <GameReports gameId={gameId} canEdit={false} empty="No reports yet." />
     </>,
     {
       wrapper: (props: PropsWithChildren) => (
@@ -237,19 +237,19 @@ describe('GameReports', () => {
     expect(window.location.search).toBe('?page=2')
   })
 
-  it('shows only reports with the chosen rating or a better one', async () => {
+  it('shows only reports between the two chosen ratings', async () => {
     const handheld = vi.fn((_input: unknown) => emptyPage)
     renderGameReports({
       'gameReports.facets': () => facets(10, 0),
       'gameReports.handheld': handheld,
     })
-    const slider = await screen.findByRole('slider', { name: 'Minimum rating' })
-    expect(slider).toHaveAttribute('aria-valuetext', 'Any')
+    const slider = await screen.findByRole('slider', { name: 'Lowest rating' })
+    expect(slider).toHaveAttribute('aria-valuetext', 'Playable')
 
     fireEvent.change(slider, { target: { value: '1' } })
     await waitFor(() =>
       expect(handheld).toHaveBeenLastCalledWith(
-        expect.objectContaining({ performanceIds: [12, 11] }),
+        expect.objectContaining({ performanceIds: [11, 12] }),
       ),
     )
     expect(slider).toHaveAttribute('aria-valuetext', 'Great')
@@ -266,6 +266,7 @@ describe('GameReports', () => {
 
     expect(await screen.findByText('Untested')).toBeVisible()
     expect(screen.getByText('No Compatibility Reports for this game.')).toBeVisible()
+    expect(screen.getByText('No reports yet.')).toBeVisible()
     expect(screen.getByRole('link', { name: 'Add report' })).toHaveAttribute(
       'href',
       `/listings/new?gameId=${gameId}`,

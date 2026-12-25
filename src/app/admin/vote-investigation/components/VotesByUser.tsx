@@ -39,7 +39,10 @@ export function VotesByUser(props: Props) {
             label: `${pluralize('vote', summary?.totalVotes)} on reports`,
           },
           { value: summary?.upvotes, label: 'Yes' },
-          { value: summary?.downvotes, label: 'No' },
+          {
+            value: summary?.downvotes,
+            label: summary ? `No, ${Math.round(summary.downvotePercentage)}%` : 'No',
+          },
           { value: summary?.votesLast24h, label: 'in 24 hours' },
           { value: summary?.votesLast7d, label: 'in 7 days' },
           { value: summary?.averageVotesPerDay, label: 'a day on average' },

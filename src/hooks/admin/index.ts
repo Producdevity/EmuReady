@@ -1,5 +1,7 @@
 export * from './useAdminFilters'
 export * from './useAdminTable'
+export * from './useEditedEntry'
 export * from './useOpenEntry'
+export * from './useReportChanges'
 export * from './useSelection'
 export * from './useSortSelect'
