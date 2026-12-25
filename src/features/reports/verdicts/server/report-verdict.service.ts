@@ -1,5 +1,5 @@
 import { type z } from 'zod'
-import { verdictRank } from '@/features/reports/server/verdict-rank'
+import { verdictRank } from '@/features/reports/shared/verdict-rank'
 import { ResourceError } from '@/lib/errors'
 import { type PrismaRepositoryClient } from '@/server/persistence/prisma.repository'
 import { reportVerdictCache, reportVerdictCacheKey } from '@/server/utils/cache/instances'

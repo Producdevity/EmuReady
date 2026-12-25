@@ -6,7 +6,7 @@ import {
   type RatingCounts,
 } from '@/features/reports/browse/shared/report-browse.schemas'
 import { type ListViewer } from '@/features/reports/server/report-visibility.policy'
-import { verdictRank } from '@/features/reports/server/verdict-rank'
+import { verdictRank } from '@/features/reports/shared/verdict-rank'
 import { paginationResult, resolvePagination } from '@/server/utils/pagination'
 import { ApprovalStatus } from '@orm/client'
 import { type BrowseGamesRepository } from './browse-games.repository'
