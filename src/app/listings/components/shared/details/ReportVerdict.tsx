@@ -1,5 +1,7 @@
 import { type ReactNode } from 'react'
-import { Badge, RatingRail, Verdict } from '@/components/ui'
+import { Badge } from '@/components/ui/Badge'
+import { RatingRail } from '@/components/ui/RatingRail'
+import { Verdict } from '@/components/ui/Verdict'
 import { type DetailedReport } from './report'
 
 interface Props {

@@ -1,5 +1,3 @@
-'use client'
-
 import { ListSkeleton } from '@/components/ui/ListSkeleton'
 import { Skeleton } from '@/components/ui/Skeleton'
 import { type GamePreview } from './game-preview'

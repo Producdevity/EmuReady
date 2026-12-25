@@ -1,5 +1,5 @@
 import { type ReactNode } from 'react'
-import { Cover } from '@/components/ui'
+import { Cover } from '@/components/ui/Cover'
 
 interface Props {
   title: string

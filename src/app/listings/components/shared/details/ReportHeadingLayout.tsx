@@ -1,6 +1,7 @@
 import Link from 'next/link'
 import { type ReactNode } from 'react'
-import { Cover, ExactDate } from '@/components/ui'
+import { Cover } from '@/components/ui/Cover'
+import { ExactDate } from '@/components/ui/ExactDate'
 import { REPORT_KINDS } from '@/data/report-kinds'
 import { type ListingType } from '@/schemas/common'
 
