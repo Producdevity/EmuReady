@@ -1,41 +1,19 @@
-import { type ReactNode, useId } from 'react'
-import { cn } from '@/lib/utils'
+import { type ComponentProps, type ReactNode, useId } from 'react'
+import { Field, getFieldControlProps } from './Field'
 
-interface ControlProps {
-  id: string
-  'aria-invalid': boolean
-  'aria-describedby': string | undefined
+interface Props extends Omit<ComponentProps<typeof Field>, 'id' | 'isGroup' | 'children'> {
+  isRequired?: boolean
+  children: (control: ReturnType<typeof getFieldControlProps>) => ReactNode
 }
 
-interface Props {
-  label: string
-  hint?: ReactNode
-  error?: string
-  className?: string
-  children: (control: ControlProps) => ReactNode
-}
-
-/** A label, one control and its hint or error, tied together for screen readers. */
+/** A `Field` that finds the id for its control itself. */
 export function FormField(props: Props) {
+  const { isRequired, children, ...field } = props
   const id = useId()
-  const messageId = `${id}-message`
-  const message = props.error ?? props.hint
 
   return (
-    <div className={cn('min-w-0', props.className)}>
-      <label htmlFor={id} className="mb-2 block font-medium">
-        {props.label}
-      </label>
-      {props.children({
-        id,
-        'aria-invalid': Boolean(props.error),
-        'aria-describedby': message ? messageId : undefined,
-      })}
-      {message && (
-        <p id={messageId} className={cn('mt-2 text-sm', props.error ? 'text-danger' : 'text-soft')}>
-          {message}
-        </p>
-      )}
-    </div>
+    <Field {...field} id={id}>
+      {children(getFieldControlProps({ id, isRequired, error: field.error, hint: field.hint }))}
+    </Field>
   )
 }

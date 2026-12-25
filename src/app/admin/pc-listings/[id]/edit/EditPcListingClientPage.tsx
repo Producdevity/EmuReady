@@ -12,11 +12,7 @@ export default function EditPcListingClientPage(props: Props) {
   const pcListingQuery = api.pcListings.getForEdit.useQuery({ id: props.pcListingId })
 
   return (
-    <AdminReportEditPage
-      reportType="pc"
-      query={pcListingQuery}
-      gameTitle={(pcListing) => pcListing.game.title}
-    >
+    <AdminReportEditPage reportType="pc" query={pcListingQuery}>
       {(pcListing) => <PcListingEditForm pcListing={pcListing} />}
     </AdminReportEditPage>
   )

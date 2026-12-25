@@ -10,7 +10,7 @@ export interface AdminPageProps {
   subtitle?: ReactNode
   /** The list this record belongs to. */
   back?: { href: string; label: string }
-  /** Stands next to the title, for example a status. */
+  /** For example the status of the record. */
   badge?: ReactNode
   actions?: ReactNode
   facts?: readonly AdminFact[]
@@ -33,14 +33,14 @@ export function AdminPage(props: AdminPageProps) {
       <div className={cn(props.isHeaderHiddenOnPhone && 'max-desk:hidden')}>
         <header className="mb-5 flex flex-wrap items-center gap-x-4 gap-y-3.5">
           <div className="mr-auto min-w-0">
-            <h1 className="flex flex-wrap items-center gap-x-3 gap-y-1 text-title wrap-anywhere">
-              {props.title}
-              {props.badge}
-            </h1>
+            <h1 className="text-title wrap-anywhere">{props.title}</h1>
             {props.subtitle && <p className="mt-1 text-soft">{props.subtitle}</p>}
           </div>
-          {props.actions && (
-            <div className="flex max-w-full flex-wrap items-center gap-3">{props.actions}</div>
+          {(props.badge ?? props.actions) && (
+            <div className="flex max-w-full flex-wrap items-center gap-3">
+              {props.badge}
+              {props.actions}
+            </div>
           )}
         </header>
         {props.facts && <AdminFacts facts={props.facts} />}
