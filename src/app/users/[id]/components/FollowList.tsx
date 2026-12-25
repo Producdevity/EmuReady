@@ -1,9 +1,9 @@
 import { keepPreviousData, skipToken } from '@tanstack/react-query'
 import { FollowUserButton } from '@/components/social/FollowUserButton'
+import { SearchableList } from '@/components/social/SearchableList'
 import { UserListRow } from '@/components/social/UserListRow'
+import { useSearchableList } from '@/components/social/useSearchableList'
 import { api } from '@/lib/api'
-import { SearchableList } from './SearchableList'
-import { useSearchableList } from './useSearchableList'
 
 interface Props {
   userId: string
@@ -37,6 +37,7 @@ export function FollowList(props: Props) {
 
   return (
     <SearchableList
+      surface="flat"
       list={list}
       query={query}
       emptyText={isFollowers ? 'No followers yet' : 'Follows nobody yet'}

@@ -1,8 +1,8 @@
 import { keepPreviousData } from '@tanstack/react-query'
+import { SearchableList } from '@/components/social/SearchableList'
+import { useSearchableList } from '@/components/social/useSearchableList'
 import { Cover, ListRow } from '@/components/ui'
 import { api } from '@/lib/api'
-import { SearchableList } from './SearchableList'
-import { useSearchableList } from './useSearchableList'
 
 interface Props {
   userId: string
@@ -16,7 +16,7 @@ export function FollowedGames(props: Props) {
   )
 
   return (
-    <SearchableList list={list} query={query} emptyText="Follows no games yet">
+    <SearchableList surface="flat" list={list} query={query} emptyText="Follows no games yet">
       {query.data?.visibility === 'visible' &&
         query.data.items.map((item) => (
           <ListRow

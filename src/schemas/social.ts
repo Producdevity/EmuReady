@@ -47,6 +47,10 @@ export const RespondFriendRequestSchema = z.object({
   accept: z.boolean(),
 })
 
+export const RemoveFriendSchema = z.object({
+  userId: z.uuid(),
+})
+
 export const GetFriendRequestsSchema = z
   .object({
     direction: z.enum(['sent', 'received']),

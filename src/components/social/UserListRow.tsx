@@ -9,6 +9,8 @@ export type SocialUser = RouterOutput['social']['getFriends']['items'][number]['
 
 interface Props {
   user: SocialUser
+  /** Shown instead of the role and trust. */
+  detail?: ReactNode
   /** What can be done with this user. */
   children?: ReactNode
 }
@@ -28,9 +30,10 @@ export function UserListRow(props: Props) {
           {user.name ?? 'Anonymous'}
         </Link>
         <p className="text-sm text-soft">
-          {user.role === Role.USER
-            ? `Trust ${trust}`
-            : `${formatUserRole(user.role)}, trust ${trust}`}
+          {props.detail ??
+            (user.role === Role.USER
+              ? `Trust ${trust}`
+              : `${formatUserRole(user.role)}, trust ${trust}`)}
         </p>
       </div>
       {props.children && <div className="relative flex shrink-0 gap-2">{props.children}</div>}

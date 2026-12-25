@@ -3,7 +3,7 @@ import useDebouncedValue from '@/hooks/useDebouncedValue'
 
 const PAGE_SIZE = 20
 
-/** The search and page of a list that is not in the address, such as one in a dialog. */
+/** The search and page of a list whose state is not in the address. */
 export function useSearchableList() {
   const [text, setText] = useState('')
   const [page, setPage] = useState(1)

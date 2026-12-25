@@ -1,10 +1,11 @@
 'use client'
 
-import { Copy, Download, ExternalLink } from 'lucide-react'
+import { Copy, Download, ExternalLink, Smartphone } from 'lucide-react'
 import {
   Button,
   Card,
   EmptyState,
+  IconTile,
   ListSkeleton,
   LoadError,
   LocalizedDate,
@@ -17,7 +18,6 @@ import toast from '@/lib/toast'
 import { copyToClipboard } from '@/utils/copyToClipboard'
 import getErrorMessage from '@/utils/getErrorMessage'
 import { bytesToHuman } from '@/utils/text'
-import { AppIcon } from './AppIcon'
 
 function trackDownload() {
   trackEvent('app_download_click', {
@@ -62,7 +62,7 @@ export function BetaDownload() {
       ) : (
         <Card>
           <div className="flex flex-wrap items-center gap-4">
-            <AppIcon />
+            <IconTile icon={Smartphone} />
             <p className="min-w-48 flex-1">
               <span className="block font-semibold">
                 {release ? `Version ${release.versionName}` : 'All features'}

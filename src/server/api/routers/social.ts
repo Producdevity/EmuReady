@@ -21,6 +21,7 @@ import {
   IsFollowingOutputSchema,
   RelationshipStatusOutputSchema,
   RemoveFollowerSchema,
+  RemoveFriendSchema,
   RespondFriendRequestSchema,
   SendFriendRequestSchema,
   UnblockUserSchema,
@@ -136,6 +137,15 @@ export const socialRouter = createTRPCRouter({
     .mutation(async ({ ctx, input }) => {
       const repo = new SocialRepository(ctx.prisma)
       await repo.respondFriendRequest(ctx.session.user.id, input.requestId, input.accept)
+      return createMutationSuccess()
+    }),
+
+  removeFriend: protectedProcedure
+    .input(RemoveFriendSchema)
+    .output(MutationSuccessSchema)
+    .mutation(async ({ ctx, input }) => {
+      const repo = new SocialRepository(ctx.prisma)
+      await repo.removeFriend(ctx.session.user.id, input.userId)
       return createMutationSuccess()
     }),
 

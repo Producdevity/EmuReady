@@ -479,6 +479,40 @@ describe('answering friend requests', () => {
   })
 })
 
+describe('removing friends', () => {
+  it('ends the friendship for both users, whoever asked first, and nothing else', async () => {
+    const [me, friend, other] = await createUsers(3)
+    await relate(friend, me, RelationshipStatus.ACCEPTED)
+    await relate(me, other, RelationshipStatus.ACCEPTED)
+    await repository.follow(me.id, friend.id)
+
+    await repository.removeFriend(me.id, friend.id)
+
+    for (const [viewer, target] of [
+      [me, friend],
+      [friend, me],
+    ]) {
+      expect(await repository.getRelationshipStatus(viewer.id, target.id)).toEqual({
+        isFriend: false,
+        pendingRequest: null,
+      })
+    }
+    expect((await repository.getFriends(me.id, 1, 10)).pagination.total).toBe(1)
+    expect(visible(await repository.getFollowing(me.id, 1, 10)).pagination.total).toBe(1)
+  })
+
+  it('leaves a request that is still waiting', async () => {
+    const [sender, receiver] = await createUsers(2)
+    await repository.sendFriendRequest(sender.id, receiver.id)
+
+    await repository.removeFriend(receiver.id, sender.id)
+
+    expect((await repository.getFriendRequests(receiver.id, 'received', 1, 10)).items).toHaveLength(
+      1,
+    )
+  })
+})
+
 describe('listing friends', () => {
   it('lists accepted friends from both directions, newest first, with the other user', async () => {
     const [me, sentTo, receivedFrom, pending] = await createUsers(4)

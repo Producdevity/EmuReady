@@ -355,6 +355,23 @@ export class SocialRepository extends BaseRepository {
     )
   }
 
+  async removeFriend(currentUserId: string, friendId: string) {
+    return this.handleDatabaseOperation(
+      () =>
+        this.prisma.userRelationship.deleteMany({
+          where: {
+            type: RelationshipType.FRIEND,
+            status: RelationshipStatus.ACCEPTED,
+            OR: [
+              { senderId: currentUserId, receiverId: friendId },
+              { senderId: friendId, receiverId: currentUserId },
+            ],
+          },
+        }),
+      'UserRelationship',
+    )
+  }
+
   async getFriendRequests(
     currentUserId: string,
     direction: 'sent' | 'received',

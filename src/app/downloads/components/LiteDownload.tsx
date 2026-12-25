@@ -1,9 +1,8 @@
-import { Download } from 'lucide-react'
-import { Button, Card, Section } from '@/components/ui'
+import { Download, Smartphone } from 'lucide-react'
+import { Button, Card, IconTile, Section } from '@/components/ui'
 import { EMUREADY_LITE_PLAY_URL } from '@/data/app-links'
 import { trackEvent } from '@/lib/analytics'
 import { env } from '@/lib/env'
-import { AppIcon } from './AppIcon'
 
 function trackDownload() {
   trackEvent('app_download_click', {
@@ -17,7 +16,7 @@ export function LiteDownload() {
   return (
     <Section title="EmuReady Lite">
       <Card className="flex flex-wrap items-center gap-x-4 gap-y-4">
-        <AppIcon />
+        <IconTile icon={Smartphone} />
         <p className="min-w-48 flex-1">
           <span className="block font-semibold">Free</span>
           <span className="block text-sm text-soft">
