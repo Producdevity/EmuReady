@@ -204,9 +204,10 @@ export const TopContributorsOutputSchema = z.object({
 
 export const AdminUsersOutputSchema = z.object({
   users: z.array(
-    userIdentity.omit({ profileImage: true }).extend({
+    userIdentity.extend({
       email: z.string(),
       createdAt: z.date(),
+      isBanned: z.boolean(),
       _count: z.object({
         listings: z.number(),
         votes: z.number(),

@@ -1,4 +1,5 @@
 import { NOT_DELETED } from '@/server/persistence/soft-delete.prisma'
+import { activeBanWhere } from '@/server/persistence/user-bans.prisma'
 import { Prisma } from '@orm'
 import { type ProfileCountsWhere } from './user-query.prisma'
 
@@ -178,26 +179,30 @@ export const USER_UPDATE_SOURCE_SELECT = {
 
 export const USER_UPDATE_RESULT_SELECT = { name: true, bio: true } satisfies Prisma.UserSelect
 
-export const USER_ADMIN_LIST_SELECT = {
-  id: true,
-  name: true,
-  email: true,
-  role: true,
-  trustScore: true,
-  createdAt: true,
-  _count: {
-    select: {
-      listings: { where: NOT_DELETED },
-      pcListings: { where: NOT_DELETED },
-      votes: true,
-      pcListingVotes: true,
-      comments: true,
-      pcListingComments: true,
-      followers: true,
-      following: true,
+export function userAdminListSelect() {
+  return {
+    id: true,
+    name: true,
+    email: true,
+    profileImage: true,
+    role: true,
+    trustScore: true,
+    createdAt: true,
+    userBans: { where: activeBanWhere(), select: { id: true }, take: 1 },
+    _count: {
+      select: {
+        listings: { where: NOT_DELETED },
+        pcListings: { where: NOT_DELETED },
+        votes: true,
+        pcListingVotes: true,
+        comments: true,
+        pcListingComments: true,
+        followers: true,
+        following: true,
+      },
     },
-  },
-} satisfies Prisma.UserSelect
+  } satisfies Prisma.UserSelect
+}
 
 export const USER_ROLE_TARGET_SELECT = { id: true, role: true } satisfies Prisma.UserSelect
 

@@ -1,4 +1,4 @@
-import { type z } from 'zod'
+import { z } from 'zod'
 import { type ProfileAccessResult } from '@/features/users/server/profile-access.service'
 import {
   type GetUserByIdSchema,
@@ -6,6 +6,7 @@ import {
   type SearchUsersSchema,
 } from '@/features/users/shared/user.schemas'
 import { NOT_DELETED } from '@/server/persistence/soft-delete.prisma'
+import { activeBanWhere } from '@/server/persistence/user-bans.prisma'
 import { adultGamesWhere } from '@/server/policies/game-visibility.policy'
 import { buildOrderBy } from '@/server/utils/pagination'
 import { buildSearchFilter, escapeLikePattern } from '@/server/utils/query-builders'
@@ -152,7 +153,17 @@ export function adminUserQuery(input: z.output<typeof GetAllUsersSchema>) {
     followersCount: (direction: Prisma.SortOrder) => ({ followers: { _count: direction } }),
     followingCount: (direction: Prisma.SortOrder) => ({ following: { _count: direction } }),
   }
-  const where: Prisma.UserWhereInput = { OR: buildSearchFilter(input.search, ['name', 'email']) }
+  const userId = searchedUserId(input.search)
+  const activeBan = { some: activeBanWhere() }
+  const where: Prisma.UserWhereInput = {
+    ...(userId ? { id: userId } : { OR: buildSearchFilter(input.search, ['name', 'email']) }),
+    role: input.role,
+    ...(input.isBanned === undefined
+      ? {}
+      : input.isBanned
+        ? { userBans: activeBan }
+        : { NOT: { userBans: activeBan } }),
+  }
   const orderBy = buildOrderBy<Prisma.UserOrderByWithRelationInput>(
     sortConfig,
     input.sortField,
@@ -160,6 +171,10 @@ export function adminUserQuery(input: z.output<typeof GetAllUsersSchema>) {
     { createdAt: Prisma.SortOrder.desc },
   )
   return { where, orderBy }
+}
+
+export function searchedUserId(search: string | null | undefined) {
+  return z.uuid().safeParse(search?.trim()).data
 }
 
 export function adminUserSearchPatterns(search: string | null | undefined): string[] {
