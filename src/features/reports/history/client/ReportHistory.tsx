@@ -12,6 +12,7 @@ import {
   List,
   ListSkeleton,
   LoadError,
+  LocalizedDate,
   Pagination,
   SegmentedTabs,
 } from '@/components/ui'
@@ -122,7 +123,9 @@ export function ReportHistory(props: Props) {
                     : reportHref(kind, report.id)
                 }
                 game={report.game}
-                detail={`${report.hardwareLabel}, ${report.emulatorName}`}
+                detail={`${report.game.system.name}, ${report.hardwareLabel}, ${report.emulatorName}`}
+                hasMetaOnPhones
+                meta={<LocalizedDate date={report.createdAt} format="shortDate" />}
                 performance={
                   report.status === ApprovalStatus.APPROVED ? report.performance : undefined
                 }

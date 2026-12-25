@@ -12,6 +12,7 @@ const BOOKMARKED_REPORT_SELECT = {
   createdAt: true,
   status: true,
   successRate: true,
+  upvoteCount: true,
   voteCount: true,
   _count: { select: { comments: { where: { deletedAt: null } } } },
   author: { select: USER_PUBLIC_IDENTITY_SELECT },

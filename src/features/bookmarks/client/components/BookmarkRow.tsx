@@ -1,4 +1,5 @@
 import { ReportListRow } from '@/components/listings/ReportListRow'
+import { LocalizedDate } from '@/components/ui'
 import { reportHref } from '@/data/report-kinds'
 import { type BookmarkStatus } from '@/features/bookmarks/client/hooks/useBulkBookmarkStatuses'
 import { type RouterOutput } from '@/types/trpc'
@@ -31,6 +32,19 @@ export function BookmarkRow(props: Props) {
       game={report.game}
       detail={[...hardware, report.emulator.name].join(', ')}
       performance={report.performance}
+      hasMetaOnPhones
+      meta={
+        <>
+          <p>
+            Saved <LocalizedDate date={props.item.createdAt} format="shortDate" />
+          </p>
+          <p>
+            {report.voteCount === 0
+              ? 'No votes'
+              : `${report.upvoteCount} of ${report.voteCount} helpful`}
+          </p>
+        </>
+      }
     >
       <BookmarkButton reportType={props.variant} reportId={report.id} status={props.status} />
     </ReportListRow>
