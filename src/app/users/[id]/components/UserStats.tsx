@@ -2,7 +2,7 @@ import { useState } from 'react'
 import { type UserProfile } from '@/app/users/[id]/user-profile'
 import { Modal, RatingMatrix } from '@/components/ui'
 import { api } from '@/lib/api'
-import { formatCountLabel } from '@/utils/text'
+import { useLocalizedDate } from '@/utils/date'
 import { FollowedGames } from './FollowedGames'
 import { FollowList } from './FollowList'
 import { StatButton } from './StatButton'
@@ -17,6 +17,7 @@ interface Props {
 
 export function UserStats(props: Props) {
   const { user } = props
+  const { formatTimeAgo } = useLocalizedDate()
   const [openList, setOpenList] = useState<OpenList | null>(null)
   const followCountsQuery = api.social.getFollowCounts.useQuery({ userId: user.id })
   const followedGamesQuery = api.gameFollows.getGameFollowCount.useQuery({ userId: user.id })
@@ -29,13 +30,25 @@ export function UserStats(props: Props) {
       : null
   const { contributionSummary: contributions, voteSummary: votes } = user
 
-  const facts: string[] = []
+  const facts: { label: string; value: string }[] = []
+  if (contributions && contributions.total > 0) {
+    facts.push({ label: 'Contributions', value: formatCount(contributions.total) })
+    if (contributions.lastContributionAt) {
+      facts.push({
+        label: 'Last contribution',
+        value: formatTimeAgo(contributions.lastContributionAt),
+      })
+    }
+    if (contributions.games > 0) {
+      facts.push({ label: 'Games added', value: formatCount(contributions.games) })
+    }
+  }
   if (votes && votes.total > 0) {
     const helpful = Math.round((votes.upvotes / votes.total) * 100)
-    facts.push(`${formatCountLabel('vote', votes.total)} received, ${helpful}% helpful.`)
-  }
-  if (contributions && contributions.games > 0) {
-    facts.push(`${formatCountLabel('game', contributions.games)} added.`)
+    facts.push({
+      label: 'Votes received',
+      value: `${formatCount(votes.total)}, ${helpful}% helpful`,
+    })
   }
 
   function close() {
@@ -71,7 +84,16 @@ export function UserStats(props: Props) {
         </section>
       )}
 
-      {facts.length > 0 && <p className="px-1 text-soft">{facts.join(' ')}</p>}
+      {facts.length > 0 && (
+        <dl className="space-y-1 px-1">
+          {facts.map((fact) => (
+            <div key={fact.label} className="flex justify-between gap-4">
+              <dt className="text-soft">{fact.label}</dt>
+              <dd className="text-right tabular-nums">{fact.value}</dd>
+            </div>
+          ))}
+        </dl>
+      )}
 
       <Modal
         isOpen={openList === 'followers'}
