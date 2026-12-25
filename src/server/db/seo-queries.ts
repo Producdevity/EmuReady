@@ -14,9 +14,16 @@ const ADULT_GAME_TITLE = 'Adult game'
 
 /** Link previews and search results look the same to every viewer, so adult games stay generic. */
 function withoutAdultDetails<
-  Game extends { title: string; imageUrl: string | null; isErotic: boolean },
->({ isErotic, ...game }: Game) {
-  return isErotic ? { ...game, title: ADULT_GAME_TITLE, imageUrl: null } : game
+  Game extends {
+    title: string
+    imageUrl: string | null
+    boxartUrl: string | null
+    bannerUrl: string | null
+    isErotic: boolean
+  },
+>(game: Game) {
+  if (!game.isErotic) return game
+  return { ...game, title: ADULT_GAME_TITLE, imageUrl: null, boxartUrl: null, bannerUrl: null }
 }
 
 const seo = new SeoRepository(prisma)
