@@ -113,7 +113,17 @@ export function ReportHistory(props: Props) {
           onRetry={() => history.refetch()}
         />
       ) : history.data.items.length === 0 ? (
-        <EmptyState title={status || search ? 'No reports found' : 'No reports yet'} />
+        status || search ? (
+          <EmptyState title="No reports found" />
+        ) : (
+          <EmptyState title={`No ${REPORT_KINDS[kind].label}s yet`}>
+            <Button asChild variant="secondary">
+              <Link
+                href={`${REPORT_KINDS[kind].path}/new`}
+              >{`Add a ${REPORT_KINDS[kind].label}`}</Link>
+            </Button>
+          </EmptyState>
+        )
       ) : (
         <div aria-busy={history.isFetching}>
           <List>

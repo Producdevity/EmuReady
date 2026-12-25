@@ -101,7 +101,7 @@ export function Slider(props: Props) {
             <span
               key={getPosition(index)}
               className={cn(
-                'min-w-0 flex-1 text-center text-[0.78rem] leading-4 tracking-tight @max-[27rem]:text-[0.6875rem] @max-[27rem]:even:pt-4',
+                'min-w-0 flex-1 text-center text-[0.78rem] leading-4 tracking-tight wrap-normal @max-[27rem]:text-[0.6875rem] @max-[27rem]:even:pt-4',
                 index === value && 'font-semibold',
                 lit && !isLit(index) && 'text-soft',
               )}

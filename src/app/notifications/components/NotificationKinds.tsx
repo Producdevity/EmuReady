@@ -49,7 +49,7 @@ export function NotificationKinds(props: Props) {
           const count = getCount(kind.value)
           return {
             value: kind.value,
-            label: count === null ? kind.label : `${kind.label}, ${count}`,
+            label: count === null ? kind.label : `${kind.label}, ${count.toLocaleString('en')}`,
           }
         })}
         value={props.value}

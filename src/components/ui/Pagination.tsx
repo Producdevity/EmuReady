@@ -108,5 +108,5 @@ function getRangeLabel(range: Range) {
     range.itemsPerPage ?? Math.ceil(range.totalItems / Math.max(1, range.totalPages))
   const start = (range.page - 1) * itemsPerPage + 1
   const end = Math.min(range.page * itemsPerPage, range.totalItems)
-  return `${start} to ${end} of ${range.totalItems} results`
+  return `${start.toLocaleString('en')} to ${end.toLocaleString('en')} of ${range.totalItems.toLocaleString('en')} results`
 }
