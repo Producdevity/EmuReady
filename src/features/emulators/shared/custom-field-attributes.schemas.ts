@@ -1,4 +1,5 @@
 import * as z from 'zod'
+import { WebUrlSchema } from '@/schemas/common'
 import { CustomFieldType } from '@orm'
 
 export function supportsPlaceholder(type: CustomFieldType) {
@@ -143,7 +144,7 @@ export function validateCustomFieldAttributes(field: CustomFieldAttributes, ctx:
   } else if (
     field.type === CustomFieldType.URL &&
     field.defaultValue !== '' &&
-    !z.url().safeParse(field.defaultValue).success
+    !WebUrlSchema.safeParse(field.defaultValue).success
   ) {
     issue('defaultValue', 'The default must be a valid URL.')
   }

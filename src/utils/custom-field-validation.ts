@@ -1,6 +1,6 @@
 import * as z from 'zod'
 import { RANGE_FALLBACK } from '@/features/emulators/shared/custom-field-attributes.schemas'
-import { JsonValueSchema } from '@/schemas/common'
+import { JsonValueSchema, WebUrlSchema } from '@/schemas/common'
 import {
   isCustomFieldValueEmpty,
   parseCustomFieldOptions,
@@ -57,10 +57,6 @@ function isRangeValueValid(field: ValidatedField, value: unknown): boolean {
   )
 }
 
-function isUrlValueValid(value: unknown): boolean {
-  return z.url().safeParse(value).success
-}
-
 export function isCustomFieldValueValid(field: ValidatedField, value: unknown): boolean {
   switch (field.type) {
     case CustomFieldType.BOOLEAN:
@@ -70,7 +66,7 @@ export function isCustomFieldValueValid(field: ValidatedField, value: unknown): 
     case CustomFieldType.SELECT:
       return isSelectValueValid(field, value)
     case CustomFieldType.URL:
-      return isUrlValueValid(value)
+      return WebUrlSchema.safeParse(value).success
     case CustomFieldType.TEXT:
     case CustomFieldType.TEXTAREA:
       return typeof value === 'string'

@@ -1,6 +1,6 @@
 import * as z from 'zod'
 import { PAGINATION } from '@/data/constants'
-import { SortDirectionSchema } from '@/schemas/common'
+import { SortDirectionSchema, WebUrlSchema } from '@/schemas/common'
 import { CustomFieldDefinitionRecordSchema } from '@/schemas/customFieldDefinition'
 import { PaginationResultSchema, refinePaginationOffset } from '@/schemas/pagination'
 
@@ -31,9 +31,9 @@ export const CreateEmulatorSchema = z.object({
   name: z.string().min(1),
   logo: z.string().optional(),
   description: z.string().optional(),
-  repositoryUrl: z.url().optional(),
-  officialUrl: z.url().optional(),
-  androidGithubRepoUrl: z.url().optional(),
+  repositoryUrl: WebUrlSchema.optional(),
+  officialUrl: WebUrlSchema.optional(),
+  androidGithubRepoUrl: WebUrlSchema.optional(),
 })
 
 export const UpdateEmulatorSchema = z.object({
@@ -41,9 +41,9 @@ export const UpdateEmulatorSchema = z.object({
   name: z.string().min(1),
   logo: z.string().nullish(),
   description: z.string().nullish(),
-  repositoryUrl: z.url().nullish(),
-  officialUrl: z.url().nullish(),
-  androidGithubRepoUrl: z.url().nullish(),
+  repositoryUrl: WebUrlSchema.nullish(),
+  officialUrl: WebUrlSchema.nullish(),
+  androidGithubRepoUrl: WebUrlSchema.nullish(),
 })
 
 export const DeleteEmulatorSchema = z.object({ id: z.uuid() })
