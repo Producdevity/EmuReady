@@ -21,10 +21,10 @@ export function HeaderAccount() {
     return (
       <>
         <SignInButton>
-          <Button variant="secondary">Sign In</Button>
+          <Button variant="secondary">Sign in</Button>
         </SignInButton>
         <SignUpButton>
-          <Button className="max-desk:hidden">Sign Up</Button>
+          <Button className="max-desk:hidden">Sign up</Button>
         </SignUpButton>
       </>
     )

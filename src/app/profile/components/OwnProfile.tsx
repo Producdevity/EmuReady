@@ -14,21 +14,21 @@ export function OwnProfile() {
 
   return (
     <div className="page-width pt-5 pb-16 desk:pt-7">
-      <h1 className="text-title">
-        <span className="max-desk:hidden">Profile</span>
-        <span className="desk:hidden">{part?.label ?? 'Profile'}</span>
-      </h1>
       {part && (
         <Button
           asChild
           variant="secondary"
           size="sm"
           icon={ChevronLeft}
-          className="mt-2 desk:hidden"
+          className="mb-5 desk:hidden"
         >
           <Link href="/profile">Profile</Link>
         </Button>
       )}
+      <h1 className="text-title">
+        <span className="max-desk:hidden">Profile</span>
+        <span className="desk:hidden">{part?.label ?? 'Profile'}</span>
+      </h1>
 
       <div className="mt-4 items-start desk:mt-6 desk:grid desk:grid-cols-[20rem_minmax(0,1fr)] desk:gap-8">
         {/* A phone shows the menu or a part, a wide screen both. */}

@@ -75,7 +75,7 @@ export function FeedContent() {
 
   return (
     <div className="page-width pt-5 pb-16 desk:pt-7">
-      <div className="mx-auto max-w-210">
+      <div className="max-w-210">
         <h1 className="text-title">Activity</h1>
         <div className="mt-5 mb-7 flex flex-wrap gap-3.5">
           <SegmentedControl

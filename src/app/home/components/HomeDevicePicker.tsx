@@ -55,7 +55,7 @@ export function HomeDevicePicker(props: Props) {
           </Button>
         )}
       </div>
-      <ul className="grid grid-cols-2 gap-3 sm:grid-cols-3 desk:gap-4">
+      <ul className="grid grid-cols-2 gap-3 sm:grid-cols-3 desk:grid-cols-2 desk:gap-4 xl:grid-cols-3">
         {devices?.map((entry) => {
           const isChosen = entry.id === device?.id
           return (

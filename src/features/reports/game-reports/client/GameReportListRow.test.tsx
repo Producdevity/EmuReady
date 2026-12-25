@@ -4,9 +4,6 @@ import { type GameReportRow } from '@/features/reports/game-reports/shared/game-
 import { GameReportListRow } from './GameReportListRow'
 
 vi.mock('@clerk/nextjs', () => ({ useUser: () => ({ isLoaded: true, user: null }) }))
-vi.mock('@/hooks', () => ({
-  useEmulatorLogos: () => ({ isHydrated: false, showEmulatorLogos: false }),
-}))
 
 const report: GameReportRow = {
   id: '00000000-0000-4000-a000-000000000001',

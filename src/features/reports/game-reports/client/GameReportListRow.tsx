@@ -7,7 +7,6 @@ import { ReportAuthor } from '@/components/listings/ReportAuthor'
 import { EditButton, LocalizedDate, RatingRail, VerifiedDeveloperBadge } from '@/components/ui'
 import { REPORT_KINDS, reportHref } from '@/data/report-kinds'
 import { type GameReportRow } from '@/features/reports/game-reports/shared/game-report-list.schemas'
-import { useEmulatorLogos } from '@/hooks'
 import { cn } from '@/lib/utils'
 import { type ListingType } from '@/schemas/common'
 import { getReportRowClassName } from './game-report-columns'
@@ -26,7 +25,6 @@ interface Props {
 
 export function GameReportListRow(props: Props) {
   const { type, report, hardware } = props
-  const emulatorLogos = useEmulatorLogos()
 
   return (
     <li
@@ -46,9 +44,7 @@ export function GameReportListRow(props: Props) {
       </div>
 
       <div className="relative flex min-w-0 items-center gap-2 justify-self-start @max-[46rem]:row-start-2">
-        {emulatorLogos.isHydrated && emulatorLogos.showEmulatorLogos && (
-          <EmulatorLogo name={report.emulator.name} logo={report.emulator.logo} size="sm" />
-        )}
+        <EmulatorLogo name={report.emulator.name} logo={report.emulator.logo} size="sm" />
         <span className="min-w-0 wrap-anywhere">{report.emulator.name}</span>
         {report.isVerifiedDeveloper && <VerifiedDeveloperBadge size="sm" />}
       </div>

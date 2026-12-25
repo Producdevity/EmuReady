@@ -60,7 +60,7 @@ export function HeaderMenu() {
           )}
           {isLoaded && !user && (
             <SignUpButton>
-              <Button size="lg">Sign Up</Button>
+              <Button size="lg">Sign up</Button>
             </SignUpButton>
           )}
           <ThemeSelect className="mt-auto self-center" />

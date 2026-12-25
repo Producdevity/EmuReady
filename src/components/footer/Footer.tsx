@@ -39,6 +39,7 @@ function Footer() {
             {navigationItems.map((item) => (
               <FooterLink key={item.href} href={item.href} label={item.label} />
             ))}
+            <FooterLink href="/downloads" label="Android App" />
           </ul>
         </section>
 

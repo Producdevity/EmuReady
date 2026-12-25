@@ -37,7 +37,7 @@ it('marks the section of the current page and offers an account to visitors', ()
 
   expect(menu.getByRole('link', { name: 'Games' })).toHaveAttribute('aria-current', 'page')
   expect(menu.getByRole('link', { name: 'PC Reports' })).not.toHaveAttribute('aria-current')
-  expect(menu.getByRole('button', { name: 'Sign Up' })).toBeInTheDocument()
+  expect(menu.getByRole('button', { name: 'Sign up' })).toBeInTheDocument()
   expect(menu.queryByRole('link', { name: /create/i })).not.toBeInTheDocument()
 })
 
@@ -49,7 +49,7 @@ it('offers signed-in people a new report', () => {
     'href',
     '/listings/new',
   )
-  expect(menu.queryByRole('button', { name: 'Sign Up' })).not.toBeInTheDocument()
+  expect(menu.queryByRole('button', { name: 'Sign up' })).not.toBeInTheDocument()
 })
 
 it('closes and tracks the click when a page is chosen', () => {
