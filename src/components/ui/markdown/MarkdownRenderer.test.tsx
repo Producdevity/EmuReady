@@ -27,6 +27,12 @@ describe('MarkdownRenderer', () => {
     expect(screen.getByText('code').tagName).toBe('CODE')
   })
 
+  it('strikes text through, also when that is its only formatting', async () => {
+    render(<MarkdownRenderer content="~~outdated~~" fallbackToPlainText />)
+
+    expect(await screen.findByText('outdated')).toHaveProperty('tagName', 'S')
+  })
+
   it('shows the text as it was written until the parser has loaded', async () => {
     const parser = Promise.withResolvers<void>()
     vi.resetModules()
