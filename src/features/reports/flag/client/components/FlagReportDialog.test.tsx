@@ -3,21 +3,20 @@ import userEvent from '@testing-library/user-event'
 import { type ComponentProps } from 'react'
 import { beforeEach, expect, it, vi } from 'vitest'
 import { createApiWrapper } from '@/test/api'
-import { FlagReportButton } from './FlagReportButton'
+import { FlagReportDialog } from './FlagReportDialog'
 
 vi.mock('@/lib/toast', () => ({ default: { success: vi.fn() } }))
 
 const flagHandheld = vi.fn()
 const flagPc = vi.fn()
 
-function mount(props: Partial<ComponentProps<typeof FlagReportButton>> = {}) {
+function mount(props: Partial<ComponentProps<typeof FlagReportDialog>> = {}) {
   const onSuccess = vi.fn()
   render(
-    <FlagReportButton
+    <FlagReportDialog
       reportType="handheld"
       reportId="report-1"
-      authorId="author"
-      currentUserId="reader"
+      onClose={vi.fn()}
       onSuccess={onSuccess}
       {...props}
     />,
@@ -41,19 +40,10 @@ beforeEach(() => {
 })
 
 it.each([
-  ['a visitor', null],
-  ['the author', 'author'],
-])('is not offered to %s', (_, currentUserId) => {
-  mount({ currentUserId })
-  expect(screen.queryByRole('button', { name: 'Flag' })).not.toBeInTheDocument()
-})
-
-it.each([
   ['handheld', flagHandheld],
   ['pc', flagPc],
 ] as const)('flags a %s report with a reason and details', async (reportType, flag) => {
   const { onSuccess, user } = mount({ reportType })
-  await user.click(screen.getByRole('button', { name: 'Flag' }))
   await user.selectOptions(
     screen.getByRole('combobox', { name: /Reason/ }),
     'Misleading or false information',
@@ -67,12 +57,10 @@ it.each([
     reason: 'MISLEADING_INFORMATION',
     description: 'Wrong device',
   })
-  expect(submit).toThrow()
 })
 
 it('needs details for "Other"', async () => {
   const { user } = mount()
-  await user.click(screen.getByRole('button', { name: 'Flag' }))
   await user.selectOptions(screen.getByRole('combobox', { name: /Reason/ }), 'OTHER')
   await user.type(screen.getByRole('textbox', { name: /Additional details/ }), '   ')
   await user.click(submit())
@@ -85,7 +73,6 @@ it('keeps the dialog and the details when the server refuses', async () => {
     throw new Error('You already reported this.')
   })
   const { onSuccess, user } = mount()
-  await user.click(screen.getByRole('button', { name: 'Flag' }))
   await user.type(screen.getByRole('textbox', { name: /Additional details/ }), 'Again')
   await user.click(submit())
   expect(await screen.findByRole('alert')).toHaveTextContent('You already reported this.')

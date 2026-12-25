@@ -1,10 +1,10 @@
 import { buttonVariants } from '@/components/ui/Button'
 
 export const dialogOverlayClassName =
-  'fixed inset-0 z-50 bg-overlay data-[state=open]:animate-in data-[state=open]:fade-in-0'
+  'fixed inset-0 z-50 bg-overlay duration-140 data-[state=closed]:animate-out data-[state=closed]:fade-out-0 data-[state=open]:animate-in data-[state=open]:fade-in-0'
 
 export const dialogPanelClassName =
-  'max-h-full w-full rounded-card bg-card-face text-ink shadow-modal duration-200 data-[state=open]:animate-in data-[state=open]:fade-in-0 data-[state=open]:slide-in-from-bottom-10'
+  'max-h-full w-full rounded-card bg-card-face text-ink shadow-modal data-[state=closed]:animate-out data-[state=closed]:fade-out-0 data-[state=closed]:slide-out-to-bottom-1.5 data-[state=closed]:duration-140 data-[state=open]:animate-in data-[state=open]:duration-220 data-[state=open]:fade-in-0 data-[state=open]:slide-in-from-bottom-10'
 
 export const dialogCloseClassName = buttonVariants({
   variant: 'ghost',

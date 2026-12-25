@@ -50,10 +50,15 @@ export function CommentThread<TSort extends string>(props: Props<TSort>) {
         )
       }
     >
-      {pinnedComment && <PinnedComment pinned={pinnedComment} context={context} />}
+      <div className="mb-4">{props.renderForm({ onSuccess: props.onRefresh })}</div>
 
-      {comments.length > 0 ? (
+      {comments.length > 0 || pinnedComment ? (
         <ul className="inset-lines rounded-card bg-card-face shadow-raised">
+          {pinnedComment && (
+            <li className="px-4 py-4.5 desk:px-5">
+              <PinnedComment pinned={pinnedComment} context={context} />
+            </li>
+          )}
           {comments.map((comment) => (
             <li key={comment.id} className="px-4 py-4.5 desk:px-5">
               <CommentItem comment={comment} context={context} />
@@ -61,7 +66,7 @@ export function CommentThread<TSort extends string>(props: Props<TSort>) {
           ))}
         </ul>
       ) : (
-        !pinnedComment && <p className="text-soft">No comments yet.</p>
+        <p className="text-soft">No comments.</p>
       )}
 
       {props.hasMore && (
@@ -76,8 +81,6 @@ export function CommentThread<TSort extends string>(props: Props<TSort>) {
           </Button>
         </div>
       )}
-
-      <div className="mt-4">{props.renderForm({ onSuccess: props.onRefresh })}</div>
     </Section>
   )
 }

@@ -26,6 +26,7 @@ export function CustomFieldTypeBoolean<TFieldValues extends FieldValues>(
       fieldDef={props.fieldDef}
       fieldName={props.fieldName}
       errorMessage={props.errorMessage}
+      isRow={props.isRow}
     >
       <Controller
         name={props.fieldName}

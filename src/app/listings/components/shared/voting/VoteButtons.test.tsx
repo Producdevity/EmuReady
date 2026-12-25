@@ -11,7 +11,14 @@ vi.mock('@clerk/nextjs', () => ({
 }))
 vi.mock('@/lib/analytics', () => ({ trackEvent: vi.fn() }))
 
-const report = { currentVote: null, upVoteCount: 2, totalVotes: 3, isLoading: false } as const
+const report = {
+  gameId: 'game-1',
+  isOwnReport: false,
+  currentVote: null,
+  upVoteCount: 2,
+  totalVotes: 3,
+  isLoading: false,
+} as const
 
 function yesButton() {
   return screen.getByRole('button', { name: 'Yes' })
@@ -32,7 +39,9 @@ describe('VoteButtons', () => {
 
     expect(onVote).toHaveBeenCalledExactlyOnceWith(true)
     expect(yesButton()).toHaveAttribute('aria-pressed', 'true')
-    expect(screen.getByText('3 of 4 users found it helpful.')).toBeVisible()
+    expect(screen.getByRole('paragraph')).toHaveTextContent(
+      '3 of 4 users found it helpful. You voted Yes.',
+    )
     expect(trackEvent).not.toHaveBeenCalled()
     saved.resolve()
   })
@@ -43,7 +52,7 @@ describe('VoteButtons', () => {
 
     await userEvent.click(yesButton())
 
-    expect(await screen.findByText('2 of 3 users found it helpful.')).toBeVisible()
+    expect(await screen.findByText('2 of 3')).toBeVisible()
     expect(yesButton()).toHaveAttribute('aria-pressed', 'false')
     expect(trackEvent).not.toHaveBeenCalled()
   })
@@ -63,14 +72,32 @@ describe('VoteButtons', () => {
     )
 
     expect(yesButton()).toHaveAttribute('aria-pressed', 'true')
-    expect(screen.getByText('3 of 4 users found it helpful.')).toBeVisible()
+    expect(screen.getByRole('paragraph')).toHaveTextContent(
+      '3 of 4 users found it helpful. You voted Yes.',
+    )
   })
 
   it('asks signed-out visitors to sign in', () => {
     clerk.user = null
     render(<VoteButtons {...report} reportType="handheld" onVote={vi.fn()} />)
 
-    expect(yesButton()).toBeDisabled()
-    expect(screen.getByRole('button', { name: 'Sign in' })).toBeEnabled()
+    expect(yesButton).toThrow()
+    expect(screen.getByRole('button', { name: 'Sign in to vote' })).toBeEnabled()
+  })
+
+  it('offers to add a report after a No', () => {
+    render(<VoteButtons {...report} currentVote={false} reportType="pc" onVote={vi.fn()} />)
+
+    expect(screen.getByRole('link', { name: 'Add a report with your result' })).toHaveAttribute(
+      'href',
+      '/pc-listings/new?gameId=game-1',
+    )
+  })
+
+  it('shows authors the votes on their report without the question', () => {
+    render(<VoteButtons {...report} isOwnReport reportType="handheld" onVote={vi.fn()} />)
+
+    expect(screen.getByRole('heading', { name: 'Votes' })).toBeInTheDocument()
+    expect(yesButton).toThrow()
   })
 })

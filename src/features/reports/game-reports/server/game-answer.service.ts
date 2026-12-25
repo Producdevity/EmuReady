@@ -1,4 +1,4 @@
-import { DRIVER_VERSION_FIELD_NAME } from '@/constants/customFields'
+import { DRIVER_VERSION_FIELD_NAME, EMULATOR_VERSION_FIELD_NAME } from '@/constants/customFields'
 import {
   type GameAnswer,
   type GameAnswerInput,
@@ -10,7 +10,6 @@ import { findBest, type RatingShare, WORST_GOOD_RANK } from '@/features/reports/
 import { type HardwareScope } from '@/features/reports/shared/rated-hardware.schemas'
 import { type ReportBlockGuard } from '@/features/reports/shared/report-blocks'
 import { ResourceError } from '@/lib/errors'
-import { EMULATOR_VERSION_FIELD_NAME } from '@/schemas/submissionRisk'
 import { gameAnswerCache } from '@/server/utils/cache/instances'
 import { isCustomFieldValueEmpty } from '@/utils/custom-fields'
 import { formatCustomFieldValue, isDefaultValue } from '@/utils/format-custom-field-value'

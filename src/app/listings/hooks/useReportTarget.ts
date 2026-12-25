@@ -5,14 +5,18 @@ import { api } from '@/lib/api'
 
 interface Params {
   gameIdFromUrl: string | null
+  /** The choices of an opened draft. */
+  initial?: { game: GameChoice | null; emulator: EmulatorChoice | null }
+  /** The emulator a newly chosen game starts with. */
+  getEmulatorFor?: (game: GameChoice) => EmulatorChoice | null
   onGameChange: (gameId: string) => void
   onEmulatorChange: (emulatorId: string) => void
 }
 
 export function useReportTarget(params: Params) {
   const { gameIdFromUrl } = params
-  const [game, setGame] = useState<GameChoice | null>(null)
-  const [emulator, setEmulator] = useState<EmulatorChoice | null>(null)
+  const [game, setGame] = useState<GameChoice | null>(params.initial?.game ?? null)
+  const [emulator, setEmulator] = useState<EmulatorChoice | null>(params.initial?.emulator ?? null)
   const preselection = useRef({ gameId: gameIdFromUrl, applied: false })
   const gameQuery = api.games.byId.useQuery(
     { id: gameIdFromUrl ?? '' },
@@ -29,7 +33,7 @@ export function useReportTarget(params: Params) {
     if (nextGame?.id === game?.id) return
     setGame(nextGame)
     params.onGameChange(nextGame?.id ?? '')
-    selectEmulator(null)
+    selectEmulator((nextGame && params.getEmulatorFor?.(nextGame)) ?? null)
   }
 
   const applyGameFromUrl = useEffectEvent(selectGame)

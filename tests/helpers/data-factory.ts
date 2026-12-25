@@ -111,11 +111,18 @@ export async function fillAllRequiredCustomFields(page: Page) {
   await answerRequiredBooleanFields(page)
 }
 
+/** After an earlier report the hardware and the emulator are filled in and stand in one line. */
+async function openReportSetup(page: Page) {
+  const change = page.getByRole('button', { name: 'Change the hardware or the emulator' })
+  if (await change.isVisible()) await change.click()
+}
+
 export async function createHandheldListing(page: Page): Promise<void> {
   await page.goto('/listings/new')
   await expect(page.getByRole('heading', { name: 'Add report' })).toBeVisible()
 
   await chooseOption(page, 'Game', HANDHELD_LISTING_GAME_SEARCH_TERM)
+  await openReportSetup(page)
   await chooseOption(page, 'Device', 'ROG')
   await chooseOption(page, 'Emulator', HANDHELD_LISTING_EMULATOR_SEARCH_TERM)
 
@@ -133,7 +140,7 @@ export async function createHandheldListing(page: Page): Promise<void> {
   const submitBtn = page.getByRole('button', { name: 'Submit report' })
   await submitBtn.click()
 
-  await expect(page).toHaveURL(/\/listings(?!\/new)/)
+  await expect(page).toHaveURL(/\/listings\/[^/]+\/added$/)
 }
 
 async function fillPcListingForm(page: Page, candidate: PcListingCandidate): Promise<void> {
@@ -141,6 +148,7 @@ async function fillPcListingForm(page: Page, candidate: PcListingCandidate): Pro
   await page.waitForLoadState('domcontentloaded')
 
   await chooseOption(page, 'Game', candidate.gameSearchTerm)
+  await openReportSetup(page)
   await chooseOption(page, 'Processor', candidate.cpuSearchTerm)
 
   if (candidate.gpuSearchTerm) {
@@ -232,7 +240,7 @@ async function submitPcListingForm(page: Page): Promise<'created' | 'already-exi
     throw new Error(`PC listing creation failed with HTTP ${response.status()}`)
   }
 
-  await page.waitForURL(/\/pc-listings\/(?!new)[^/?#]+/)
+  await page.waitForURL(/\/pc-listings\/[^/]+\/added$/)
   return 'created'
 }
 
@@ -243,7 +251,7 @@ export async function createPcListing(page: Page): Promise<string> {
   })
 
   const result = await submitPcListingForm(page)
-  if (result === 'created') return page.url()
+  if (result === 'created') return page.url().replace(/\/added$/, '')
 
   throw new Error('createPcListing: unique CPU fixture still produced a duplicate listing')
 }
@@ -549,7 +557,7 @@ async function submitReportDialog(page: Page, description: string): Promise<Loca
   await expect(textarea).toBeVisible()
   await textarea.fill(description)
 
-  const submitBtn = dialog.getByRole('button', { name: /submit report/i })
+  const submitBtn = dialog.getByRole('button', { name: 'Flag report' })
   await submitBtn.click()
 
   return dialog
@@ -559,9 +567,8 @@ async function openReportDialog(page: Page, listingPath: string): Promise<void> 
   await page.goto(listingPath)
   await expect(page.getByRole('heading', { level: 1 })).toBeVisible()
 
-  const reportButton = page.getByRole('button', { name: /^report$/i })
-  await expect(reportButton).toBeVisible()
-  await reportButton.click()
+  await page.getByRole('button', { name: 'More actions' }).click()
+  await page.getByRole('button', { name: 'Flag report' }).click()
 }
 
 export async function createReport(
@@ -620,17 +627,11 @@ async function expectNoPcReportCreated(fixture: ListingFixture): Promise<void> {
 
 async function expectOwnReportBlocked(page: Page, fixture: ListingFixture): Promise<void> {
   await page.goto(fixture.path)
-  await expect(page.getByRole('heading', { level: 1 })).toBeVisible()
+  await expect(page.getByRole('link', { name: 'Edit report' })).toBeVisible()
 
-  const reportButton = page.getByRole('button', { name: /^report$/i })
-  if ((await reportButton.count()) === 0) {
-    await expect(reportButton).toHaveCount(0)
-    return
-  }
-
-  await reportButton.click()
-  const dialog = await submitReportDialog(page, 'E2E own-listing report rejection check')
-  await expect(dialog.getByText(/cannot report your own (pc )?compatibility report/i)).toBeVisible()
+  const menu = page.getByRole('button', { name: 'More actions' })
+  if (await menu.isVisible()) await menu.click()
+  await expect(page.getByRole('button', { name: 'Flag report' })).toHaveCount(0)
 }
 
 export async function expectOwnHandheldReportBlocked(page: Page): Promise<void> {

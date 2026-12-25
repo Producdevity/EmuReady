@@ -1,4 +1,5 @@
 import { type z } from 'zod'
+import { RESULT_FIELD_NAMES } from '@/constants/customFields'
 import {
   isCustomFieldValueValid,
   type CustomFieldDefinitionWithOptions,
@@ -32,6 +33,7 @@ export function getReusableEmulatorSettings(
   return fields.flatMap((field) => {
     const entry = saved.get(field.id)
     if (!entry || isCustomFieldValueEmpty(entry.value)) return []
+    if (RESULT_FIELD_NAMES.includes(field.name)) return []
     if (
       field.type === CustomFieldType.SELECT &&
       !(field.parsedOptions ?? parseCustomFieldOptions(field))?.length

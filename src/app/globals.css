@@ -27,6 +27,7 @@
   --color-success: var(--success);
   --color-warning: var(--warning);
   --color-danger: var(--danger);
+  --color-danger-fill: var(--danger-fill);
   --color-overlay: var(--overlay);
   --color-toast: var(--toast);
   --color-on-toast: var(--on-toast);
@@ -218,6 +219,10 @@
   :focus-visible {
     outline: 3px solid var(--accent);
     outline-offset: 3px;
+  }
+
+  h1:focus {
+    outline: none;
   }
 
   @media (prefers-reduced-motion: reduce) {

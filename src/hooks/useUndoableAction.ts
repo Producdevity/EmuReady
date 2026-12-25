@@ -1,9 +1,6 @@
 import { useCallback, useEffect, useRef } from 'react'
 import toast from '@/lib/toast'
 
-/** How long an Undo button stays. */
-export const UNDO_MS = 6000
-
 interface UndoableAction {
   /** Says what happened, such as "Notification deleted". */
   message: string
@@ -51,7 +48,6 @@ export function useUndoableAction() {
 
       toast.success(action.message, {
         id: 'undoable-action',
-        duration: UNDO_MS,
         onAutoClose: sendUnlessUndone,
         onDismiss: sendUnlessUndone,
         action: {

@@ -1,3 +1,4 @@
+import { EMULATOR_VERSION_FIELD_NAME } from '@/constants/customFields'
 import { DELETION_FIELDS } from '@/features/reports/server/persistence/report-deletion.prisma'
 import {
   PC_HARDWARE_SELECT,
@@ -7,7 +8,6 @@ import {
   REPORT_GAME_SELECT,
   REPORT_PERFORMANCE_SELECT,
 } from '@/features/reports/server/persistence/report.prisma'
-import { EMULATOR_VERSION_FIELD_NAME } from '@/schemas/submissionRisk'
 import { activeBanWhere } from '@/server/persistence/user-bans.prisma'
 import { USER_PUBLIC_IDENTITY_SELECT } from '@/server/persistence/user.prisma'
 import { type Prisma } from '@orm/client'

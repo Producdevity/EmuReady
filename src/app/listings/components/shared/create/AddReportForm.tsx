@@ -1,21 +1,26 @@
 'use client'
 
-import { useState } from 'react'
 import { FormProvider, useController } from 'react-hook-form'
 import { EmulatorField } from '@/app/listings/components/shared/fields/EmulatorField'
 import { GameField } from '@/app/listings/components/shared/fields/GameField'
-import { type PcParts } from '@/app/listings/components/shared/fields/PcHardwareFields'
+import { ReportDetailFields } from '@/app/listings/components/shared/form/ReportDetailFields'
 import { ReportForm } from '@/app/listings/components/shared/form/ReportForm'
-import { Button, Card, SegmentedControl, Skeleton } from '@/components/ui'
+import { Button, Card, LocalizedDate, SegmentedControl, Skeleton } from '@/components/ui'
+import { VERSION_FIELD_NAMES } from '@/constants/customFields'
 import { REPORT_KINDS } from '@/data/report-kinds'
-import { type DeviceChoice } from '@/features/hardware/device/client/hooks/useDeviceOptions'
 import { type ListingType } from '@/schemas/common'
 import { brandedName, graphicsLabel } from '@/utils/hardware-label'
+import getGameImageUrl from '@/utils/images/getGameImageUrl'
 import { ConfigImportButton } from './ConfigImportButton'
 import { ConfigImportDialog } from './ConfigImportDialog'
+import { DraftNotice } from './DraftNotice'
 import { HandheldSection } from './HandheldSection'
 import { PcSection } from './PcSection'
+import { type ReportDraft } from './report-draft.schemas'
+import { ReportSetup } from './ReportSetup'
+import { type LastReports } from './useLastReport'
 import { useReportCreate } from './useReportCreate'
+import { useReportSetup } from './useReportSetup'
 
 const KIND_OPTIONS = [
   { value: 'handheld', label: REPORT_KINDS.handheld.label },
@@ -25,19 +30,38 @@ const KIND_OPTIONS = [
 interface Props {
   reportType: ListingType
   userId: string
+  isReviewed: boolean
+  /** The draft this form starts with. */
+  draft: ReportDraft | null
+  /** The drafts in this browser. */
+  drafts: Record<ListingType, ReportDraft | null>
+  lastReports: LastReports
+  onStart: (draft: ReportDraft | null) => void
 }
 
 export function AddReportForm(props: Props) {
-  const { reportType } = props
-  const { form, target, settings, onFocus, onSubmit } = useReportCreate(props)
+  const { reportType, draft } = props
+  const report = useReportCreate({
+    reportType,
+    userId: props.userId,
+    draft,
+    lastReports: props.lastReports,
+  })
+  const { form, target, settings, draftSaving, device, pcParts } = report
   const { configImport } = settings
-  const [device, setDevice] = useState<DeviceChoice | null>(null)
-  const [pcParts, setPcParts] = useState<PcParts>({ cpu: null, gpu: null })
+  const setup = useReportSetup(report)
   const game = useController({ control: form.control, name: 'gameId' })
   const emulator = useController({ control: form.control, name: 'emulatorId' })
 
+  const hardwareName =
+    reportType === 'handheld'
+      ? device && brandedName(device)
+      : pcParts.cpu && (pcParts.gpu?.name ?? graphicsLabel(null))
+
   function changeKind(kind: ListingType) {
     form.clearErrors()
+    if (props.drafts[kind]) props.onStart(props.drafts[kind])
+    else draftSaving.release()
     window.history.replaceState(null, '', `${REPORT_KINDS[kind].path}/new${window.location.search}`)
   }
 
@@ -54,35 +78,57 @@ export function AddReportForm(props: Props) {
               onChange={changeKind}
               className="grid w-full"
             />
-            <Card className="grid items-start gap-5 sm:grid-cols-2">
+            <Card className="space-y-5">
               <GameField binding={game} game={target.game} onChange={target.selectGame} />
-              <EmulatorField
-                binding={emulator}
-                game={target.game}
-                emulator={target.emulator}
-                onChange={target.selectEmulator}
-              />
-              {reportType === 'handheld' ? (
-                <HandheldSection device={device} onChange={setDevice} />
+              {setup.summary ? (
+                <ReportSetup {...setup.summary} onChange={setup.open} />
               ) : (
-                <PcSection parts={pcParts} onChange={setPcParts} />
+                <div className="grid items-start gap-5 sm:grid-cols-2">
+                  {reportType === 'handheld' ? (
+                    <HandheldSection device={device} onChange={report.chooseDevice} />
+                  ) : (
+                    <PcSection
+                      parts={pcParts}
+                      onChange={report.setPcParts}
+                      onChoose={report.choosePc}
+                    />
+                  )}
+                  <EmulatorField
+                    binding={emulator}
+                    game={target.game}
+                    emulator={target.emulator}
+                    onChange={target.selectEmulator}
+                  />
+                  <ReportDetailFields names={VERSION_FIELD_NAMES} settings={settings.fields} />
+                </div>
               )}
             </Card>
           </>
         }
-        subjectRows={[
-          { label: 'Game', value: target.game?.title },
-          reportType === 'handheld'
-            ? { label: 'Device', value: device ? brandedName(device) : undefined }
-            : { label: 'Graphics card', value: pcParts.gpu?.name ?? graphicsLabel(null) },
-          { label: 'Emulator', value: target.emulator?.name },
-        ]}
+        summary={{
+          title: target.game?.title,
+          cover: target.game && getGameImageUrl(target.game),
+          parts: [hardwareName ?? undefined, target.emulator?.name],
+        }}
         emulatorName={target.emulator?.name}
         settings={settings.fields}
+        settingsOrigin={
+          settings.filledInFrom && (
+            <p>
+              Filled in from your report of{' '}
+              <LocalizedDate date={settings.filledInFrom} format="date" />.
+            </p>
+          )
+        }
         settingsActions={
-          <div className="flex flex-wrap gap-3">
-            {settings.fillInLastSettings && (
-              <Button variant="secondary" size="sm" onClick={settings.fillInLastSettings}>
+          <>
+            {settings.fillInDefaults && (
+              <Button variant="secondary" size="sm" onClick={settings.fillInDefaults}>
+                Use default values
+              </Button>
+            )}
+            {settings.fillInLast && (
+              <Button variant="secondary" size="sm" onClick={settings.fillInLast}>
                 Use my last settings
               </Button>
             )}
@@ -92,21 +138,39 @@ export function AddReportForm(props: Props) {
                 {configImport.error}
               </p>
             )}
-          </div>
+          </>
         }
         settingsFallback={settings.isLoading && <Skeleton className="h-72 rounded-card" />}
         isLocked={form.formState.isSubmitting}
-        onSubmit={onSubmit}
-        onFocusCapture={onFocus}
+        onSubmit={report.onSubmit}
+        onFocusCapture={report.onFocus}
         actions={
-          <>
-            <Button type="submit" size="lg" isFullWidth isLoading={form.formState.isSubmitting}>
+          <div className="space-y-3">
+            <Button
+              type="submit"
+              size="lg"
+              isFullWidth
+              isLoading={form.formState.isSubmitting}
+              loadingText="Submitting"
+            >
               Submit report
             </Button>
-            <p className="mt-3 text-sm text-soft">
-              Other users see the report after a moderator approves it.
-            </p>
-          </>
+            {draftSaving.status && (
+              <DraftNotice
+                status={draftSaving.status}
+                savedAt={draft?.savedAt}
+                onDiscard={() => {
+                  draftSaving.finish()
+                  props.onStart(null)
+                }}
+              />
+            )}
+            {props.isReviewed && (
+              <p className="text-sm text-soft max-desk:hidden">
+                A moderator checks the report first.
+              </p>
+            )}
+          </div>
         }
       />
       {configImport.summary && (

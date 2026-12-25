@@ -4,9 +4,6 @@ import { api } from '@/lib/api'
 import toast from '@/lib/toast'
 import { type ListingType } from '@/schemas/common'
 import getErrorMessage from '@/utils/getErrorMessage'
-import { ms } from '@/utils/time'
-
-const UNDO_DURATION_MS = ms.seconds(10)
 
 interface DeleteOptions {
   canUndo: boolean
@@ -76,7 +73,6 @@ export function useReportDeletion(reportType: ListingType) {
     if (!isDeleted) return false
     if (options.canUndo) {
       toast.success('Compatibility Report deleted', {
-        duration: UNDO_DURATION_MS,
         action: { label: 'Undo', onClick: () => void restore(input.id) },
       })
     } else {

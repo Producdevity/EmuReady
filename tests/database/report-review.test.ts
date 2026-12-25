@@ -1,5 +1,5 @@
 import { afterAll, beforeAll, describe, expect, it, vi } from 'vitest'
-import { EMULATOR_VERSION_FIELD_NAME } from '@/schemas/submissionRisk'
+import { EMULATOR_VERSION_FIELD_NAME } from '@/constants/customFields'
 import { adminRouter as handheldAdmin } from '@/server/api/routers/listings/admin'
 import { coreRouter as handheldCore } from '@/server/api/routers/listings/core'
 import { adminRouter as pcAdmin } from '@/server/api/routers/pcListings/admin'

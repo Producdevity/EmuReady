@@ -19,7 +19,6 @@ import {
   AlertDialogCancel,
 } from '@/components/ui'
 import { cn } from '@/lib/utils'
-import { type ButtonVariant } from './Button'
 
 interface ConfirmDialogDetail {
   label: string
@@ -33,7 +32,7 @@ interface ConfirmDialogOptions {
   details?: ConfirmDialogDetail[]
   confirmText?: string
   cancelText?: string
-  confirmVariant?: ButtonVariant
+  confirmVariant?: 'danger'
 }
 
 type ConfirmFn = (options: ConfirmDialogOptions) => Promise<boolean>
@@ -116,7 +115,10 @@ export function ConfirmDialogProvider(props: PropsWithChildren) {
             <AlertDialogCancel onClick={handleCancel}>
               {options.cancelText ?? 'Cancel'}
             </AlertDialogCancel>
-            <AlertDialogAction onClick={handleConfirm} variant={options.confirmVariant}>
+            <AlertDialogAction
+              onClick={handleConfirm}
+              variant={options.confirmVariant === 'danger' ? 'destructive' : 'primary'}
+            >
               {options.confirmText ?? 'Confirm'}
             </AlertDialogAction>
           </AlertDialogFooter>

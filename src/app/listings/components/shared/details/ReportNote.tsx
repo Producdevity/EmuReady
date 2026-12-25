@@ -1,38 +1,44 @@
 'use client'
 
-import { useState } from 'react'
+import { useEffect, useRef, useState } from 'react'
 import { Button, Card, Section, TranslatableMarkdown } from '@/components/ui'
 import { cn } from '@/lib/utils'
 
-const LONG_NOTE_LENGTH = 420
-const LONG_NOTE_LINES = 9
-
-function isLongNote(note: string): boolean {
-  return note.length > LONG_NOTE_LENGTH || note.split('\n').length > LONG_NOTE_LINES
-}
+const SHORT_NOTE_HEIGHT = 128
 
 interface Props {
   note: string
 }
 
 export function ReportNote(props: Props) {
+  const text = useRef<HTMLDivElement>(null)
   const [isExpanded, setIsExpanded] = useState(false)
-  const isLong = isLongNote(props.note)
+  const [isLong, setIsLong] = useState(false)
+
+  useEffect(() => {
+    const element = text.current
+    if (!element || typeof ResizeObserver === 'undefined') return
+
+    const observer = new ResizeObserver(() => setIsLong(element.offsetHeight > SHORT_NOTE_HEIGHT))
+    observer.observe(element)
+    return () => observer.disconnect()
+  }, [])
 
   return (
     <Section title="Note">
       <Card>
         <div
-          className={cn(
-            isLong && !isExpanded && 'max-h-56 overflow-hidden mask-b-from-60% mask-b-to-100%',
-          )}
+          className={cn(!isExpanded && isLong && 'overflow-hidden mask-b-from-70% mask-b-to-100%')}
+          style={{ maxHeight: isExpanded ? undefined : SHORT_NOTE_HEIGHT }}
         >
-          <TranslatableMarkdown content={props.note} preserveWhitespace />
+          <div ref={text} className="flow-root">
+            <TranslatableMarkdown content={props.note} preserveWhitespace />
+          </div>
         </div>
         {isLong && (
           <Button
             variant="link"
-            className="mt-2 h-10 px-0"
+            className="mt-1 h-10 px-0"
             aria-expanded={isExpanded}
             onClick={() => setIsExpanded(!isExpanded)}
           >

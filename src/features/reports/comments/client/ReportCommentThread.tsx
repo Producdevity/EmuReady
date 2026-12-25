@@ -61,6 +61,7 @@ export function ReportCommentThread(props: Props) {
       viewerRole={role}
       ownerId={props.reportOwnerId ?? undefined}
       pinning={canPin ? { pin: comments.pin, unpin: comments.unpin } : undefined}
+      postedCommentId={comments.postedCommentId}
       onRefresh={comments.refresh}
       onVote={comments.vote}
       onDelete={async (commentId) => {

@@ -5,7 +5,7 @@ const storageKeys = {
   hideDefaultCustomFields: `${PREFIX}hide_default_custom_fields`,
   showEmulatorLogos: `${PREFIX}show_emulator_logos`,
   newListing: {
-    lastUsedDevice: `${PREFIX}new_listing_last_used_device`,
+    draft: `${PREFIX}new_report_draft`,
     lastUsedEmulatorSettings: `${PREFIX}last_used_emulator_settings`,
   },
   popups: {

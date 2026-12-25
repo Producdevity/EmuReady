@@ -1,5 +1,4 @@
 import { SwitchRow } from '@/components/ui'
-import { UNDO_MS } from '@/hooks/useUndoableAction'
 import toast from '@/lib/toast'
 
 interface Props<TId extends string> {
@@ -26,7 +25,6 @@ export function CombinedSwitchRow<TId extends string>(props: Props<TId>) {
     )
     if (!isMixed) return
     toast.success(`${props.label}: all turned on`, {
-      duration: UNDO_MS,
       action: {
         label: 'Undo',
         onClick: () =>

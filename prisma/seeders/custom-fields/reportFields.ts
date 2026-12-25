@@ -1,4 +1,11 @@
-import { DRIVER_VERSION_FIELD_NAME } from '@/constants/customFields'
+import {
+  AVERAGE_FPS_FIELD_NAME,
+  DRIVER_VERSION_FIELD_NAME,
+  EMULATOR_VERSION_FIELD_NAME,
+  GAME_VERSION_FIELD_NAME,
+  MEDIA_URL_FIELD_NAME,
+  YOUTUBE_FIELD_NAME,
+} from '@/constants/customFields'
 import { CustomFieldType } from '@orm'
 import { type CustomFieldSeed } from './config'
 
@@ -6,7 +13,7 @@ import { type CustomFieldSeed } from './config'
 const EMULATOR_VERSION_PLACEHOLDER = '0.1.4'
 
 export const EMULATOR_VERSION_FIELD = {
-  name: 'emulator_version',
+  name: EMULATOR_VERSION_FIELD_NAME,
   label: 'Emulator Version',
   type: CustomFieldType.TEXT,
   isRequired: true,
@@ -22,25 +29,25 @@ export const DRIVER_VERSION_FIELD = {
 } as const satisfies CustomFieldSeed
 
 export const GAME_VERSION_FIELD = {
-  name: 'game_version',
+  name: GAME_VERSION_FIELD_NAME,
   label: 'Game Version',
   type: CustomFieldType.TEXT,
 } as const satisfies CustomFieldSeed
 
 export const AVERAGE_FPS_FIELD = {
-  name: 'average_fps',
+  name: AVERAGE_FPS_FIELD_NAME,
   label: 'Average FPS',
   type: CustomFieldType.TEXT,
 } as const satisfies CustomFieldSeed
 
 export const MEDIA_URL_FIELD = {
-  name: 'media_url',
+  name: MEDIA_URL_FIELD_NAME,
   label: 'Screenshots, Blog Post, etc',
   type: CustomFieldType.URL,
 } as const satisfies CustomFieldSeed
 
 export const YOUTUBE_FIELD = {
-  name: 'youtube',
+  name: YOUTUBE_FIELD_NAME,
   label: 'YouTube',
   type: CustomFieldType.URL,
 } as const satisfies CustomFieldSeed

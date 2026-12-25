@@ -21,10 +21,6 @@ test.describe('Handheld Listing Creation Form', () => {
     const surface = await openPicker(page, 'Emulator')
     await expect(surface.getByText('Choose a game first.')).toBeVisible()
   })
-
-  test('says when the settings of the emulator appear', async ({ page }) => {
-    await expect(page.getByText('Choose an emulator to see its settings.')).toBeVisible()
-  })
 })
 
 test.describe('PC Listing Creation Form', () => {

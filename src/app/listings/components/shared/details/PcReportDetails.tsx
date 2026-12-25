@@ -1,7 +1,7 @@
 'use client'
 
-import { DetailRow } from '@/components/ui'
 import { PC_OS_LABELS } from '@/data/pc-os'
+import { osName } from '@/features/reports/game-reports/shared/game-report-hardware'
 import { api } from '@/lib/api'
 import { brandedName, graphicsLabel } from '@/utils/hardware-label'
 import { ReportDetailLoader } from './ReportDetailLoader'
@@ -21,17 +21,11 @@ export function PcReportDetails(props: Props) {
           reportType="pc"
           report={report}
           hardwareName={graphicsLabel(report.gpu)}
-          hardware={
-            <>
-              <DetailRow label="Graphics card">{graphicsLabel(report.gpu)}</DetailRow>
-              <DetailRow label="Processor">{brandedName(report.cpu)}</DetailRow>
-              <DetailRow label="Memory">{report.memorySize} GB</DetailRow>
-              <DetailRow label="Operating system">{PC_OS_LABELS[report.os]}</DetailRow>
-              {report.osVersion.trim() && (
-                <DetailRow label="OS version">{report.osVersion}</DetailRow>
-              )}
-            </>
-          }
+          hardwareDetail={[
+            brandedName(report.cpu),
+            `${report.memorySize} GB memory`,
+            osName(PC_OS_LABELS[report.os], report.osVersion),
+          ].join(', ')}
         />
       )}
     </ReportDetailLoader>

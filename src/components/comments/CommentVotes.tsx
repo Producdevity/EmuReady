@@ -2,7 +2,7 @@
 
 import { ChevronDown, ChevronUp } from 'lucide-react'
 import { useOptimistic, useTransition } from 'react'
-import { Button } from '@/components/ui'
+import { Button, TickingNumber } from '@/components/ui'
 import toast from '@/lib/toast'
 import { cn } from '@/lib/utils'
 import getErrorMessage from '@/utils/getErrorMessage'
@@ -55,11 +55,11 @@ export function CommentVotes(props: Props) {
 
       <span
         className={cn(
-          'min-w-4 text-center font-semibold tabular-nums',
+          'min-w-4 text-center font-semibold',
           current.vote === null ? 'text-soft' : 'text-accent',
         )}
       >
-        {current.score}
+        <TickingNumber value={current.score} />
       </span>
 
       <Button

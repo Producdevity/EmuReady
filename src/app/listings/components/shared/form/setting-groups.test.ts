@@ -1,54 +1,60 @@
 import { describe, expect, it } from 'vitest'
+import {
+  AVERAGE_FPS_FIELD_NAME,
+  DRIVER_VERSION_FIELD_NAME,
+  EMULATOR_VERSION_FIELD_NAME,
+} from '@/constants/customFields'
 import { customField } from '@/features/reports/last-settings/tests/fixtures'
 import { CustomFieldType } from '@orm'
-import { countChangedSettings, groupSettings } from './setting-groups'
+import {
+  findDetailSettings,
+  groupSettings,
+  isChangedSetting,
+  isListedSetting,
+} from './setting-groups'
 
-const general = { id: 'general', name: 'General', displayOrder: 0 }
-const graphics = { id: 'graphics', name: 'Graphics', displayOrder: 1 }
+const fields = [
+  customField(1, CustomFieldType.TEXT, { name: EMULATOR_VERSION_FIELD_NAME }),
+  customField(2, CustomFieldType.BOOLEAN, { defaultValue: true }),
+  customField(3, CustomFieldType.RANGE, { defaultValue: 5 }),
+  customField(4, CustomFieldType.TEXT, { isRequired: true }),
+  customField(5, CustomFieldType.TEXT, { name: AVERAGE_FPS_FIELD_NAME }),
+]
 
-function setting(
-  id: number,
-  category: typeof general | null,
-  overrides: Parameters<typeof customField>[2] = {},
-) {
-  const field = customField(id, CustomFieldType.TEXT, {
-    categoryId: category?.id ?? null,
-    ...overrides,
-  })
-  return { ...field, category }
+function listed(values: unknown[]) {
+  const answers = values.map((value) => ({ value }))
+  return groupSettings(fields)
+    .flatMap((group) => group.settings)
+    .filter((setting) => isListedSetting(setting, answers))
+    .map((setting) => setting.index)
 }
 
 describe('groupSettings', () => {
-  it('keeps the first category and settings without a default in view', () => {
-    const fields = [
-      setting(1, graphics, { defaultValue: 'Vulkan', isRequired: true }),
-      setting(2, graphics, { isRequired: true }),
-      setting(3, general),
-      setting(4, null),
-    ]
-    const { shown, groups } = groupSettings(fields)
-
-    expect(shown.map(({ index }) => index)).toEqual([2, 1, 3])
-    expect(groups).toEqual([
-      { id: 'graphics', name: 'Graphics', settings: [expect.objectContaining({ index: 0 })] },
-    ])
-  })
-
-  it('shows every setting of an emulator without categories', () => {
-    const { shown, groups } = groupSettings([setting(1, null), setting(2, null)])
-    expect(shown).toHaveLength(2)
-    expect(groups).toEqual([])
+  it('keeps the place of each setting and leaves out details of the report', () => {
+    const settings = groupSettings(fields).flatMap((group) => group.settings)
+    expect(settings.map((setting) => setting.index)).toEqual([1, 2, 3])
   })
 })
 
-it('counts answers that differ from the default', () => {
-  const { shown } = groupSettings([
-    setting(1, null, { defaultValue: 'Vulkan' }),
-    setting(2, null, { defaultValue: 'Vulkan' }),
-    setting(3, null),
-    setting(4, null),
-    setting(5, null, { defaultValue: true }),
-  ])
-  const answers = ['Vulkan', 'OpenGL', '1.2', '', false].map((value) => ({ value }))
-  expect(countChangedSettings(shown, answers)).toBe(3)
+it('finds the details of the report by name', () => {
+  expect(
+    findDetailSettings(fields, [EMULATOR_VERSION_FIELD_NAME, DRIVER_VERSION_FIELD_NAME]).map(
+      (setting) => setting.index,
+    ),
+  ).toEqual([0])
+})
+
+describe('isListedSetting', () => {
+  it('lists only what needs an answer while nothing was changed', () => {
+    expect(listed(['', true, 5, '', ''])).toEqual([3])
+  })
+
+  it('lists changed settings, also when an older report holds the number as text', () => {
+    expect(listed(['', false, '5', 'x', ''])).toEqual([1, 3])
+    expect(listed(['', true, 6, 'x', ''])).toEqual([2, 3])
+  })
+})
+
+it('does not count a setting without an answer as changed', () => {
+  expect(isChangedSetting({ index: 0, field: fields[1] }, [{ value: null }])).toBe(false)
 })

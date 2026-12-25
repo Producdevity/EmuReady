@@ -21,6 +21,7 @@ export function CustomFieldTypeRange<TFieldValues extends FieldValues>(
       fieldDef={props.fieldDef}
       fieldName={props.fieldName}
       errorMessage={props.errorMessage}
+      isRow={props.isRow}
       hint={hint}
     >
       <Controller

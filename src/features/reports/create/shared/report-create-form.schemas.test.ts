@@ -76,7 +76,7 @@ describe.each(kinds)('$kind create form', ({ schema, values, hardware, missing }
       .safeParse(empty)
       .error?.issues.map((issue) => issue.message)
     expect(messages?.toSorted()).toEqual(
-      ['Choose a game', 'Choose an emulator', 'Choose a rating', ...missing].toSorted(),
+      ['Choose a game', 'Choose an emulator', 'The report needs a rating', ...missing].toSorted(),
     )
   })
 

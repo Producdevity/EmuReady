@@ -6,8 +6,10 @@ import { SignInPrompt } from '@/components/auth/SignInPrompt'
 import { Button, EmptyState } from '@/components/ui'
 import { REPORT_KINDS } from '@/data/report-kinds'
 import { api } from '@/lib/api'
-import { AddReportForm } from './AddReportForm'
+import { roleIncludesRole } from '@/utils/permission-system'
+import { Role } from '@orm'
 import { AddReportSkeleton } from './AddReportSkeleton'
+import { NewReport } from './NewReport'
 
 /** Both addresses show this page, so changing the kind of report keeps what is filled in. */
 export function AddReportPage() {
@@ -38,8 +40,9 @@ export function AddReportPage() {
   }
 
   return (
-    <AddReportForm
+    <NewReport
       userId={viewerQuery.data.id}
+      isReviewed={!roleIncludesRole(viewerQuery.data.role, Role.AUTHOR)}
       reportType={pathname.startsWith(REPORT_KINDS.pc.path) ? 'pc' : 'handheld'}
     />
   )

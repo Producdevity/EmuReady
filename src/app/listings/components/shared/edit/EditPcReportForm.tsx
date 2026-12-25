@@ -57,10 +57,7 @@ export function EditPcReportForm(props: Props) {
         reportType="pc"
         report={report}
         game={props.game}
-        hardware={[
-          { label: 'Processor', value: brandedName(report.cpu) },
-          { label: 'Graphics card', value: graphicsLabel(report.gpu) },
-        ]}
+        hardware={[brandedName(report.cpu), graphicsLabel(report.gpu)]}
         hardwareFields={<PcSystemFields memorySize={memorySize} os={os} osVersion={osVersion} />}
         access={props.access}
         isSaving={props.isSaving}

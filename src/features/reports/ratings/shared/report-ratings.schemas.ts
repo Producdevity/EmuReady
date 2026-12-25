@@ -8,7 +8,11 @@ import {
 } from '@/features/reports/shared/rated-hardware.schemas'
 
 export const GetReportRatingsSchema = z
-  .object({ deviceId: z.uuid().optional(), emulatorId: z.uuid().optional() })
+  .object({
+    gameId: z.uuid().optional(),
+    deviceId: z.uuid().optional(),
+    emulatorId: z.uuid().optional(),
+  })
   .prefault({})
 
 export const ReportRatingsSchema = z.array(

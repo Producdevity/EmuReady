@@ -16,8 +16,8 @@ export function PinnedComment(props: Props) {
   const isMetaShown = roleIncludesRole(props.context.viewerRole, Role.MODERATOR)
 
   return (
-    <div className="mb-4 rounded-card bg-card-face p-5 shadow-raised">
-      <p className="mb-3 flex flex-wrap items-center gap-x-2 text-sm text-soft">
+    <>
+      <p className="mb-2.5 flex flex-wrap items-center gap-x-2 text-sm text-soft">
         <Pin aria-hidden className="size-4" />
         <span className="font-semibold">{isReply ? 'Pinned reply' : 'Pinned comment'}</span>
         {isMetaShown && pinnedBy && (
@@ -31,6 +31,6 @@ export function PinnedComment(props: Props) {
         {isMetaShown && pinnedAt && <LocalizedDate date={pinnedAt} format="timeAgo" />}
       </p>
       <CommentItem comment={comment} context={props.context} isPinnedCopy />
-    </div>
+    </>
   )
 }
