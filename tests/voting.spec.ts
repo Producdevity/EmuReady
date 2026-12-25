@@ -20,8 +20,7 @@ test.describe('Voting Functionality Tests', () => {
   })
 
   test('should ask signed-out visitors to sign in before voting', async ({ page }) => {
-    await expect(page.getByText('Sign in to vote', { exact: true })).toBeVisible()
-    await expect(page.getByRole('button', { name: 'Yes', exact: true })).toBeDisabled()
-    await expect(page.getByRole('button', { name: 'No', exact: true })).toBeDisabled()
+    await expect(page.getByRole('button', { name: 'Sign in to vote' })).toBeVisible()
+    await expect(page.getByRole('button', { name: 'Yes', exact: true })).toHaveCount(0)
   })
 })

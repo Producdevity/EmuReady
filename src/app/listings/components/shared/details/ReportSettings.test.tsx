@@ -1,17 +1,21 @@
 import { render, screen } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
-import { beforeEach, expect, it, vi } from 'vitest'
-import { copyToClipboard } from '@/utils/copyToClipboard'
+import { beforeEach, expect, it } from 'vitest'
 import { CustomFieldType } from '@orm'
 import { ReportSettings } from './ReportSettings'
-
-vi.mock('@/utils/copyToClipboard', () => ({ copyToClipboard: vi.fn() }))
 
 function setting(label: string, value: unknown, defaultValue: unknown, category = 'Graphics') {
   return {
     id: label,
     value,
     customFieldDefinition: {
+      id: `field-${label}`,
+      name: label.toLowerCase(),
+      options: null,
+      rangeUnit: null,
+      rangeDecimals: null,
+      categoryOrder: 0,
+      displayOrder: 0,
       type: typeof value === 'boolean' ? CustomFieldType.BOOLEAN : CustomFieldType.TEXT,
       label,
       defaultValue,
@@ -29,38 +33,48 @@ const settings = [
 
 beforeEach(() => {
   localStorage.clear()
-  vi.clearAllMocks()
 })
 
-it('starts with the changed settings and shows the rest on request', async () => {
+it('starts with the changed settings and their defaults, and shows all on request', async () => {
   const user = userEvent.setup()
   render(<ReportSettings fieldValues={settings} />)
 
-  expect(screen.getByRole('heading', { name: '2 changed settings' })).toBeInTheDocument()
+  expect(screen.getByText('Default: Normal')).toBeInTheDocument()
+  expect(screen.getByText('The other setting has its default value.')).toBeInTheDocument()
   expect(screen.queryByText('VSync')).not.toBeInTheDocument()
 
-  await user.click(screen.getByRole('button', { name: 'Show all 3' }))
+  await user.click(screen.getByRole('radio', { name: /All/ }))
 
-  expect(screen.getByRole('heading', { name: 'All 3 settings' })).toBeInTheDocument()
   expect(screen.getByText('VSync')).toBeInTheDocument()
-  expect(screen.getAllByText('(changed)', { exact: false })).toHaveLength(2)
+  expect(screen.getByRole('heading', { name: 'System' })).toBeInTheDocument()
 })
 
-it('shows every setting when none was changed', () => {
+it('says so when no setting was changed', async () => {
   render(<ReportSettings fieldValues={[setting('VSync', true, true)]} />)
 
-  expect(screen.getByRole('heading', { name: '1 setting' })).toBeInTheDocument()
+  expect(screen.getByText('The setting has its default value.')).toBeInTheDocument()
+
+  await userEvent.click(screen.getByRole('radio', { name: /All/ }))
+
   expect(screen.getByText('VSync')).toBeInTheDocument()
-  expect(screen.queryByRole('button', { name: /Show/ })).not.toBeInTheDocument()
+})
+
+it('leaves out what the page shows as a detail of the report', () => {
+  const version = setting('Emulator version', '0.0.4', null)
+  version.customFieldDefinition.name = 'emulator_version'
+  const { container } = render(<ReportSettings fieldValues={[version]} />)
+
+  expect(container).toBeEmptyDOMElement()
 })
 
 it('copies the shown settings as text', async () => {
+  const user = userEvent.setup()
   render(<ReportSettings fieldValues={settings} />)
 
-  await userEvent.click(screen.getByRole('button', { name: 'Copy settings' }))
+  await user.click(screen.getByRole('button', { name: 'Copy settings' }))
 
-  expect(copyToClipboard).toHaveBeenCalledExactlyOnceWith(
+  expect(await screen.findByRole('button', { name: 'Copied' })).toBeInTheDocument()
+  expect(await navigator.clipboard.readText()).toBe(
     'Graphics\nAccuracy: Extreme\n\nSystem\nShader cache: Off',
-    'settings',
   )
 })

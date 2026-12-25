@@ -5,15 +5,14 @@ import {
   BadgeX,
   Bell,
   BellOff,
-  Check,
   FileCog,
+  Flag,
   RotateCcw,
   ShieldUser,
   Trash2,
-  X,
 } from 'lucide-react'
 import { useState } from 'react'
-import { ReviewReportDialog, useReportReview } from '@/components/compatibility/review'
+import { useReportReview } from '@/components/compatibility/review'
 import { ActionMenu, ActionMenuGroup, ActionMenuItem, useConfirmDialog } from '@/components/ui'
 import { EmulatorConfigDialog } from '@/features/reports/config/client/EmulatorConfigDialog'
 import { useCanViewConfig } from '@/features/reports/config/client/useCanViewConfig'
@@ -26,23 +25,19 @@ import {
 } from '@/features/reports/delete/shared/report-delete.rules'
 import { useReportVerification } from '@/features/reports/developer-verification/client/useReportVerification'
 import { VerifyReportDialog } from '@/features/reports/developer-verification/client/VerifyReportDialog'
+import { FlagReportDialog } from '@/features/reports/flag/client/components/FlagReportDialog'
 import { useReportMute } from '@/features/reports/mute/client/useReportMute'
 import { roleIncludesRole } from '@/utils/permission-system'
 import { ApprovalStatus, Role } from '@orm'
 import { ModeratorInfoDialog } from './ModeratorInfoDialog'
 import { type ReportPart, type Viewer } from './report'
 
-type MenuDialog =
-  | typeof ApprovalStatus.APPROVED
-  | typeof ApprovalStatus.REJECTED
-  | 'verify'
-  | 'config'
-  | 'moderatorInfo'
-  | 'delete'
+type MenuDialog = 'flag' | 'verify' | 'config' | 'moderatorInfo' | 'delete'
 
 interface Props extends ReportPart {
   viewer: Viewer | undefined
   onChanged: () => void
+  onFlagged: () => void
   onDeleted: () => void
 }
 
@@ -60,19 +55,17 @@ export function ReportMenu(props: Props) {
 
   const isActive = report.deletion === null
   const isModerator = roleIncludesRole(viewer?.role, Role.MODERATOR)
-  const canReview = isModerator || roleIncludesRole(viewer?.role, Role.DEVELOPER)
-  const isPending = report.status === ApprovalStatus.PENDING
 
+  const canFlag =
+    isActive && viewer !== undefined && viewer !== null && viewer.id !== report.authorId
   const hasMute = isActive && mute.canMute
   const hasDelete = isActive && canDeleteReport(report, viewer)
   const hasVerify = isActive && verification.canVerify
   const hasConfig = isActive && canViewConfig
-  const hasDecision = isActive && canReview && isPending
-  const hasReset = isActive && isModerator && !isPending
+  const hasReset = isActive && isModerator && report.status !== ApprovalStatus.PENDING
 
   const hasDeveloperItems = hasVerify || hasConfig
-  const hasReviewItems = hasDecision || hasReset || isModerator
-  if (!hasMute && !hasDelete && !hasDeveloperItems && !hasReviewItems) return null
+  if (!canFlag && !hasMute && !hasDelete && !hasDeveloperItems && !isModerator) return null
 
   const close = () => setDialog(null)
 
@@ -95,7 +88,7 @@ export function ReportMenu(props: Props) {
 
   return (
     <>
-      <ActionMenu label="More actions" className="size-10 rounded-lg">
+      <ActionMenu label="More actions" className="size-10 rounded-lg max-desk:flex-none!">
         {hasMute && (
           <ActionMenuItem
             icon={mute.isMuted ? Bell : BellOff}
@@ -103,6 +96,9 @@ export function ReportMenu(props: Props) {
             onSelect={mute.toggle}
             disabled={mute.isSaving}
           />
+        )}
+        {canFlag && (
+          <ActionMenuItem icon={Flag} label="Flag report" onSelect={() => setDialog('flag')} />
         )}
 
         {hasDeveloperItems && (
@@ -132,22 +128,8 @@ export function ReportMenu(props: Props) {
           </ActionMenuGroup>
         )}
 
-        {hasReviewItems && (
+        {isModerator && (
           <ActionMenuGroup label="Moderation">
-            {hasDecision && (
-              <>
-                <ActionMenuItem
-                  icon={Check}
-                  label="Approve"
-                  onSelect={() => setDialog(ApprovalStatus.APPROVED)}
-                />
-                <ActionMenuItem
-                  icon={X}
-                  label="Reject"
-                  onSelect={() => setDialog(ApprovalStatus.REJECTED)}
-                />
-              </>
-            )}
             {hasReset && (
               <ActionMenuItem
                 icon={RotateCcw}
@@ -156,13 +138,11 @@ export function ReportMenu(props: Props) {
                 disabled={review.isResetting}
               />
             )}
-            {isModerator && (
-              <ActionMenuItem
-                icon={ShieldUser}
-                label="Moderator info"
-                onSelect={() => setDialog('moderatorInfo')}
-              />
-            )}
+            <ActionMenuItem
+              icon={ShieldUser}
+              label="Moderator info"
+              onSelect={() => setDialog('moderatorInfo')}
+            />
           </ActionMenuGroup>
         )}
 
@@ -181,14 +161,15 @@ export function ReportMenu(props: Props) {
         )}
       </ActionMenu>
 
-      {(dialog === ApprovalStatus.APPROVED || dialog === ApprovalStatus.REJECTED) && (
-        <ReviewReportDialog
+      {dialog === 'flag' && (
+        <FlagReportDialog
           reportType={reportType}
-          report={report}
-          decision={dialog}
-          isSubmitting={review.isDeciding}
+          reportId={report.id}
           onClose={close}
-          onSubmit={(notes) => void runAndRefresh(review.decide(dialog, notes))}
+          onSuccess={() => {
+            close()
+            props.onFlagged()
+          }}
         />
       )}
       {dialog === 'verify' && (

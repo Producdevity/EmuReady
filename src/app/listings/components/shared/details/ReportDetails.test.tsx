@@ -19,7 +19,7 @@ vi.mock('next/navigation', () => ({
   useSearchParams: () => new URLSearchParams(),
 }))
 vi.mock('@clerk/nextjs', () => ({
-  useUser: () => ({ user: { id: 'clerk-user' }, isSignedIn: true }),
+  useUser: () => ({ user: { id: 'clerk-user' }, isLoaded: true, isSignedIn: true }),
   useClerk: () => ({ openSignIn: vi.fn() }),
   SignInButton: (props: { children: ReactNode }) => props.children,
 }))
@@ -159,7 +159,7 @@ const kinds = [
     router: 'listings',
     listHref: '/listings',
     muteKind: 'handheld',
-    hardware: ['On Brand Odin 2', 'Brand Odin 2', 'Snapdragon 8 Gen 2'],
+    hardware: ['Brand Odin 2', 'Snapdragon 8 Gen 2'],
     page: <HandheldReportDetails reportId={reportId} />,
     report: handheld,
   },
@@ -168,13 +168,7 @@ const kinds = [
     router: 'pcListings',
     listHref: '/pc-listings',
     muteKind: 'pc',
-    hardware: [
-      'On Integrated Graphics',
-      'Integrated Graphics',
-      'Brand Ryzen 7',
-      '32 GB',
-      'Fedora 41',
-    ],
+    hardware: ['Integrated Graphics', 'Brand Ryzen 7, 32 GB memory, Linux Fedora 41'],
     page: <PcReportDetails reportId={reportId} />,
     report: pc,
   },
@@ -193,6 +187,7 @@ describe.each(kinds)('$kind report details', (kind) => {
   const commentThread = vi.fn<(input: unknown) => unknown>()
   const muteState = vi.fn<(input: unknown) => unknown>()
   const setMute = vi.fn<(input: unknown) => unknown>()
+  const ratingCounts = vi.fn<(input: unknown) => unknown>()
 
   beforeEach(() => {
     vote.mockReset().mockReturnValue({ userVote: true })
@@ -205,6 +200,7 @@ describe.each(kinds)('$kind report details', (kind) => {
       .mockReturnValue({ comments: [], pinnedComment: null, total: 0, hasMore: false })
     muteState.mockReset().mockReturnValue({ muted: false, canMute: true })
     setMute.mockReset().mockReturnValue({ muted: true, canMute: true })
+    ratingCounts.mockReset().mockReturnValue([{ rank: 1, label: 'Perfect', count: 0 }])
     navigation.push.mockReset()
     vi.mocked(toast.success).mockClear()
   })
@@ -233,6 +229,9 @@ describe.each(kinds)('$kind report details', (kind) => {
           }),
           [`${kind.router}.getComments`]: commentThread,
           [`${kind.router}.moderatorInfo`]: () => null,
+          'reportRatings.counts': ratingCounts,
+          'devices.byId': () => ({ id: 'own-device', soc: { id: 'soc-id' } }),
+          'userPreferences.get': () => ({ devicePreferences: [] }),
           'reportMute.get': muteState,
           'reportMute.set': setMute,
           'bookmarks.isBookmarked': () => false,
@@ -311,9 +310,7 @@ describe.each(kinds)('$kind report details', (kind) => {
     approve.mockReturnValue({ status: ApprovalStatus.APPROVED })
     show(ApprovalStatus.PENDING, { id: 'moderator', permissions: [], role: Role.MODERATOR })
 
-    await openMenu(user)
-    expect(screen.queryByRole('button', { name: 'Reset to pending' })).not.toBeInTheDocument()
-    await user.click(screen.getByRole('button', { name: 'Approve' }))
+    await user.click(await screen.findByRole('button', { name: 'Approve' }))
     await user.click(await screen.findByRole('button', { name: 'Confirm Approval' }))
 
     await waitFor(() => expect(approve).toHaveBeenCalledExactlyOnceWith({ reportId }))
@@ -407,11 +404,24 @@ describe.each(kinds)('$kind report details', (kind) => {
   })
 
   it('does not offer muting to viewers who get no notifications about the report', async () => {
+    const user = userEvent.setup()
     muteState.mockReturnValue({ muted: false, canMute: false })
     show(ApprovalStatus.APPROVED, { id: 'viewer', permissions: [] })
 
-    await waitFor(() => expect(muteState).toHaveBeenCalled())
-    await screen.findByText('Runs at full speed')
-    expect(screen.queryByRole('button', { name: 'More actions' })).not.toBeInTheDocument()
+    await openMenu(user)
+    expect(muteState).toHaveBeenCalled()
+    expect(screen.getByRole('button', { name: 'Flag report' })).toBeInTheDocument()
+    expect(screen.queryByRole('button', { name: 'Mute notifications' })).not.toBeInTheDocument()
+  })
+
+  it('tells authors that their report waits for approval', async () => {
+    show(ApprovalStatus.PENDING, { id: authorId, permissions: [] })
+
+    expect(
+      await screen.findByText('Only you and moderators can see this report until it is approved.'),
+    ).toBeInTheDocument()
+    expect(screen.getByRole('heading', { name: 'Votes' })).toBeInTheDocument()
+    expect(screen.queryByRole('button', { name: 'Approve' })).not.toBeInTheDocument()
+    expect(screen.queryByRole('button', { name: 'Yes' })).not.toBeInTheDocument()
   })
 })
