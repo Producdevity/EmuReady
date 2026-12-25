@@ -197,6 +197,34 @@ describe.each(kinds)('browsing $kind reports', (kind) => {
     })
   })
 
+  it('says when a game has another rating on all hardware or on the own one', async () => {
+    const { system, first, second, other } = await twoGames()
+    const verdicts = (answer: Awaited<ReturnType<ReturnType<typeof caller>['games']>>) =>
+      new Map(answer.games.map((game) => [game.id, game.otherVerdict]))
+
+    const onOther = await caller().games({
+      filters: kind.filters([system.id], { [kind.hardware]: [other] }),
+      ownHardwareIds: [other],
+    })
+    const onAll = await caller().games({
+      filters: kind.filters([system.id]),
+      ownHardwareIds: [other],
+    })
+
+    expect(verdicts(onOther)).toEqual(
+      new Map([
+        [first.id, { hardware: 'all', rank: 1 }],
+        [second.id, null],
+      ]),
+    )
+    expect(verdicts(onAll)).toEqual(
+      new Map([
+        [first.id, { hardware: 'own', rank: 4 }],
+        [second.id, null],
+      ]),
+    )
+  })
+
   it('searches titles on the games page and also the notes among reports', async () => {
     const { system, first, used } = await twoGames()
     await kind.createReport(first.id, used, { notes: 'Stutters in the quarry' })

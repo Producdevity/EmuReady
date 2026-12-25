@@ -3,7 +3,9 @@ import { PcOs } from '@orm'
 import {
   applyFilterChange,
   countActiveFilters,
+  hasHardware,
   hidesGamesWithoutReports,
+  onHardware,
   possibleFilterChanges,
   withOptions,
   withoutOptions,
@@ -20,6 +22,17 @@ const handheld = ReportFiltersSchema.parse({
   emulatorIds: [id],
   settings: [{ fieldId: id, values: ['on'] }],
   minRating: 2,
+})
+
+describe('onHardware', () => {
+  it('replaces every hardware choice and keeps the other filters', () => {
+    expect(onHardware(handheld)).toEqual({ ...handheld, deviceIds: [], sameChip: false })
+    expect(hasHardware(handheld)).toBe(true)
+    expect(hasHardware(onHardware(handheld))).toBe(false)
+
+    const pc = ReportFiltersSchema.parse({ type: 'pc', cpuIds: [id], minRating: 2 })
+    expect(onHardware(pc, [id])).toEqual({ ...pc, gpuIds: [id], cpuIds: [] })
+  })
 })
 
 describe('withoutOptions', () => {

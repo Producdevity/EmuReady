@@ -122,6 +122,19 @@ export function withOptions(
   }
 }
 
+/** The same reports on all hardware, or only on the given devices or graphics cards. */
+export function onHardware(filters: ReportFilters, ids: string[] = []): ReportFilters {
+  return filters.type === 'handheld'
+    ? { ...filters, deviceIds: ids, socIds: [], sameChip: false }
+    : { ...filters, gpuIds: ids, cpuIds: [] }
+}
+
+export function hasHardware(filters: ReportFilters): boolean {
+  return filters.type === 'handheld'
+    ? filters.deviceIds.length + filters.socIds.length > 0
+    : filters.gpuIds.length + filters.cpuIds.length > 0
+}
+
 /** The filters with other values for one setting. Without values the setting is no filter. */
 export function withSetting(
   filters: ReportFilters,

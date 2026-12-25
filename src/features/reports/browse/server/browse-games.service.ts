@@ -1,10 +1,13 @@
 import { type z } from 'zod'
+import { hasHardware, onHardware } from '@/features/reports/browse/shared/filter-edits'
 import {
+  type BrowseGame,
   type BrowseGamesInputSchema,
   type BrowseGamesSchema,
   type GameSort,
   type RatingCounts,
 } from '@/features/reports/browse/shared/report-browse.schemas'
+import { type ReportFilters } from '@/features/reports/browse/shared/report-filters.schemas'
 import { type ReportCountsRepository } from '@/features/reports/server/report-counts.repository'
 import { type ListViewer } from '@/features/reports/server/report-visibility.policy'
 import { verdictRank } from '@/features/reports/shared/verdict-rank'
@@ -35,7 +38,7 @@ export class BrowseGamesService {
   ): Promise<z.output<typeof BrowseGamesSchema>> {
     const { filters, scope, sort } = input
     const [ratings, keys] = await Promise.all([
-      this.ratingsPerGame(input, viewer),
+      this.ratingsPerGame(filters, viewer),
       this.games.keys(
         browseGamesWhere(
           { type: filters.type, systemIds: filters.systemIds, title: filters.search },
@@ -51,7 +54,11 @@ export class BrowseGamesService {
 
     const pagination = resolvePagination(input)
     const pageOfGames = matching.slice(pagination.skip, pagination.skip + pagination.take)
-    const records = await this.games.byIds(pageOfGames.map((game) => game.id))
+    const pageIds = pageOfGames.map((game) => game.id)
+    const [records, otherVerdicts] = await Promise.all([
+      this.games.byIds(pageIds),
+      this.otherVerdicts(input, pageIds, viewer),
+    ])
     const recordById = new Map(records.map((record) => [record.id, record]))
 
     return {
@@ -59,31 +66,70 @@ export class BrowseGamesService {
         const record = recordById.get(id)
         if (!record) return []
         const { status, ...game } = record
-        return [{ ...game, isPending: status === ApprovalStatus.PENDING, rank, reportCount }]
+        const other = otherVerdicts.get(id)
+        return [
+          {
+            ...game,
+            isPending: status === ApprovalStatus.PENDING,
+            rank,
+            reportCount,
+            otherVerdict: other && other.rank !== rank ? other : null,
+          },
+        ]
       }),
       pagination: paginationResult(matching.length, pagination),
     }
   }
 
   private async ratingsPerGame(
-    input: z.output<typeof BrowseGamesInputSchema>,
+    filters: ReportFilters,
     viewer: ListViewer,
+    gameIds?: string[],
   ): Promise<Map<string, RatingCounts>> {
     const [groups, ranks] = await Promise.all([
       this.scopes
-        .scope({ ...input.filters, searchTitles: true }, viewer)
-        .then((scope) => this.counts.by('gameId', scope)),
+        .scope({ ...filters, searchTitles: true }, viewer)
+        .then((scope) =>
+          gameIds ? this.counts.byGames(gameIds, scope) : this.counts.by('gameId', scope),
+        ),
       this.counts.rankByPerformanceId(),
     ])
     return ratingsPerOption(groups, ranks, (gameId) => gameId ?? undefined)
   }
+
+  private async otherVerdicts(
+    input: z.output<typeof BrowseGamesInputSchema>,
+    gameIds: string[],
+    viewer: ListViewer,
+  ): Promise<Map<string, NonNullable<BrowseGame['otherVerdict']>>> {
+    const { filters, ownHardwareIds } = input
+    const hardware = hasHardware(filters) ? 'all' : 'own'
+    if (gameIds.length === 0 || (hardware === 'own' && ownHardwareIds.length === 0)) {
+      return new Map()
+    }
+    const ratings = await this.ratingsPerGame(
+      onHardware(filters, hardware === 'own' ? ownHardwareIds : []),
+      viewer,
+      gameIds,
+    )
+    return new Map(
+      [...ratings].flatMap(([gameId, counts]) => {
+        const rank = verdictOf(counts)
+        return rank === null ? [] : [[gameId, { hardware, rank }]]
+      }),
+    )
+  }
+}
+
+function verdictOf(ratings: RatingCounts): number | null {
+  return verdictRank(new Map(ratings.map((count, index) => [index + 1, count])))
 }
 
 function rankGame(game: { id: string; title: string }, ratings?: RatingCounts): RankedGame {
   if (!ratings) return { ...game, rank: null, reportCount: 0 }
   return {
     ...game,
-    rank: verdictRank(new Map(ratings.map((count, index) => [index + 1, count]))),
+    rank: verdictOf(ratings),
     reportCount: totalOf(ratings),
   }
 }

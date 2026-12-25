@@ -64,6 +64,14 @@ export class ReportCountsRepository extends PrismaRepository {
       : this.pcBy(column, scope.where)
   }
 
+  /** Counts of these games only. */
+  byGames(gameIds: string[], scope: ReportScope): Promise<ReportGroup<string | null>[]> {
+    const games = { gameId: { in: gameIds } }
+    return scope.type === 'handheld'
+      ? this.handheldBy('gameId', { AND: [scope.where, games] })
+      : this.pcBy('gameId', { AND: [scope.where, games] })
+  }
+
   async handheldBy(
     column: SharedColumn | 'deviceId',
     where: Prisma.ListingWhereInput,

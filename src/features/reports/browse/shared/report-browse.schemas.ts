@@ -3,7 +3,7 @@ import { RATING_COUNT } from '@/data/ratings'
 import { ReportGameSchema } from '@/features/reports/shared/report-parts.schemas'
 import { ListingType, SortDirectionSchema } from '@/schemas/common'
 import { PaginationResultSchema, refinePaginationOffset } from '@/schemas/pagination'
-import { ReportFiltersSchema } from './report-filters.schemas'
+import { OwnHardwareIdsSchema, ReportFiltersSchema } from './report-filters.schemas'
 
 export const GAMES_PER_PAGE = 48
 export const REPORTS_PER_PAGE_OPTIONS = [25, 50, 100] as const
@@ -90,6 +90,7 @@ export const BrowseGamesInputSchema = z
   .object({
     filters: ReportFiltersSchema,
     scope: GameScopeSchema.default('withReports'),
+    ownHardwareIds: OwnHardwareIdsSchema,
     sort: GameSortSchema.default('reports'),
     page: z.number().int().positive().default(1),
     limit: z.number().int().positive().max(GAMES_PER_PAGE).default(GAMES_PER_PAGE),
@@ -101,6 +102,8 @@ const BrowseGameSchema = ReportGameSchema.extend({
   /** The rating most matching reports give; null without reports. */
   rank: z.number().int().nullable(),
   reportCount: CountSchema,
+  /** The rating on all hardware, or on the own one while none is chosen, if it is another one. */
+  otherVerdict: z.object({ hardware: z.enum(['all', 'own']), rank: z.number().int() }).nullable(),
 })
 export type BrowseGame = z.output<typeof BrowseGameSchema>
 

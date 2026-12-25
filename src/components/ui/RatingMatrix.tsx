@@ -1,9 +1,13 @@
+import { type ReactNode } from 'react'
 import { getRatingColors } from '@/data/ratings'
 import { cn } from '@/lib/utils'
 import { type PerformanceRank } from '@/types/api'
 import { formatCountLabel } from '@/utils/text'
 
 const REPORTS_PER_DOT = [1, 2, 5, 10, 20, 50, 100, 200, 500, 1000, 2000, 5000]
+
+/** New dots drop in from the worst rating to the best. */
+const COLUMN_DELAY_MS = 12
 
 interface RatingTotal {
   rank: PerformanceRank
@@ -17,6 +21,10 @@ interface Props {
   minimumRank?: PerformanceRank
   rows?: number
   dotsPerRow?: number
+  /** Stands on the left of what one dot counts. */
+  summary?: ReactNode
+  /** A control under the dots that names every rating, so the matrix does not. */
+  children?: ReactNode
   className?: string
 }
 
@@ -32,7 +40,7 @@ export function RatingMatrix(props: Props) {
   return (
     <figure className={cn('@container', props.className)}>
       <ol className="flex">
-        {ratings.map((rating) => (
+        {ratings.map((rating, position) => (
           <li key={rating.rank} className="group min-w-0 flex-1 text-center">
             <span
               aria-hidden
@@ -49,8 +57,11 @@ export function RatingMatrix(props: Props) {
               {Array.from({ length: getDotCount(rating.count, reportsPerDot) }, (_, index) => (
                 <span
                   key={index}
-                  className="aspect-square p-[3.5%]"
-                  style={{ width: `${100 / dotsPerRow}%` }}
+                  className="aspect-square p-[3.5%] transition-[translate,opacity] duration-320 ease-spring starting:-translate-y-3 starting:opacity-0"
+                  style={{
+                    width: `${100 / dotsPerRow}%`,
+                    transitionDelay: `${position * COLUMN_DELAY_MS}ms`,
+                  }}
                 >
                   <span className="block size-full rounded-full bg-current shadow-[inset_1px_1px_2px_rgb(255_255_255/0.5)]" />
                 </span>
@@ -58,7 +69,9 @@ export function RatingMatrix(props: Props) {
             </span>
             <span
               className={cn(
-                'mt-2 block text-[0.78rem] leading-4 tracking-tight @max-[27rem]:text-[0.6875rem] @max-[27rem]:group-even:pt-4',
+                props.children
+                  ? 'sr-only'
+                  : 'mt-2 block text-[0.78rem] leading-4 tracking-tight @max-[27rem]:text-[0.6875rem] @max-[27rem]:group-even:pt-4',
                 rating.count > 0 ? 'font-semibold' : 'text-soft',
               )}
             >
@@ -68,10 +81,14 @@ export function RatingMatrix(props: Props) {
           </li>
         ))}
       </ol>
-      <figcaption className="mt-2.5 text-sm text-soft">
-        {highest > 0
-          ? `One dot is ${reportsPerDot.toLocaleString('en')} ${reportsPerDot === 1 ? 'report' : 'reports'}`
-          : '\u00a0'}
+      {props.children}
+      <figcaption className="mt-2.5 flex flex-wrap justify-between gap-x-3 text-sm text-soft">
+        {props.summary}
+        <span>
+          {highest > 0
+            ? `One dot is ${reportsPerDot.toLocaleString('en')} ${reportsPerDot === 1 ? 'report' : 'reports'}`
+            : '\u00a0'}
+        </span>
       </figcaption>
     </figure>
   )
