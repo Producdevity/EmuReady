@@ -110,6 +110,21 @@ describe.each(kinds)('saved $kind list', (kind) => {
     expect(await savedCount(user.id)).toBe(1)
   })
 
+  it('leaves out reports of banned authors, but keeps those of deleted accounts', async () => {
+    const [user, banned] = [await fixtures.createUser(), await fixtures.createUser()]
+    await db.userBan.create({
+      data: { userId: banned.id, bannedById: user.id, reason: 'Spam', isActive: true },
+    })
+    const orphaned = await kind.save(user.id)
+    const where = { where: { id: orphaned.id }, data: { authorId: null } }
+    if (kind.reportType === 'pc') await db.pcListing.update(where)
+    else await db.listing.update(where)
+    await kind.save(user.id, { authorId: banned.id })
+
+    expect(await kind.list(user.id)).toEqual({ ids: [orphaned.id], total: 1 })
+    expect(await savedCount(user.id)).toBe(1)
+  })
+
   it('saves an approved report once, reports its status and removes it', async () => {
     const { reportType } = kind
     const [owner, user] = [await fixtures.createUser(), await fixtures.createUser()]

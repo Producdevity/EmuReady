@@ -2,6 +2,7 @@ import { beforeEach, describe, expect, it, vi } from 'vitest'
 import { prisma } from '@/server/db'
 import { ApprovalStatus, Role } from '@orm'
 import { bookmarksRouter } from './bookmarks.router'
+import type * as queryBuilders from '@/server/utils/query-builders'
 
 const mocks = vi.hoisted(() => ({
   user: { findUnique: vi.fn() },
@@ -11,7 +12,10 @@ const mocks = vi.hoisted(() => ({
   pcListingBookmark: { findMany: vi.fn(), count: vi.fn(), upsert: vi.fn() },
 }))
 vi.mock('@/server/db', () => ({ prisma: mocks }))
-vi.mock('@/server/utils/query-builders', () => ({ isUserBanned: async () => false }))
+vi.mock('@/server/utils/query-builders', async (importOriginal) => ({
+  ...(await importOriginal<typeof queryBuilders>()),
+  isUserBanned: async () => false,
+}))
 const userId = '00000000-0000-4000-a000-000000000001'
 const reportId = '00000000-0000-4000-a000-000000000002'
 const brand = { id: userId, name: 'Brand' }
