@@ -131,7 +131,7 @@ describe('CommentThread', () => {
     expect(screen.queryByRole('button', { name: 'Comment actions' })).not.toBeInTheDocument()
   })
 
-  it('can show the replies of a deleted comment that start out hidden', async () => {
+  it('shows three replies of a comment and the others on request', async () => {
     renderThread(
       [
         comment('gone', 'someone-else', {
@@ -144,7 +144,7 @@ describe('CommentThread', () => {
 
     expect(screen.queryByText('Text of four')).not.toBeInTheDocument()
     expect(card('gone').queryByRole('button', { name: 'Reply' })).not.toBeInTheDocument()
-    await userEvent.click(card('gone').getByRole('button', { name: 'Show 4 replies' }))
+    await userEvent.click(screen.getByRole('button', { name: 'Show 1 more reply' }))
     expect(screen.getByText('Text of four')).toBeInTheDocument()
   })
 
@@ -160,7 +160,7 @@ describe('CommentThread', () => {
       { id: DATABASE_ID, role: Role.USER },
     )
 
-    expect(card('deleted').getByText('This comment has been deleted.')).toBeInTheDocument()
+    expect(card('deleted').getByText(/^Deleted comment,/)).toBeInTheDocument()
     expect(card('reply').getByText('Text of reply')).toBeInTheDocument()
   })
 })
