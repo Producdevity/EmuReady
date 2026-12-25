@@ -2,7 +2,7 @@
 
 import { Search } from 'lucide-react'
 import Link from 'next/link'
-import { type ReactNode, useState } from 'react'
+import { type ReactNode } from 'react'
 import { ReportListRow } from '@/components/listings/ReportListRow'
 import {
   Badge,
@@ -17,9 +17,12 @@ import {
   SegmentedTabs,
 } from '@/components/ui'
 import { REPORT_KINDS, reportHref } from '@/data/report-kinds'
-import useDebouncedValue from '@/hooks/useDebouncedValue'
+import { useExistingPage } from '@/hooks/useExistingPage'
+import { useUrlParams } from '@/hooks/useUrlParams'
+import { useUrlSearch } from '@/hooks/useUrlSearch'
 import { api } from '@/lib/api'
 import { type ListingType } from '@/schemas/common'
+import { getPageParam, setPageParam, setUrlParam } from '@/utils/url-params'
 import { ApprovalStatus } from '@orm'
 
 const STATUS_FILTERS = [
@@ -35,20 +38,33 @@ interface Props {
 
 /** The reports of the signed-in user, whatever their status. */
 export function ReportHistory(props: Props) {
-  const [kind, setKind] = useState<ListingType>('handheld')
-  const [status, setStatus] = useState<ApprovalStatus>()
-  const [search, setSearch] = useState('')
-  const [page, setPage] = useState(1)
-  const debouncedSearch = useDebouncedValue(search, 300)
+  const urlParams = useUrlParams()
+  const { params, changeParams } = urlParams
+  const [searchText, setSearchText, search] = useUrlSearch(urlParams)
+  const kind: ListingType = params.get('kind') === 'pc' ? 'pc' : 'handheld'
+  const { status } =
+    STATUS_FILTERS.find((filter) => filter.status === params.get('status')) ?? STATUS_FILTERS[0]
+  const page = getPageParam(params)
+
   const counts = api.reportHistory.counts.useQuery().data
   const history = api.reportHistory.get.useQuery(
-    { kind, status, search: debouncedSearch, page, limit: 10 },
+    { kind, status, search, page, limit: 10 },
     { placeholderData: (previous) => previous },
   )
-  if (!history.isFetching && !history.error && history.data?.pagination.page === page) {
-    const lastPage = Math.max(1, history.data.pagination.pages)
-    if (page > lastPage) setPage(lastPage)
+
+  function setFilter(name: 'kind' | 'status', value: string | null) {
+    changeParams((next) => {
+      setUrlParam(next, name, value)
+      setPageParam(next, 1)
+    })
   }
+
+  const setPage = (next: number) => changeParams((nextParams) => setPageParam(nextParams, next))
+  useExistingPage({
+    page,
+    pageCount: history.isPlaceholderData ? undefined : history.data?.pagination.pages,
+    onPageChange: setPage,
+  })
 
   return (
     <>
@@ -59,10 +75,7 @@ export function ReportHistory(props: Props) {
             { id: 'pc', label: 'PC', count: counts?.pc.total },
           ]}
           activeTab={kind}
-          onTabChange={(value) => {
-            setKind(value)
-            setPage(1)
-          }}
+          onTabChange={(value) => setFilter('kind', value === 'pc' ? value : null)}
         />
         <Input
           type="search"
@@ -70,11 +83,8 @@ export function ReportHistory(props: Props) {
           placeholder="Search titles"
           leftIcon={<Search aria-hidden className="size-4.5" />}
           maxLength={100}
-          value={search}
-          onChange={(event) => {
-            setSearch(event.target.value)
-            setPage(1)
-          }}
+          value={searchText}
+          onChange={(event) => setSearchText(event.target.value)}
         />
       </div>
       <fieldset
@@ -91,10 +101,7 @@ export function ReportHistory(props: Props) {
               variant="secondary"
               size="sm"
               aria-pressed={status === filter.status}
-              onClick={() => {
-                setStatus(filter.status)
-                setPage(1)
-              }}
+              onClick={() => setFilter('status', filter.status ?? null)}
             >
               {filter.label}{' '}
               <span className="font-medium text-soft tabular-nums">
@@ -173,7 +180,7 @@ export function ReportHistory(props: Props) {
         </div>
       )}
 
-      {history.data && !history.error && search === debouncedSearch && (
+      {history.data && !history.error && searchText.trim() === search && (
         <Pagination
           page={history.data.pagination.page}
           totalPages={history.data.pagination.pages}

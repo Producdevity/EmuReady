@@ -1,7 +1,7 @@
 'use client'
 
 import { keepPreviousData } from '@tanstack/react-query'
-import { useEffect, useState, type ReactNode } from 'react'
+import { useState, type ReactNode } from 'react'
 import { type z } from 'zod'
 import { EmptyState, List, ListSkeleton, LoadError, Pagination } from '@/components/ui'
 import {
@@ -9,6 +9,7 @@ import {
   getBookmarkStatus,
 } from '@/features/bookmarks/client/hooks/useBulkBookmarkStatuses'
 import { type BookmarkFiltersSchema } from '@/features/bookmarks/shared/bookmark-filters.schemas'
+import { useExistingPage } from '@/hooks/useExistingPage'
 import { api } from '@/lib/api'
 import { type ListingType } from '@/schemas/common'
 import { type RouterOutput } from '@/types/trpc'
@@ -97,19 +98,14 @@ export function BookmarkList(props: Props) {
         : []
   const bookmarks = useBulkBookmarkStatuses(props.variant, ids)
 
-  const page = props.page
-  const onPageChange = props.onPageChange
-  useEffect(() => {
-    if (
-      query.isError ||
-      query.isFetching ||
-      query.isPlaceholderData ||
-      query.data?.visibility !== 'visible'
-    )
-      return
-    const lastPage = Math.max(1, query.data.pagination.pages)
-    if (page > lastPage) onPageChange(lastPage)
-  }, [page, onPageChange, query.data, query.isError, query.isFetching, query.isPlaceholderData])
+  useExistingPage({
+    page: props.page,
+    pageCount:
+      query.isFetching || query.isPlaceholderData || query.data?.visibility !== 'visible'
+        ? undefined
+        : query.data.pagination.pages,
+    onPageChange: props.onPageChange,
+  })
 
   if (query.isError) {
     return (

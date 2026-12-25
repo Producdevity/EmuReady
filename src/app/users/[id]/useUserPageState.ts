@@ -2,6 +2,7 @@ import { isIncludedIn } from 'remeda'
 import * as z from 'zod'
 import { useUrlParams } from '@/hooks/useUrlParams'
 import { useUrlSearch } from '@/hooks/useUrlSearch'
+import { getPageParam, setPageParam, setUrlParam } from '@/utils/url-params'
 
 const USER_PAGE_TABS = ['listings', 'pcListings', 'votes', 'bookmarks'] as const
 export type UserPageTab = (typeof USER_PAGE_TABS)[number]
@@ -29,11 +30,6 @@ export function useUserPageState() {
     })
   }
 
-  function setParam(params: URLSearchParams, name: string, value: string) {
-    if (value) params.set(name, value)
-    else params.delete(name)
-  }
-
   const tab = params.get('tab')
 
   return {
@@ -52,13 +48,12 @@ export function useUserPageState() {
       device: params.get('device') || undefined,
     },
     setFilter: (filter: UserReportFilter, value: string) =>
-      changeResults((params) => setParam(params, filter, value)),
+      changeResults((params) => setUrlParam(params, filter, value)),
     clearResults: () =>
       changeResults((params) => ['search', ...FILTERS].forEach((name) => params.delete(name))),
 
-    getPage: (reports: ReportTab) =>
-      Math.max(1, Math.trunc(Number(params.get(PAGE_PARAMS[reports]))) || 1),
+    getPage: (reports: ReportTab) => getPageParam(params, PAGE_PARAMS[reports]),
     setPage: (reports: ReportTab, page: number) =>
-      changeParams((params) => setParam(params, PAGE_PARAMS[reports], page > 1 ? `${page}` : '')),
+      changeParams((params) => setPageParam(params, page, PAGE_PARAMS[reports])),
   }
 }

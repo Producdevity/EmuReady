@@ -19,33 +19,34 @@ import {
   Pagination,
   SegmentedControl,
 } from '@/components/ui'
-import useDebouncedValue from '@/hooks/useDebouncedValue'
+import { useExistingPage } from '@/hooks/useExistingPage'
+import { useUrlParams } from '@/hooks/useUrlParams'
+import { useUrlSearch } from '@/hooks/useUrlSearch'
 import { api } from '@/lib/api'
 import { useLocalizedDate } from '@/utils/date'
 import { focusElement } from '@/utils/focusElement'
 import toggleInSet from '@/utils/toggleInSet'
-import { type NotificationKind, NotificationKinds } from './NotificationKinds'
+import { getPageParam, setPageParam, setUrlParam } from '@/utils/url-params'
+import { findNotificationKind, NotificationKinds } from './NotificationKinds'
 import { NotificationRow } from './NotificationRow'
 import { SelectionBar } from './SelectionBar'
 
 const PAGE_SIZE = 20
-const SEARCH_DELAY_MS = 300
 const SETTINGS_HREF = '/profile?tab=notifications'
-
-type ReadFilter = 'all' | 'unread'
 
 export function NotificationInbox() {
   const router = useRouter()
   const { formatDay } = useLocalizedDate()
   const resultsRef = useRef<HTMLElement>(null)
-  const [kind, setKind] = useState<NotificationKind>('all')
-  const [readFilter, setReadFilter] = useState<ReadFilter>('all')
-  const [searchTerm, setSearchTerm] = useState('')
-  const [page, setPage] = useState(1)
+  const urlParams = useUrlParams()
+  const { params, changeParams } = urlParams
+  const [searchText, setSearchText, search] = useUrlSearch(urlParams)
+  const kind = findNotificationKind(params.get('kind'))
+  const readFilter = params.get('show') === 'unread' ? 'unread' : 'all'
+  const page = getPageParam(params)
   /** Null outside the select mode. */
   const [selectedIds, setSelectedIds] = useState<ReadonlySet<string> | null>(null)
   const actions = useNotificationActions()
-  const search = useDebouncedValue(searchTerm.trim(), SEARCH_DELAY_MS)
 
   const statsQuery = api.notifications.getNotificationStats.useQuery()
   const inboxQuery = api.notifications.get.useQuery(
@@ -68,9 +69,23 @@ export function NotificationInbox() {
   const selected = notifications.filter((notification) => selectedIds?.has(notification.id))
   const isFiltered = kind !== 'all' || readFilter !== 'all' || search !== ''
 
-  function showFrom(nextPage: number) {
-    setPage(nextPage)
+  const setPage = (next: number) => changeParams((nextParams) => setPageParam(nextParams, next))
+  useExistingPage({
+    page,
+    pageCount: inboxQuery.isPlaceholderData ? undefined : pagination?.pages,
+    onPageChange: setPage,
+  })
+
+  function clearSelection() {
     if (selectedIds) setSelectedIds(new Set())
+  }
+
+  function setFilter(name: 'kind' | 'show', value: string) {
+    changeParams((next) => {
+      setUrlParam(next, name, value === 'all' ? null : value)
+      setPageParam(next, 1)
+    })
+    clearSelection()
   }
 
   /** The row that had the focus can be gone after an action. */
@@ -160,10 +175,7 @@ export function NotificationInbox() {
         <NotificationKinds
           stats={stats}
           value={kind}
-          onChange={(nextKind) => {
-            setKind(nextKind)
-            showFrom(1)
-          }}
+          onChange={(nextKind) => setFilter('kind', nextKind)}
         />
 
         <div className="min-w-0">
@@ -172,12 +184,13 @@ export function NotificationInbox() {
               type="search"
               aria-label="Search notifications"
               placeholder="Search notifications"
-              value={searchTerm}
+              value={searchText}
               onChange={(event) => {
-                setSearchTerm(event.target.value)
-                showFrom(1)
+                setSearchText(event.target.value)
+                clearSelection()
               }}
               leftIcon={<Search className="size-5" />}
+              maxLength={100}
               className="flex-[1_1_15rem]"
             />
             <SegmentedControl
@@ -187,10 +200,7 @@ export function NotificationInbox() {
                 { value: 'unread', label: 'Unread', count: stats?.unread },
               ]}
               value={readFilter}
-              onChange={(nextFilter) => {
-                setReadFilter(nextFilter)
-                showFrom(1)
-              }}
+              onChange={(nextFilter) => setFilter('show', nextFilter)}
               className="max-sm:w-full desk:w-60"
             />
           </div>
@@ -250,7 +260,8 @@ export function NotificationInbox() {
               totalItems={pagination.total}
               itemsPerPage={pagination.limit}
               onPageChange={(nextPage) => {
-                showFrom(nextPage)
+                setPage(nextPage)
+                clearSelection()
                 focusResults()
                 resultsRef.current?.scrollIntoView({ block: 'nearest' })
               }}

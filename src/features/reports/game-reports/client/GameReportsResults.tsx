@@ -2,9 +2,10 @@
 
 import { Plus } from 'lucide-react'
 import Link from 'next/link'
-import { type ReactNode, useEffect, useEffectEvent } from 'react'
+import { type ReactNode } from 'react'
 import { Button, EmptyState, ListSkeleton, LoadError, Pagination, Select } from '@/components/ui'
 import { REPORT_KINDS } from '@/data/report-kinds'
+import { useExistingPage } from '@/hooks/useExistingPage'
 import { cn } from '@/lib/utils'
 import { formatCountLabel } from '@/utils/text'
 import { addReportHref } from './add-report-href'
@@ -43,12 +44,11 @@ interface Props {
 export function GameReportsResults(props: Props) {
   const { state, query } = props
   const pagination = query.data?.pagination
-  const lastPage = pagination?.pages ?? 0
-  const page = state.page
-  const showLastPage = useEffectEvent(() => state.showLastPage(lastPage))
-  useEffect(() => {
-    if (lastPage > 0 && page > lastPage) showLastPage()
-  }, [lastPage, page])
+  useExistingPage({
+    page: state.page,
+    pageCount: query.isPlaceholderData ? undefined : pagination?.pages,
+    onPageChange: state.showLastPage,
+  })
 
   const noun = REPORT_KINDS[props.type].label
   const addButton = (
@@ -101,7 +101,7 @@ export function GameReportsResults(props: Props) {
 
       {pagination && pagination.pages > 1 && (
         <Pagination
-          page={page}
+          page={state.page}
           totalPages={pagination.pages}
           totalItems={pagination.total}
           itemsPerPage={pagination.limit}

@@ -13,6 +13,10 @@ const KINDS = [
 
 export type NotificationKind = (typeof KINDS)[number]['value']
 
+export function findNotificationKind(value: string | null): NotificationKind {
+  return KINDS.find((kind) => kind.value === value)?.value ?? 'all'
+}
+
 interface Props {
   stats: RouterOutput['notifications']['getNotificationStats'] | undefined
   value: NotificationKind
