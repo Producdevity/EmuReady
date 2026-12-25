@@ -2,10 +2,8 @@ import { ChevronLeft } from 'lucide-react'
 import Link from 'next/link'
 import { type ReactNode, useEffect, useRef } from 'react'
 import { buttonVariants } from '@/components/ui'
+import { WIDE_QUERY } from '@/data/breakpoints'
 import { cn } from '@/lib/utils'
-
-/** The `desk` breakpoint, from which the list and the detail stand side by side. */
-export const WIDE_QUERY = '(min-width: 56.25rem)'
 
 interface Props {
   title: string
@@ -29,7 +27,7 @@ export function CatalogLayout(props: Props) {
   }, [props.openId])
 
   return (
-    <div className="page-width pt-6 pb-8 desk:pt-10">
+    <div className="page-width pt-5 pb-16 desk:pt-7">
       <Link
         href={props.backHref}
         scroll={false}

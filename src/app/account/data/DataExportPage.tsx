@@ -23,7 +23,7 @@ export function DataExportPage() {
   }
 
   return (
-    <div className="page-width pt-6 pb-8 desk:pt-10">
+    <div className="page-width pt-5 pb-16 desk:pt-7">
       <h1 className="text-title">Download my data</h1>
       <Card className="mt-6 max-w-170">
         <h2 className="text-section">What the file contains</h2>

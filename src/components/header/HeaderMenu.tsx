@@ -26,7 +26,7 @@ export function HeaderMenu() {
   return (
     <Dialog open={isOpen} onOpenChange={setIsOpen}>
       <DialogTrigger asChild>
-        <Button variant="secondary" size="icon" aria-label="Open menu" className="lg:hidden">
+        <Button variant="secondary" size="icon" aria-label="Open menu" className="desk:hidden">
           <Menu aria-hidden />
         </Button>
       </DialogTrigger>

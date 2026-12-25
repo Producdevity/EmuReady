@@ -3,6 +3,7 @@
 import { CircleX, SlidersHorizontal } from 'lucide-react'
 import { type PropsWithChildren, useState } from 'react'
 import { Button, Dialog, FullScreenDialog } from '@/components/ui'
+import { WIDE_QUERY } from '@/data/breakpoints'
 import { useMediaQuery } from '@/hooks/useMediaQuery'
 
 interface Props extends PropsWithChildren {
@@ -15,7 +16,7 @@ interface Props extends PropsWithChildren {
 /** A card beside the reports on wide screens, a screen of its own on narrow ones. */
 export function GameReportFilters(props: Props) {
   const [isOpen, setIsOpen] = useState(false)
-  const isWide = useMediaQuery('(min-width: 56.25rem)')
+  const isWide = useMediaQuery(WIDE_QUERY)
 
   const clearButton = props.canClear && (
     <Button variant="ghost" size="sm" icon={CircleX} isFullWidth onClick={props.onClear}>

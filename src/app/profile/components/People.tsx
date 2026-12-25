@@ -1,5 +1,5 @@
-import { WIDE_QUERY } from '@/components/catalog/CatalogLayout'
 import { SegmentedTabs } from '@/components/ui'
+import { WIDE_QUERY } from '@/data/breakpoints'
 import { useMediaQuery } from '@/hooks'
 import { useUrlParams } from '@/hooks/useUrlParams'
 import { api } from '@/lib/api'

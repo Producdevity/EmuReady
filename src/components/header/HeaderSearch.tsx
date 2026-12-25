@@ -53,7 +53,7 @@ export function HeaderSearch() {
         aria-label="Search"
         aria-keyshortcuts="Control+K Meta+K"
         onClick={() => setIsDialogOpen(true)}
-        className={cn('lg:ml-auto', hasField && 'xl:hidden')}
+        className={cn('desk:ml-auto', hasField && 'xl:hidden')}
       >
         <Search aria-hidden />
       </Button>

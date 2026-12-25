@@ -13,7 +13,7 @@ export function HeaderNav() {
   return (
     <nav
       aria-label="Main"
-      className={cn(choiceBarClassName, 'shrink-0 auto-cols-max max-lg:hidden')}
+      className={cn(choiceBarClassName, 'shrink-0 auto-cols-max max-desk:hidden')}
     >
       {navigationItems.map((item) => {
         const isCurrent = isCurrentPage(item.href, pathname)
@@ -28,6 +28,7 @@ export function HeaderNav() {
             }
             className={cn(
               getChoiceItemClassName(isCurrent),
+              'desk:px-2.5 xl:px-4',
               'focus-visible:-outline-offset-3',
               isCurrent && 'bg-knob-face shadow-low',
             )}

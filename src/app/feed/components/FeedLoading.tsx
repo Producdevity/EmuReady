@@ -2,7 +2,7 @@ import { ListSkeleton, Skeleton } from '@/components/ui'
 
 export function FeedLoading() {
   return (
-    <output aria-busy="true" className="page-width block pt-6 pb-8 desk:pt-10">
+    <output aria-busy="true" className="page-width block pt-5 pb-16 desk:pt-7">
       <span className="sr-only">Loading activity</span>
       <div className="mx-auto max-w-210">
         <Skeleton className="h-9 w-40" />

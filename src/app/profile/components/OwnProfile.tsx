@@ -13,7 +13,7 @@ export function OwnProfile() {
   const profileQuery = api.users.getProfile.useQuery()
 
   return (
-    <div className="page-width pt-6 pb-8 desk:pt-10">
+    <div className="page-width pt-5 pb-16 desk:pt-7">
       <h1 className="text-title">
         <span className="max-desk:hidden">Profile</span>
         <span className="desk:hidden">{part?.label ?? 'Profile'}</span>

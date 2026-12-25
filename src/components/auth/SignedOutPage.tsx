@@ -12,7 +12,7 @@ interface Props {
 /** Takes the place of a page about the visitor's own account. */
 export function SignedOutPage(props: Props) {
   return (
-    <div className="page-width py-6 desk:py-10">
+    <div className="page-width pt-5 pb-16 desk:pt-7">
       <h1 className="text-title">{props.title}</h1>
       <Card className="mt-6">
         <p className="text-lg font-semibold">{props.detail}</p>

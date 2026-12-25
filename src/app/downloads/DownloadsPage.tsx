@@ -23,7 +23,7 @@ export function DownloadsPage() {
   }
 
   return (
-    <div className="page-width pt-6 pb-8 desk:pt-10">
+    <div className="page-width pt-5 pb-16 desk:pt-7">
       <AppHero
         query={releaseQuery}
         isStarting={download.pendingId !== null && download.pendingId === release?.id}

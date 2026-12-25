@@ -1,7 +1,7 @@
 import { SlidersHorizontal } from 'lucide-react'
 import { type ReactNode } from 'react'
-import { WIDE_QUERY } from '@/components/catalog/CatalogLayout'
 import { Button } from '@/components/ui'
+import { WIDE_QUERY } from '@/data/breakpoints'
 import { useMediaQuery } from '@/hooks/useMediaQuery'
 import { cn } from '@/lib/utils'
 import { FilterColumn, type FilterColumnProps } from './column/FilterColumn'
@@ -59,7 +59,7 @@ export function BrowseLayout(props: Props) {
   )
 
   return (
-    <div className="page-width flex flex-col pt-6 max-desk:min-h-[calc(100dvh-var(--header-height))] desk:grid desk:grid-cols-[20rem_minmax(0,1fr)] desk:items-start desk:gap-6.5 desk:pt-5.5 desk:pb-8 xl:grid-cols-[20.75rem_minmax(0,1fr)] xl:gap-9">
+    <div className="page-width flex flex-col pt-5 max-desk:min-h-[calc(100dvh-var(--header-height))] desk:grid desk:grid-cols-[20rem_minmax(0,1fr)] desk:items-start desk:gap-6.5 desk:pt-5.5 desk:pb-16 xl:grid-cols-[20.75rem_minmax(0,1fr)] xl:gap-9">
       <div
         className={cn(
           'sticky top-(--header-height) -mx-1.5 max-desk:hidden',
@@ -77,7 +77,7 @@ export function BrowseLayout(props: Props) {
         </aside>
         {hasPanel && <PanelOverColumn openedAt={panels.openedAt}>{panel}</PanelOverColumn>}
       </div>
-      <div className="flex min-w-0 flex-1 flex-col">
+      <div className="flex min-w-0 flex-1 flex-col desk:pt-1.5">
         <div className="flex flex-wrap items-center gap-x-4 gap-y-3 desk:min-h-12.5">
           <h1
             id={RESULT_TITLE_ID}

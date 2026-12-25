@@ -1,3 +1,4 @@
+import { WIDE_QUERY } from '@/data/breakpoints'
 import { cn } from '@/lib/utils'
 import { ImageRenderer } from './ImageRenderer'
 
@@ -7,9 +8,9 @@ const sizes = {
   page: {
     frame: 'w-19 rounded-md desk:w-36 desk:rounded-cover',
     width: 144,
-    sizes: '(min-width: 56.25rem) 144px, 76px',
+    sizes: `${WIDE_QUERY} 144px, 76px`,
   },
-  lg: { frame: 'w-full rounded-cover', width: 300, sizes: '(min-width: 56.25rem) 220px, 33vw' },
+  lg: { frame: 'w-full rounded-cover', width: 300, sizes: `${WIDE_QUERY} 220px, 33vw` },
 }
 
 interface Props {

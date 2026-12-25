@@ -1,5 +1,5 @@
 import { type ReactNode } from 'react'
-import { WIDE_QUERY } from '@/components/catalog/CatalogLayout'
+import { WIDE_QUERY } from '@/data/breakpoints'
 import { useMediaQuery } from '@/hooks'
 import { type UseAdminTableReturn } from '@/hooks/admin'
 import { type AdminColumn, type AdminTitleColumn } from './admin-table.types'

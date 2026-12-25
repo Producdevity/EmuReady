@@ -1,6 +1,6 @@
 import { type ReactNode } from 'react'
-import { WIDE_QUERY } from '@/components/catalog/CatalogLayout'
 import { SortSelect } from '@/components/ui'
+import { WIDE_QUERY } from '@/data/breakpoints'
 import { REPORT_KINDS } from '@/data/report-kinds'
 import { BrowseLayout } from '@/features/reports/browse/client/BrowseLayout'
 import { MoreReports } from '@/features/reports/browse/client/results/MoreReports'

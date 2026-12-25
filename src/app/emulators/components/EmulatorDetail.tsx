@@ -100,7 +100,7 @@ export function EmulatorDetail(props: Props) {
           <WellRatedGames
             games={wellRated.games}
             hasSystems
-            className="grid-cols-3 desk:grid-cols-5"
+            className="grid-cols-3 sm:grid-cols-5"
           />
         </section>
       )}

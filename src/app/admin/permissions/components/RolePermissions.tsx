@@ -6,8 +6,8 @@ import {
   toggleChange,
 } from '@/app/admin/permissions/permission-changes'
 import { SaveBar } from '@/components/admin'
-import { WIDE_QUERY } from '@/components/catalog/CatalogLayout'
 import { Section } from '@/components/ui'
+import { WIDE_QUERY } from '@/data/breakpoints'
 import { useMediaQuery } from '@/hooks'
 import { type Role } from '@orm'
 import { PermissionGrid } from './PermissionGrid'

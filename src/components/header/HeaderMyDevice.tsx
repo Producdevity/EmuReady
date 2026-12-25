@@ -18,7 +18,7 @@ export function HeaderMyDevice() {
         variant="secondary"
         aria-label={names ? `My devices: ${names}` : 'Choose my device'}
         onClick={() => setIsOpen(true)}
-        className="shrink-0 max-lg:hidden"
+        className="shrink-0 max-desk:hidden"
       >
         <Gamepad2 aria-hidden />
         <span className="max-w-40 truncate max-xl:hidden">

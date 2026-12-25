@@ -93,7 +93,7 @@ export function NotificationInbox() {
   const startSelecting = () => setSelectedIds(new Set())
 
   return (
-    <div className="page-width pt-6 pb-8 desk:pt-10">
+    <div className="page-width pt-5 pb-16 desk:pt-7">
       <header className="mb-6 flex flex-wrap items-start justify-between gap-x-4 gap-y-3.5">
         <div>
           <h1 className="text-title">Notifications</h1>

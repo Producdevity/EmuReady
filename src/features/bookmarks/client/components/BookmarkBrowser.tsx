@@ -4,7 +4,6 @@ import { ArrowDownWideNarrow, ArrowUpNarrowWide, Search } from 'lucide-react'
 import Link from 'next/link'
 import { type ReactNode } from 'react'
 import { type z } from 'zod'
-import { WIDE_QUERY } from '@/components/catalog/CatalogLayout'
 import {
   Button,
   EmptyState,
@@ -13,6 +12,7 @@ import {
   Select,
   type SelectChoice,
 } from '@/components/ui'
+import { WIDE_QUERY } from '@/data/breakpoints'
 import { REPORT_KINDS } from '@/data/report-kinds'
 import { type useBookmarkBrowser } from '@/features/bookmarks/client/hooks/useBookmarkBrowser'
 import { type BookmarkSortFieldSchema } from '@/features/bookmarks/shared/bookmark-filters.schemas'

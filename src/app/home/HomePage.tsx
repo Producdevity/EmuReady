@@ -16,7 +16,7 @@ import { HomeStart } from './components/HomeStart'
 
 function Home() {
   return (
-    <div className="page-width space-y-11 pt-6 pb-8 desk:space-y-14 desk:pt-13">
+    <div className="page-width space-y-11 pt-5 pb-16 desk:space-y-14 desk:pt-13">
       <div className="grid items-start gap-7 desk:grid-cols-[minmax(0,1fr)_minmax(0,28.25rem)] desk:gap-12">
         <Suspense fallback={<HomeIntro />}>
           <HomeStart />

@@ -1,7 +1,7 @@
 import { ChevronLeft } from 'lucide-react'
 import { type ReactNode, useEffect, useRef } from 'react'
-import { WIDE_QUERY } from '@/components/catalog/CatalogLayout'
 import { Button } from '@/components/ui'
+import { WIDE_QUERY } from '@/data/breakpoints'
 import { cn } from '@/lib/utils'
 
 interface Props {

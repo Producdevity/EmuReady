@@ -13,7 +13,7 @@ export function DeleteAccountPage() {
   if (!isLoaded) return <PageSkeletonLoading />
 
   return (
-    <div className="page-width pt-6 pb-8 desk:pt-10">
+    <div className="page-width pt-5 pb-16 desk:pt-7">
       <h1 className="text-title">Delete account</h1>
       <Card className="mt-6 max-w-170">
         <h2 className="text-section">Your reports</h2>

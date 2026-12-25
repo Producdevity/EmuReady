@@ -1,7 +1,7 @@
 import { SlidersHorizontal } from 'lucide-react'
 import { type ReactNode, useState } from 'react'
-import { WIDE_QUERY } from '@/components/catalog/CatalogLayout'
 import { Button, Dialog, FullScreenDialog, Input, MultiSelect } from '@/components/ui'
+import { WIDE_QUERY } from '@/data/breakpoints'
 import { type useBookmarkBrowser } from '@/features/bookmarks/client/hooks/useBookmarkBrowser'
 import { useMediaQuery } from '@/hooks/useMediaQuery'
 import { api } from '@/lib/api'

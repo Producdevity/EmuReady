@@ -15,7 +15,7 @@ export function LimitedUser(props: Props) {
   const name = user.name ?? 'this user'
 
   return (
-    <div className="page-width pt-6 pb-8 desk:pt-10">
+    <div className="page-width pt-5 pb-16 desk:pt-7">
       <UserHeading user={user} />
       <Card className="mt-6 max-w-170 desk:p-8">
         <h2 className="text-section">

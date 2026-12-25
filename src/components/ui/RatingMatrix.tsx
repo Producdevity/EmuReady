@@ -38,7 +38,7 @@ export function RatingMatrix(props: Props) {
     Math.ceil(highest / (rows * dotsPerRow))
 
   return (
-    <figure className={cn('@container', props.className)}>
+    <figure className={cn('@container max-w-140', props.className)}>
       <ol className="flex">
         {ratings.map((rating, position) => (
           <li key={rating.rank} className="group min-w-0 flex-1 text-center">
