@@ -2,7 +2,7 @@ import { fireEvent, render, screen, waitFor } from '@testing-library/react'
 import { beforeEach, describe, expect, it, vi } from 'vitest'
 import { useBookmarkBrowser } from '@/features/bookmarks/client/hooks/useBookmarkBrowser'
 import { type RouterInput } from '@/types/trpc'
-import BookmarkBrowser from './BookmarkBrowser'
+import { BookmarkBrowser } from './BookmarkBrowser'
 import type * as BulkBookmarkStatuses from '@/features/bookmarks/client/hooks/useBulkBookmarkStatuses'
 
 const mocks = vi.hoisted(() => {
@@ -49,16 +49,23 @@ function Browser() {
   )
 }
 
-beforeEach(() => vi.clearAllMocks())
+// The filters are on the page itself only on wide screens.
+let isWide = true
+vi.mock('@/hooks/useMediaQuery', () => ({ useMediaQuery: () => isWide }))
+
+beforeEach(() => {
+  vi.clearAllMocks()
+  isWide = true
+})
 
 describe('bookmark filter controls', () => {
   it('sends selected systems and ordering to the saved-report query', async () => {
     render(<Browser />)
-    fireEvent.click(screen.getByRole('combobox', { name: 'Systems' }))
+    fireEvent.click(screen.getByRole('combobox', { name: 'System' }))
     fireEvent.click(screen.getByRole('option', { name: 'Nintendo Switch 2' }))
     fireEvent.click(screen.getByRole('button', { name: 'Done' }))
     fireEvent.change(screen.getByLabelText('Sort by'), { target: { value: 'title' } })
-    fireEvent.change(screen.getByLabelText('Direction'), { target: { value: 'asc' } })
+    fireEvent.click(screen.getByRole('button', { name: 'Sort ascending' }))
     expect(mocks.handheld).toHaveBeenLastCalledWith(
       expect.objectContaining({
         systemIds: [systemId],
@@ -68,7 +75,7 @@ describe('bookmark filter controls', () => {
       }),
       expect.anything(),
     )
-    expect(screen.getByText('No matching bookmarks found')).toBeInTheDocument()
+    expect(screen.getByText('No saved reports found')).toBeInTheDocument()
     fireEvent.click(screen.getByRole('button', { name: 'Clear filters' }))
     expect(mocks.handheld).toHaveBeenLastCalledWith(
       expect.objectContaining({ systemIds: [], sortField: 'savedAt', sortDirection: 'desc' }),
@@ -78,14 +85,14 @@ describe('bookmark filter controls', () => {
 
   it('switches hardware controls and active queries for PC bookmarks', () => {
     render(<Browser />)
-    fireEvent.click(screen.getByRole('button', { name: /PC/ }))
-    fireEvent.change(screen.getByLabelText('Minimum memory (GB)'), { target: { value: '16' } })
+    fireEvent.click(screen.getByRole('tab', { name: /PC/ }))
+    fireEvent.change(screen.getByLabelText('Minimum memory in GB'), { target: { value: '16' } })
     expect(mocks.pc).toHaveBeenLastCalledWith(
       expect.objectContaining({ memoryMin: 16 }),
       expect.anything(),
     )
     fireEvent.click(screen.getByRole('button', { name: 'Clear filters' }))
-    expect(screen.getByLabelText('Minimum memory (GB)')).toHaveValue(null)
+    expect(screen.getByLabelText('Minimum memory in GB')).toHaveValue(null)
     expect(screen.getByText('PC hardware filters')).toBeInTheDocument()
     expect(mocks.pc).toHaveBeenLastCalledWith(
       expect.objectContaining({ userId }),
@@ -99,7 +106,7 @@ describe('bookmark filter controls', () => {
 
   it('debounces title searches and clears them with the other filters', async () => {
     render(<Browser />)
-    fireEvent.change(screen.getByRole('textbox', { name: 'Search bookmarks' }), {
+    fireEvent.change(screen.getByRole('searchbox', { name: 'Search titles' }), {
       target: { value: 'Mario' },
     })
     await waitFor(() =>
@@ -118,11 +125,11 @@ describe('bookmark filter controls', () => {
   })
 })
 
-it.each(['Minimum memory (GB)', 'Maximum memory (GB)'])(
+it.each(['Minimum memory in GB', 'Maximum memory in GB'])(
   'retains invalid drafts without sending an invalid %s query',
   (label) => {
     render(<Browser />)
-    fireEvent.click(screen.getByRole('button', { name: /PC/ }))
+    fireEvent.click(screen.getByRole('tab', { name: /PC/ }))
     const input = screen.getByLabelText(label)
     const field = label.startsWith('Minimum') ? 'memoryMin' : 'memoryMax'
     fireEvent.change(input, { target: { value: '16' } })
@@ -153,9 +160,9 @@ it.each(['Minimum memory (GB)', 'Maximum memory (GB)'])(
 
 it('retains an inverted memory draft and the last valid query until the range is corrected', () => {
   render(<Browser />)
-  fireEvent.click(screen.getByRole('button', { name: /PC/ }))
-  const minimum = screen.getByLabelText('Minimum memory (GB)')
-  const maximum = screen.getByLabelText('Maximum memory (GB)')
+  fireEvent.click(screen.getByRole('tab', { name: /PC/ }))
+  const minimum = screen.getByLabelText('Minimum memory in GB')
+  const maximum = screen.getByLabelText('Maximum memory in GB')
   fireEvent.change(minimum, { target: { value: '16' } })
   fireEvent.change(maximum, { target: { value: '32' } })
   fireEvent.change(minimum, { target: { value: '64' } })
@@ -176,20 +183,20 @@ it('retains an inverted memory draft and the last valid query until the range is
 
 it.each([
   {
-    edited: 'Minimum memory (GB)',
-    invalid: 'Maximum memory (GB)',
+    edited: 'Minimum memory in GB',
+    invalid: 'Maximum memory in GB',
     expected: { memoryMin: null, memoryMax: 32 },
   },
   {
-    edited: 'Maximum memory (GB)',
-    invalid: 'Minimum memory (GB)',
+    edited: 'Maximum memory in GB',
+    invalid: 'Minimum memory in GB',
     expected: { memoryMin: 16, memoryMax: null },
   },
 ])('applies a valid cleared $edited while the other draft is invalid', (testCase) => {
   render(<Browser />)
-  fireEvent.click(screen.getByRole('button', { name: /PC/ }))
-  fireEvent.change(screen.getByLabelText('Minimum memory (GB)'), { target: { value: '16' } })
-  fireEvent.change(screen.getByLabelText('Maximum memory (GB)'), { target: { value: '32' } })
+  fireEvent.click(screen.getByRole('tab', { name: /PC/ }))
+  fireEvent.change(screen.getByLabelText('Minimum memory in GB'), { target: { value: '16' } })
+  fireEvent.change(screen.getByLabelText('Maximum memory in GB'), { target: { value: '32' } })
   fireEvent.change(screen.getByLabelText(testCase.invalid), { target: { value: '1.5' } })
   fireEvent.change(screen.getByLabelText(testCase.edited), { target: { value: '' } })
   expect(screen.getByLabelText(testCase.edited)).toHaveValue(null)
@@ -202,18 +209,29 @@ it.each([
 
 it('validates an edited bound against the last applied range while the other draft is invalid', () => {
   render(<Browser />)
-  fireEvent.click(screen.getByRole('button', { name: /PC/ }))
-  fireEvent.change(screen.getByLabelText('Minimum memory (GB)'), { target: { value: '16' } })
-  fireEvent.change(screen.getByLabelText('Maximum memory (GB)'), { target: { value: '32' } })
-  fireEvent.change(screen.getByLabelText('Maximum memory (GB)'), { target: { value: '1.5' } })
-  fireEvent.change(screen.getByLabelText('Minimum memory (GB)'), { target: { value: '64' } })
+  fireEvent.click(screen.getByRole('tab', { name: /PC/ }))
+  fireEvent.change(screen.getByLabelText('Minimum memory in GB'), { target: { value: '16' } })
+  fireEvent.change(screen.getByLabelText('Maximum memory in GB'), { target: { value: '32' } })
+  fireEvent.change(screen.getByLabelText('Maximum memory in GB'), { target: { value: '1.5' } })
+  fireEvent.change(screen.getByLabelText('Minimum memory in GB'), { target: { value: '64' } })
   expect(mocks.pc).toHaveBeenLastCalledWith(
     expect.objectContaining({ memoryMin: 16, memoryMax: 32 }),
     expect.anything(),
   )
-  fireEvent.change(screen.getByLabelText('Minimum memory (GB)'), { target: { value: '8' } })
+  fireEvent.change(screen.getByLabelText('Minimum memory in GB'), { target: { value: '8' } })
   expect(mocks.pc).toHaveBeenLastCalledWith(
     expect.objectContaining({ memoryMin: 8, memoryMax: 32 }),
     expect.anything(),
   )
+})
+
+it('opens the filters as a screen of their own on narrow screens', async () => {
+  isWide = false
+  render(<Browser />)
+  expect(screen.queryByRole('combobox', { name: 'System' })).not.toBeInTheDocument()
+  expect(screen.getByLabelText('Sort by')).toBeInTheDocument()
+  fireEvent.click(screen.getByRole('button', { name: 'Filters' }))
+  expect(await screen.findByRole('combobox', { name: 'System' })).toBeInTheDocument()
+  fireEvent.click(screen.getByRole('button', { name: 'Show reports' }))
+  await waitFor(() => expect(screen.queryByRole('dialog')).not.toBeInTheDocument())
 })

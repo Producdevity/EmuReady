@@ -214,6 +214,7 @@ export const mobileSocialRouter = createMobileTRPCRouter({
       return repo.getActivityFeed(ctx.session.user.id, input.page, input.limit, {
         scope: input.scope,
         type: input.type,
+        isOwnHardware: input.isOwnHardware,
       })
     }),
 })

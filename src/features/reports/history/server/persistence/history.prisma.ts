@@ -1,3 +1,4 @@
+import { z } from 'zod'
 import {
   PC_HARDWARE_SELECT,
   REPORT_DEVICE_SELECT,
@@ -7,7 +8,7 @@ import {
 } from '@/features/reports/server/persistence/report.prisma'
 import { NOT_DELETED } from '@/server/persistence/soft-delete.prisma'
 import { brandedName, graphicsLabel } from '@/utils/hardware-label'
-import type { ApprovalStatus, Prisma } from '@orm/client'
+import { ApprovalStatus, type Prisma } from '@orm/client'
 
 /** Every report of an author, whatever its status. Only for showing authors their own reports. */
 export function ownReportsWhere(authorId: string, status?: ApprovalStatus) {
@@ -43,54 +44,78 @@ export const OWN_PC_REPORT_SELECT = {
   memorySize: true,
 } satisfies Prisma.PcListingSelect
 
-const reportSelect = {
+const REPORT_HISTORY_FIELDS = {
   id: true,
   createdAt: true,
   status: true,
-  game: { select: { title: true, system: { select: { name: true } } } },
+  game: { select: REPORT_GAME_SELECT },
   emulator: { select: { name: true } },
+  performance: { select: REPORT_PERFORMANCE_SELECT },
 } as const
 
+const HARDWARE_NAME_SELECT = { modelName: true, brand: { select: { name: true } } } as const
+
 export const HANDHELD_REPORT_HISTORY_SELECT = {
-  ...reportSelect,
-  device: { select: { modelName: true, brand: { select: { name: true } } } },
+  ...REPORT_HISTORY_FIELDS,
+  device: { select: HARDWARE_NAME_SELECT },
 } satisfies Prisma.ListingSelect
 
 export const PC_REPORT_HISTORY_SELECT = {
-  ...reportSelect,
-  cpu: { select: { modelName: true, brand: { select: { name: true } } } },
-  gpu: { select: { modelName: true, brand: { select: { name: true } } } },
+  ...REPORT_HISTORY_FIELDS,
+  cpu: { select: HARDWARE_NAME_SELECT },
+  gpu: { select: HARDWARE_NAME_SELECT },
   memorySize: true,
 } satisfies Prisma.PcListingSelect
 
-export function mapHandheldReport(
-  report: Prisma.ListingGetPayload<{ select: typeof HANDHELD_REPORT_HISTORY_SELECT }>,
-) {
-  return {
-    id: report.id,
-    createdAt: report.createdAt,
-    status: report.status,
-    title: report.game.title,
-    systemName: report.game.system.name,
-    emulatorName: report.emulator.name,
-    hardwareLabel: `${report.device.brand.name} ${report.device.modelName}`,
-  }
+type HandheldReport = Prisma.ListingGetPayload<{ select: typeof HANDHELD_REPORT_HISTORY_SELECT }>
+type PcReport = Prisma.PcListingGetPayload<{ select: typeof PC_REPORT_HISTORY_SELECT }>
+
+export function mapHandheldReport(report: HandheldReport) {
+  return { ...mapReport(report), hardwareLabel: brandedName(report.device) }
 }
 
-export function mapPcReport(
-  report: Prisma.PcListingGetPayload<{ select: typeof PC_REPORT_HISTORY_SELECT }>,
-) {
+export function mapPcReport(report: PcReport) {
   return {
-    id: report.id,
-    createdAt: report.createdAt,
-    status: report.status,
-    title: report.game.title,
-    systemName: report.game.system.name,
-    emulatorName: report.emulator.name,
+    ...mapReport(report),
     hardwareLabel: [
       brandedName(report.cpu),
       graphicsLabel(report.gpu),
-      `${report.memorySize} GB RAM`,
-    ].join(' · '),
+      `${report.memorySize} GB`,
+    ].join(', '),
   }
+}
+
+function mapReport(report: HandheldReport | PcReport) {
+  return {
+    id: report.id,
+    createdAt: report.createdAt,
+    status: report.status,
+    game: report.game,
+    emulatorName: report.emulator.name,
+    performance: report.performance,
+  }
+}
+
+export function countByStatus(groups: { status: ApprovalStatus; _count: number }[]) {
+  const byStatus = {
+    [ApprovalStatus.APPROVED]: 0,
+    [ApprovalStatus.PENDING]: 0,
+    [ApprovalStatus.REJECTED]: 0,
+  }
+  for (const group of groups) byStatus[group.status] = group._count
+  return { total: Object.values(byStatus).reduce((sum, count) => sum + count, 0), byStatus }
+}
+
+const rejectionParamsSchema = z.object({
+  report: z.object({ id: z.string() }),
+  reason: z.string().nullable(),
+})
+
+export function rejectionReasonsByReport(notifications: { params: Prisma.JsonValue }[]) {
+  return new Map(
+    notifications.flatMap(({ params }) => {
+      const parsed = rejectionParamsSchema.safeParse(params)
+      return parsed.success ? [[parsed.data.report.id, parsed.data.reason] as const] : []
+    }),
+  )
 }

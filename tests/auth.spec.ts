@@ -85,7 +85,7 @@ test.describe('Protected Routes', () => {
 
   test('should require authentication for profile page', async ({ page }) => {
     await page.goto('/profile')
-    await expect(page.getByText('Sign in to access your profile')).toBeVisible()
+    await expect(page.getByText('Sign in to see your profile')).toBeVisible()
     await expect(page.getByRole('tab')).toHaveCount(0)
   })
 })

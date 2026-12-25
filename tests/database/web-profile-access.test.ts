@@ -102,6 +102,35 @@ describe('a web profile', () => {
     expect(profile).not.toHaveProperty('email')
   })
 
+  it('sums up the Handheld Reports and filters them by system and rating', async () => {
+    const { owner, own } = await createOwner()
+    const handheld = await db.listing.findUniqueOrThrow({
+      where: { id: own.handheldId },
+      select: {
+        game: { select: { systemId: true } },
+        performance: { select: { rank: true } },
+        device: { select: { modelName: true, brand: { select: { name: true } } } },
+      },
+    })
+    const systemId = handheld.game.systemId
+    const { rank } = handheld.performance
+    const { brand, modelName } = handheld.device
+    const read = async (filters: { listingsSystem?: string; listingsRating?: number }) =>
+      callerFor(null).getUserById({ userId: owner.id, ...filters })
+
+    const profile = await read({})
+    expect(profile.ratings.filter((rating) => rating.count > 0)).toMatchObject([{ rank, count: 1 }])
+    expect(profile.filterOptions.devices).toMatchObject([
+      { label: `${brand.name} ${modelName}`, count: 1 },
+    ])
+    expect(profile.filterOptions.systems.map((system) => system.id)).toEqual([systemId])
+
+    const matching = await read({ listingsSystem: systemId, listingsRating: rank })
+    expect(matching.listings.items.map((report) => report.id)).toEqual([own.handheldId])
+    expect((await read({ listingsRating: rank + 100 })).listings.items).toEqual([])
+    expect((await read({ listingsSystem: owner.id })).listings.items).toEqual([])
+  })
+
   it('pages the votes on both report kinds as one list, newest first', async () => {
     const owner = await fixtures.createUser()
     const author = await fixtures.createUser()
@@ -136,6 +165,8 @@ describe('a web profile', () => {
     expect(profile.pcListings.items).toEqual([])
     expect(profile.votes.items).toEqual([])
     expect(profile.trustActionLogs.items).toEqual([])
+    expect(profile.ratings).toEqual([])
+    expect(profile.filterOptions.devices).toEqual([])
   })
 
   it('hides cast votes when the owner turned them off, but not the votes on their reports', async () => {

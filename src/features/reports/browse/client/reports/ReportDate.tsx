@@ -11,7 +11,7 @@ interface Props {
 /** "Dec 23", or "Dec 2024" for a report from another year. */
 export function ReportDate(props: Props) {
   const [today] = useState(() => new Date())
-  const { formatDateTime, formatDay, formatShortMonthYear } = useLocalizedDate()
+  const { formatDateTime, formatShortDate, formatShortMonthYear } = useLocalizedDate()
 
   return (
     <time
@@ -19,7 +19,9 @@ export function ReportDate(props: Props) {
       title={formatDateTime(props.date)}
       className="whitespace-nowrap"
     >
-      {isSameYear(props.date, today) ? formatDay(props.date) : formatShortMonthYear(props.date)}
+      {isSameYear(props.date, today)
+        ? formatShortDate(props.date)
+        : formatShortMonthYear(props.date)}
     </time>
   )
 }

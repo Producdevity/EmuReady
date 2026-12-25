@@ -39,6 +39,8 @@ const RELEASE = {
   fileKey: 'android/beta/app.apk',
   fileSha256: 'sha',
   sizeBytes: BigInt(42),
+  createdAt: new Date('2026-12-01T00:00:00Z'),
+  notes: 'Emulator updates open from their notification.',
 }
 const service = createReleaseService(prisma)
 
@@ -101,6 +103,8 @@ describe('release downloads', () => {
       apkUrl: 'https://cdn.test/android/beta/app.apk',
       sha256: 'sha',
       sizeBytes: 42,
+      createdAt: RELEASE.createdAt,
+      notes: RELEASE.notes,
     })
     await expect(service.latest('stable')).resolves.toBeNull()
   })

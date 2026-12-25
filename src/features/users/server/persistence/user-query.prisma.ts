@@ -21,6 +21,8 @@ export type ProfileActivityFilters = Pick<
   | 'listingsSearch'
   | 'listingsDevice'
   | 'listingsEmulator'
+  | 'listingsSystem'
+  | 'listingsRating'
   | 'pcListingsSearch'
   | 'votesSearch'
 >
@@ -62,7 +64,8 @@ export function profileActivityWhere(
     authorId: input.userId,
     ...NOT_DELETED,
     status,
-    game,
+    game: input.listingsSystem ? { ...game, systemId: input.listingsSystem } : game,
+    ...(input.listingsRating === undefined ? {} : { performance: { rank: input.listingsRating } }),
     deviceId: input.listingsDevice || undefined,
     ...(input.listingsEmulator ? { emulator: { name: input.listingsEmulator } } : {}),
     OR: buildSearchFilter(input.listingsSearch, [

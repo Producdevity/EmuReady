@@ -1,4 +1,5 @@
 import { z } from 'zod'
+import { ListingType, PublicAuthorSchema } from '@/schemas/common'
 import { PaginationResultSchema } from '@/schemas/pagination'
 import { NotificationCategory, NotificationType } from '@orm'
 
@@ -21,8 +22,39 @@ export const LegacyNotificationMetadataSchema = z
   .object({ listingId: OptionalIdSchema, gameId: OptionalIdSchema, userId: OptionalIdSchema })
   .catch({})
 
+const NotificationDetailsSchema = z.object({
+  /** The person who acted last. */
+  actor: PublicAuthorSchema.nullable(),
+  actorCount: z.number().int(),
+  game: z
+    .object({
+      id: z.string(),
+      title: z.string(),
+      boxartUrl: z.string().nullable(),
+      bannerUrl: z.string().nullable(),
+      imageUrl: z.string().nullable(),
+    })
+    .nullable(),
+  report: z
+    .object({
+      type: ListingType,
+      id: z.string(),
+      gameTitle: z.string(),
+      hardware: z.string(),
+    })
+    .nullable(),
+  /** The newest comment on the reader's report or comment, while the reader can still see it. */
+  comment: z.object({ id: z.string(), content: z.string() }).nullable(),
+  /** Why a report was rejected or deleted. */
+  reason: z.string().nullable(),
+})
+
+const DetailedNotificationSchema = NotificationInboxItemSchema.extend({
+  details: NotificationDetailsSchema,
+})
+
 export const NotificationInboxPageSchema = z.object({
-  notifications: z.array(NotificationInboxItemSchema),
+  notifications: z.array(DetailedNotificationSchema),
   pagination: PaginationResultSchema,
 })
 
@@ -42,6 +74,8 @@ export const MobileNotificationPageSchema = z.object({
 })
 
 export type NotificationInboxItem = z.output<typeof NotificationInboxItemSchema>
+
+export type NotificationDetails = z.output<typeof NotificationDetailsSchema>
 
 export const NotificationIdSchema = z.uuid()
 

@@ -85,6 +85,14 @@ export function publicProfileSelect(counts: ProfileCountsWhere) {
   } satisfies Prisma.UserSelect
 }
 
+const PROFILE_GAME_SELECT = {
+  title: true,
+  imageUrl: true,
+  boxartUrl: true,
+  bannerUrl: true,
+  system: { select: { id: true, name: true, key: true } },
+} satisfies Prisma.GameSelect
+
 export const USER_PROFILE_REPORT_SELECT = {
   id: true,
   createdAt: true,
@@ -92,18 +100,14 @@ export const USER_PROFILE_REPORT_SELECT = {
   successRate: true,
   voteCount: true,
   device: { select: { brand: { select: { id: true, name: true } }, modelName: true } },
-  game: {
-    select: { title: true, system: { select: { id: true, name: true, key: true } } },
-  },
+  game: { select: PROFILE_GAME_SELECT },
   emulator: { select: { name: true } },
   performance: { select: { label: true, rank: true, description: true } },
 } satisfies Prisma.ListingSelect
 
 const PROFILE_VOTED_REPORT_FIELDS = {
   id: true,
-  game: {
-    select: { title: true, system: { select: { id: true, name: true, key: true } } },
-  },
+  game: { select: PROFILE_GAME_SELECT },
   emulator: { select: { name: true } },
   performance: { select: { label: true, rank: true, description: true } },
 } as const
@@ -146,18 +150,16 @@ export const USER_PROFILE_PC_REPORT_SELECT = {
   voteCount: true,
   cpu: { select: { modelName: true, brand: { select: { name: true } } } },
   gpu: { select: { modelName: true, brand: { select: { name: true } } } },
-  game: {
-    select: { title: true, system: { select: { id: true, name: true, key: true } } },
-  },
+  game: { select: PROFILE_GAME_SELECT },
   emulator: { select: { name: true } },
   performance: { select: { label: true, rank: true, description: true } },
 } satisfies Prisma.PcListingSelect
 
 export const USER_PROFILE_DEVICE_SELECT = {
-  device: {
-    select: { id: true, modelName: true, brand: { select: { name: true } } },
-  },
-} satisfies Prisma.ListingSelect
+  id: true,
+  modelName: true,
+  brand: { select: { name: true } },
+} satisfies Prisma.DeviceSelect
 
 export const USER_PROFILE_EMULATOR_SELECT = {
   emulator: { select: { name: true } },

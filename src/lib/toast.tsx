@@ -7,6 +7,10 @@ const DEFAULT_TOAST_OPTIONS: ExternalToast = {
 }
 
 interface ToastOptions {
+  /** A toast with the same id takes the place of the earlier one. */
+  id?: string
+  onAutoClose?: () => void
+  onDismiss?: () => void
   duration?: number
   action?: { label: string; onClick: () => void }
   description?: ReactNode

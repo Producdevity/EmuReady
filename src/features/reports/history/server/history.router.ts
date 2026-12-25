@@ -1,5 +1,6 @@
 import {
   GetReportHistorySchema,
+  ReportHistoryCountsOutputSchema,
   ReportHistoryOutputSchema,
 } from '@/features/reports/history/shared/history.schemas'
 import { createTRPCRouter, protectedProcedure } from '@/server/api/trpc'
@@ -12,4 +13,8 @@ export const reportHistoryRouter = createTRPCRouter({
     .query(({ ctx, input }) =>
       new ReportHistoryRepository(ctx.prisma).list(ctx.session.user.id, input),
     ),
+
+  counts: protectedProcedure
+    .output(ReportHistoryCountsOutputSchema)
+    .query(({ ctx }) => new ReportHistoryRepository(ctx.prisma).counts(ctx.session.user.id)),
 })

@@ -2,7 +2,7 @@ import { act, fireEvent, render, screen } from '@testing-library/react'
 import { beforeEach, describe, expect, it, vi } from 'vitest'
 import { ApprovalStatus } from '@orm'
 import BookmarkButton from './BookmarkButton'
-import BookmarkCard from './BookmarkCard'
+import { BookmarkRow } from './BookmarkRow'
 
 const state = vi.hoisted(() => ({
   user: { id: 'viewer' },
@@ -33,7 +33,7 @@ describe('bookmark actions', () => {
         <BookmarkButton reportType="handheld" reportId={id} />
       </a>,
     )
-    const button = screen.getByRole('button', { name: 'Remove bookmark' })
+    const button = screen.getByRole('button', { name: 'Remove from saved' })
     expect(button).toHaveAttribute('aria-pressed', 'true')
     fireEvent.click(button)
     fireEvent(button, new MouseEvent('auxclick', { bubbles: true, button: 1 }))
@@ -44,16 +44,15 @@ describe('bookmark actions', () => {
   it('disables repeated writes while a mutation is pending', () => {
     state.isPending = true
     render(<BookmarkButton reportType="pc" reportId={id} />)
-    fireEvent.click(screen.getByRole('button', { name: 'Remove bookmark' }))
+    fireEvent.click(screen.getByRole('button', { name: 'Remove from saved' }))
     expect(state.handleToggle).not.toHaveBeenCalled()
   })
 
-  it('keeps the saved-card action outside the report link', () => {
+  it('keeps the saved-row action outside the report link', () => {
     const brand = { id, name: 'Brand' }
     render(
-      <BookmarkCard
+      <BookmarkRow
         variant="handheld"
-        index={0}
         status={{ isBookmarked: true, isPending: false, isError: false }}
         item={{
           id,
@@ -69,6 +68,9 @@ describe('bookmark actions', () => {
             game: {
               id,
               title: 'Mario',
+              imageUrl: null,
+              boxartUrl: null,
+              bannerUrl: null,
               system: { id, name: 'Nintendo Switch 2', key: 'nintendo_switch_2' },
             },
             emulator: { id, name: 'NX', logo: null },
@@ -78,7 +80,7 @@ describe('bookmark actions', () => {
         }}
       />,
     )
-    const button = screen.getByRole('button', { name: 'Remove bookmark' })
+    const button = screen.getByRole('button', { name: 'Remove from saved' })
     expect(button.closest('a')).toBeNull()
     expect(screen.getByRole('link')).toHaveAttribute('href', `/listings/${id}`)
   })
@@ -87,12 +89,12 @@ describe('bookmark actions', () => {
 it('keeps the unavailable status explanation keyboard-accessible without permitting writes', async () => {
   state.isStatusError = true
   render(<BookmarkButton reportType="handheld" reportId={id} />)
-  const button = screen.getByRole('button', { name: 'Bookmark status unavailable' })
+  const button = screen.getByRole('button', { name: 'Saved reports could not be loaded' })
   expect(button).toHaveAttribute('aria-disabled', 'true')
   expect(button).not.toHaveAttribute('aria-pressed')
   act(() => button.focus())
   expect(button).toHaveFocus()
-  expect(await screen.findByRole('tooltip')).toHaveTextContent('Bookmark status unavailable')
+  expect(await screen.findByRole('tooltip')).toHaveTextContent('Saved reports could not be loaded')
   fireEvent.click(button)
   expect(state.handleToggle).not.toHaveBeenCalled()
 })
@@ -101,6 +103,6 @@ it('does not announce a bookmark state before status resolution', () => {
   state.isStatusPending = true
   render(<BookmarkButton reportType="handheld" reportId={id} />)
   const button = screen.getByRole('button')
-  expect(button).toBeDisabled()
+  expect(button).toHaveAttribute('aria-disabled', 'true')
   expect(button).not.toHaveAttribute('aria-pressed')
 })
