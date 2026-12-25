@@ -1,9 +1,16 @@
 export type CsvCell = string | number | boolean | null | undefined | Date
 
+/** Spreadsheets run a text that starts with one of these characters as a formula. */
+const FORMULA_START = /^[=+\-@\t\r]/
+
+function toText(v: CsvCell): string {
+  if (typeof v === 'string') return FORMULA_START.test(v) ? `'${v}` : v
+  return v instanceof Date ? v.toISOString() : String(v ?? '')
+}
+
 function escapeCell(v: CsvCell): string {
-  const raw = v instanceof Date ? v.toISOString() : (v ?? '')
-  const s = String(raw)
-  const needsQuote = /[",\n]/.test(s)
+  const s = toText(v)
+  const needsQuote = /[",\r\n]/.test(s)
   const escaped = s.replace(/"/g, '""')
   return needsQuote ? `"${escaped}"` : escaped
 }
