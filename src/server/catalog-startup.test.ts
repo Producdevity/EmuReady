@@ -45,11 +45,7 @@ describe('real catalog startup', () => {
 
     await server.initializeServerOnce()
     await vi.waitFor(() => {
-      expect(server.getServiceStatus()).toMatchObject({
-        notificationWorker: { running: true },
-        switchGame: { initialized: true },
-        threeDsGame: { initialized: true },
-      })
+      expect(mocks.logger.info).toHaveBeenCalledWith('[init] All server services initialized')
     })
     expect(fetchMock).toHaveBeenCalled()
     expect(mocks.notification).toHaveBeenCalledTimes(1)

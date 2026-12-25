@@ -209,14 +209,13 @@ describe('report review scope', () => {
 
 describe('activity feed', () => {
   const activity = new ActivityService(db)
-  const oldest = new Date('2000-01-01')
   let pendingOnVerified: Record<'handheld' | 'pc', string>
   let pendingOnUnverified: Record<'handheld' | 'pc', string>
   let commentOnUnverified: string
 
   beforeAll(async () => {
     const author = await fixtures.createUser()
-    const pending = { authorId: author.id, status: ApprovalStatus.PENDING, createdAt: oldest }
+    const pending = { authorId: author.id, status: ApprovalStatus.PENDING }
     const handheld = (catalog: Catalog) =>
       fixtures.createListing(catalog, { gameId: game.id, deviceId: device.id }, pending)
     const pc = (catalog: Catalog) =>
@@ -237,26 +236,16 @@ describe('activity feed', () => {
     commentOnUnverified = (await fixtures.createComment(listing.id, author.id)).id
   })
 
-  it('shows developers pending reports of their verified emulators only', async () => {
-    const ids = (await activity.getCriticalActions(viewer(developer))).map((item) => item.id)
+  it('limits the pending reports in the feed to those the viewer may review', async () => {
+    const pending = [...Object.values(pendingOnVerified), ...Object.values(pendingOnUnverified)]
+    const pendingFor = async (user: User) => {
+      const feed = await activity.getRecentListings('24h', 100, viewer(user))
+      return feed.map((report) => report.id).filter((id) => pending.includes(id))
+    }
 
-    expect(ids).toEqual(expect.arrayContaining(Object.values(pendingOnVerified)))
-    expect(ids).not.toContain(pendingOnUnverified.handheld)
-    expect(ids).not.toContain(pendingOnUnverified.pc)
-  })
-
-  it('shows moderators every pending report', async () => {
-    const ids = (await activity.getCriticalActions(viewer(admin))).map((item) => item.id)
-
-    expect(ids).toEqual(
-      expect.arrayContaining([pendingOnVerified.handheld, pendingOnUnverified.handheld]),
-    )
-  })
-
-  it('shows members no pending reports', async () => {
-    const items = await activity.getCriticalActions(viewer(member))
-
-    expect(items).toEqual([])
+    expect((await pendingFor(admin)).sort()).toEqual(pending.sort())
+    expect((await pendingFor(developer)).sort()).toEqual(Object.values(pendingOnVerified).sort())
+    expect(await pendingFor(member)).toEqual([])
   })
 
   it('limits the developer comment feed to their verified emulators', async () => {

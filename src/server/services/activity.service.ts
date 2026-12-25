@@ -1,8 +1,5 @@
 import { subDays, subHours } from 'date-fns'
-import {
-  reviewableReportScope,
-  type ReviewScope,
-} from '@/features/reports/approval/server/report-approval.policy'
+import { reviewableReportScope } from '@/features/reports/approval/server/report-approval.policy'
 import {
   canSeeBannedAuthors,
   reportAuthorVisibilityWhere,
@@ -24,8 +21,6 @@ import {
   Role,
 } from '@orm/client'
 
-const PREVIEW_ITEMS_COUNT = 3
-const CRITICAL_ACTIONS_COUNT = 5
 const HALF_LIMIT_DIVIDER = 2
 const CONTENT_PREVIEW_LENGTH = 100
 const PERCENTAGE_MULTIPLIER = 100
@@ -89,15 +84,6 @@ namespace ActivityTypes {
     createdAt: Date
   }
 
-  export type PendingApproval = {
-    id: string
-    type: 'game' | 'listing' | 'pcListing'
-    title: string
-    submittedBy: string | null
-    submittedById: string | null
-    createdAt: Date
-  }
-
   export type PlatformStats = {
     newUsersCount: number
     newUsersChange: number
@@ -105,34 +91,6 @@ namespace ActivityTypes {
     newListingsChange: number
     newPcListingsCount: number
     newPcListingsChange: number
-    activeReportsCount: number
-    pendingApprovalsCount: number
-    pendingGamesCount: number
-    pendingListingsCount: number
-    pendingPcListingsCount: number
-  }
-}
-
-const PENDING_REPORT_SELECT = {
-  id: true,
-  createdAt: true,
-  game: { select: { title: true } },
-  author: { select: { id: true, name: true } },
-} as const
-
-type PendingReportRecord = Prisma.ListingGetPayload<{ select: typeof PENDING_REPORT_SELECT }>
-
-function pendingReport(
-  report: PendingReportRecord,
-  type: 'listing' | 'pcListing',
-): ActivityTypes.PendingApproval {
-  return {
-    id: report.id,
-    type,
-    title: report.game.title,
-    submittedBy: report.author?.name ?? null,
-    submittedById: report.author?.id ?? null,
-    createdAt: report.createdAt,
   }
 }
 
@@ -429,62 +387,6 @@ export class ActivityService {
     }))
   }
 
-  async getCriticalActions(viewer: ReportViewer): Promise<ActivityTypes.PendingApproval[]> {
-    const [games, reports] = await Promise.all([
-      roleIncludesRole(viewer.role, Role.MODERATOR) ? this.pendingGames() : [],
-      this.pendingReports(await reviewableReportScope(viewer, this.verifiedDevelopers)),
-    ])
-    return [...games, ...reports]
-      .sort((a, b) => a.createdAt.getTime() - b.createdAt.getTime())
-      .slice(0, CRITICAL_ACTIONS_COUNT)
-  }
-
-  private async pendingGames(): Promise<ActivityTypes.PendingApproval[]> {
-    const games = await this.prisma.game.findMany({
-      where: { status: ApprovalStatus.PENDING },
-      select: {
-        id: true,
-        title: true,
-        createdAt: true,
-        submitter: { select: { id: true, name: true } },
-      },
-      orderBy: { createdAt: Prisma.SortOrder.asc },
-      take: PREVIEW_ITEMS_COUNT,
-    })
-    return games.map((game) => ({
-      id: game.id,
-      type: 'game' as const,
-      title: game.title,
-      submittedBy: game.submitter?.name ?? null,
-      submittedById: game.submitter?.id ?? '',
-      createdAt: game.createdAt,
-    }))
-  }
-
-  private async pendingReports(scope: ReviewScope): Promise<ActivityTypes.PendingApproval[]> {
-    if (scope.kind === 'none') return []
-
-    const where: ReportWhere = {
-      ...NOT_DELETED,
-      status: ApprovalStatus.PENDING,
-      ...(scope.kind === 'emulators' && { emulatorId: { in: scope.emulatorIds } }),
-    }
-    const query = {
-      where,
-      select: PENDING_REPORT_SELECT,
-      orderBy: { createdAt: Prisma.SortOrder.asc },
-      take: PREVIEW_ITEMS_COUNT,
-    } as const
-    const [handheld, pc] = await Promise.all([
-      this.prisma.listing.findMany(query),
-      this.prisma.pcListing.findMany(query),
-    ])
-    return [
-      ...handheld.map((report) => pendingReport(report, 'listing')),
-      ...pc.map((report) => pendingReport(report, 'pcListing')),
-    ]
-  }
-
   async getPlatformStats(timeRange: TimeRange): Promise<ActivityTypes.PlatformStats> {
     const dateFrom = this.getDateRange(timeRange)
 
@@ -503,27 +405,10 @@ export class ActivityService {
         break
     }
 
-    const [
-      newUsers,
-      newListings,
-      newPcListings,
-      activeReports,
-      pendingGames,
-      pendingListings,
-      pendingPcListings,
-    ] = await Promise.all([
+    const [newUsers, newListings, newPcListings] = await Promise.all([
       this.prisma.user.count({ where: { createdAt: { gte: dateFrom } } }),
       this.prisma.listing.count({ where: { createdAt: { gte: dateFrom }, ...NOT_DELETED } }),
       this.prisma.pcListing.count({ where: { createdAt: { gte: dateFrom }, ...NOT_DELETED } }),
-      this.prisma.listingReport.count({
-        where: {
-          status: { in: [ReportStatus.PENDING, ReportStatus.UNDER_REVIEW] },
-          listing: NOT_DELETED,
-        },
-      }),
-      this.prisma.game.count({ where: { status: ApprovalStatus.PENDING } }),
-      this.prisma.listing.count({ where: { status: ApprovalStatus.PENDING, ...NOT_DELETED } }),
-      this.prisma.pcListing.count({ where: { status: ApprovalStatus.PENDING, ...NOT_DELETED } }),
     ])
 
     const [previousUsers, previousListings, previousPcListings] = await Promise.all([
@@ -550,11 +435,6 @@ export class ActivityService {
       newListingsChange: calculateChange(newListings, previousListings),
       newPcListingsCount: newPcListings,
       newPcListingsChange: calculateChange(newPcListings, previousPcListings),
-      activeReportsCount: activeReports,
-      pendingApprovalsCount: pendingGames + pendingListings + pendingPcListings,
-      pendingGamesCount: pendingGames,
-      pendingListingsCount: pendingListings,
-      pendingPcListingsCount: pendingPcListings,
     }
   }
 }

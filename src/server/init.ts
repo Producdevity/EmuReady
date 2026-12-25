@@ -30,12 +30,10 @@ if (process.env.NODE_ENV !== 'production') globalThis.serverServiceStatus = serv
 const MAX_RETRY_ATTEMPTS = 3
 const RETRY_DELAY_MS = ms.seconds(5)
 
-let notificationWorkerRunning = false
-
 function startNotifications(): void {
-  notificationWorkerRunning = startNotificationWorker(prisma)
+  const isRunning = startNotificationWorker(prisma)
   logger.info(
-    notificationWorkerRunning
+    isRunning
       ? '[init] Notification worker started'
       : '[init] Notification worker is off (NOTIFICATIONS_WORKER=off)',
   )
@@ -125,14 +123,6 @@ async function initializeServer(): Promise<void> {
       }
     })
     .catch((error: unknown) => logger.error('[init] Failed to initialize catalog services', error))
-}
-
-export function getServiceStatus() {
-  return {
-    notificationWorker: { running: notificationWorkerRunning },
-    switchGame: { ...serviceStatus.switchGame },
-    threeDsGame: { ...serviceStatus.threeDsGame },
-  }
 }
 
 export function initializeServerOnce(): Promise<void> {
