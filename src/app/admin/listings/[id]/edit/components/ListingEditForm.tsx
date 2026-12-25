@@ -24,6 +24,7 @@ import {
   useDeviceOptions,
 } from '@/features/hardware/device/client/hooks/useDeviceOptions'
 import { UpdateHandheldReportAdminSchema } from '@/features/reports/approval/shared/report-admin-edit.schemas'
+import { useRefreshReportLists } from '@/hooks/useRefreshReportLists'
 import { api } from '@/lib/api'
 import { type RouterOutput } from '@/types/trpc'
 import { runWithToast } from '@/utils/runWithToast'
@@ -48,6 +49,7 @@ function ListingEditForm(props: Props) {
   const { listing: report } = props
   const router = useRouter()
   const utils = api.useUtils()
+  const refreshLists = useRefreshReportLists()
   const performanceScalesQuery = api.performanceScales.get.useQuery()
   const gameOptions = useGameOptions()
   const deviceOptions = useDeviceOptions()
@@ -95,7 +97,7 @@ function ListingEditForm(props: Props) {
       return 'Report saved.'
     }, 'Failed to save the report')
     if (!isSaved) return
-    await utils.listings.invalidate()
+    await Promise.all([utils.listings.invalidate(), refreshLists()])
     router.push(LIST_HREF)
   }
 

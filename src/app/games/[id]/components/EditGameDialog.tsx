@@ -21,6 +21,7 @@ import {
   Input,
   SegmentedControl,
 } from '@/components/ui'
+import { useRefreshReportLists } from '@/hooks/useRefreshReportLists'
 import { api } from '@/lib/api'
 import toast from '@/lib/toast'
 import { type RouterOutput } from '@/types/trpc'
@@ -41,6 +42,7 @@ export function EditGameDialog(props: Props) {
   const formId = useId()
   const router = useRouter()
   const utils = api.useUtils()
+  const refreshLists = useRefreshReportLists()
   const [title, setTitle] = useState(game.title)
   const [images, setImages] = useState<GameImages>({
     imageUrl: game.imageUrl ?? '',
@@ -76,10 +78,7 @@ export function EditGameDialog(props: Props) {
     onClose()
     toast.success('Game saved')
     try {
-      await Promise.all([
-        utils.games.byId.invalidate({ id: game.id }),
-        utils.games.get.invalidate(),
-      ])
+      await refreshLists()
     } catch (error) {
       console.error('Error invalidating game cache:', error)
       router.refresh()

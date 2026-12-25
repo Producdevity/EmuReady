@@ -8,6 +8,7 @@ import {
   notificationInboxWhere,
   visibleCommentWhere,
 } from '@/features/notifications/server/persistence/notification-inbox.prisma'
+import { TYPES_NAMING_ACTOR } from '@/features/notifications/shared/notification-types'
 import { type ListingType } from '@/schemas/common'
 import {
   PrismaRepository,
@@ -40,7 +41,11 @@ export class NotificationInboxRepository extends PrismaRepository {
     // A relation select of actors fetches every actor row of the page, so actors are read per
     // notification with a limit instead.
     const summaries = await this.prisma.$queryRawTyped(
-      getNotificationActorSummaries(records.map((record) => record.id)),
+      getNotificationActorSummaries(
+        records
+          .filter((record) => TYPES_NAMING_ACTOR.includes(record.type))
+          .map((record) => record.id),
+      ),
     )
     const summaryById = new Map(summaries.map((summary) => [summary.notificationId, summary]))
     return records.map((record) => {

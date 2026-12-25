@@ -1,3 +1,4 @@
+import { TYPES_NAMING_ACTOR } from '@/features/notifications/shared/notification-types'
 import { NOT_DELETED } from '@/server/persistence/soft-delete.prisma'
 import { activeBanWhere } from '@/server/persistence/user-bans.prisma'
 import { type USER_PUBLIC_IDENTITY_SELECT } from '@/server/persistence/user.prisma'
@@ -80,7 +81,10 @@ export function notificationInboxWhere(
           OR: [
             { title: contains },
             { message: contains },
-            { actors: { some: { user: { name: contains } } } },
+            {
+              type: { in: [...TYPES_NAMING_ACTOR] },
+              actors: { some: { user: { name: contains } } },
+            },
             ...SEARCHED_PARAMS.map((path) => ({
               params: { path, string_contains: search, mode: Prisma.QueryMode.insensitive },
             })),

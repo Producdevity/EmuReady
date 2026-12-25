@@ -13,6 +13,7 @@ import {
 } from '@/components/games/images/game-image'
 import { GameImageField } from '@/components/games/images/GameImageField'
 import { Autocomplete, Card, FormField, Input, SegmentedControl } from '@/components/ui'
+import { useRefreshReportLists } from '@/hooks/useRefreshReportLists'
 import { api } from '@/lib/api'
 import { type RouterOutput } from '@/types/trpc'
 import { runWithToast } from '@/utils/runWithToast'
@@ -30,7 +31,7 @@ interface Props {
 export function GameEditForm(props: Props) {
   const { game } = props
   const formId = useId()
-  const utils = api.useUtils()
+  const refreshLists = useRefreshReportLists()
   const systems = api.systems.get.useQuery().data ?? []
   const updateGame = api.games.update.useMutation()
   const [shownImage, setShownImage] = useState<GameImageKey>('imageUrl')
@@ -65,11 +66,7 @@ export function GameEditForm(props: Props) {
     }, 'Failed to save the game')
     if (!succeeded) return
     reset(getValues())
-    await Promise.all([
-      utils.games.byId.invalidate({ id: game.id }),
-      utils.games.get.invalidate(),
-      utils.games.getPendingGames.invalidate(),
-    ])
+    await refreshLists()
   }
 
   return (

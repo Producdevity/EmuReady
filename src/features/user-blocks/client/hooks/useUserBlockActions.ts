@@ -1,6 +1,7 @@
 'use client'
 
 import { useConfirmDialog } from '@/components/ui'
+import { useRefreshReportLists } from '@/hooks/useRefreshReportLists'
 import { api } from '@/lib/api'
 import toast from '@/lib/toast'
 import getErrorMessage from '@/utils/getErrorMessage'
@@ -12,6 +13,7 @@ interface BlockTarget {
 
 export function useUserBlockActions() {
   const utils = api.useUtils()
+  const refreshLists = useRefreshReportLists()
   const confirm = useConfirmDialog()
 
   async function refreshVisibleContent() {
@@ -20,8 +22,7 @@ export function useUserBlockActions() {
       utils.social.invalidate(),
       utils.listings.invalidate(),
       utils.pcListings.invalidate(),
-      utils.games.invalidate(),
-      utils.bookmarks.invalidate(),
+      refreshLists(),
     ])
   }
 

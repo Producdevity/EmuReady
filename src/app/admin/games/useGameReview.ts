@@ -1,4 +1,5 @@
 import { useConfirmDialog } from '@/components/ui'
+import { useRefreshReportLists } from '@/hooks/useRefreshReportLists'
 import { api } from '@/lib/api'
 import { runWithToast } from '@/utils/runWithToast'
 import { ApprovalStatus } from '@orm'
@@ -13,18 +14,10 @@ type GameDecision = typeof ApprovalStatus.APPROVED | typeof ApprovalStatus.REJEC
 
 /** Every action asks first where it hides a game, and resolves to whether it was done. */
 export function useGameReview() {
-  const utils = api.useUtils()
+  const refresh = useRefreshReportLists()
   const confirm = useConfirmDialog()
   const review = api.games.approveGame.useMutation()
   const changeStatus = api.games.updateStatus.useMutation()
-
-  function refresh() {
-    return Promise.all([
-      utils.games.getPendingGames.invalidate(),
-      utils.games.get.invalidate(),
-      utils.games.stats.invalidate(),
-    ])
-  }
 
   async function submit(game: ReviewedGame, status: GameDecision) {
     if (game.status === ApprovalStatus.PENDING) {

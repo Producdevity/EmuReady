@@ -5,6 +5,7 @@ import {
 import { PC_COLUMNS } from '@/app/admin/components/report-hardware-columns'
 import storageKeys from '@/data/storageKeys'
 import { ProcessedPcReportSortField } from '@/features/reports/approval/shared/report-review-query.schemas'
+import { useRefreshReportLists } from '@/hooks/useRefreshReportLists'
 import { api } from '@/lib/api'
 import { graphicsLabel } from '@/utils/hardware-label'
 
@@ -13,7 +14,7 @@ export function PcProcessedReports() {
     ProcessedPcReportSortField.options,
     'processedAt',
   )
-  const utils = api.useUtils()
+  const refreshLists = useRefreshReportLists()
   const reportsQuery = api.pcListings.getProcessed.useQuery(input, {
     placeholderData: (previous) => previous,
   })
@@ -38,14 +39,7 @@ export function PcProcessedReports() {
       }
       resetToPending={(reportId) => resetToPending.mutateAsync({ reportId })}
       isSaving={overrideStatus.isPending || resetToPending.isPending}
-      refresh={() =>
-        Promise.all([
-          utils.pcListings.getProcessed.invalidate(),
-          utils.pcListings.getPending.invalidate(),
-          utils.pcListings.get.invalidate(),
-          utils.pcListings.stats.invalidate(),
-        ])
-      }
+      refresh={refreshLists}
     />
   )
 }

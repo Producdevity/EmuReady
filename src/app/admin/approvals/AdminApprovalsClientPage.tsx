@@ -6,6 +6,7 @@ import {
 } from '@/app/admin/components/pending-reports'
 import { useDecisionQueues } from '@/app/admin/components/queue'
 import { POLLING_INTERVALS } from '@/data/constants'
+import { useRefreshReportLists } from '@/hooks/useRefreshReportLists'
 import { api } from '@/lib/api'
 import { SENT_WHEN_PAGE_CLOSES } from '@/lib/request-context'
 import { REVIEW_RISK_FILTERS } from '@/schemas/submissionRisk'
@@ -16,6 +17,7 @@ import { ChipRatings } from './ChipRatings'
 export default function AdminApprovalsClientPage() {
   const state = usePendingReportsState(['device'])
   const utils = api.useUtils()
+  const refreshLists = useRefreshReportLists()
   const pendingQuery = api.listings.getPending.useQuery(state.queueInput, {
     placeholderData: (previous) => previous,
   })
@@ -68,16 +70,7 @@ export default function AdminApprovalsClientPage() {
       getStatus={async (id) => (await server.byId.query({ id })).status}
       autoReject={() => autoReject.mutateAsync()}
       isAutoRejecting={autoReject.isPending}
-      refresh={() =>
-        Promise.all([
-          utils.listings.getPending.invalidate(),
-          utils.listings.getProcessed.invalidate(),
-          utils.listings.get.invalidate(),
-          utils.listings.stats.invalidate(),
-          utils.listings.autoRejectRiskyPreview.invalidate(),
-          utils.games.stats.invalidate(),
-        ])
-      }
+      refresh={refreshLists}
     />
   )
 }
