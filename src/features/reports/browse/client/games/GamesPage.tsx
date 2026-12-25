@@ -8,6 +8,10 @@ import { BrowseLayout } from '@/features/reports/browse/client/BrowseLayout'
 import { useFilterSummary } from '@/features/reports/browse/client/filters/useFilterSummary'
 import { useRatingLabels } from '@/features/reports/browse/client/filters/useRatingLabels'
 import { useReportFilters } from '@/features/reports/browse/client/filters/useReportFilters'
+import {
+  getPageLoadTime,
+  useFirstPage,
+} from '@/features/reports/browse/client/first-page/useFirstPage'
 import { useFilterPanels } from '@/features/reports/browse/client/panels/useFilterPanels'
 import { MoreReports } from '@/features/reports/browse/client/results/MoreReports'
 import { NoResults } from '@/features/reports/browse/client/results/NoResults'
@@ -18,16 +22,11 @@ import { writeFilters } from '@/features/reports/browse/shared/address/filter-ad
 import {
   type GameListAddress,
   readGameList,
+  readGamesType,
   writeGameList,
 } from '@/features/reports/browse/shared/address/list-address'
-import {
-  hasHardware,
-  hidesGamesWithoutReports,
-} from '@/features/reports/browse/shared/filter-edits'
-import {
-  type GameSort,
-  GAMES_PER_PAGE,
-} from '@/features/reports/browse/shared/report-browse.schemas'
+import { type FirstGamesPage, getGamesInput } from '@/features/reports/browse/shared/list-inputs'
+import { type GameSort } from '@/features/reports/browse/shared/report-browse.schemas'
 import { useSearchTracking } from '@/hooks/useSearchTracking'
 import { api } from '@/lib/api'
 import { formatCountLabel } from '@/utils/text'
@@ -45,15 +44,21 @@ const SORT_OPTIONS: { value: GameSort; label: string }[] = [
 
 const COVERS_IN_FIRST_ROW = 6
 
-export function GamesPage() {
+interface Props {
+  firstPage: Promise<FirstGamesPage | null>
+}
+
+export function GamesPage(props: Props) {
+  const first = useFirstPage(props.firstPage)
   const panels = useFilterPanels()
   const address = useAddress(panels.overlay)
-  const type = address.params.get('type') === 'pc' ? 'pc' : 'handheld'
+  const type = readGamesType(address.params)
   const list = readGameList(address.params)
   const controls = useReportFilters({
     address,
     type,
     searchTitles: true,
+    hasServerRows: first.shownPage !== null,
     onTypeChange: (filters) =>
       address.change((params) => {
         writeFilters(params, filters)
@@ -63,26 +68,24 @@ export function GamesPage() {
       }),
   })
   const summary = useFilterSummary(controls)
-  const ratingLabels = useRatingLabels()
-  const gamesQuery = api.reportBrowse.games.useQuery(
-    {
-      filters: controls.applied,
-      ...list,
-      scope: hidesGamesWithoutReports(controls.applied) ? 'withReports' : list.scope,
-      limit: GAMES_PER_PAGE,
-      ownHardwareIds: hasHardware(controls.applied) ? [] : controls.ownHardwareIds,
-    },
-    { enabled: controls.isReady, placeholderData: keepPreviousData },
-  )
+  const ratingLabels = useRatingLabels(first.page?.scales)
+  const input = getGamesInput(controls.applied, list, controls.ownHardwareIds)
+  const gamesQuery = api.reportBrowse.games.useQuery(input, {
+    enabled: controls.isReady,
+    placeholderData: keepPreviousData,
+    initialData: controls.isReady && first.answers(input) ? first.page?.data : undefined,
+    initialDataUpdatedAt: getPageLoadTime,
+  })
   const trackSearch = useSearchTracking('games')
   const { search } = controls.written
   useEffect(() => trackSearch(search), [search, trackSearch])
 
-  const games = gamesQuery.data?.games
+  const data = gamesQuery.data ?? first.shownPage?.data
+  const games = data?.games
   const { applied } = controls
   const onlyDeviceId =
     applied.type === 'handheld' && applied.deviceIds.length === 1 ? applied.deviceIds[0] : undefined
-  const pagination = gamesQuery.data?.pagination
+  const pagination = data?.pagination
 
   function changeList(change: Partial<GameListAddress>) {
     address.change((params) => writeGameList(params, { ...list, page: 1, ...change }))

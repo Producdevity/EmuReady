@@ -41,6 +41,8 @@ interface Options {
   gameId?: string
   /** Search game titles only. */
   searchTitles?: boolean
+  /** The page shows rows that the server sent, which only someone without saved devices sees. */
+  hasServerRows?: boolean
   onTypeChange: (filters: ReportFilters) => void
 }
 
@@ -142,6 +144,7 @@ export function useReportFilters(options: Options) {
     activeCount: countActiveFilters(filters),
     names,
     myDevices,
+    hasNoDevices: myDevices.devices.length === 0 && (options.hasServerRows || !myDevices.isPending),
     myGraphics,
     isMineOn: isMyHardwareOn(filters, mine),
     ownHardwareIds: type === 'handheld' ? mine.deviceIds : mine.gpuIds,

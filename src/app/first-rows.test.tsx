@@ -1,0 +1,189 @@
+import { act } from '@testing-library/react'
+import { type PropsWithChildren, type ReactNode, Suspense } from 'react'
+import { hydrateRoot, type Root } from 'react-dom/client'
+import { prerender } from 'react-dom/static'
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
+import { ReportsPage } from '@/app/listings/ReportsPage'
+import storageKeys from '@/data/storageKeys'
+import { GamesPage } from '@/features/reports/browse/client/games/GamesPage'
+import { readGameList, readReportList } from '@/features/reports/browse/shared/address/list-address'
+import { getGamesInput, getReportsInput } from '@/features/reports/browse/shared/list-inputs'
+import { ReportFiltersSchema } from '@/features/reports/browse/shared/report-filters.schemas'
+import { createApiWrapper, createTestQueryClient } from '@/test/api'
+import { UrlProvider } from '@/test/navigation'
+
+vi.mock('next/navigation', async () => ({
+  ...(await import('@/test/navigation')),
+  useRouter: () => ({ push: vi.fn() }),
+}))
+vi.mock('@clerk/nextjs', () => ({
+  useUser: () => ({ user: undefined, isSignedIn: undefined, isLoaded: false }),
+}))
+
+const id = (number: number) => `00000000-0000-4000-a000-00000000000${number}`
+const device = { id: id(3), name: 'AYN Odin 2' }
+const covers = { imageUrl: null, boxartUrl: null, bannerUrl: null }
+const system = { id: id(6), name: 'Nintendo Switch', key: null }
+const game = {
+  id: id(1),
+  title: 'Test Game',
+  ...covers,
+  system,
+  isPending: false,
+  rank: 1,
+  reportCount: 65,
+  otherVerdict: null,
+}
+const report = {
+  id: id(2),
+  createdAt: new Date('2026-12-01T10:00:00Z'),
+  game: { id: game.id, title: game.title, ...covers, system },
+  emulator: { id: id(4), name: 'Eden', logo: null },
+  emulatorVersion: null,
+  performance: { id: 1, rank: 1, label: 'Perfect', description: null },
+  author: { id: id(5), name: 'Report Author', profileImage: null, isBanned: false },
+  upVotes: 3,
+  totalVotes: 4,
+  userVote: null,
+  isVerifiedDeveloper: false,
+  developerVerifications: [],
+  device: {
+    id: device.id,
+    modelName: 'Odin 2',
+    brand: { id: id(7), name: 'AYN' },
+    soc: null,
+  },
+}
+const pagination = {
+  total: 1,
+  pages: 1,
+  page: 1,
+  offset: 0,
+  limit: 25,
+  hasNextPage: false,
+  hasPreviousPage: false,
+}
+const scales = [{ id: 1, rank: 1, label: 'Perfect', description: null }]
+const filters = ReportFiltersSchema.parse({ type: 'handheld' })
+const address = new URLSearchParams()
+
+const firstGames = Promise.resolve({
+  input: getGamesInput({ ...filters, searchTitles: true }, readGameList(address), []),
+  data: { games: [game], pagination },
+  scales,
+})
+const firstReports = Promise.resolve({
+  input: getReportsInput(filters, readReportList(address, 25)),
+  data: { type: 'handheld' as const, reports: [report], pagination },
+})
+
+const lists = [
+  {
+    name: 'Games',
+    page: <GamesPage firstPage={firstGames} />,
+    withoutRows: <GamesPage firstPage={Promise.resolve(null)} />,
+    data: { games: [game], pagination },
+    text: 'Perfect, 65 reports',
+  },
+  {
+    name: 'Handheld Reports',
+    page: <ReportsPage type="handheld" firstPage={firstReports} />,
+    withoutRows: <ReportsPage type="handheld" firstPage={Promise.resolve(null)} />,
+    data: { type: 'handheld', reports: [report], pagination },
+    text: 'Report Author',
+  },
+]
+
+describe.each(lists)('the rows of $name that come with the page', (list) => {
+  const query = vi.fn<(input: unknown) => unknown>()
+  const onRecoverableError = vi.fn()
+  let root: Root | undefined
+  let container: HTMLElement
+
+  beforeEach(() => {
+    window.localStorage.clear()
+    window.history.replaceState(null, '', '/')
+    query.mockReset().mockReturnValue(list.data)
+    onRecoverableError.mockReset()
+    // React warns about each context that the server and the browser render in one process.
+    vi.spyOn(console, 'error').mockImplementation(() => {})
+    container = document.createElement('div')
+    document.body.append(container)
+  })
+
+  afterEach(() => {
+    act(() => root?.unmount())
+    container.remove()
+  })
+
+  function wrap(page: ReactNode) {
+    const queryClient = createTestQueryClient()
+    queryClient.setDefaultOptions({ queries: { retry: false, staleTime: Infinity } })
+    const answers = {
+      'reportBrowse.games': query,
+      'reportBrowse.reports': query,
+      'reportBrowse.summary': () => ({
+        ratings: [65, 0, 0, 0, 0, 0, 0, 0],
+        otherType: [0, 0, 0, 0, 0, 0, 0, 0],
+        sameChip: null,
+      }),
+      'reportBrowse.optionTotals': () => ({ options: {}, memorySizes: [] }),
+      'reportBrowse.selected': () => ({
+        options: { deviceIds: [{ ...device, detail: null }] },
+        settings: [],
+      }),
+      'performanceScales.get': () => scales,
+    }
+    const ApiWrapper = createApiWrapper(answers, queryClient)
+    function App(props: PropsWithChildren) {
+      return (
+        <ApiWrapper>
+          <UrlProvider>
+            <Suspense>{props.children}</Suspense>
+          </UrlProvider>
+        </ApiWrapper>
+      )
+    }
+    return <App>{page}</App>
+  }
+
+  async function openPage(page: ReactNode) {
+    const { prelude } = await prerender(wrap(page))
+    container.innerHTML = await new Response(prelude).text()
+    const html = container.textContent
+    await act(async () => {
+      root = hydrateRoot(container, wrap(page), { onRecoverableError })
+    })
+    return html
+  }
+
+  it('are in the HTML and stay, without a request for them', async () => {
+    const html = await openPage(list.page)
+
+    expect(html).toContain(list.text)
+    expect(container).toHaveTextContent(list.text)
+    expect(query).not.toHaveBeenCalled()
+    expect(onRecoverableError).not.toHaveBeenCalled()
+  })
+
+  it('give way to the list for a saved device', async () => {
+    window.localStorage.setItem(storageKeys.reportFilters.myDevices, JSON.stringify([device]))
+    query.mockReturnValue(new Promise(() => {}))
+    await openPage(list.page)
+
+    expect(container).not.toHaveTextContent(list.text)
+    await vi.waitFor(() => expect(query).toHaveBeenCalled())
+    expect(query.mock.calls).toEqual([
+      [expect.objectContaining({ filters: expect.objectContaining({ deviceIds: [device.id] }) })],
+    ])
+    expect(container).not.toHaveTextContent(list.text)
+  })
+
+  it('are loaded by the browser when the server sent none', async () => {
+    const html = await openPage(list.withoutRows)
+
+    expect(html).not.toContain(list.text)
+    await vi.waitFor(() => expect(container).toHaveTextContent(list.text))
+    expect(query).toHaveBeenCalledOnce()
+  })
+})

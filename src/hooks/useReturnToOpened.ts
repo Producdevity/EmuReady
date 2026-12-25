@@ -1,6 +1,7 @@
 import { useEffect, useRef } from 'react'
 import { animate } from '@/utils/animate'
 import { shouldOpenInNewTab } from '@/utils/navigation-events'
+import useMounted from './useMounted'
 
 const HISTORY_KEY = 'openedItem'
 
@@ -20,17 +21,19 @@ function writeOpened(id: string | undefined) {
  */
 export function useReturnToOpened<TList extends HTMLElement>(hasItems: boolean, spread = 0) {
   const listRef = useRef<TList>(null)
+  const isMounted = useMounted()
 
   useEffect(() => {
     const id = readOpened()
-    if (!hasItems || !id) return
+    // A list from the server can still give way to another one.
+    if (!isMounted || !hasItems || !id) return
     writeOpened(undefined)
     const item = listRef.current?.querySelector(`[data-item="${CSS.escape(id)}"]`)
     item?.querySelector('a')?.focus()
     const color = 'color-mix(in srgb, var(--accent) 16%, transparent)'
     const mark = { backgroundColor: color, boxShadow: `0 0 0 ${spread}px ${color}` }
     if (item) animate(item, [mark, { ...mark, offset: 0.35 }, {}], 1600)
-  }, [hasItems, spread])
+  }, [hasItems, isMounted, spread])
 
   useEffect(() => {
     const list = listRef.current

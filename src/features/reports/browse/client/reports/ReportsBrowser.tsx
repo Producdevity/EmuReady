@@ -8,6 +8,7 @@ import { NoResults } from '@/features/reports/browse/client/results/NoResults'
 import { ResultsArea } from '@/features/reports/browse/client/results/ResultsArea'
 import { TitleSkeleton } from '@/features/reports/browse/client/results/TitleSkeleton'
 import { useMediaQuery } from '@/hooks/useMediaQuery'
+import useMounted from '@/hooks/useMounted'
 import { formatCountLabel } from '@/utils/text'
 import { AddReportLink } from './AddReportLink'
 import { ColumnsMenu } from './ColumnsMenu'
@@ -29,6 +30,7 @@ export function ReportsBrowser(props: Props) {
   const { browser } = props
   const { type, panels, controls, summary, list, reportsQuery, reports, pagination } = browser
   const isWide = useMediaQuery(WIDE_QUERY)
+  const isMounted = useMounted()
   const noun = REPORT_KINDS[type].label
   const phoneSorts = getPhoneSorts(browser.allColumns)
 
@@ -104,12 +106,22 @@ export function ReportsBrowser(props: Props) {
     // While another type loads, the rows of the previous one are still on screen.
     if (!isWide) {
       return (
-        <ReportCards
-          type={reportsQuery.data?.type ?? type}
-          reports={rows}
-          viewer={browser.viewer}
-          renderSaveButton={props.renderSaveButton}
-        />
+        <>
+          <div className="desk:hidden">
+            <ReportCards
+              type={reportsQuery.data?.type ?? type}
+              reports={rows}
+              viewer={browser.viewer}
+              renderSaveButton={props.renderSaveButton}
+            />
+          </div>
+          {/* The columns of the table depend on its width, which only the browser knows. */}
+          {!isMounted && (
+            <div className="max-desk:hidden">
+              <ReportSkeletons rows={rows.length} />
+            </div>
+          )}
+        </>
       )
     }
     return (

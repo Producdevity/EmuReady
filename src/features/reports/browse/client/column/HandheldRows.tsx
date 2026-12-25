@@ -38,7 +38,7 @@ export function HandheldRows(props: Props) {
         cleared={withoutOptions(filters, 'deviceIds')}
         event="device"
       />
-      {!myDevices.isPending && myDevices.devices.length === 0 && (
+      {controls.hasNoDevices && (
         <button
           type="button"
           onClick={props.onChooseMyDevice}
