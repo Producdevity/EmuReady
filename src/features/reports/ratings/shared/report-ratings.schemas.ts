@@ -22,7 +22,12 @@ export const GetPcReportRatingsSchema = z.union([
 ])
 
 export const ReportRatingsSchema = z.array(
-  z.object({ rank: z.number().int(), label: z.string(), count: z.number().int() }),
+  z.object({
+    rank: z.number().int(),
+    label: z.string(),
+    count: z.number().int(),
+    newestAt: z.date().nullable().describe('When the newest report with this rating was added'),
+  }),
 )
 
 export type ReportRatingFilters = z.output<typeof GetReportRatingsSchema>

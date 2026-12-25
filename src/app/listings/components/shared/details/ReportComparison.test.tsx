@@ -30,8 +30,13 @@ function show() {
       'reportRatings.counts': (input) => {
         const { deviceId } = input as { deviceId: string }
         return [
-          { rank: 1, label: 'Perfect', count: deviceId === 'odin' ? 3 : 0 },
-          { rank: 2, label: 'Great', count: deviceId === 'odin' ? 2 : 0 },
+          {
+            rank: 1,
+            label: 'Perfect',
+            count: deviceId === 'odin' ? 3 : 0,
+            newestAt: new Date(2024, 0, 11),
+          },
+          { rank: 2, label: 'Great', count: deviceId === 'odin' ? 2 : 0, newestAt: null },
         ]
       },
     }),
@@ -45,8 +50,8 @@ beforeEach(() => {
 it('shows the reports on the device of the report', async () => {
   show()
 
-  const link = await screen.findByRole('link', { name: /3 of 5 reports are Perfect/ })
-  expect(link).toHaveTextContent('On this device')
+  const link = await screen.findByRole('link', { name: /Perfect on this device/ })
+  expect(link).toHaveTextContent('3 of 5 reports, newest Jan 2024')
   expect(link).toHaveAttribute('href', '/games/game?deviceIds=odin')
   expect(screen.getAllByRole('link')).toHaveLength(1)
 })
@@ -58,7 +63,7 @@ it('needs one row when the report is about my device', async () => {
   ]
   show()
 
-  expect(await screen.findByRole('link')).toHaveTextContent('On my device')
+  expect(await screen.findByRole('link')).toHaveTextContent('Perfect on my device')
   expect(screen.getByText('Match: device')).toBeInTheDocument()
 })
 

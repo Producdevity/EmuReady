@@ -7,6 +7,7 @@ import { type ReportCountsRepository } from '@/features/reports/server/report-co
 import { type ListViewer } from '@/features/reports/server/report-visibility.policy'
 import { findVerdict } from '@/features/reports/shared/find-verdict'
 import { findBest, type RatingShare, WORST_GOOD_RANK } from '@/features/reports/shared/good-ratings'
+import { newestDate } from '@/features/reports/shared/newest-date'
 import { type HardwareScope } from '@/features/reports/shared/rated-hardware.schemas'
 import { type ReportBlockGuard } from '@/features/reports/shared/report-blocks'
 import { ResourceError } from '@/lib/errors'
@@ -139,7 +140,13 @@ export class GameAnswerService {
 
 function verdictOf(tallies: AnswerTally[], scales: Scale[]): GameAnswer['verdict'] | null {
   const verdict = findVerdict(tallies, scales)
-  return verdict && { ...verdict, total: countReports(tallies) }
+  return (
+    verdict && {
+      ...verdict,
+      total: countReports(tallies),
+      newestAt: newestDate(tallies.map((tally) => tally.newestAt)),
+    }
+  )
 }
 
 /** The best emulator of the narrowest scope that has one, else the most reported one. */

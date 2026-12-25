@@ -9,6 +9,7 @@ import { ResultsArea } from '@/features/reports/browse/client/results/ResultsAre
 import { TitleSkeleton } from '@/features/reports/browse/client/results/TitleSkeleton'
 import { useMediaQuery } from '@/hooks/useMediaQuery'
 import useMounted from '@/hooks/useMounted'
+import { cn } from '@/lib/utils'
 import { formatCountLabel } from '@/utils/text'
 import { AddReportLink } from './AddReportLink'
 import { ColumnsMenu } from './ColumnsMenu'
@@ -71,24 +72,27 @@ export function ReportsBrowser(props: Props) {
         skeleton={<ReportSkeletons />}
       >
         {reports && renderReports(reports)}
-        {pagination && (
-          <Pagination
-            page={pagination.page}
-            totalPages={pagination.pages}
-            totalItems={pagination.total}
-            itemsPerPage={pagination.limit}
-            onPageChange={browser.setPage}
-          />
-        )}
-        {pagination && (
-          <MoreReports controls={controls} summary={summary} total={pagination.total} />
-        )}
-        {reports && reports.length > 0 && (
-          <div className="mt-8 flex justify-center">
-            <AddReportLink type={type} size="sm" />
-          </div>
-        )}
-        {props.footer}
+        {/* The table is taller than its skeleton, so a press here would miss while it takes over. */}
+        <div className={cn(!isMounted && 'desk:invisible')}>
+          {pagination && (
+            <Pagination
+              page={pagination.page}
+              totalPages={pagination.pages}
+              totalItems={pagination.total}
+              itemsPerPage={pagination.limit}
+              onPageChange={browser.setPage}
+            />
+          )}
+          {pagination && (
+            <MoreReports controls={controls} summary={summary} total={pagination.total} />
+          )}
+          {reports && reports.length > 0 && (
+            <div className="mt-8 flex justify-center">
+              <AddReportLink type={type} size="sm" />
+            </div>
+          )}
+          {props.footer}
+        </div>
       </ResultsArea>
     </BrowseLayout>
   )

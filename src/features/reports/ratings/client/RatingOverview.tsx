@@ -1,7 +1,12 @@
-import { RatingMatrix, Skeleton } from '@/components/ui'
+import { RatingMatrix } from '@/components/ui'
+import { RATING_COUNT } from '@/data/ratings'
 import { type useReportRatings } from './useReportRatings'
 
-const RATING_COUNT = 8
+const NO_COUNTS = Array.from({ length: RATING_COUNT }, (_, index) => ({
+  rank: index + 1,
+  label: '',
+  count: 0,
+}))
 
 interface Props {
   ratings: ReturnType<typeof useReportRatings>
@@ -10,23 +15,15 @@ interface Props {
   className?: string
 }
 
-/** The rating matrix once its counts are there. Shows nothing without reports. */
+/** The rating matrix, with empty holes until its counts are there. */
 export function RatingOverview(props: Props) {
-  const { counts, total, isError } = props.ratings
-  if (isError || total === 0) return null
-
   return (
     <div className={props.className}>
-      {counts ? (
-        <RatingMatrix ratings={counts} rows={props.rows} dotsPerRow={props.dotsPerRow} />
-      ) : (
-        <div
-          className="mb-13.5"
-          style={{ aspectRatio: `${RATING_COUNT * props.dotsPerRow} / ${props.rows}` }}
-        >
-          <Skeleton className="size-full rounded-control" />
-        </div>
-      )}
+      <RatingMatrix
+        ratings={props.ratings.counts ?? NO_COUNTS}
+        rows={props.rows}
+        dotsPerRow={props.dotsPerRow}
+      />
     </div>
   )
 }

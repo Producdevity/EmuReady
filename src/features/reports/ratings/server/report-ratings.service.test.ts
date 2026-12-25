@@ -7,7 +7,9 @@ const ratingScale = vi.fn().mockResolvedValue([
   { id: 6, rank: 2, label: 'Great' },
 ])
 const byRating = vi.fn().mockResolvedValue([{ key: null, performanceId: 7, count: 2 }])
-const service = new ReportRatingsService({ ratingScale, byRating })
+const newestAt = new Date('2026-12-23T10:00:00Z')
+const newestByRating = vi.fn().mockResolvedValue(new Map([[7, newestAt]]))
+const service = new ReportRatingsService({ ratingScale, byRating, newestByRating })
 const deviceId = '00000000-0000-4000-a000-000000000001'
 
 beforeEach(() => {
@@ -17,8 +19,8 @@ beforeEach(() => {
 
 it('names every rating, also those without reports', async () => {
   await expect(service.counts({}, false)).resolves.toEqual([
-    { rank: 1, label: 'Perfect', count: 2 },
-    { rank: 2, label: 'Great', count: 0 },
+    { rank: 1, label: 'Perfect', count: 2, newestAt },
+    { rank: 2, label: 'Great', count: 0, newestAt: null },
   ])
 })
 

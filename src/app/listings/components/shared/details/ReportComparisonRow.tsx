@@ -1,14 +1,16 @@
 'use client'
 
 import { ChevronRight } from 'lucide-react'
+import { ReportFacts } from '@/components/listings/ReportFacts'
 import { ListRow, RatingRail, Skeleton } from '@/components/ui'
+import { summarizeRatings } from '@/features/reports/ratings/shared/summarize-ratings'
 import { api } from '@/lib/api'
-import { describeMostChosen, getMostChosen } from './most-chosen'
 
 interface Props {
   gameId: string
   deviceId: string
-  text: string
+  /** "this device" or "my AYN Odin 2". */
+  place: string
   isShownWithoutReports?: boolean
 }
 
@@ -25,17 +27,25 @@ export function ReportComparisonRow(props: Props) {
   }
   if (!ratings) return null
 
-  const mostChosen = getMostChosen(ratings)
-  if (!mostChosen && !props.isShownWithoutReports) return null
+  const { verdict, total, newestAt } = summarizeRatings(ratings)
+  if (!verdict && !props.isShownWithoutReports) return null
 
   return (
     <ListRow
       href={`/games/${gameId}?deviceIds=${deviceId}`}
-      title={mostChosen ? describeMostChosen(mostChosen) : 'No reports'}
-      detail={props.text}
+      title={verdict ? `${verdict.label} on ${props.place}` : 'No reports'}
+      detail={
+        verdict ? (
+          <span className="block max-desk:@container/facts">
+            <ReportFacts count={verdict.count} total={total} newestAt={newestAt} />
+          </span>
+        ) : (
+          `On ${props.place}`
+        )
+      }
       trailing={
         <>
-          {mostChosen && <RatingRail rank={mostChosen.rank} />}
+          {verdict && <RatingRail rank={verdict.rank} />}
           <ChevronRight aria-hidden className="size-4.5 shrink-0 text-soft" />
         </>
       }

@@ -21,6 +21,7 @@ export const GetGameAnswerSchema = z
 const VerdictSchema = RatingSchema.extend({
   count: ReportCountSchema.describe('Reports that give this rating'),
   total: ReportCountSchema,
+  newestAt: z.date().nullable().describe('When the newest report was added'),
 })
 
 export const GameAnswerSchema = z

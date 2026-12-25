@@ -1,14 +1,20 @@
-import { type ReactNode } from 'react'
+'use client'
+
+import { type ReactNode, useRef } from 'react'
 import { getRatingColors } from '@/data/ratings'
 import { cn } from '@/lib/utils'
 import { type PerformanceRank } from '@/types/api'
 import { isRatingShown, type ShownRatings } from '@/utils/shown-ratings'
 import { formatCountLabel } from '@/utils/text'
+import { useHoleWave, WAVE_STEP_MS } from './useHoleWave'
+import dots from './rating-dots.module.css'
 
 const REPORTS_PER_DOT = [1, 2, 5, 10, 20, 50, 100, 200, 500, 1000, 2000, 5000]
 
-/** New dots drop in from the worst rating to the best. */
-const COLUMN_DELAY_MS = 12
+/** Dots move one after the other, those of one rating within this time. */
+const DOT_STEP_MS = 12
+const MAX_DROP_DELAY_MS = 90
+const MAX_TURN_DELAY_MS = 170
 
 interface RatingTotal {
   rank: PerformanceRank
@@ -18,7 +24,7 @@ interface RatingTotal {
 
 interface Props {
   ratings: readonly RatingTotal[]
-  /** The others fade. */
+  /** The dots of the others sink into their holes. */
   shownRatings?: ShownRatings
   rows?: number
   dotsPerRow?: number
@@ -31,7 +37,9 @@ interface Props {
   className?: string
 }
 
+/** How the reports are spread over the ratings. The holes stay the same, only the dots change. */
 export function RatingMatrix(props: Props) {
+  const matrixRef = useRef<HTMLDivElement>(null)
   const rows = props.rows ?? 12
   const dotsPerRow = props.dotsPerRow ?? 3
   const ratings = props.ratings.toSorted((a, b) => b.rank - a.rank)
@@ -40,51 +48,53 @@ export function RatingMatrix(props: Props) {
     REPORTS_PER_DOT.find((size) => highest / size <= rows * dotsPerRow) ??
     Math.ceil(highest / (rows * dotsPerRow))
 
+  useHoleWave(matrixRef, ratings.map((rating) => rating.count).join())
+
   return (
     <figure className={cn('@container max-w-140', props.className)}>
-      <ol className="flex">
-        {ratings.map((rating, position) => (
-          <li key={rating.rank} className="group min-w-0 flex-1 text-center">
-            <span
-              aria-hidden
-              className={cn(
-                'flex flex-wrap-reverse content-start bg-[radial-gradient(circle,var(--dot)_0_20%,transparent_24%)] transition-opacity',
-                !isRatingShown(props.shownRatings ?? [], rating.rank) && 'opacity-20',
-                getRatingColors(rating.rank).fill,
-              )}
-              style={{
-                aspectRatio: `${dotsPerRow} / ${rows}`,
-                backgroundSize: `${100 / dotsPerRow}% ${100 / rows}%`,
-              }}
-            >
-              {Array.from({ length: getDotCount(rating.count, reportsPerDot) }, (_, index) => (
-                <span
-                  key={index}
-                  className="aspect-square p-[3.5%] transition-[translate,opacity] duration-250 ease-spring starting:-translate-y-3 starting:opacity-0"
-                  style={{
-                    width: `${100 / dotsPerRow}%`,
-                    transitionDelay: `${position * COLUMN_DELAY_MS}ms`,
-                  }}
-                >
-                  <span className="block size-full rounded-full bg-current shadow-[inset_1px_1px_2px_rgb(255_255_255/0.5)]" />
-                </span>
-              ))}
-            </span>
-            <span
-              className={cn(
-                props.children || props.isBare
-                  ? 'sr-only'
-                  : 'mt-2 block text-[0.78rem] leading-4 tracking-tight wrap-normal @max-[27rem]:text-[0.6875rem] @max-[27rem]:group-even:pt-4',
-                rating.count > 0 ? 'font-semibold' : 'text-soft',
-              )}
-            >
-              {rating.label || '\u00a0'}
-              <span className="sr-only">{`: ${formatCountLabel('report', rating.count)}`}</span>
-            </span>
-          </li>
-        ))}
-      </ol>
-      {props.children}
+      <div
+        ref={matrixRef}
+        className={cn(dots.dots, dots.matrix)}
+        style={{ '--columns': ratings.length * dotsPerRow, '--rows': rows }}
+      >
+        <ol className="flex">
+          {ratings.map((rating, position) => (
+            <li key={rating.rank} className="group min-w-0 flex-1 text-center">
+              <span aria-hidden className={cn(dots.column, getRatingColors(rating.rank).fill)}>
+                <span className={cn(dots.holes, dots.narrow)} />
+                <span data-holes className={cn(dots.holes, dots.wide)} />
+                {Array.from({ length: rows * dotsPerRow }, (_, index) => (
+                  <span
+                    key={index}
+                    className={cn(
+                      dots.dot,
+                      dots.matrixDot,
+                      index >= getDotCount(rating.count, reportsPerDot) && dots.away,
+                      !isRatingShown(props.shownRatings ?? [], rating.rank) && dots.sunk,
+                    )}
+                    style={{
+                      '--drop': `${position * WAVE_STEP_MS + Math.min(index * DOT_STEP_MS, MAX_DROP_DELAY_MS)}ms`,
+                      '--turn': `${Math.min(index * DOT_STEP_MS, MAX_TURN_DELAY_MS)}ms`,
+                    }}
+                  />
+                ))}
+              </span>
+              <span
+                className={cn(
+                  props.children || props.isBare
+                    ? 'sr-only'
+                    : 'mt-2 block text-[0.78rem] leading-4 tracking-tight wrap-normal @max-[27rem]:text-[0.6875rem] @max-[27rem]:group-even:pt-4',
+                  rating.count > 0 ? 'font-semibold' : 'text-soft',
+                )}
+              >
+                {rating.label || '\u00a0'}
+                <span className="sr-only">{`: ${formatCountLabel('report', rating.count)}`}</span>
+              </span>
+            </li>
+          ))}
+        </ol>
+        {props.children}
+      </div>
       {!props.isBare && (
         <figcaption className="mt-2.5 flex flex-wrap justify-between gap-x-3 text-sm text-soft">
           {props.summary}

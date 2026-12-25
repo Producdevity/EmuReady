@@ -11,7 +11,7 @@ import { HomeGamesSkeleton } from './components/HomeGamesSkeleton'
 import { HomeIntro } from './components/HomeIntro'
 import { HomeNewestReports } from './components/HomeNewestReports'
 import { HomeRatings } from './components/HomeRatings'
-import { HomeRatingsSkeleton } from './components/HomeRatingsSkeleton'
+import { HomeRatingsCard } from './components/HomeRatingsCard'
 import { HomeStart } from './components/HomeStart'
 
 function Home() {
@@ -21,7 +21,7 @@ function Home() {
         <Suspense fallback={<HomeIntro />}>
           <HomeStart />
         </Suspense>
-        <Suspense fallback={<HomeRatingsSkeleton />}>
+        <Suspense fallback={<HomeRatingsCard />}>
           <HomeRatings />
         </Suspense>
       </div>

@@ -101,9 +101,9 @@ beforeEach(() => {
   user.isSignedIn = false
   replace.mockReset()
   readRatings.mockReset().mockReturnValue([
-    { rank: 1, label: 'Perfect', count: 2 },
-    { rank: 2, label: 'Great', count: 1 },
-    { rank: 3, label: 'Playable', count: 2 },
+    { rank: 1, label: 'Perfect', count: 2, newestAt: new Date(2024, 0, 11) },
+    { rank: 2, label: 'Great', count: 1, newestAt: new Date(2023, 5, 2) },
+    { rank: 3, label: 'Playable', count: 2, newestAt: new Date(2022, 1, 3) },
   ])
   readGames
     .mockReset()
@@ -118,7 +118,9 @@ it('lets a new visitor choose a device and answers for all devices until then', 
   expect(
     await screen.findByRole('heading', { level: 1, name: 'Check if a game runs on your device' }),
   ).toBeVisible()
-  expect(await screen.findByText(/of 5 reports say Great or better/)).toHaveTextContent('3')
+  expect((await screen.findByText('2 of 5')).parentElement?.parentElement).toHaveTextContent(
+    'Playable, 2 of 5 reports, newest Jan 2024',
+  )
   expect(
     await screen.findByRole('heading', { name: 'Games that run well on most devices' }),
   ).toBeVisible()
@@ -175,10 +177,10 @@ it('prefers the device in the address and leads back to the own one', async () =
   expect(replace).toHaveBeenCalledWith(`/?deviceId=${odin.id}`, { scroll: false })
 })
 
-it('says when a device has no reports', async () => {
+it('keeps the empty board when a device has no reports', async () => {
   readRatings.mockReturnValue([{ rank: 1, label: 'Perfect', count: 0 }])
   renderHome(`/?deviceId=${deck.id}`)
 
   expect(await screen.findByText('No reports for this device yet.')).toBeVisible()
-  expect(screen.queryByRole('figure')).toBeNull()
+  expect(screen.getByRole('figure')).toBeVisible()
 })

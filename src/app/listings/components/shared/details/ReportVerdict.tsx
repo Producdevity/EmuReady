@@ -29,7 +29,7 @@ export function ReportVerdict(props: Props) {
         {props.hardwareDetail}
       </div>
       <Verdict label={performance.label} rank={performance.rank} className="mt-2" />
-      <RatingRail rank={performance.rank} className="mt-3 h-4 w-full max-w-80" />
+      <RatingRail rank={performance.rank} size="lg" className="mt-2.5 w-full max-w-80" />
       {performance.description && <p className="mt-3">{performance.description}</p>}
     </div>
   )

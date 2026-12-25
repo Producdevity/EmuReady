@@ -1,0 +1,177 @@
+/* A matte dot in a dark round hole. Holes and dots stand on whole pixels of the screen, so their
+   centers are the same point. */
+.dots {
+  --pixel: 1px;
+  --hole-face: color-mix(in srgb, var(--ink) 44%, var(--ground));
+  --hole-depth: color-mix(in srgb, var(--ink) 66%, var(--ground));
+  --hole-light: color-mix(in srgb, #fff 92%, var(--ground));
+  --dot-light: rgb(255 255 255 / 0.62);
+  --dot-shade: rgb(0 0 0 / 0.17);
+  --dot-shadow: color-mix(in srgb, var(--ink) 40%, transparent);
+
+  position: relative;
+  display: block;
+  -webkit-print-color-adjust: exact;
+  print-color-adjust: exact;
+}
+
+:global(.dark) .dots {
+  --hole-face: #020304;
+  --hole-depth: #000;
+  --hole-light: rgb(255 255 255 / 0.27);
+  --dot-light: rgb(255 255 255 / 0.5);
+  --dot-shade: rgb(0 0 0 / 0.2);
+  --dot-shadow: rgb(0 0 0 / 0.6);
+}
+
+@media (min-resolution: 1.5dppx) {
+  .dots {
+    --pixel: 0.5px;
+  }
+}
+
+@media (min-resolution: 2.5dppx) {
+  .dots {
+    --pixel: calc(1px / 3);
+  }
+}
+
+.holes {
+  background-image:
+    radial-gradient(
+      circle closest-side at 50% 46%,
+      var(--hole-depth) 0 calc(var(--hole-radius) - 16%),
+      transparent calc(var(--hole-radius) - 4%)
+    ),
+    radial-gradient(
+      circle closest-side at 50% 50%,
+      var(--hole-face) 0 calc(var(--hole-radius) - 5%),
+      transparent var(--hole-radius)
+    ),
+    radial-gradient(
+      circle closest-side at 50% 56%,
+      var(--hole-light) 0 calc(var(--hole-radius) - 3%),
+      transparent calc(var(--hole-radius) + 3%)
+    );
+}
+
+.dot {
+  display: block;
+  width: 1em;
+  height: 1em;
+  font-size: var(--dot-size);
+  background: currentcolor;
+  border-radius: 50%;
+  box-shadow:
+    inset 0 0.09em 0.09em -0.02em var(--dot-light),
+    inset 0 -0.1em 0.12em -0.02em var(--dot-shade),
+    0 0.05em 0.13em var(--dot-shadow);
+}
+
+/* Eight holes. The first starts under the first letter of the text around the rail. */
+.rail {
+  --hole-radius: 36%;
+  --edge: calc(var(--height) * 0.18);
+  --step: calc((100cqw - 2 * var(--edge)) / 7);
+
+  width: calc(var(--step) * 8);
+  height: var(--height);
+  margin-left: calc(var(--edge) - var(--step) / 2);
+  background-size: var(--step) 100%;
+}
+
+.railDot {
+  position: absolute;
+  top: calc((var(--height) - var(--dot-size)) / 2);
+  left: calc(var(--step) * var(--position));
+  transform: translateX(calc(var(--step) / 2 - 50%));
+}
+
+.matrix {
+  --cell: calc(100cqw / var(--columns));
+  --inset: calc(var(--cell) * 0.1);
+  --dot-size: calc(var(--cell) - 2 * var(--inset));
+
+  width: calc(var(--cell) * var(--columns));
+  margin-inline: auto;
+}
+
+@supports (width: round(down, 1px, 1px)) {
+  .rail {
+    --step: round(down, calc((100cqw - 2 * var(--edge)) / 7), var(--pixel));
+
+    margin-left: round(calc(var(--edge) - var(--step) / 2), var(--pixel));
+  }
+
+  .matrix {
+    --cell: round(down, calc(100cqw / var(--columns)), var(--pixel));
+    --inset: round(calc(var(--cell) * 0.1), var(--pixel));
+
+    margin-inline: round(down, calc((100cqw - var(--cell) * var(--columns)) / 2), var(--pixel)) 0;
+  }
+}
+
+.column {
+  position: relative;
+  display: flex;
+  flex-wrap: wrap-reverse;
+  align-content: flex-start;
+  height: calc(var(--cell) * var(--rows));
+}
+
+/* The wave fades the holes out over smaller ones, which makes each hole look narrower. */
+.wide,
+.narrow {
+  position: absolute;
+  inset: 0;
+  background-size: var(--cell) var(--cell);
+}
+
+.wide {
+  --hole-radius: 43%;
+}
+
+.narrow {
+  --hole-radius: 24%;
+}
+
+.matrixDot {
+  position: relative;
+  flex: none;
+  margin: var(--inset);
+  transition:
+    opacity 0.15s linear var(--drop),
+    translate 0.3s cubic-bezier(0.3, 1.2, 0.5, 1) var(--drop),
+    scale 0.3s cubic-bezier(0.3, 1.2, 0.5, 1) var(--drop),
+    transform 0.44s cubic-bezier(0.3, 2.1, 0.45, 1) var(--turn);
+}
+
+.sunk {
+  transform: scale(0.52);
+  box-shadow:
+    inset 0 0.16em 0.12em rgb(0 0 0 / 0.42),
+    0 0.05em 0 var(--hole-light);
+  transition:
+    opacity 0.15s linear var(--drop),
+    translate 0.3s cubic-bezier(0.3, 1.2, 0.5, 1) var(--drop),
+    scale 0.3s cubic-bezier(0.3, 1.2, 0.5, 1) var(--drop),
+    transform 0.19s cubic-bezier(0.5, 0, 0.8, 0.5) var(--turn);
+}
+
+/* Shrinks where it is. Then it waits above its hole for the next drop. */
+.away {
+  opacity: 0;
+  scale: 0.3;
+  translate: 0 -26px;
+  transition:
+    opacity 0.12s linear 0.05s,
+    scale 0.16s cubic-bezier(0.5, 0, 0.8, 0.5),
+    translate 0s linear 0.17s,
+    transform 0s linear 0.17s;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .matrixDot {
+    transition: none;
+  }
+}
