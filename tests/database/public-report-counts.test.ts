@@ -1,5 +1,5 @@
 import { afterAll, beforeAll, describe, expect, it } from 'vitest'
-import { ReportRatingsRepository } from '@/features/reports/ratings/server/report-ratings.repository'
+import { createReportRatingsService } from '@/features/reports/ratings/server/report-ratings.service'
 import { DevicesRepository } from '@/server/repositories/devices.repository'
 import { EmulatorsRepository } from '@/server/repositories/emulators.repository'
 import { GamesRepository } from '@/server/repositories/games.repository'
@@ -145,14 +145,13 @@ describe('games', () => {
 })
 
 describe('report ratings', () => {
-  const repository = new ReportRatingsRepository(db)
+  const service = createReportRatingsService(db)
 
   it('counts public reports per rating for a device or an emulator', async () => {
     const { busy, catalog } = scenario
     const { label } = catalog.performance
     const count = async (filters: { deviceId?: string; emulatorId?: string }, showNsfw = false) =>
-      (await repository.countByRating(filters, showNsfw)).find((entry) => entry.label === label)
-        ?.count
+      (await service.counts(filters, showNsfw)).find((entry) => entry.label === label)?.count
 
     expect(await count({ deviceId: busy.id })).toBe(2)
     expect(await count({ deviceId: busy.id }, true)).toBe(3)
@@ -160,7 +159,7 @@ describe('report ratings', () => {
   })
 
   it('keeps ratings without a report, from the best to the worst', async () => {
-    const ratings = await repository.countByRating({ deviceId: scenario.empty.id }, false)
+    const ratings = await service.counts({ deviceId: scenario.empty.id }, false)
     const ranks = ratings.map((rating) => rating.rank)
 
     expect(ratings.every((rating) => rating.count === 0)).toBe(true)

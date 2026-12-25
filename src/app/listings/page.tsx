@@ -1,8 +1,9 @@
 import { type Metadata } from 'next'
 import { Suspense } from 'react'
-import { LoadingSpinner } from '@/components/ui'
+import { BrowseSkeleton } from '@/features/reports/browse/client/BrowseSkeleton'
+import { ReportSkeletons } from '@/features/reports/browse/client/reports/ReportSkeletons'
 import { generatePageMetadata } from '@/lib/seo/metadata'
-import { ListingsPage } from './ListingsPage'
+import { ReportsPage } from './ReportsPage'
 
 export const metadata: Metadata = generatePageMetadata(
   'Handheld Compatibility Reports',
@@ -12,8 +13,14 @@ export const metadata: Metadata = generatePageMetadata(
 
 export default function Page() {
   return (
-    <Suspense fallback={<LoadingSpinner size="lg" />}>
-      <ListingsPage />
+    <Suspense
+      fallback={
+        <BrowseSkeleton title="Handheld Reports">
+          <ReportSkeletons />
+        </BrowseSkeleton>
+      }
+    >
+      <ReportsPage type="handheld" />
     </Suspense>
   )
 }

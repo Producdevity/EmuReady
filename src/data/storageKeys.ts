@@ -25,9 +25,16 @@ const storageKeys = {
     listingsPageSize: `${PREFIX}listings_page_size`,
     pcListingsPageSize: `${PREFIX}pc_listings_page_size`,
   },
+  reportFilters: {
+    usesMyDevice: `${PREFIX}report_filters_uses_my_device`,
+    myDevices: `${PREFIX}report_filters_my_devices`,
+    otherType: `${PREFIX}report_filters_other_type`,
+  },
+  reportColumns: {
+    handheld: `${PREFIX}handheld_report_columns`,
+    pc: `${PREFIX}pc_report_columns`,
+  },
   columnVisibility: {
-    listings: `${PREFIX}listings_column_visibility`,
-    games: `${PREFIX}games_column_visibility`,
     adminApprovals: `${PREFIX}admin_approvals_column_visibility`,
     adminPcListingApprovals: `${PREFIX}admin_pc_listing_approvals_column_visibility`,
     adminGameApprovals: `${PREFIX}admin_game_approvals_column_visibility`,
@@ -52,7 +59,6 @@ const storageKeys = {
     adminCpus: `${PREFIX}admin_cpus_column_visibility`,
     adminGpus: `${PREFIX}admin_gpus_column_visibility`,
     adminPcListings: `${PREFIX}admin_pc_listings_column_visibility`,
-    pcListings: `${PREFIX}pc_listings_column_visibility`,
     adminBadges: `${PREFIX}admin_badges_column_visibility`,
     adminApiKeys: `${PREFIX}admin_api_keys_column_visibility`,
     developerApiKeys: `${PREFIX}developer_api_keys_column_visibility`,

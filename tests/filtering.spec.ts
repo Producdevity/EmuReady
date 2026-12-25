@@ -1,146 +1,142 @@
 import { test, expect } from './fixtures'
-import { closePicker, openPicker, searchPicker } from './helpers/pickers'
+import {
+  chooseFilterOption,
+  closeFilterPanel,
+  getFilterRow,
+  openFilterPanel,
+} from './helpers/filters'
+import { GamesPage } from './pages/GamesPage'
 import { ListingsPage } from './pages/ListingsPage'
 import type { Page } from '@playwright/test'
 
-async function waitForListingsTableIdle(page: Page) {
-  const tableBody = page.locator('table tbody').first()
-  const firstRow = page.locator('table tbody tr').first()
-  const noListingsMessage = page.getByText(/no reports found/i)
-
-  await expect(firstRow.or(noListingsMessage)).toBeVisible()
-  if (await tableBody.isVisible()) {
-    await expect(tableBody).not.toHaveClass(/opacity-50/)
-  }
+async function openReports(page: Page) {
+  const listingsPage = new ListingsPage(page)
+  await listingsPage.goto()
+  await listingsPage.verifyPageLoaded()
+  await expect(listingsPage.listingItems.first()).toBeVisible()
+  return listingsPage
 }
 
-async function selectFirstFilterOption(
-  page: Page,
-  filterName: string,
-  expectedParam: string,
-  optionText?: string,
-) {
-  const surface = await openPicker(page, filterName)
-  const option = optionText
-    ? await searchPicker(surface, optionText)
-    : surface.getByRole('option').first()
-  await option.click()
-  await expect(option).toHaveAttribute('aria-selected', 'true')
-  await expect(page).toHaveURL(new RegExp(`[?&]${expectedParam}=`))
-  await surface.getByRole('button', { name: 'Done' }).click()
-  await expect(surface).toBeHidden()
-  await waitForListingsTableIdle(page)
-}
+test.describe('Report filters', () => {
+  test('shows every handheld filter beside the reports', async ({ page }) => {
+    await openReports(page)
 
-test.describe('Filtering Tests', () => {
-  for (const route of ['/listings', '/pc-listings']) {
-    test(`keeps page scrolling enabled after collapsing desktop filters on ${route}`, async ({
-      page,
-    }) => {
-      await page.setViewportSize({ width: 1280, height: 800 })
-      await page.goto(route)
-      await waitForListingsTableIdle(page)
-      await page.getByRole('button', { name: 'Collapse filters', exact: true }).click()
-
-      await expect(page.getByRole('button', { name: 'Expand filters', exact: true })).toBeVisible()
-      await expect(page.getByRole('dialog')).toHaveCount(0)
-      await expect(page.locator('body')).not.toHaveCSS('overflow', 'hidden')
-    })
-  }
-
-  test('should close a filter dropdown with Escape', async ({ page }) => {
-    const listingsPage = new ListingsPage(page)
-    await listingsPage.goto()
-    await listingsPage.verifyPageLoaded()
-    await expect(listingsPage.listingItems.first()).toBeVisible()
-
-    const surface = await openPicker(page, 'Devices')
-    await expect(surface.getByRole('option').first()).toBeVisible()
-    await closePicker(surface)
-    await expect(listingsPage.deviceFilter).toBeFocused()
+    for (const name of ['Device or chip', 'System', 'Emulator', 'Emulator settings']) {
+      await expect(getFilterRow(page, name)).toBeVisible()
+    }
+    await expect(page.getByRole('slider', { name: 'Minimum rating' })).toBeVisible()
   })
 
-  test('should display filter controls on the listings page', async ({ page }) => {
-    const listingsPage = new ListingsPage(page)
-    await listingsPage.goto()
-    await listingsPage.verifyPageLoaded()
+  test('filters by emulator', async ({ page }) => {
+    const listingsPage = await openReports(page)
+    const name = await listingsPage.getFirstListingCell('Emulator')
 
-    await expect(listingsPage.deviceFilter).toBeVisible()
-    await expect(listingsPage.emulatorFilter).toBeVisible()
-    await expect(listingsPage.performanceFilter).toBeVisible()
-    await expect(listingsPage.systemFilter).toBeVisible()
-  })
+    const panel = await openFilterPanel(page, 'Emulator')
+    await chooseFilterOption(panel, name)
 
-  test('should filter listings by device', async ({ page }) => {
-    const listingsPage = new ListingsPage(page)
-    await listingsPage.goto()
-    await listingsPage.verifyPageLoaded()
-    await expect(listingsPage.listingItems.first()).toBeVisible()
-
-    const deviceName = await listingsPage.getFirstListingCell('Device')
-    await selectFirstFilterOption(page, 'Devices', 'deviceIds', deviceName)
-    await listingsPage.expectColumn('Device', deviceName)
-  })
-
-  test('should filter listings by emulator', async ({ page }) => {
-    const listingsPage = new ListingsPage(page)
-    await listingsPage.goto()
-    await listingsPage.verifyPageLoaded()
-    await expect(listingsPage.listingItems.first()).toBeVisible()
-
-    await page.getByRole('button', { name: 'Emulator Names' }).click()
-    await expect(page.getByRole('button', { name: 'Emulator Logos' })).toBeVisible()
-    const emulatorName = await listingsPage.getFirstListingCell('Emulator')
-    await selectFirstFilterOption(page, 'Emulators', 'emulatorIds', emulatorName)
-    await listingsPage.expectColumn('Emulator', emulatorName)
-  })
-
-  test('should filter listings by performance rating', async ({ page }) => {
-    const listingsPage = new ListingsPage(page)
-    await listingsPage.goto()
-    await listingsPage.verifyPageLoaded()
-    await expect(listingsPage.listingItems.first()).toBeVisible()
-
-    const performance = await listingsPage.getFirstListingCell('Performance')
-    await selectFirstFilterOption(page, 'Performance', 'performanceIds', performance)
-    await listingsPage.expectColumn('Performance', performance)
-  })
-
-  test('should apply multiple filters and clear them', async ({ page }) => {
-    const listingsPage = new ListingsPage(page)
-    await listingsPage.goto()
-    await listingsPage.verifyPageLoaded()
-    await expect(listingsPage.listingItems.first()).toBeVisible()
-
-    const deviceName = await listingsPage.getFirstListingCell('Device')
-    await selectFirstFilterOption(page, 'Emulators', 'emulatorIds')
     await expect(page).toHaveURL(/[?&]emulatorIds=/)
+    await closeFilterPanel(panel)
+    await listingsPage.expectColumn('Emulator', name)
+  })
 
-    await selectFirstFilterOption(page, 'Devices', 'deviceIds', deviceName)
+  test('filters by one device, which then needs no column', async ({ page }) => {
+    const listingsPage = await openReports(page)
+    const name = await listingsPage.getFirstListingCell('Device')
+
+    const panel = await openFilterPanel(page, 'Device or chip')
+    await chooseFilterOption(panel, name)
+
     await expect(page).toHaveURL(/[?&]deviceIds=/)
+    await closeFilterPanel(panel)
+    await expect(getFilterRow(page, 'Device or chip')).toContainText(name)
+    await expect(page.getByRole('columnheader', { name: 'Device' })).toBeHidden()
+  })
 
-    await expect(listingsPage.clearFiltersButton).toBeVisible()
+  test('opens a filter over the column and leaves the games where they are', async ({ page }) => {
+    await page.goto('/games')
+    const game = new GamesPage(page).gameItems.first()
+    await expect(game).toBeVisible()
+    const before = await game.boundingBox()
+
+    const panel = await openFilterPanel(page, 'System')
+
+    await expect(getFilterRow(page, 'System')).toBeHidden()
+    expect(await game.boundingBox()).toEqual(before)
+    await closeFilterPanel(panel)
+    await expect(getFilterRow(page, 'System')).toBeFocused()
+  })
+
+  test('filters by the minimum rating with the keyboard', async ({ page }) => {
+    const listingsPage = await openReports(page)
+
+    await page.getByRole('slider', { name: 'Minimum rating' }).focus()
+    await page.keyboard.press('End')
+
+    await expect(page).toHaveURL(/[?&]minRating=1/)
+    await listingsPage.expectColumn('Rating', 'Perfect')
+  })
+
+  test('returns the focus to the filter after Escape', async ({ page }) => {
+    await openReports(page)
+
+    const panel = await openFilterPanel(page, 'System')
+    await page.keyboard.press('Escape')
+
+    await expect(panel).toBeHidden()
+    await expect(getFilterRow(page, 'System')).toBeFocused()
+  })
+
+  test('closes the panel with the back button', async ({ page }) => {
+    await openReports(page)
+
+    const panel = await openFilterPanel(page, 'System')
+    await page.goBack()
+
+    await expect(panel).toBeHidden()
+    await expect(page).toHaveURL('/listings')
+  })
+
+  test('clears several filters at once', async ({ page }) => {
+    const listingsPage = await openReports(page)
+    const device = await listingsPage.getFirstListingCell('Device')
+    const emulator = await listingsPage.getFirstListingCell('Emulator')
+
+    await chooseFilterOption(await openFilterPanel(page, 'Device or chip'), device)
+    await chooseFilterOption(await openFilterPanel(page, 'Emulator'), emulator)
+    await expect(page).toHaveURL(/[?&]deviceIds=.*emulatorIds=/)
+
     await listingsPage.clearFiltersButton.click()
 
-    await expect(page).not.toHaveURL(/[?&]deviceIds=/)
-    await expect(page).not.toHaveURL(/[?&]emulatorIds=/)
+    await expect(page).not.toHaveURL(/deviceIds=|emulatorIds=/)
     await expect(listingsPage.listingItems.first()).toBeVisible()
   })
 
-  test('should persist filters after navigating back from a listing detail', async ({ page }) => {
-    const listingsPage = new ListingsPage(page)
-    await listingsPage.goto()
-    await listingsPage.verifyPageLoaded()
-    await expect(listingsPage.listingItems.first()).toBeVisible()
-
-    const deviceName = await listingsPage.getFirstListingCell('Device')
-    await selectFirstFilterOption(page, 'Devices', 'deviceIds', deviceName)
-    await expect(page).toHaveURL(/[?&]deviceIds=/)
+  test('keeps the filters after going back from a report', async ({ page }) => {
+    const listingsPage = await openReports(page)
+    const device = await listingsPage.getFirstListingCell('Device')
+    const panel = await openFilterPanel(page, 'Device or chip')
+    await chooseFilterOption(panel, device)
+    await closeFilterPanel(panel)
+    await listingsPage.expectColumn('Device', device)
 
     await listingsPage.clickFirstListing()
     await page.goBack()
-    await listingsPage.verifyPageLoaded()
 
     await expect(page).toHaveURL(/[?&]deviceIds=/)
+    await listingsPage.expectColumn('Device', device)
+  })
+
+  test('keeps the system and the emulator between Handheld and PC', async ({ page }) => {
+    const listingsPage = await openReports(page)
+    const device = await listingsPage.getFirstListingCell('Device')
+    const emulator = await listingsPage.getFirstListingCell('Emulator')
+    await chooseFilterOption(await openFilterPanel(page, 'Device or chip'), device)
+    await chooseFilterOption(await openFilterPanel(page, 'Emulator'), emulator)
+
+    await page.getByRole('tab', { name: /^PC/ }).click()
+    await expect(page).toHaveURL(/\/pc-listings\?emulatorIds=[\w-]+$/)
+
+    await page.getByRole('tab', { name: /^Handheld/ }).click()
+    await expect(page).toHaveURL(/\/listings\?deviceIds=[\w-]+&emulatorIds=[\w-]+$/)
   })
 })

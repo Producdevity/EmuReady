@@ -19,7 +19,7 @@ export class GameSearchRepository extends PrismaRepository {
   async findByTitle(search: GameTitleSearch) {
     const title = escapeLikePattern(search.title)
 
-    const games = await this.prisma.$queryRawTyped(
+    const rows = await this.prisma.$queryRawTyped(
       searchGames(
         title.split(' ').map((word) => `%${word}%`),
         search.title,
@@ -28,6 +28,12 @@ export class GameSearchRepository extends PrismaRepository {
         search.limit,
       ),
     )
-    return games.map((game) => ({ ...game, reportCount: game.reportCount ?? 0 }))
+    return {
+      games: rows.map(({ total: _total, ...game }) => ({
+        ...game,
+        reportCount: game.reportCount ?? 0,
+      })),
+      total: rows[0]?.total ?? 0,
+    }
   }
 }

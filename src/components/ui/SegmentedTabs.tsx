@@ -58,7 +58,9 @@ export function SegmentedTabs<TId extends string>(props: Props<TId>) {
             {tab.count !== undefined && (
               <>
                 {' '}
-                <span className="font-medium text-soft tabular-nums">{tab.count}</span>
+                <span className="font-medium text-soft tabular-nums">
+                  {tab.count.toLocaleString('en')}
+                </span>
               </>
             )}
           </button>

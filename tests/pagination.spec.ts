@@ -51,7 +51,7 @@ test.describe('Pagination Tests', () => {
     await listingsPage.goto()
     await expect(listingsPage.listingItems.first()).toBeVisible()
 
-    await expect(paginationControls(page).getByText(/\d+ to \d+ of \d+ results/)).toBeVisible()
+    await expect(paginationControls(page).getByText(/^1 to \d+ of [\d,]+$/)).toBeVisible()
   })
 
   test('should navigate via numbered page button', async ({ page }) => {
@@ -73,7 +73,7 @@ test.describe('Pagination Tests', () => {
     await expect(listingsPage.listingItems.first()).toBeVisible()
 
     const pagination = paginationControls(page)
-    const lastPageButton = pagination.getByRole('button', { name: 'Go to last page' })
+    const lastPageButton = pagination.getByRole('button', { name: /^Go to page \d+$/ }).last()
     await expect(lastPageButton).toBeVisible()
     await lastPageButton.click()
 

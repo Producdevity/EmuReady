@@ -1,4 +1,5 @@
 import { z } from 'zod'
+import { GpuFilterIdSchema } from '@/features/reports/shared/pc-graphics'
 import { SignedInt32Schema } from '@/schemas/common'
 import { PaginationResultSchema } from '@/schemas/pagination'
 import { PcOs } from '@orm'
@@ -11,10 +12,7 @@ export type GameReportSort = z.output<typeof GameReportSortSchema>
 
 const IdsSchema = z.array(z.uuid()).max(100).default([])
 
-export const INTEGRATED_GRAPHICS_ID = 'integrated'
-export const GpuFilterIdsSchema = z
-  .array(z.union([z.uuid(), z.literal(INTEGRATED_GRAPHICS_ID)]))
-  .max(100)
+export const GpuFilterIdsSchema = z.array(GpuFilterIdSchema).max(100)
 
 const GameReportListInputSchema = z.object({
   gameId: z.uuid(),

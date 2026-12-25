@@ -1,7 +1,7 @@
 'use client'
 
 import { useHomeDevice } from '@/app/home/useHomeDevice'
-import { GameSearchField } from '@/features/games/search/client/GameSearchField'
+import { SiteSearchField } from '@/features/games/search/client/SiteSearchField'
 import { HomeDevicePicker } from './HomeDevicePicker'
 import { HomeIntro } from './HomeIntro'
 import { HomeOwnDevice } from './HomeOwnDevice'
@@ -24,7 +24,7 @@ export function HomeStart() {
           />
         </>
       )}
-      <GameSearchField
+      <SiteSearchField
         location="home"
         results="floating"
         inputClassName="h-13.5 rounded-[1.25rem] text-base desk:h-15 desk:text-lg"

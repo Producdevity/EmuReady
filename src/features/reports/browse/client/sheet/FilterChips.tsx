@@ -1,0 +1,112 @@
+import { X } from 'lucide-react'
+import { Button } from '@/components/ui'
+import { RATING_COUNT } from '@/data/ratings'
+import {
+  type ActiveGroup,
+  getActiveGroups,
+} from '@/features/reports/browse/client/filters/active-filters'
+import { useRatingLabels } from '@/features/reports/browse/client/filters/useRatingLabels'
+import { type ReportFilterControls } from '@/features/reports/browse/client/filters/useReportFilters'
+import { cn } from '@/lib/utils'
+
+interface Props {
+  controls: ReportFilterControls
+  onClear: () => void
+}
+
+export function FilterChips(props: Props) {
+  const { controls } = props
+  const { filters } = controls
+  const ratingLabels = useRatingLabels()
+  const groups = [...getActiveGroups(filters, controls.names.selected), ...getOtherGroups()]
+  if (groups.length === 0) return null
+
+  function getOtherGroups(): ActiveGroup[] {
+    const ratingLabel = ratingLabels.get(filters.minRating)
+    const others: ActiveGroup[] = []
+    if (filters.minRating < RATING_COUNT && ratingLabel) {
+      others.push({
+        id: 'minRating',
+        values: [
+          {
+            id: 'minRating',
+            label: filters.minRating === 1 ? ratingLabel : `${ratingLabel} or better`,
+            filtersWithout: { ...filters, minRating: RATING_COUNT },
+            eventWithout: { name: 'performance', labels: [] },
+          },
+        ],
+      })
+    }
+    if (filters.search !== '') {
+      others.push({
+        id: 'search',
+        values: [
+          {
+            id: 'search',
+            label: `“${filters.search}”`,
+            filtersWithout: { ...filters, search: '' },
+          },
+        ],
+      })
+    }
+    if (filters.onlyMine) {
+      others.push({
+        id: 'onlyMine',
+        values: [
+          {
+            id: 'onlyMine',
+            label: 'Only my reports',
+            filtersWithout: { ...filters, onlyMine: false },
+            eventWithout: { name: 'my_reports', labels: [] },
+          },
+        ],
+      })
+    }
+    return others
+  }
+
+  return (
+    <ul
+      aria-label="Active filters"
+      className="-mx-(--page-side) flex scrollbar-hide items-center gap-2.5 overflow-x-auto px-(--page-side) py-1.5"
+    >
+      {groups.map((group) => (
+        <li
+          key={group.id}
+          className={cn(
+            'flex shrink-0 items-center',
+            group.values.length > 1 && 'rounded-xl bg-well p-1 shadow-sunken',
+          )}
+        >
+          {group.values.map((value, valueIndex) => {
+            const label = group.name ? `${group.name}: ${value.label}` : value.label
+            return (
+              <span key={value.id} className="contents">
+                {valueIndex > 0 && <span className="px-1.75 text-sm text-soft">or</span>}
+                <button
+                  type="button"
+                  aria-label={`Remove ${label}`}
+                  onClick={() => controls.change(value.filtersWithout, value.eventWithout)}
+                  className={cn(
+                    'inline-flex cursor-pointer items-center gap-2 rounded-lg bg-card-face pr-2.5 pl-3.5 text-[0.9375rem] font-medium whitespace-nowrap shadow-low',
+                    group.values.length > 1 ? 'h-9' : 'h-11',
+                  )}
+                >
+                  {label}
+                  <X aria-hidden className="size-4 shrink-0 text-soft" />
+                </button>
+              </span>
+            )
+          })}
+        </li>
+      ))}
+      {controls.activeCount > 1 && (
+        <li className="shrink-0">
+          <Button variant="link" size="sm" onClick={props.onClear} className="h-11 px-2">
+            Clear all
+          </Button>
+        </li>
+      )}
+    </ul>
+  )
+}

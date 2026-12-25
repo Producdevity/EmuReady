@@ -1,9 +1,7 @@
 import { beforeEach, describe, expect, it, vi } from 'vitest'
-import {
-  GetGamePcReportsSchema,
-  INTEGRATED_GRAPHICS_ID,
-} from '@/features/reports/game-reports/shared/game-report-list.schemas'
+import { GetGamePcReportsSchema } from '@/features/reports/game-reports/shared/game-report-list.schemas'
 import { type ListViewer } from '@/features/reports/server/report-visibility.policy'
+import { INTEGRATED_GRAPHICS_ID } from '@/features/reports/shared/pc-graphics'
 import { prisma } from '@/server/db'
 import { ApprovalStatus, PcOs, Role } from '@orm/client'
 import { GameReportFacetsRepository } from './game-report-facets.repository'

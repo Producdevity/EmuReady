@@ -1,0 +1,129 @@
+import { SlidersHorizontal } from 'lucide-react'
+import { type ReactNode } from 'react'
+import { WIDE_QUERY } from '@/components/catalog/CatalogLayout'
+import { Button } from '@/components/ui'
+import { useMediaQuery } from '@/hooks/useMediaQuery'
+import { cn } from '@/lib/utils'
+import { FilterColumn, type FilterColumnProps } from './column/FilterColumn'
+import { ResultSearch } from './column/ResultSearch'
+import { FilterPanel } from './panels/FilterPanel'
+import { PanelOverColumn } from './panels/PanelOverColumn'
+import { RESULT_TITLE_ID } from './results/result-title'
+import { FilterChips } from './sheet/FilterChips'
+import { FilterSheet } from './sheet/FilterSheet'
+
+interface Props extends Omit<FilterColumnProps, 'children' | 'search'> {
+  title: ReactNode
+  /** Names the search field, such as "Search in these games". */
+  searchLabel: string
+  /** Switches of one list in the filter column. */
+  filterSwitches?: ReactNode
+  /** Controls of the results: beside the title on a wide screen, beside "Filters" on a phone. */
+  wideControls: ReactNode
+  phoneControls: ReactNode
+  /** The button that closes the sheet, such as "Show 216 games". */
+  showLabel: string
+  onClear: () => void
+  children: ReactNode
+}
+
+/** Filters in a column beside the results, or in a sheet on a phone. */
+export function BrowseLayout(props: Props) {
+  const { controls, summary, panels } = props
+  const isWide = useMediaQuery(WIDE_QUERY)
+  const hasPanel = isWide && panels.panel !== null
+
+  const search = <ResultSearch controls={controls} label={props.searchLabel} />
+
+  function renderColumn(columnSearch?: ReactNode) {
+    return (
+      <FilterColumn
+        controls={controls}
+        summary={summary}
+        panels={panels}
+        search={columnSearch}
+        hidesSystem={props.hidesSystem}
+      >
+        {props.filterSwitches}
+      </FilterColumn>
+    )
+  }
+
+  const panel = panels.panel && (
+    <FilterPanel
+      panel={panels.panel}
+      controls={controls}
+      summary={summary}
+      onClose={panels.closePanel}
+    />
+  )
+
+  return (
+    <div className="page-width flex flex-col pt-6 max-desk:min-h-[calc(100dvh-var(--header-height))] desk:grid desk:grid-cols-[20rem_minmax(0,1fr)] desk:items-start desk:gap-6.5 desk:pt-5.5 desk:pb-8 xl:grid-cols-[20.75rem_minmax(0,1fr)] xl:gap-9">
+      <div
+        className={cn(
+          'sticky top-(--header-height) -mx-1.5 max-desk:hidden',
+          hasPanel && 'h-[calc(100dvh-var(--header-height))]',
+        )}
+      >
+        <aside
+          aria-label="Filters"
+          className={cn(
+            'max-h-[calc(100dvh-var(--header-height))] scrollbar-hide overflow-y-auto mask-b-from-[calc(100%-1.5rem)] px-1.5 pt-1.5 pb-6 transition-opacity duration-140',
+            hasPanel && 'invisible opacity-0',
+          )}
+        >
+          {renderColumn()}
+        </aside>
+        {hasPanel && <PanelOverColumn openedAt={panels.openedAt}>{panel}</PanelOverColumn>}
+      </div>
+      <div className="flex min-w-0 flex-1 flex-col">
+        <div className="flex flex-wrap items-center gap-x-4 gap-y-3 desk:min-h-12.5">
+          <h1
+            id={RESULT_TITLE_ID}
+            tabIndex={-1}
+            aria-live="polite"
+            className="text-title outline-none max-xl:basis-full desk:mr-auto max-[83rem]:xl:text-[1.75rem]"
+          >
+            {props.title}
+          </h1>
+          {controls.activeCount > 1 && (
+            <Button variant="link" onClick={props.onClear} className="px-2 max-desk:hidden">
+              Clear all
+            </Button>
+          )}
+          <div className="max-w-62.5 min-w-35 flex-1 max-xl:max-w-none max-desk:hidden">
+            {search}
+          </div>
+          <div className="max-desk:hidden">{props.wideControls}</div>
+          <div className="w-full empty:hidden desk:hidden">
+            <FilterChips controls={controls} onClear={props.onClear} />
+          </div>
+        </div>
+        <div className="mt-4.5 min-w-0 desk:mt-5.5">{props.children}</div>
+      </div>
+      <div className="pointer-events-none sticky bottom-0 z-20 -mx-(--page-side) grid grid-cols-2 gap-3 bg-linear-to-t from-ground from-60% px-(--page-side) pt-6 pb-[max(1rem,env(safe-area-inset-bottom))] *:pointer-events-auto *:h-12.5 *:shadow-floating desk:hidden">
+        <Button variant="secondary" icon={SlidersHorizontal} onClick={() => panels.setSheet(true)}>
+          Filters
+          {controls.activeCount > 0 && (
+            <span className="rounded-tag bg-fill px-1.75 text-[0.8125rem] leading-5 text-on-fill tabular-nums">
+              {controls.activeCount}
+              <span className="sr-only"> active</span>
+            </span>
+          )}
+        </Button>
+        {props.phoneControls}
+      </div>
+      {!isWide && (
+        <FilterSheet
+          panels={panels}
+          controls={controls}
+          onClear={props.onClear}
+          showLabel={props.showLabel}
+          column={renderColumn(search)}
+          panel={panel}
+        />
+      )}
+    </div>
+  )
+}

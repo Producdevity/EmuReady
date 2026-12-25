@@ -59,6 +59,20 @@ function sharedOrder(sortField: string | null | undefined, direction: Direction)
   }
 }
 
+function handheldOrder(
+  sortField: string | null | undefined,
+  direction: Direction,
+): Prisma.ListingOrderByWithRelationInput[] {
+  switch (sortField) {
+    case 'device':
+      return [{ device: { brand: { name: direction } } }, { device: { modelName: direction } }]
+    case 'soc':
+      return [{ device: { soc: { name: direction } } }]
+    default:
+      return sharedOrder(sortField, direction)
+  }
+}
+
 // Every order ends on id, so a page boundary never repeats or skips a report.
 export function handheldReportOrderBy({
   sortField,
@@ -66,11 +80,7 @@ export function handheldReportOrderBy({
 }: ReportSort = {}): Prisma.ListingOrderByWithRelationInput[] {
   const direction = sortDirection ?? Prisma.SortOrder.desc
   if (sortField === 'createdAt') return byDate(direction)
-  const order: Prisma.ListingOrderByWithRelationInput[] =
-    sortField === 'device'
-      ? [{ device: { brand: { name: direction } } }, { device: { modelName: direction } }]
-      : sharedOrder(sortField, direction)
-  return [...order, ...byDate(Prisma.SortOrder.desc)]
+  return [...handheldOrder(sortField, direction), ...byDate(Prisma.SortOrder.desc)]
 }
 
 function pcOrder(
@@ -79,11 +89,13 @@ function pcOrder(
 ): Prisma.PcListingOrderByWithRelationInput[] {
   switch (sortField) {
     case 'cpu':
-      return [{ cpu: { modelName: direction } }]
+      return [{ cpu: { brand: { name: direction } } }, { cpu: { modelName: direction } }]
     case 'gpu':
-      return [{ gpu: { modelName: direction } }]
+      return [{ gpu: { brand: { name: direction } } }, { gpu: { modelName: direction } }]
     case 'memorySize':
       return [{ memorySize: direction }]
+    case 'os':
+      return [{ os: direction }]
     default:
       return sharedOrder(sortField, direction)
   }

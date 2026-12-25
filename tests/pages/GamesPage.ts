@@ -8,25 +8,23 @@ export class GamesPage extends BasePage {
   }
 
   get pageHeading() {
-    return this.page.getByRole('heading', { name: /games library/i })
+    return this.page.getByRole('heading', { level: 1, name: /games?$/ })
   }
 
   get searchInput() {
-    return this.page.getByRole('main').getByRole('searchbox', { name: /search/i })
+    return this.page.getByRole('searchbox', { name: 'Search in these games' })
   }
 
   get addGameButton() {
-    return this.page.getByRole('link', { name: /add game/i })
+    return this.page.getByRole('link', { name: 'Add a game' })
   }
 
   get gameItems() {
-    return this.page
-      .locator('main a[href*="/games/"]')
-      .filter({ hasNotText: /games library|add game/i })
+    return this.page.locator('main a[href^="/games/"]:not([href^="/games/new"])')
   }
 
   get noGamesMessage() {
-    return this.page.getByText(/no games found/i)
+    return this.page.getByText(/^No title contains/)
   }
 
   async goto() {
@@ -36,7 +34,21 @@ export class GamesPage extends BasePage {
 
   async searchGames(query: string) {
     await this.searchInput.fill(query)
-    await expect(this.page).toHaveURL(/[?&]search=/)
+    await expect(this.page).toHaveURL((url) => url.searchParams.get('search') === query)
+  }
+
+  async openPhoneFilters() {
+    // The button does nothing until the page has hydrated.
+    await expect(async () => {
+      if (!(await this.searchInput.isVisible()))
+        await this.page.getByRole('button', { name: /^Filters/ }).click({ timeout: 1000 })
+      await expect(this.searchInput).toBeVisible({ timeout: 1000 })
+    }).toPass()
+  }
+
+  async closePhoneFilters() {
+    await this.page.getByRole('button', { name: /^Show [\d,]+ games?$/ }).click()
+    await expect(this.searchInput).toBeHidden()
   }
 
   async clickAddGame() {

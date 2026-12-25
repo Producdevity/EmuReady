@@ -11,7 +11,7 @@ interface Props {
   variant: Parameters<typeof useCommunitySupportBanner>[0]
 }
 
-const BANNER_MARGINS = { home: 'mb-12', list: 'mb-4', detail: '' } satisfies Record<
+const BANNER_MARGINS = { home: 'mb-12', list: 'mt-8', detail: '' } satisfies Record<
   Props['variant'],
   string
 >

@@ -5,11 +5,19 @@ import {
   reportStatusWhere,
   type ReportViewer,
 } from '@/features/reports/server/report-visibility.policy'
+import { gameTitleWhere } from '@/server/persistence/game-title.prisma'
 import { NOT_DELETED } from '@/server/persistence/soft-delete.prisma'
 import { adultGamesWhere } from '@/server/policies/game-visibility.policy'
+import { type toPrismaCustomFieldValue } from '@/server/utils/prisma-json'
 import { hiddenAuthorsWhere } from '@/server/utils/user-block-filters'
 import { ApprovalStatus, type PcOs, type Prisma } from '@orm/client'
 import { handheldReportSearchWhere, pcReportSearchWhere } from './report-search'
+
+interface SettingAnswers {
+  fieldId: string
+  /** The stored answers to look for; none matches no report. */
+  values: ReturnType<typeof toPrismaCustomFieldValue>[]
+}
 
 interface ReportListFilters {
   gameId?: string
@@ -17,6 +25,11 @@ interface ReportListFilters {
   systemIds?: string[] | null
   emulatorIds?: string[] | null
   performanceIds?: number[] | null
+  /** Leaves out ratings below this rank. */
+  worstRank?: number
+  settings?: SettingAnswers[]
+  /** Words of the game's title; `search` also looks at the emulator, hardware and notes. */
+  gameTitle?: string
   search?: string | null
   approvalStatus?: ApprovalStatus | null
   /** For lists that cannot show a report's status. Ignores `approvalStatus`. */
@@ -45,7 +58,7 @@ export interface PcReportFilters extends ReportListFilters {
 
 // PC Reports are about emulation, so Windows games are left out. A system without a key is
 // not Windows, and `not` alone would drop it because SQL never matches NULL.
-const NOT_WINDOWS_SYSTEM = {
+export const NOT_WINDOWS_SYSTEM = {
   OR: [{ key: null }, { key: { not: 'microsoft_windows' } }],
 } satisfies Prisma.SystemWhereInput
 
@@ -69,6 +82,15 @@ function sharedConditions(filters: ReportListFilters, hiddenUserIds: readonly st
     nonEmpty(filters.performanceIds)
       ? { performanceId: { in: filters.performanceIds } }
       : undefined,
+    filters.worstRank ? { performance: { rank: { lte: filters.worstRank } } } : undefined,
+    ...(filters.settings ?? []).map(({ fieldId, values }) => ({
+      customFieldValues: {
+        some: {
+          customFieldDefinitionId: fieldId,
+          OR: values.map((value) => ({ value: { equals: value } })),
+        },
+      },
+    })),
     filters.approvedOrOwnPending
       ? approvedOrOwnPendingWhere(filters.viewer)
       : reportStatusWhere(filters.viewer, filters.approvalStatus),
@@ -82,6 +104,7 @@ function gameWhere(filters: ReportListFilters) {
     status: ApprovalStatus.APPROVED,
     ...adultGamesWhere(filters.showNsfw),
     ...(nonEmpty(filters.systemIds) ? { systemId: { in: filters.systemIds } } : {}),
+    ...gameTitleWhere(filters.gameTitle),
   }
 }
 

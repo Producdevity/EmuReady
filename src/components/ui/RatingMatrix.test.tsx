@@ -30,3 +30,15 @@ it.each([
   render(<RatingMatrix rows={2} ratings={[{ rank: 1, label: 'Perfect', count }]} />)
   expect(screen.getByText(`One dot is ${step}`)).toBeInTheDocument()
 })
+
+it('leaves the names of the ratings to the control under the dots', () => {
+  render(
+    <RatingMatrix summary="12 reports" ratings={[{ rank: 1, label: 'Perfect', count: 12 }]}>
+      <p>Control</p>
+    </RatingMatrix>,
+  )
+
+  expect(screen.getByText('Perfect')).toHaveClass('sr-only')
+  expect(screen.getByText('Control')).toBeInTheDocument()
+  expect(screen.getByText('12 reports')).toBeInTheDocument()
+})

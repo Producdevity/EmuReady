@@ -125,11 +125,11 @@ The mobile app (`Producdevity/EmuReadyAppClosed`, usually checked out next to th
 - Check `src/components/ui/` before writing new markup: `Button`, `Badge`, `Card`, table
   utilities, form components, `LoadingSpinner` and dialogs.
 - One component per file, with its props type named `Props`.
-- Filter controllers own interaction handlers, collapsed badges, active summaries and analytics.
-  They emit analytics once, after `onChange`, using `filterAnalytics` and `selectedLabels`.
-  Filter content components are presentational; URL/state hooks own URL sync and local state.
-- Reuse `FilterSidebarShell`, `CollapsedBadges`, `ActiveFiltersSummary`, `MobileFilterSheet` and
-  the option mappers in `src/utils/options.ts`.
+- Games, Handheld Reports and PC Reports share one filter system in
+  `src/features/reports/browse/`. `shared/address/` is the only code that reads and writes the
+  address, `client/filters/useReportFilters` owns changes and analytics, and the column, panels and
+  sheet only show them. A new list uses `BrowseLayout`.
+- Report a filter change once, through `filterAnalytics`, with the names of the chosen values.
 - Large lists never load at once. Give `Autocomplete` or `MultiSelect` a `RemoteOptions` hook, such
   as `useDeviceOptions`. The picker loads the first page when it opens or the search changes, and
   the next one near the end of the list. Pass the current choice through `selectedOption` or

@@ -20,7 +20,8 @@ test.describe('Error Handling Tests', () => {
     await page.route('**/api/trpc/**', (route) => route.abort('failed'))
     const failedGamesRequest = page.waitForEvent(
       'requestfailed',
-      (request) => request.url().includes('/api/trpc/') && request.url().includes('games.get'),
+      (request) =>
+        request.url().includes('/api/trpc/') && request.url().includes('reportBrowse.games'),
     )
 
     await page.goto('/games', { waitUntil: 'domcontentloaded' })
@@ -37,7 +38,9 @@ test.describe('Error Handling Tests', () => {
       await releaseRequests.promise
       await route.continue()
     })
-    const pendingReports = page.waitForRequest((request) => request.url().includes('listings.get'))
+    const pendingReports = page.waitForRequest((request) =>
+      request.url().includes('reportBrowse.reports'),
+    )
     try {
       await page.goto('/listings', { waitUntil: 'domcontentloaded' })
       await pendingReports
@@ -56,7 +59,7 @@ test.describe('Error Handling Tests', () => {
 
     await page.route('**/api/trpc/**', (route) => route.abort('failed'))
     const failedSearch = page.waitForEvent('requestfailed', (request) =>
-      request.url().includes('games.get'),
+      request.url().includes('reportBrowse.games'),
     )
     await gamesPage.searchGames('Zelda')
     await failedSearch

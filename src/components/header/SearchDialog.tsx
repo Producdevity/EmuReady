@@ -6,7 +6,7 @@ import {
   DialogSurface,
   DialogTitle,
 } from '@/components/ui'
-import { GameSearchField } from '@/features/games/search/client/GameSearchField'
+import { SiteSearchField } from '@/features/games/search/client/SiteSearchField'
 import { cn } from '@/lib/utils'
 
 interface Props {
@@ -22,8 +22,8 @@ export function SearchDialog(props: Props) {
         areaClassName="items-start"
         className="flex w-full max-w-2xl items-start gap-2"
       >
-        <DialogTitle className="sr-only">Search games</DialogTitle>
-        <GameSearchField
+        <DialogTitle className="sr-only">Search</DialogTitle>
+        <SiteSearchField
           location="navbar"
           results="inline"
           onNavigate={props.onClose}

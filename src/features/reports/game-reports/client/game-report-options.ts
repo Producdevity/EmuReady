@@ -1,5 +1,5 @@
 import { PC_OS_LABELS } from '@/data/pc-os'
-import { INTEGRATED_GRAPHICS_ID } from '@/features/reports/game-reports/shared/game-report-list.schemas'
+import { INTEGRATED_GRAPHICS_ID } from '@/features/reports/shared/pc-graphics'
 import { brandedName, graphicsLabel } from '@/utils/hardware-label'
 import { formatCountLabel } from '@/utils/text'
 import type { SelectOption } from '@/components/ui/form/combobox/types'

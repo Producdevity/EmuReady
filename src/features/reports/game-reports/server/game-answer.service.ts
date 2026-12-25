@@ -1,4 +1,3 @@
-import { formatCustomFieldValue } from '@/components/compatibility/custom-fields/formatCustomFieldValue'
 import { isDefaultValue } from '@/components/compatibility/custom-fields/isDefaultValue'
 import { DRIVER_VERSION_FIELD_NAME } from '@/constants/customFields'
 import {
@@ -14,6 +13,7 @@ import { ResourceError } from '@/lib/errors'
 import { EMULATOR_VERSION_FIELD_NAME } from '@/schemas/submissionRisk'
 import { gameAnswerCache } from '@/server/utils/cache/instances'
 import { isCustomFieldValueEmpty } from '@/utils/custom-fields'
+import { formatCustomFieldValue } from '@/utils/format-custom-field-value'
 import { brandedName } from '@/utils/hardware-label'
 import { sortCustomFieldsByCategory } from '@/utils/sortCustomFields'
 import { CustomFieldType, type PrismaClient } from '@orm/client'

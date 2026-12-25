@@ -38,8 +38,3 @@ export async function chooseOption(page: Page, name: Name, search: string) {
   await (await searchPicker(surface, search)).click()
   await expect(surface).toBeHidden()
 }
-
-export async function closePicker(surface: Locator) {
-  await surface.page().keyboard.press('Escape')
-  await expect(surface).toBeHidden()
-}
