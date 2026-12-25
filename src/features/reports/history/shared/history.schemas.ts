@@ -8,9 +8,9 @@ import {
   ReportPerformanceSchema,
   ReportVoteStatsFields,
 } from '@/features/reports/shared/report-parts.schemas'
-import { ListingType } from '@/schemas/common'
+import { JsonValueSchema, ListingType } from '@/schemas/common'
 import { PaginationResultSchema, refinePaginationOffset } from '@/schemas/pagination'
-import { ApprovalStatus, PcOs } from '@orm'
+import { ApprovalStatus, CustomFieldType, PcOs } from '@orm'
 
 export const GetReportHistorySchema = z
   .object({
@@ -47,6 +47,33 @@ export const ReportHistoryCountsOutputSchema = z.record(
   }),
 )
 
+const LastReportFields = {
+  createdAt: z.date(),
+  emulator: ReportEmulatorSchema.extend({
+    systems: z.array(z.object({ id: z.uuid(), name: z.string() })),
+  }),
+  customFieldValues: z.array(
+    z.object({
+      value: JsonValueSchema,
+      customFieldDefinition: z.object({ id: z.uuid(), type: z.enum(CustomFieldType) }),
+    }),
+  ),
+}
+
+const PcSpecsFields = {
+  cpu: PcHardwareSchema,
+  gpu: PcHardwareSchema.nullable(),
+  os: z.enum(PcOs),
+  osVersion: z.string(),
+  memorySize: z.number().int(),
+}
+
+/** What a new report can start from: the newest report of each kind. */
+export const LastReportsOutputSchema = z.object({
+  handheld: z.object({ ...LastReportFields, device: ReportDeviceSchema }).nullable(),
+  pc: z.object({ ...LastReportFields, ...PcSpecsFields }).nullable(),
+})
+
 export const GetOwnReportsSchema = z
   .object({ ...ReportCursorPageFields, status: z.enum(ApprovalStatus).optional() })
   .prefault({})
@@ -71,11 +98,7 @@ export const OwnPcReportsPageSchema = z.object({
   items: z.array(
     z.object({
       ...OwnReportFields,
-      cpu: PcHardwareSchema,
-      gpu: PcHardwareSchema.nullable(),
-      os: z.enum(PcOs),
-      osVersion: z.string(),
-      memorySize: z.number().int(),
+      ...PcSpecsFields,
     }),
   ),
   nextCursor: z.string().nullable(),

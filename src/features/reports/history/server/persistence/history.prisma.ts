@@ -53,6 +53,30 @@ const REPORT_HISTORY_FIELDS = {
   performance: { select: REPORT_PERFORMANCE_SELECT },
 } as const
 
+const LAST_REPORT_FIELDS = {
+  createdAt: true,
+  emulator: {
+    select: { ...REPORT_EMULATOR_SELECT, systems: { select: { id: true, name: true } } },
+  },
+  customFieldValues: {
+    select: { value: true, customFieldDefinition: { select: { id: true, type: true } } },
+  },
+} as const
+
+export const LAST_HANDHELD_REPORT_SELECT = {
+  ...LAST_REPORT_FIELDS,
+  device: { select: REPORT_DEVICE_SELECT },
+} satisfies Prisma.ListingSelect
+
+export const LAST_PC_REPORT_SELECT = {
+  ...LAST_REPORT_FIELDS,
+  cpu: { select: PC_HARDWARE_SELECT },
+  gpu: { select: PC_HARDWARE_SELECT },
+  memorySize: true,
+  os: true,
+  osVersion: true,
+} satisfies Prisma.PcListingSelect
+
 const HARDWARE_NAME_SELECT = { modelName: true, brand: { select: { name: true } } } as const
 
 export const HANDHELD_REPORT_HISTORY_SELECT = {

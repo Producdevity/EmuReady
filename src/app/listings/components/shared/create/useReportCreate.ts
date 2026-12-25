@@ -1,7 +1,7 @@
 'use client'
 
 import { useRouter, useSearchParams } from 'next/navigation'
-import { useRef, useState } from 'react'
+import { useRef, useState, useTransition } from 'react'
 import { useForm } from 'react-hook-form'
 import { type PcParts } from '@/app/listings/components/shared/fields/PcHardwareFields'
 import { reportFormResolver } from '@/app/listings/components/shared/reportFormResolver'
@@ -28,13 +28,15 @@ import { type ReportDraft } from './report-draft.schemas'
 import { getStart } from './report-start'
 import { useDraftSaving } from './useDraftSaving'
 import { useEmulatorSettings } from './useEmulatorSettings'
-import { type LastReports } from './useLastReport'
+import { type LastReports } from './useLastReports'
 
 interface Params {
   reportType: ListingType
   userId: string
   draft: ReportDraft | null
   lastReports: LastReports
+  /** Runs together with leaving the page, which can show this form again later. */
+  onCreated: () => void
 }
 
 export function useReportCreate(params: Params) {
@@ -42,6 +44,7 @@ export function useReportCreate(params: Params) {
   const { label } = REPORT_KINDS[reportType]
   const router = useRouter()
   const searchParams = useSearchParams()
+  const [isLeaving, startLeaving] = useTransition()
   const refreshLists = useRefreshReportLists()
   const submitWithHumanVerification = useSubmitWithHumanVerification()
   const analytics = useReportFormAnalytics(reportType)
@@ -133,7 +136,10 @@ export function useReportCreate(params: Params) {
       analytics.trackCreate()
 
       void refreshLists()
-      router.push(`${reportHref(reportType, report.id)}/added`)
+      startLeaving(() => {
+        router.push(`${reportHref(reportType, report.id)}/added`)
+        params.onCreated()
+      })
     } catch (error) {
       analytics.trackServerError()
       toast.error(`Could not create the ${label}: ${getErrorMessage(error)}`)
@@ -151,6 +157,7 @@ export function useReportCreate(params: Params) {
     setPcParts,
     choosePc,
     draftSaving,
+    isSubmitting: form.formState.isSubmitting || isLeaving,
     onFocus: analytics.handleFormFocus,
     onSubmit: form.handleSubmit(submit, analytics.trackValidationError),
   }
