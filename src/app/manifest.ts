@@ -24,6 +24,12 @@ export default function manifest(): MetadataRoute.Manifest {
         purpose: 'any',
       },
       {
+        src: '/favicon/maskable-512x512.png',
+        sizes: '512x512',
+        type: 'image/png',
+        purpose: 'maskable',
+      },
+      {
         src: '/favicon/apple-touch-icon.png',
         sizes: '180x180',
         type: 'image/png',

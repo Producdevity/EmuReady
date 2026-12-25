@@ -38,7 +38,7 @@ const SITE_IMAGE = {
   url: `${siteConfig.url}/og-image.png`,
   width: 1200,
   height: 630,
-  alt: `${siteConfig.name} - Know before you load`,
+  alt: `${siteConfig.name}, Compatibility Reports for handhelds, phones and PCs`,
   type: 'image/png',
 }
 

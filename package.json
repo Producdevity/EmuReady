@@ -36,6 +36,7 @@
     "docs:watch": "nodemon --watch src/server/api/routers/mobile --watch src/features --watch src/schemas --exec \"pnpm docs:generate\"",
     "format": "prettier --write .",
     "lint": "oxlint",
+    "logo:images": "PANGOCAIRO_BACKEND=fontconfig tsx scripts/logo-images.tsx",
     "lint:fix": "oxlint --fix",
     "prepare": "husky",
     "prepare-deploy": "pnpm format && pnpm lint && pnpm types && pnpm test && pnpm build",

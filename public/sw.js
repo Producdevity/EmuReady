@@ -5,8 +5,10 @@ const PRECACHED_IMAGES = [
   '/favicon/apple-touch-icon.png',
   '/favicon/android-chrome-192x192.png',
   '/favicon/android-chrome-512x512.png',
+  '/favicon/badge-96x96.png',
 ]
 const NOTIFICATION_ICON = '/favicon/android-chrome-192x192.png'
+const NOTIFICATION_BADGE = '/favicon/badge-96x96.png'
 const IMAGE_MAX_AGE_MS = 7 * 24 * 60 * 60 * 1000
 const CACHED_AT_HEADER = 'sw-cached-at'
 const IMAGE_PATH_PATTERN = /\.(png|jpg|jpeg|gif|webp|svg|ico)$/i
@@ -101,7 +103,7 @@ function showNotification(message) {
   return self.registration.showNotification(message.title, {
     body: message.body,
     icon: NOTIFICATION_ICON,
-    badge: NOTIFICATION_ICON,
+    badge: NOTIFICATION_BADGE,
     vibrate: [100, 50, 100],
     data: { url: typeof message.url === 'string' ? message.url : '/' },
   })
