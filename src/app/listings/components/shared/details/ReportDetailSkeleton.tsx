@@ -1,5 +1,3 @@
-'use client'
-
 import { Skeleton } from '@/components/ui/Skeleton'
 import { type ReportPreview } from './report-preview'
 import { ReportHeadingLayout } from './ReportHeadingLayout'
