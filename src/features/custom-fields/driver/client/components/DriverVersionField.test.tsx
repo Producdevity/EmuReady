@@ -66,7 +66,7 @@ function getField() {
   return screen.getByRole('combobox', { name: /^Graphics Driver/, hidden: true })
 }
 function getSearch() {
-  return screen.getByPlaceholderText('Search or type a driver...')
+  return screen.getByPlaceholderText('Search or type a driver')
 }
 
 async function expectSubmitted(user: ReturnType<typeof userEvent.setup>, driver: string) {
