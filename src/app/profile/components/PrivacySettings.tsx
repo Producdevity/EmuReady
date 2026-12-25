@@ -104,7 +104,7 @@ export function PrivacySettings(props: Props) {
           }
         />
       </List>
-      <Section title="My page shows">
+      <Section title="Shown on my page">
         <List>{SHOWN_ON_PAGE.map(renderSwitch)}</List>
       </Section>
       <Section title="Activity">

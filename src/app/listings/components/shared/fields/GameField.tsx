@@ -25,7 +25,7 @@ export function GameField(props: Props) {
     error: binding.fieldState.error?.message,
     hint:
       game?.status === ApprovalStatus.PENDING ? (
-        'This game waits for review.'
+        'This game is waiting for review.'
       ) : (
         <>
           Game missing?{' '}

@@ -35,7 +35,7 @@ export function ResultsArea(props: Props) {
       return (
         <ResultsMessage
           title={`${subject} could not be loaded`}
-          detail={`${getLoadErrorReason(query.error)} Your filters stay set.`}
+          detail={`${getLoadErrorReason(query.error)} Your filters are kept.`}
         >
           <Button variant="secondary" onClick={retry}>
             Try again
@@ -47,7 +47,7 @@ export function ResultsArea(props: Props) {
       return (
         <ResultsMessage
           title="No internet connection"
-          detail="Your filters stay set. The list loads when the connection is back."
+          detail="Your filters are kept. The list reloads when you are online."
         />
       )
     }

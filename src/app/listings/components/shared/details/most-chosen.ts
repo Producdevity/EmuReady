@@ -16,7 +16,7 @@ export function getMostChosen(ratings: ReportRatings): MostChosen | null {
 
 export function describeMostChosen(mostChosen: MostChosen): string {
   const { count, label, total } = mostChosen
-  if (count < total) return `${count} of ${total} reports say ${label}`
-  if (total === 1) return `The only report says ${label}`
-  return total === 2 ? `Both reports say ${label}` : `All ${total} reports say ${label}`
+  if (count < total) return `${count} of ${total} reports are ${label}`
+  if (total === 1) return `1 report, rated ${label}`
+  return total === 2 ? `Both reports are ${label}` : `All ${total} reports are ${label}`
 }

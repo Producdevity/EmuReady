@@ -188,7 +188,7 @@ export function HumanVerificationProvider(props: PropsWithChildren) {
           <DialogHeader>
             <DialogTitle>Human verification</DialogTitle>
             <DialogDescription>
-              This check keeps automated posts out. What you filled in stays here.
+              Checking that you are not a bot. Your entries are kept.
             </DialogDescription>
           </DialogHeader>
           <div className="flex min-h-20 items-center justify-center">

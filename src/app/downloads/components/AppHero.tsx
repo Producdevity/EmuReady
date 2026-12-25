@@ -35,8 +35,7 @@ export function AppHero(props: Props) {
           EmuReady for Android
         </h1>
         <p className="mt-3.5 text-lg">
-          See how games run on your device, start them with the settings of a report, and keep your
-          emulators up to date.
+          Read reports, install emulators and start games with the settings from a report.
         </p>
         <div className="mt-6.5 flex flex-wrap items-center gap-x-5 gap-y-3">
           {query.isPending ? (

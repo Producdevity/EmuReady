@@ -67,7 +67,7 @@ describe('tRPC client error helpers', () => {
 
   it('says why a part of a page is missing', () => {
     expect(getLoadErrorReason(createTRPCError('INTERNAL_SERVER_ERROR'))).toBe(
-      'EmuReady did not answer.',
+      'The server did not respond.',
     )
     expect(getLoadErrorReason(createRefusalByProxy())).toContain('Wait 3 minutes')
 

@@ -32,7 +32,7 @@ export function AccountSessions() {
   async function signOut(sessionId: string, name: string) {
     const isConfirmed = await confirm({
       title: `Sign out ${name}?`,
-      description: 'That device has to sign in again.',
+      description: 'You need to sign in again on that device.',
       confirmText: 'Sign out',
     })
     if (isConfirmed) revoke.mutate({ sessionId })

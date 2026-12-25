@@ -45,7 +45,7 @@ beforeEach(() => {
 it('shows the reports on the device of the report', async () => {
   show()
 
-  const link = await screen.findByRole('link', { name: /3 of 5 reports say Perfect/ })
+  const link = await screen.findByRole('link', { name: /3 of 5 reports are Perfect/ })
   expect(link).toHaveTextContent('On this device')
   expect(link).toHaveAttribute('href', '/games/game?deviceIds=odin')
   expect(screen.getAllByRole('link')).toHaveLength(1)

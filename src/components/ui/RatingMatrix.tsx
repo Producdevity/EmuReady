@@ -87,7 +87,7 @@ export function RatingMatrix(props: Props) {
         {props.summary}
         <span>
           {highest > 0
-            ? `One dot is ${reportsPerDot.toLocaleString('en')} ${reportsPerDot === 1 ? 'report' : 'reports'}`
+            ? `1 dot = ${reportsPerDot.toLocaleString('en')} ${reportsPerDot === 1 ? 'report' : 'reports'}`
             : '\u00a0'}
         </span>
       </figcaption>

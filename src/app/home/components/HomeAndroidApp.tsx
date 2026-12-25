@@ -19,7 +19,7 @@ export function HomeAndroidApp() {
     <Card>
       <h2 className="text-section">EmuReady for Android</h2>
       <p className="mt-2 text-soft">
-        Check reports on the device you play on, install emulators and manage ROMs.
+        Install emulators, manage ROMs and read reports on your device.
       </p>
       <div className="mt-5 flex flex-wrap gap-3">
         <Button asChild icon={Download}>

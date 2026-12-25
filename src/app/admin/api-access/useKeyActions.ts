@@ -16,7 +16,7 @@ export function useKeyActions(onNewKey: (key: NewKey) => void) {
     const name = getKeyName(key)
     const confirmed = await confirm({
       title: `Replace the key ${name}?`,
-      description: 'The current key stops working right away. The new key shows once.',
+      description: 'The current key stops working immediately. The new key is shown once.',
       confirmText: 'Replace key',
       cancelText: 'Keep key',
     })

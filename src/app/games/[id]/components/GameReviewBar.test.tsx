@@ -78,11 +78,11 @@ it('asks before it rejects a game', async () => {
 
 it('tells the owner that the game waits, without a decision', async () => {
   await renderFor({ id: 'owner', permissions: [] })
-  expect(screen.getByText(/This game waits for review/)).toBeInTheDocument()
+  expect(screen.getByText(/This game is waiting for review/)).toBeInTheDocument()
   expect(screen.queryByRole('button')).not.toBeInTheDocument()
 })
 
 it('says nothing to other users', async () => {
   await renderFor({ id: 'other', permissions: [] })
-  expect(screen.queryByText(/waits for review/)).not.toBeInTheDocument()
+  expect(screen.queryByText(/is waiting for review/)).not.toBeInTheDocument()
 })

@@ -81,7 +81,7 @@ export function SavePermissionsDialog(props: Props) {
         ))}
       </List>
       <p className="text-sm text-soft">
-        The changes apply right away and are written to the permission log.
+        The changes apply immediately and are written to the permission log.
       </p>
     </FormDialog>
   )

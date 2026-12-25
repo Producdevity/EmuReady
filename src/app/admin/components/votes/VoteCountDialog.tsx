@@ -47,7 +47,7 @@ export function VoteCountDialog(props: Props) {
       }
       description={
         isNullifying
-          ? `${formatCountLabel('vote', summary.totalVotes)} on reports and every vote on comments stop counting, and the trust from them is reversed. They stay in the log and can be counted again.`
+          ? `${formatCountLabel('vote', summary.totalVotes)} on reports and every vote on comments are no longer counted, and the trust from them is reversed. They stay in the log and can be counted again.`
           : `${formatCountLabel('vote', summary.nullifiedVotes)} on reports and comments count again, and so does the trust from them.`
       }
       submitLabel={isNullifying ? 'Do not count votes' : 'Count votes again'}

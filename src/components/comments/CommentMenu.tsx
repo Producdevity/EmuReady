@@ -23,6 +23,7 @@ export function CommentMenu(props: Props) {
   const canDelete = canDeleteComment(viewerRole, author.id, viewerId)
   const canBlock = Boolean(viewerId) && author.id !== viewerId
   const isPinned = pinnedCommentId === comment.id
+  const hasReplies = 'replies' in comment && comment.replies.length > 0
   if (!canEdit && !canDelete && !canBlock && !pinning) return null
 
   async function attempt(action: () => Promise<unknown>, failure: string) {
@@ -35,8 +36,10 @@ export function CommentMenu(props: Props) {
 
   async function handleDelete() {
     const confirmed = await confirm({
-      title: 'Delete Comment',
-      description: 'Are you sure you want to delete this comment?',
+      title: 'Delete comment?',
+      description: hasReplies
+        ? 'Replies are kept, and the comment is shown as deleted.'
+        : 'You cannot undo this.',
       confirmText: 'Delete',
       confirmVariant: 'danger',
     })
@@ -48,13 +51,14 @@ export function CommentMenu(props: Props) {
     const confirmed = await confirm(
       replaceExisting
         ? {
-            title: 'Replace Pinned Comment',
-            description: 'A different comment is pinned. Unpin it and pin this one instead?',
+            title: 'Replace pinned comment?',
+            description:
+              'Another comment is pinned. It is unpinned, and this comment is pinned instead.',
             confirmText: 'Replace',
           }
         : {
-            title: 'Pin Comment',
-            description: 'Pin this comment to the top of the discussion?',
+            title: 'Pin comment?',
+            description: 'The comment is shown above the other comments.',
             confirmText: 'Pin',
           },
     )
@@ -64,8 +68,8 @@ export function CommentMenu(props: Props) {
 
   async function handleUnpin({ unpin }: NonNullable<CommentContext['pinning']>) {
     const confirmed = await confirm({
-      title: 'Unpin Comment',
-      description: 'Do you want to unpin this comment?',
+      title: 'Unpin comment?',
+      description: 'The comment is no longer shown above the other comments.',
       confirmText: 'Unpin',
     })
     if (confirmed) await attempt(unpin, 'Failed to unpin comment')

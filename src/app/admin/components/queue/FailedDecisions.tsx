@@ -25,8 +25,8 @@ export function FailedDecisions<TEntry>(props: Props<TEntry>) {
   const isOne = others.length === 0
   const sentences = [
     isOne
-      ? `${props.getTitle(first.entry)} is back in the list.`
-      : `The ${failed.length} ${noun}s are back in the list.`,
+      ? `${props.getTitle(first.entry)} is in the list again.`
+      : `The ${failed.length} ${noun}s are in the list again.`,
     first.message,
     reached &&
       `${formatCountLabel(`other ${noun}`, reached.count)} ${reached.count === 1 ? 'was' : 'were'} ${getStatusWord(reached.status)}.`,

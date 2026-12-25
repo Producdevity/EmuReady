@@ -47,7 +47,7 @@ export function DecisionDialog(props: Props) {
         </DetailRow>
       </PlainDetails>
       {isReturning ? (
-        <p>The report goes back to the approvals. Its decision, date and note are cleared.</p>
+        <p>The report returns to Approvals. Its decision, date and note are cleared.</p>
       ) : (
         <FormField
           label="Note, optional"

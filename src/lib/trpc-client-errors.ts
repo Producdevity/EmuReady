@@ -48,5 +48,5 @@ export function getLoadErrorReason(error: unknown): string {
   if (isRefusedByProxy(error)) {
     return 'Too many requests came from your connection. Wait 3 minutes, then try again.'
   }
-  return 'EmuReady did not answer.'
+  return 'The server did not respond.'
 }

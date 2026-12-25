@@ -8,7 +8,7 @@ it('says in plain words that the server did not answer, and tries again', async 
   const onRetry = vi.fn()
   render(<AdminErrorState error={new SyntaxError('Unexpected token')} onRetry={onRetry} />)
 
-  expect(screen.getByRole('alert')).toHaveTextContent('EmuReady did not answer.')
+  expect(screen.getByRole('alert')).toHaveTextContent('The server did not respond.')
   await user.click(screen.getByRole('button', { name: 'Try again' }))
 
   expect(onRetry).toHaveBeenCalledOnce()

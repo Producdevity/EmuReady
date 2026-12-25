@@ -83,7 +83,7 @@ export function ReportMenu(props: Props) {
   async function deleteOwnReport() {
     const confirmed = await confirm({
       title: 'Delete this report?',
-      description: "The report leaves the site right away. You can't bring it back.",
+      description: 'The report is deleted immediately. You cannot undo this.',
       confirmText: 'Delete report',
       cancelText: 'Keep report',
       confirmVariant: 'danger',

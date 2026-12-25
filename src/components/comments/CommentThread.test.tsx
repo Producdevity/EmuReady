@@ -12,12 +12,13 @@ const DATABASE_ID = '00000000-0000-4000-a000-000000000001'
 
 const mocks = vi.hoisted(() => ({
   useUser: vi.fn<() => { user: { id: string } | null }>(),
+  confirm: vi.fn<(options: { description?: string }) => Promise<boolean>>(),
 }))
 vi.mock('@clerk/nextjs', () => ({ useUser: mocks.useUser }))
 vi.mock('@/lib/toast', () => ({ default: { error: vi.fn() } }))
 vi.mock('@/components/ui', async (importOriginal) => ({
   ...(await importOriginal<typeof UI>()),
-  useConfirmDialog: () => async () => true,
+  useConfirmDialog: () => mocks.confirm,
 }))
 
 function comment(id: string, userId: string, overrides: Partial<CommentWithReplies> = {}) {
@@ -85,6 +86,7 @@ function card(id: string) {
 
 describe('CommentThread', () => {
   beforeEach(() => {
+    mocks.confirm.mockResolvedValue(true)
     mocks.useUser.mockReturnValue({ user: { id: CLERK_ID } })
   })
 
@@ -158,6 +160,24 @@ describe('CommentThread', () => {
 
     expect(onDelete).toHaveBeenCalledWith('mine')
     expect(toast.error).toHaveBeenCalledWith('Failed to delete comment: You are offline')
+  })
+
+  it.each([
+    { replies: [], description: 'You cannot undo this.' },
+    {
+      replies: [comment('reply', 'someone-else')],
+      description: 'Replies are kept, and the comment is shown as deleted.',
+    },
+  ])('tells what deleting does: $description', async ({ replies, description }) => {
+    renderThread([comment('mine', DATABASE_ID, { replies })], {
+      id: DATABASE_ID,
+      role: Role.USER,
+    })
+
+    await userEvent.click(card('mine').getByRole('button', { name: 'Comment actions' }))
+    await userEvent.click(screen.getByRole('button', { name: 'Delete comment' }))
+
+    expect(mocks.confirm).toHaveBeenCalledWith(expect.objectContaining({ description }))
   })
 
   it('shows signed-out visitors the score without working buttons', () => {

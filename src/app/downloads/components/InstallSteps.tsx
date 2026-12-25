@@ -4,11 +4,11 @@ import { cn } from '@/lib/utils'
 const STEPS = [
   {
     title: 'Open the downloaded file',
-    detail: 'It is in the notifications and in the Downloads folder.',
+    detail: 'Find it in your notifications or in the Downloads folder.',
   },
   {
     title: 'Allow the browser to install apps',
-    detail: 'Android asks once and opens the setting for you.',
+    detail: 'Android opens the setting. You only allow this once.',
   },
   { title: 'Press Install', detail: 'An update keeps your settings.' },
 ]

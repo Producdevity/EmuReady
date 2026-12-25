@@ -48,7 +48,7 @@ export function DeleteReleaseDialog(props: Props) {
       <p>The release and the log of its downloads are deleted.</p>
       <SwitchField
         label="Delete the APK file too"
-        hint="The address stops working. This cannot be undone."
+        hint="The download link stops working. This cannot be undone."
         checked={deleteFile}
         onChange={setDeleteFile}
       />

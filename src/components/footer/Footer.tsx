@@ -21,9 +21,7 @@ function Footer() {
         <section className="max-desk:col-span-2">
           <Logo width={78} className="mb-3" />
           <h2 className="mb-2.5 font-bold text-ink">EmuReady</h2>
-          <p className="max-w-80">
-            Compatibility Reports from players, for handhelds, phones and PCs.
-          </p>
+          <p className="max-w-80">Compatibility Reports for handhelds, phones and PCs.</p>
           <div className="my-5 flex flex-wrap gap-2.5">
             <FooterAppLink href={env.EMUREADY_BETA_URL} appName="emuready_beta">
               Beta app on Google Play

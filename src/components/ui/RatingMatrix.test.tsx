@@ -18,7 +18,7 @@ it('lists the ratings from the worst to the best with their counts', () => {
     'Playable: 1 report',
     'Perfect: 12 reports',
   ])
-  expect(screen.getByText('One dot is 1 report')).toBeInTheDocument()
+  expect(screen.getByText('1 dot = 1 report')).toBeInTheDocument()
 })
 
 it.each([
@@ -28,7 +28,7 @@ it.each([
   { count: 90_000, step: '15,000 reports' },
 ])('shows $count reports with $step per dot in two rows', ({ count, step }) => {
   render(<RatingMatrix rows={2} ratings={[{ rank: 1, label: 'Perfect', count }]} />)
-  expect(screen.getByText(`One dot is ${step}`)).toBeInTheDocument()
+  expect(screen.getByText(`1 dot = ${step}`)).toBeInTheDocument()
 })
 
 it('leaves the names of the ratings to the control under the dots', () => {

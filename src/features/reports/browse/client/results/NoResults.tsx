@@ -24,7 +24,7 @@ export function NoResults(props: Props) {
     <Card className="px-0 py-5 desk:py-8">
       <div aria-live="polite" className="px-5 desk:px-8">
         <h2 className="text-section">{getTitle(controls)}</h2>
-        {changes.length > 0 && <p className="mt-1.5 text-soft">Each change below has reports.</p>}
+        {changes.length > 0 && <p className="mt-1.5 text-soft">These changes show reports:</p>}
       </div>
       {hasFilters && changesQuery.isPending && (
         <Skeleton className="mx-5 mt-6 h-5 w-3/5 desk:mx-8" />

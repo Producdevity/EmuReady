@@ -243,7 +243,7 @@ export function PendingReportsAdminPage<
           <span className="flex items-start gap-2.5">
             <Gamepad2 aria-hidden className="mt-0.5 size-5 shrink-0 text-warning" />
             <span>
-              {`${formatCountLabel('game', pendingGames)} ${pendingGames === 1 ? 'waits' : 'wait'} for review. Approve a game before its reports. `}
+              {`${formatCountLabel('game', pendingGames)} ${pendingGames === 1 ? 'is' : 'are'} waiting for review. Approve a game before its reports. `}
               <Link href={ADMIN_ROUTES.GAME_APPROVALS} className="text-accent hover:underline">
                 View games
               </Link>

@@ -293,7 +293,7 @@ describe.each(kinds)('$kind report approvals', (kind) => {
 
     const problem = await screen.findByRole('alert')
     expect(problem).toHaveTextContent(
-      'Approval not sentTest Game is back in the list. The server did not respond.',
+      'Approval not sentTest Game is in the list again. The server did not respond.',
     )
     expect(await screen.findByRole('heading', { name: 'Test Game' })).toBeInTheDocument()
     expect(screen.getByRole('button', { name: 'Approve' })).toBeInTheDocument()

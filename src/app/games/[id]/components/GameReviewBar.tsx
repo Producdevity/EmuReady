@@ -44,7 +44,7 @@ export function GameReviewBar(props: Props) {
   return (
     <div className="mb-6 flex flex-wrap items-center justify-between gap-x-6 gap-y-3 rounded-card bg-card-face px-4.5 py-3.5 shadow-raised">
       <p>
-        {'This game waits for review. Added by '}
+        {'This game is waiting for review. Added by '}
         {game.submitter ? (
           <Link
             href={`/users/${game.submitter.id}`}
