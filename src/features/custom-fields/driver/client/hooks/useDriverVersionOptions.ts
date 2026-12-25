@@ -3,7 +3,7 @@ import { type RemoteOptions, type SelectOption } from '@/components/ui/form/comb
 import { api } from '@/lib/api'
 
 const FIXED_OPTIONS: SelectOption[] = [
-  { id: 'N/A', name: 'Select for Non-Android Device' },
+  { id: 'N/A', name: 'Not an Android device' },
   { id: 'Default System Driver', name: 'Default System Driver' },
 ]
 
@@ -20,7 +20,7 @@ export function useDriverVersionOptions(): RemoteOptions<SelectOption> {
         hasMore: page.hasMore,
         notice:
           page.rateLimited || page.errorMessage
-            ? 'Some drivers failed to load from GitHub. If yours is missing, type its name.'
+            ? 'Some drivers could not be loaded from GitHub. If yours is missing, type its name.'
             : undefined,
       }
     },

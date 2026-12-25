@@ -10,11 +10,11 @@ import {
   AdminNotesField,
   AdminReportEditLayout,
   AdminStatusField,
+  FormValidationSummary,
   keepAuthorAnswers,
 } from '@/app/admin/components/report-edit'
-import { FormValidationSummary } from '@/app/listings/components/shared'
+import { RatingField } from '@/app/listings/components/shared/fields/RatingField'
 import { reportFormResolver } from '@/app/listings/components/shared/reportFormResolver'
-import { PerformanceSelector } from '@/app/listings/components/shared/selectors/PerformanceSelector'
 import { useEmulatorCustomFields } from '@/app/listings/hooks/useEmulatorCustomFields'
 import { PcSystemFields } from '@/app/pc-listings/components/PcSystemFields'
 import { REPORT_KINDS } from '@/data/report-kinds'
@@ -36,12 +36,12 @@ const FIELD_LABELS: Record<string, string> = {
   cpuId: 'CPU',
   gpuId: 'GPU',
   emulatorId: 'Emulator',
-  performanceId: 'Performance scale',
+  performanceId: 'Rating',
   memorySize: 'RAM',
   os: 'Operating System',
   osVersion: 'OS Version',
   status: 'Status',
-  notes: 'Notes',
+  notes: 'Note',
 }
 
 const FormSchema = UpdatePcReportAdminSchema.extend({
@@ -161,18 +161,16 @@ function PcListingEditForm(props: Props) {
           placeholder="Search for an emulator..."
           required
         />
-        <PcSystemFields idPrefix="admin-pc" memorySize={memorySize} os={os} osVersion={osVersion} />
+        <PcSystemFields memorySize={memorySize} os={os} osVersion={osVersion} />
       </div>
 
-      <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
-        <PerformanceSelector
-          control={form.control}
-          name="performanceId"
-          performanceScalesData={performanceScalesQuery.data}
-          errorMessage={form.formState.errors.performanceId?.message}
-        />
-        <AdminStatusField binding={status} />
-      </div>
+      <RatingField
+        control={form.control}
+        name="performanceId"
+        scales={performanceScalesQuery.data}
+        errorMessage={form.formState.errors.performanceId?.message}
+      />
+      <AdminStatusField binding={status} />
 
       <AdminNotesField binding={notes} />
 

@@ -1,33 +1,26 @@
-import { REPORT_KINDS } from '@/data/report-kinds'
+import { useRouter } from 'next/navigation'
+import { REPORT_KINDS, reportHref } from '@/data/report-kinds'
 import { api } from '@/lib/api'
 import toast from '@/lib/toast'
 import { type ListingType } from '@/schemas/common'
 
-interface Params {
-  reportType: ListingType
-  reportId: string
-  onClose: () => void
-  onSuccess?: () => void
-}
-
-export function useReportEdit(params: Params) {
+export function useReportEdit(reportType: ListingType, reportId: string) {
+  const router = useRouter()
   const utils = api.useUtils()
-  const { label } = REPORT_KINDS[params.reportType]
-  const cache = params.reportType === 'handheld' ? utils.listings : utils.pcListings
+  const cache = reportType === 'handheld' ? utils.listings : utils.pcListings
 
   return {
-    title: `Edit ${label}`,
-    // Every opening starts from the saved report, so nothing is cached between two edits.
+    // Every edit starts from the saved report, so nothing is cached between two edits.
     loadOptions: { gcTime: 0, refetchOnWindowFocus: false, refetchOnReconnect: false },
     saveOptions: {
       onSuccess: () => {
-        toast.success(`${label} updated`)
-        params.onClose()
-        params.onSuccess?.()
+        toast.success(`${REPORT_KINDS[reportType].label} updated`)
+        void cache.byId.invalidate({ id: reportId })
+        router.push(reportHref(reportType, reportId))
       },
       onError: (error: { message: string }) => {
         toast.error(error.message)
-        void cache.canEdit.invalidate({ id: params.reportId })
+        void cache.canEdit.invalidate({ id: reportId })
       },
     },
   }

@@ -79,9 +79,7 @@ test.describe('Protected Routes', () => {
 
   test('should require authentication for add listing page', async ({ page }) => {
     await page.goto('/listings/new')
-    await expect(
-      page.getByText('Please sign in to create a new compatibility report.'),
-    ).toBeVisible()
+    await expect(page.getByRole('heading', { name: 'Sign in to add a report' })).toBeVisible()
     await expect(page.locator('main form')).toHaveCount(0)
   })
 

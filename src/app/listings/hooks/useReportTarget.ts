@@ -20,11 +20,13 @@ export function useReportTarget(params: Params) {
   )
 
   function selectEmulator(nextEmulator: EmulatorChoice | null) {
+    if (nextEmulator?.id === emulator?.id) return
     setEmulator(nextEmulator)
     params.onEmulatorChange(nextEmulator?.id ?? '')
   }
 
   function selectGame(nextGame: GameChoice | null) {
+    if (nextGame?.id === game?.id) return
     setGame(nextGame)
     params.onGameChange(nextGame?.id ?? '')
     selectEmulator(null)

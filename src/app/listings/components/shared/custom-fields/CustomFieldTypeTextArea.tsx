@@ -27,9 +27,7 @@ export function CustomFieldTypeTextArea<TFieldValues extends FieldValues>(
             value={String(field.value ?? '')}
             onChange={field.onChange}
             onBlur={field.onBlur}
-            placeholder={
-              props.fieldDef.placeholder || `Enter ${props.fieldDef.label.toLowerCase()}`
-            }
+            placeholder={props.fieldDef.placeholder ?? undefined}
           />
         )}
       />

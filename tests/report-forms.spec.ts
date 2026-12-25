@@ -8,11 +8,12 @@ import { GetCustomFieldDefinitionsByEmulatorSchema } from '@/schemas/customField
 import { CustomFieldType, type CustomFieldDefinition } from '@orm'
 import { test, expect } from './fixtures'
 import {
+  chooseBestRating,
   createPendingHandheldListingFixture,
   createPendingPcListingFixture,
   fillAllRequiredCustomFields,
 } from './helpers/data-factory'
-import { chooseOption, openPicker } from './helpers/pickers'
+import { chooseOption, getPicker, openPicker } from './helpers/pickers'
 import type { Page, Request, Route } from '@playwright/test'
 
 const DRIVER_FIELD_ID = '00000000-0000-4000-a000-000000000101'
@@ -26,7 +27,7 @@ const KINDS = [
     kind: 'Handheld',
     router: 'listings',
     createSchema: CreateHandheldReportSchema,
-    requiredFields: ['Game', 'Device', 'Emulator', 'Performance rating'],
+    missing: ['Choose a game', 'Choose an emulator', 'Choose a device', 'Choose a rating'],
     createReport: createPendingHandheldListingFixture,
     chooseHardware: (page: Page) => chooseOption(page, 'Device', 'ROG'),
   },
@@ -34,12 +35,18 @@ const KINDS = [
     kind: 'PC',
     router: 'pcListings',
     createSchema: CreatePcReportSchema,
-    requiredFields: ['Game', 'CPU', 'OS version', 'Emulator', 'Performance rating'],
+    missing: [
+      'Choose a game',
+      'Choose an emulator',
+      'Choose a processor',
+      'Enter the version of the operating system',
+      'Choose a rating',
+    ],
     createReport: createPendingPcListingFixture,
     chooseHardware: async (page: Page) => {
-      const surface = await openPicker(page, /^CPU/)
+      const surface = await openPicker(page, 'Processor')
       await surface.getByRole('option').first().click()
-      await page.getByLabel('OS Version *').fill('Windows 11')
+      await page.getByLabel('Version of the operating system').fill('Windows 11')
     },
   },
 ] as const
@@ -149,34 +156,32 @@ function submittedReport(kind: Kind, request: Request) {
   return parseInput(kind.createSchema, BatchInput.parse(request.postDataJSON())['0'])
 }
 
-function createButton(page: Page) {
-  return page.getByRole('button', { name: 'Create Compatibility Report', exact: true })
+function submitButton(page: Page) {
+  return page.getByRole('button', { name: 'Submit report' })
 }
 
 async function openCreateForm(page: Page, kind: Kind) {
   await page.goto(kind.router === 'listings' ? '/listings/new' : '/pc-listings/new')
-  await expect(
-    page.getByRole('heading', { name: `Create a ${kind.kind} Compatibility Report` }),
-  ).toBeVisible()
+  await expect(page.getByRole('heading', { name: 'Add report' })).toBeVisible()
+  await expect(page.getByRole('radio', { name: `${kind.kind} Report` })).toBeChecked()
 }
 
 async function chooseEmulator(page: Page, search: string) {
   await chooseOption(page, 'Emulator', search)
-  await expect(page.getByRole('button', { name: 'Change emulator' })).toBeVisible()
-  await expect(page.getByText('Loading emulator-specific fields...')).toBeHidden()
+  await expect(getPicker(page, 'Emulator')).toContainText(search)
 }
 
 async function fillReport(page: Page, kind: Kind) {
   await openCreateForm(page, kind)
   await chooseOption(page, 'Game', 'Mario Kart 8 Deluxe')
   await kind.chooseHardware(page)
-  await page.getByRole('combobox', { name: 'Performance' }).selectOption({ label: 'Perfect' })
+  await chooseBestRating(page)
   await chooseEmulator(page, 'Ryujinx')
 }
 
 async function answerSettings(page: Page) {
   await page.getByLabel(/Driver Version/).fill('v1.0.0')
-  await page.getByRole('combobox', { name: 'Graphics Setting' }).selectOption('high')
+  await page.getByRole('combobox', { name: /^Graphics Setting/ }).selectOption('high')
 }
 
 const EditFormResult = z.object({
@@ -204,10 +209,13 @@ async function mockEditSettings(page: Page, kind: Kind, customFieldDefinitions: 
 
 async function openEditForm(page: Page, path: string) {
   await page.goto(path)
-  await page.getByRole('button', { name: 'Edit report' }).click()
-  const dialog = page.getByRole('dialog')
-  await expect(dialog.getByRole('button', { name: 'Save changes' })).toBeVisible()
-  return dialog
+  await page.getByRole('link', { name: 'Edit report' }).click()
+  await expect(page).toHaveURL(new RegExp(`${path}/edit$`))
+  await expect(page.getByRole('button', { name: 'Save changes' })).toBeVisible()
+}
+
+function errorSummary(page: Page) {
+  return page.getByRole('alert').filter({ hasText: 'The report is not complete' })
 }
 
 for (const kind of KINDS) {
@@ -225,27 +233,20 @@ for (const kind of KINDS) {
     }) => {
       const requests = await mockCreate(page, kind, (route) => route.abort())
       await openCreateForm(page, kind)
-      await createButton(page).click()
+      await submitButton(page).click()
 
-      for (const field of kind.requiredFields) {
-        await expect(page.getByText(`${field} is required`, { exact: true })).toBeVisible()
-      }
-      await expect(
-        page.getByRole('heading', { name: 'Please fix the following errors:' }),
-      ).toBeVisible()
+      await expect(errorSummary(page).getByRole('button')).toHaveText([...kind.missing])
+      await expect(errorSummary(page)).toBeFocused()
 
       await mockSettings(page, [[]])
       await chooseOption(page, 'Game', 'Mario Kart 8 Deluxe')
-      await expect(page.getByText('Game is required', { exact: true })).toBeHidden()
-      await expect(page.getByText('Emulator is required', { exact: true })).toBeVisible()
+      await expect(errorSummary(page).getByText('Choose a game')).toBeHidden()
+      await expect(errorSummary(page).getByText('Choose an emulator')).toBeVisible()
 
       await kind.chooseHardware(page)
-      await page.getByRole('combobox', { name: 'Performance' }).selectOption({ label: 'Perfect' })
+      await chooseBestRating(page)
       await chooseEmulator(page, 'Ryujinx')
-      await expect(page.getByText(/ is required/)).toHaveCount(0)
-      await expect(
-        page.getByRole('heading', { name: 'Please fix the following errors:' }),
-      ).toBeHidden()
+      await expect(errorSummary(page)).toBeHidden()
       expect(requests).toHaveLength(0)
     })
 
@@ -253,19 +254,22 @@ for (const kind of KINDS) {
       await mockSettings(page, [[DRIVER_FIELD, GRAPHICS_FIELD]])
       const requests = await mockCreate(page, kind, (route) => route.abort())
       await fillReport(page, kind)
-      await expect(page.getByRole('combobox', { name: 'Graphics Setting' })).toHaveValue('')
-      await createButton(page).click()
+      await expect(page.getByRole('combobox', { name: /^Graphics Setting/ })).toHaveValue('')
+      await submitButton(page).click()
 
-      const summary = page.getByRole('listitem')
-      for (const label of ['Driver Version', 'Graphics Setting']) {
-        await expect(page.getByText(`${label} is required`, { exact: true })).toBeVisible()
-        await expect(summary.filter({ hasText: `${label}: ${label} is required` })).toBeVisible()
-      }
+      await expect(errorSummary(page).getByRole('button')).toHaveText([
+        'Driver Version is required',
+        'Graphics Setting is required',
+      ])
+      await errorSummary(page)
+        .getByRole('button', { name: /Graphics Setting/ })
+        .click()
+      await expect(page.getByRole('combobox', { name: /^Graphics Setting/ })).toBeFocused()
       expect(requests).toHaveLength(0)
 
       await answerSettings(page)
       await expect(page.getByText(/ is required/)).toHaveCount(0)
-      await createButton(page).click()
+      await submitButton(page).click()
       await expect.poll(() => requests.length).toBe(1)
       expect(submittedReport(kind, requests[0]).customFieldValues).toEqual([
         { customFieldDefinitionId: DRIVER_FIELD_ID, value: 'v1.0.0' },
@@ -283,13 +287,13 @@ for (const kind of KINDS) {
         await route.abort()
       })
       await fillReport(page, kind)
-      await expect(page.getByRole('heading', { name: /Emulator-Specific Details/ })).toHaveCount(0)
-      await createButton(page).click()
+      await expect(page.getByRole('heading', { name: / settings$/ })).toHaveCount(0)
+      await submitButton(page).click()
 
       const sending = page.locator('form').getByRole('button', { name: 'Loading...' })
       await expect(sending).toBeDisabled()
       answer.resolve()
-      await expect(createButton(page)).toBeEnabled()
+      await expect(submitButton(page)).toBeEnabled()
       expect(requests).toHaveLength(1)
       expect(submittedReport(kind, requests[0]).customFieldValues).toEqual([])
     })
@@ -312,18 +316,18 @@ for (const kind of KINDS) {
         })
       })
       await fillReport(page, kind)
-      await expect(page.getByRole('button', { name: 'Use last settings' })).toHaveCount(0)
+      await expect(page.getByRole('button', { name: 'Use my last settings' })).toHaveCount(0)
       await answerSettings(page)
-      await createButton(page).click()
+      await submitButton(page).click()
       await expect(page).toHaveURL(new RegExp(`/${CREATED_REPORT_ID}$`))
 
       await fillReport(page, kind)
       await expect(page.getByLabel(/Driver Version/)).toHaveValue('')
-      await page.getByRole('button', { name: 'Use last settings' }).click()
+      await page.getByRole('button', { name: 'Use my last settings' }).click()
 
       await expect(page.getByLabel(/Driver Version/)).toHaveValue('v1.0.0')
-      await expect(page.getByRole('combobox', { name: 'Graphics Setting' })).toHaveValue('high')
-      await expect(page.getByRole('button', { name: 'Use last settings' })).toBeHidden()
+      await expect(page.getByRole('combobox', { name: /^Graphics Setting/ })).toHaveValue('high')
+      await expect(page.getByRole('button', { name: 'Use my last settings' })).toBeHidden()
     })
 
     test('drops the answers when another emulator is chosen', async ({ page }) => {
@@ -332,16 +336,15 @@ for (const kind of KINDS) {
       await fillReport(page, kind)
       await answerSettings(page)
 
-      await page.getByRole('button', { name: 'Change emulator' }).click()
       await chooseEmulator(page, 'Citron')
       await expect(page.getByLabel(/Driver Version/)).toHaveCount(0)
       await expect(page.getByLabel(/Renderer/)).toHaveValue('')
-      await createButton(page).click()
-      await expect(page.getByText('Renderer is required', { exact: true })).toBeVisible()
+      await submitButton(page).click()
+      await expect(errorSummary(page).getByText('Renderer is required')).toBeVisible()
       expect(requests).toHaveLength(0)
 
       await page.getByLabel(/Renderer/).fill('Vulkan')
-      await createButton(page).click()
+      await submitButton(page).click()
       await expect.poll(() => requests.length).toBe(1)
       expect(submittedReport(kind, requests[0]).customFieldValues).toEqual([
         { customFieldDefinitionId: RENDERER_FIELD_ID, value: 'Vulkan' },
@@ -363,23 +366,19 @@ for (const kind of KINDS) {
           await route.abort()
         },
       )
-      const dialog = await openEditForm(page, report.path)
-      const save = dialog.getByRole('button', { name: 'Save changes' })
-      const summary = dialog.getByRole('heading', { name: 'Please fix the following errors:' })
-      await save.click()
+      await openEditForm(page, report.path)
+      await page.getByRole('button', { name: 'Save changes' }).click()
 
-      await expect(dialog.getByText('Driver Version is required', { exact: true })).toBeVisible()
-      await expect(summary).toBeVisible()
-      await dialog.getByLabel(/Driver Version/).fill('v1.0.0')
-      await expect(dialog.getByText(/ is required/)).toHaveCount(0)
-      await expect(summary).toBeHidden()
+      await expect(errorSummary(page).getByText('Driver Version is required')).toBeVisible()
+      await page.getByLabel(/Driver Version/).fill('v1.0.0')
+      await expect(errorSummary(page)).toBeHidden()
 
       if (kind.router === 'pcListings') {
-        const memory = dialog.getByLabel('RAM (GB) *')
+        const memory = page.getByLabel('Memory in GB')
         await memory.fill('0')
-        await expect(dialog.getByText('Memory size is required', { exact: true })).toBeVisible()
+        await expect(memory).toHaveAccessibleDescription('Enter the memory in GB, from 1 to 256')
         await memory.fill('32')
-        await expect(dialog.getByText('Memory size is required', { exact: true })).toBeHidden()
+        await expect(memory).toHaveAccessibleDescription('')
       }
       expect(updates).toHaveLength(0)
     })
@@ -394,14 +393,14 @@ for (const kind of KINDS) {
           await route.continue()
         },
       )
-      const dialog = await openEditForm(page, report.path)
+      await openEditForm(page, report.path)
       await fillAllRequiredCustomFields(page)
-      await dialog.getByPlaceholder('Describe how the game runs...').fill('Runs well after an edit')
-      await dialog.getByRole('button', { name: 'Save changes' }).click()
+      await page.getByLabel('Note', { exact: true }).fill('Runs well after an edit')
+      await page.getByRole('button', { name: 'Save changes' }).click()
 
-      await expect(dialog.getByRole('button', { name: 'Loading...' })).toBeDisabled()
+      await expect(page.getByRole('button', { name: 'Loading...' })).toBeDisabled()
       saving.resolve()
-      await expect(dialog).toBeHidden()
+      await expect(page).toHaveURL(new RegExp(`${report.path}$`))
       await expect(page.getByText('Runs well after an edit')).toBeVisible()
     })
   })

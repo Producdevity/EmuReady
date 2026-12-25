@@ -1,30 +1,17 @@
 import { type FieldBinding } from '@/app/listings/components/shared/field-binding'
-import { TextArea } from '@/components/ui'
-import { ERROR_CLASS } from './errorClass'
+import { Field, getFieldControlProps, TextArea } from '@/components/ui'
 
 interface Props {
   binding: FieldBinding<string | null | undefined>
 }
 
 export function AdminNotesField(props: Props) {
-  const error = props.binding.fieldState.error?.message
+  const { field, fieldState } = props.binding
+  const control = { id: field.name, error: fieldState.error?.message }
+
   return (
-    <div>
-      <label
-        htmlFor="notes"
-        className="block text-sm font-medium text-gray-700 dark:text-gray-300 mb-2"
-      >
-        Notes
-      </label>
-      <TextArea
-        id="notes"
-        {...props.binding.field}
-        value={props.binding.field.value ?? ''}
-        rows={4}
-        placeholder="Additional notes about this report..."
-        aria-invalid={error ? true : undefined}
-      />
-      {error && <p className={ERROR_CLASS}>{error}</p>}
-    </div>
+    <Field {...control} label="Note">
+      <TextArea {...getFieldControlProps(control)} {...field} value={field.value ?? ''} rows={6} />
+    </Field>
   )
 }

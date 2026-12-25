@@ -1,30 +1,30 @@
 'use client'
 
 import { type ChangeEvent, useEffect, useRef, useState } from 'react'
+import {
+  getAnswerName,
+  type ReportError,
+} from '@/app/listings/components/shared/form/report-errors'
 import { DRIVER_VERSION_FIELD_NAME } from '@/constants/customFields'
 import { useListedDriverValue } from '@/features/custom-fields/driver/client/hooks/useListedDriverValue'
-import toast from '@/lib/toast'
-import {
-  EMULATOR_CONFIG_FORMATS,
-  type EmulatorConfigType,
-  findEmulatorConfigType,
-} from '@/shared/emulator-config/formats'
+import { EMULATOR_CONFIG_FORMATS, findEmulatorConfigType } from '@/shared/emulator-config/formats'
 import { type EmulatorConfigImportResult } from '@/shared/emulator-config/import-fields'
 import { type CustomFieldDefinitionWithOptions } from '@/utils/custom-field-validation'
 import { getCustomFieldFormValues, isCustomFieldValueEmpty } from '@/utils/custom-fields'
-import { formatCountLabel } from '@/utils/text'
 import { type CustomFieldAnswers } from './report-create.types'
 import { useEmulatorConfigImporter } from './useEmulatorConfigImporter'
 
-const HIGHLIGHT_DURATION_MS = 1800
-
-interface Feedback {
-  configType: EmulatorConfigType | null
-  highlightedFieldIds: string[]
-  summary: { filled: number; missing: string[] } | null
+interface MissingSetting extends Pick<ReportError, 'name'> {
+  label: string
 }
 
-const EMPTY_FEEDBACK: Feedback = { configType: null, highlightedFieldIds: [], summary: null }
+export interface ImportSummary {
+  fileName: string
+  filled: number
+  /** The settings that need an answer the file did not have. */
+  missing: MissingSetting[]
+  warnings: string[]
+}
 
 interface Params {
   emulatorName: string
@@ -34,27 +34,23 @@ interface Params {
 }
 
 export function useConfigImport(params: Params) {
-  const [feedback, setFeedback] = useState<Feedback>(EMPTY_FEEDBACK)
+  const [summary, setSummary] = useState<ImportSummary | null>(null)
+  const [hasImported, setHasImported] = useState(false)
   const latestImport = useRef(0)
   const latestFields = useRef(params.fields)
-  const highlightTimeout = useRef<number | null>(null)
   const getListedDriverValue = useListedDriverValue()
   const configType = findEmulatorConfigType(params.emulatorName)
   const importer = useEmulatorConfigImporter({ configType, fields: params.fields })
-  const isCurrent = feedback.configType === configType
-
-  useEffect(
-    () => () => {
-      if (highlightTimeout.current) window.clearTimeout(highlightTimeout.current)
-    },
-    [],
-  )
 
   useEffect(() => {
     latestFields.current = params.fields
   }, [params.fields])
 
-  async function applyImport(result: EmulatorConfigImportResult, importId: number) {
+  async function applyImport(
+    result: EmulatorConfigImportResult,
+    importId: number,
+    fileName: string,
+  ) {
     const driverFieldId = params.fields.find(
       (field) => field.name === DRIVER_VERSION_FIELD_NAME,
     )?.id
@@ -70,43 +66,20 @@ export function useConfigImport(params: Params) {
     if (importId !== latestImport.current) return
 
     const fields = latestFields.current
-    const currentValues = params.getAnswers()
-    const nextValues = getCustomFieldFormValues(fields, [...currentValues, ...importedValues])
+    const nextValues = getCustomFieldFormValues(fields, [...params.getAnswers(), ...importedValues])
     params.setAnswers(nextValues)
 
-    const filled = importedValues.filter(
-      (entry) =>
-        currentValues.find(
-          (answer) => answer.customFieldDefinitionId === entry.customFieldDefinitionId,
-        )?.value !== entry.value,
-    ).length
-    const missing = fields
-      .filter(
-        (field, index) => field.isRequired && isCustomFieldValueEmpty(nextValues[index].value),
-      )
-      .map((field) => field.label)
-
-    setFeedback({
-      configType,
-      highlightedFieldIds: result.values.map((entry) => entry.id),
-      summary: { filled, missing },
+    setHasImported(true)
+    setSummary({
+      fileName,
+      filled: importedValues.length,
+      missing: fields.flatMap((field, index) =>
+        field.isRequired && isCustomFieldValueEmpty(nextValues[index].value)
+          ? [{ name: getAnswerName(index), label: field.label }]
+          : [],
+      ),
+      warnings: result.warnings,
     })
-    if (highlightTimeout.current) window.clearTimeout(highlightTimeout.current)
-    highlightTimeout.current = window.setTimeout(() => {
-      setFeedback((current) =>
-        current.configType === configType ? { ...current, highlightedFieldIds: [] } : current,
-      )
-    }, HIGHLIGHT_DURATION_MS)
-
-    toast.success(
-      `Imported configuration. ${
-        filled > 0
-          ? `Filled ${formatCountLabel('field', filled)}.`
-          : 'No matching fields were filled.'
-      }`,
-    )
-    if (missing.length > 0) toast.info(`Review manually: ${missing.join(', ')}`)
-    result.warnings.forEach((warning) => toast.warning(warning))
   }
 
   async function upload(event: ChangeEvent<HTMLInputElement>) {
@@ -115,34 +88,27 @@ export function useConfigImport(params: Params) {
     if (!file) return
 
     const importId = ++latestImport.current
-    try {
-      await importer.importFile(file, (result) => applyImport(result, importId))
-    } catch (error) {
-      toast.error(
-        error instanceof Error
-          ? error.message
-          : 'Unable to import the configuration file. Please try again.',
-      )
-    } finally {
-      input.value = ''
-    }
+    await importer.importFile(file, (result) => applyImport(result, importId, file.name))
+    input.value = ''
   }
 
   function reset() {
     latestImport.current += 1
-    setFeedback(EMPTY_FEEDBACK)
+    setSummary(null)
+    setHasImported(false)
+    importer.clearError()
   }
 
   return {
-    emulatorName: params.emulatorName,
     fileExtension:
       configType && params.fields.length > 0
         ? `.${EMULATOR_CONFIG_FORMATS[configType].extension}`
         : null,
     isImporting: importer.isImporting,
     error: importer.error,
-    summary: isCurrent ? feedback.summary : null,
-    highlightedFieldIds: isCurrent ? feedback.highlightedFieldIds : [],
+    hasImported,
+    summary,
+    closeSummary: () => setSummary(null),
     upload,
     reset,
   }

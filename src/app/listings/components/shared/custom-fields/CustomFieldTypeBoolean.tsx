@@ -4,18 +4,17 @@ import {
   CustomFieldLayout,
   type CustomFieldTypeProps,
   getCustomFieldControlProps,
-  getCustomFieldLabel,
 } from './CustomFieldLayout'
 
-type Choice = 'unset' | 'off' | 'on'
+type Choice = 'on' | 'off' | 'unset'
 
-const offAndOn: SegmentedControlOption<Choice>[] = [
-  { value: 'off', label: 'Off' },
+const onAndOff: SegmentedControlOption<Choice>[] = [
   { value: 'on', label: 'On' },
+  { value: 'off', label: 'Off' },
 ]
-const unsetOffAndOn: SegmentedControlOption<Choice>[] = [
+const onOffAndUnset: SegmentedControlOption<Choice>[] = [
+  ...onAndOff,
   { value: 'unset', label: 'Not set' },
-  ...offAndOn,
 ]
 
 export function CustomFieldTypeBoolean<TFieldValues extends FieldValues>(
@@ -23,37 +22,28 @@ export function CustomFieldTypeBoolean<TFieldValues extends FieldValues>(
 ) {
   return (
     <CustomFieldLayout
-      hideLabel
+      isGroup
       fieldDef={props.fieldDef}
       fieldName={props.fieldName}
       errorMessage={props.errorMessage}
     >
-      <div className="flex flex-wrap items-center justify-between gap-x-4 gap-y-2">
-        <span
-          aria-hidden="true"
-          className="flex min-w-0 items-center gap-2 text-sm font-medium text-gray-700 dark:text-gray-200"
-        >
-          {props.icon}
-          <span>{getCustomFieldLabel(props.fieldDef)}</span>
-        </span>
-        <Controller
-          name={props.fieldName}
-          control={props.control}
-          rules={props.rules}
-          render={({ field }) => (
-            <SegmentedControl
-              {...getCustomFieldControlProps(props)}
-              ref={field.ref}
-              label={props.fieldDef.label}
-              size="sm"
-              options={props.fieldDef.isRequired ? offAndOn : unsetOffAndOn}
-              value={toChoice(field.value)}
-              onChange={(choice) => field.onChange(choice === 'unset' ? null : choice === 'on')}
-              onBlur={field.onBlur}
-            />
-          )}
-        />
-      </div>
+      <Controller
+        name={props.fieldName}
+        control={props.control}
+        rules={props.rules}
+        render={({ field }) => (
+          <SegmentedControl
+            {...getCustomFieldControlProps(props)}
+            ref={field.ref}
+            label={props.fieldDef.label}
+            options={props.fieldDef.isRequired ? onAndOff : onOffAndUnset}
+            value={toChoice(field.value)}
+            onChange={(choice) => field.onChange(choice === 'unset' ? null : choice === 'on')}
+            onBlur={field.onBlur}
+            className="grid w-full"
+          />
+        )}
+      />
     </CustomFieldLayout>
   )
 }

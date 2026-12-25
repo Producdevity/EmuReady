@@ -93,7 +93,15 @@ async function fillEmptyTextInputs(page: Page) {
 
 async function answerRequiredBooleanFields(page: Page) {
   const fields = page.locator('form [role="radiogroup"][aria-required="true"]')
-  for (const field of await fields.all()) await field.locator('label').last().click()
+  for (const field of await fields.all()) {
+    if (await field.isVisible()) await field.locator('label').last().click()
+  }
+}
+
+export async function chooseBestRating(page: Page) {
+  const rating = page.getByRole('slider', { name: 'Rating' })
+  await rating.press('End')
+  await expect(rating).toHaveAttribute('aria-valuetext', 'Perfect')
 }
 
 export async function fillAllRequiredCustomFields(page: Page) {
@@ -105,23 +113,24 @@ export async function fillAllRequiredCustomFields(page: Page) {
 
 export async function createHandheldListing(page: Page): Promise<void> {
   await page.goto('/listings/new')
-  await expect(
-    page.getByRole('heading', { name: /create.*handheld.*compatibility.*report/i }),
-  ).toBeVisible()
+  await expect(page.getByRole('heading', { name: 'Add report' })).toBeVisible()
 
   await chooseOption(page, 'Game', HANDHELD_LISTING_GAME_SEARCH_TERM)
   await chooseOption(page, 'Device', 'ROG')
   await chooseOption(page, 'Emulator', HANDHELD_LISTING_EMULATOR_SEARCH_TERM)
 
-  await expect(page.getByText('Loading emulator-specific fields...')).toBeHidden()
+  await expect(
+    page.getByRole('heading', { name: `${HANDHELD_LISTING_EMULATOR_SEARCH_TERM} settings` }),
+  ).toBeVisible()
 
   await fillAllRequiredCustomFields(page)
+  await chooseBestRating(page)
 
-  const notesField = page.getByPlaceholder(/share your experience/i)
+  const notesField = page.getByLabel('Note', { exact: true })
   await expect(notesField).toBeVisible()
   await notesField.fill(`E2E test handheld listing ${randomUUID()}`)
 
-  const submitBtn = page.getByRole('button', { name: /create compatibility report/i })
+  const submitBtn = page.getByRole('button', { name: 'Submit report' })
   await submitBtn.click()
 
   await expect(page).toHaveURL(/\/listings(?!\/new)/)
@@ -132,31 +141,34 @@ async function fillPcListingForm(page: Page, candidate: PcListingCandidate): Pro
   await page.waitForLoadState('domcontentloaded')
 
   await chooseOption(page, 'Game', candidate.gameSearchTerm)
-  await chooseOption(page, /^CPU/, candidate.cpuSearchTerm)
+  await chooseOption(page, 'Processor', candidate.cpuSearchTerm)
 
   if (candidate.gpuSearchTerm) {
-    await chooseOption(page, /^GPU/, candidate.gpuSearchTerm)
+    await chooseOption(page, 'Graphics card', candidate.gpuSearchTerm)
   }
 
-  const memoryInput = page.getByPlaceholder(/e\.g\., 16/i)
+  const memoryInput = page.getByLabel('Memory in GB')
   await expect(memoryInput).toBeVisible()
   await memoryInput.fill('16')
 
-  const osSelect = page.getByRole('combobox', { name: 'Operating System' })
+  const osSelect = page.getByRole('combobox', { name: 'Operating system' })
   await expect(osSelect).toBeVisible()
   await osSelect.selectOption({ label: 'Windows' })
 
-  const osVersionInput = page.getByPlaceholder(/windows 11|ubuntu/i)
+  const osVersionInput = page.getByLabel('Version of the operating system')
   await expect(osVersionInput).toBeVisible()
   await osVersionInput.fill('Windows 11')
 
   await chooseOption(page, 'Emulator', PC_LISTING_EMULATOR_SEARCH_TERM)
 
-  await expect(page.getByText('Loading emulator-specific fields...')).toBeHidden()
+  await expect(
+    page.getByRole('heading', { name: `${PC_LISTING_EMULATOR_SEARCH_TERM} settings` }),
+  ).toBeVisible()
 
   await fillAllRequiredCustomFields(page)
+  await chooseBestRating(page)
 
-  const notesField = page.getByPlaceholder(/share your experience/i)
+  const notesField = page.getByLabel('Note', { exact: true })
   await expect(notesField).toBeVisible()
   await notesField.fill(`E2E test PC listing ${randomUUID()}`)
 }
@@ -212,7 +224,7 @@ async function submitPcListingForm(page: Page): Promise<'created' | 'already-exi
       response.request().method() === 'POST',
   )
 
-  await page.getByRole('button', { name: /create compatibility report/i }).click()
+  await page.getByRole('button', { name: 'Submit report' }).click()
 
   const response = await responsePromise
   if (response.status() === 409) return 'already-exists'

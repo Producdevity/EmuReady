@@ -10,11 +10,11 @@ import {
   AdminNotesField,
   AdminReportEditLayout,
   AdminStatusField,
+  FormValidationSummary,
   keepAuthorAnswers,
 } from '@/app/admin/components/report-edit'
-import { FormValidationSummary } from '@/app/listings/components/shared'
+import { RatingField } from '@/app/listings/components/shared/fields/RatingField'
 import { reportFormResolver } from '@/app/listings/components/shared/reportFormResolver'
-import { PerformanceSelector } from '@/app/listings/components/shared/selectors/PerformanceSelector'
 import { useEmulatorCustomFields } from '@/app/listings/hooks/useEmulatorCustomFields'
 import { REPORT_KINDS } from '@/data/report-kinds'
 import { useEmulatorOptions } from '@/features/emulators/client/hooks/useEmulatorOptions'
@@ -35,9 +35,9 @@ const FIELD_LABELS: Record<string, string> = {
   gameId: 'Game',
   deviceId: 'Device',
   emulatorId: 'Emulator',
-  performanceId: 'Performance scale',
+  performanceId: 'Rating',
   status: 'Status',
-  notes: 'Notes',
+  notes: 'Note',
 }
 
 type Values = z.infer<typeof UpdateHandheldReportAdminSchema>
@@ -139,15 +139,13 @@ function ListingEditForm(props: Props) {
         />
       </div>
 
-      <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
-        <PerformanceSelector
-          control={form.control}
-          name="performanceId"
-          performanceScalesData={performanceScalesQuery.data}
-          errorMessage={form.formState.errors.performanceId?.message}
-        />
-        <AdminStatusField binding={status} />
-      </div>
+      <RatingField
+        control={form.control}
+        name="performanceId"
+        scales={performanceScalesQuery.data}
+        errorMessage={form.formState.errors.performanceId?.message}
+      />
+      <AdminStatusField binding={status} />
 
       <AdminNotesField binding={notes} />
 
