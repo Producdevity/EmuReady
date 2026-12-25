@@ -220,6 +220,10 @@
     outline-offset: 3px;
   }
 
+  h1:focus {
+    outline: none;
+  }
+
   @media (prefers-reduced-motion: reduce) {
     *,
     ::before,

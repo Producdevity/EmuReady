@@ -1,13 +1,16 @@
 'use client'
 
 import * as Sentry from '@sentry/nextjs'
-import { type PropsWithChildren, type ErrorInfo, useState } from 'react'
+import { type PropsWithChildren, type ErrorInfo, useRef, useState } from 'react'
 import { ErrorBoundary, type ErrorBoundaryProps, type FallbackProps } from 'react-error-boundary'
 import { ErrorFallback, LoadingSpinner } from '@/components/ui'
+import { useTitleFocus } from '@/hooks/useTitleFocus'
 import { reloadAfterCrash } from '@/lib/reload-after-crash'
 
 function Main(props: PropsWithChildren) {
   const [isReloading, setIsReloading] = useState(false)
+  const mainRef = useRef<HTMLElement>(null)
+  useTitleFocus(mainRef)
 
   const handleError: ErrorBoundaryProps['onError'] = (error: unknown, info: ErrorInfo) => {
     Sentry.withScope((scope) => {
@@ -36,7 +39,7 @@ function Main(props: PropsWithChildren) {
   }
 
   return (
-    <main className="flex flex-1 flex-col">
+    <main ref={mainRef} className="flex flex-1 flex-col">
       <ErrorBoundary
         fallbackRender={isReloading ? renderReloading : renderCrash}
         onReset={handleReset}
