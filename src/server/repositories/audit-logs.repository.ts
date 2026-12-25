@@ -107,7 +107,7 @@ export class AuditLogsRepository extends BaseRepository {
         where,
         skip: pagination.skip,
         take: pagination.take,
-        orderBy: { [sortField]: sortDirection },
+        orderBy: [{ [sortField]: sortDirection }, { id: sortDirection }],
         include: AuditLogsRepository.includes.default,
       }),
       this.prisma.auditLog.count({ where }),
