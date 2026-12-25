@@ -115,7 +115,6 @@ export class UserService {
         }),
         filterOptions: { devices: [], emulators: [], systems: [] },
         ratings: [],
-        mostUsedDevice: null,
         contributionSummary: null,
         voteSummary: null,
         isBanned: false,
@@ -138,7 +137,7 @@ export class UserService {
       contributionSummary,
       voteSummary,
       ratings,
-      mostUsedDevice,
+      devices,
     ] = await Promise.all([
       this.repository.profileReports(input, access),
       this.repository.profilePcReports(input, access),
@@ -156,8 +155,11 @@ export class UserService {
       this.repository.profileFilterOptions(input.userId),
       this.repository.contributionBreakdown(input.userId),
       this.repository.receivedReportVoteSummary(input.userId),
-      this.repository.profileRatings(input.userId, access),
-      this.repository.mostUsedDevice(input.userId, access),
+      this.repository.profileRatings(
+        { userId: input.userId, listingsDevice: input.listingsDevice },
+        access,
+      ),
+      this.repository.profileDevices(input.userId, access),
     ])
     return {
       ...user,
@@ -175,17 +177,15 @@ export class UserService {
       votes,
       trustActionLogs,
       filterOptions: {
-        devices: filterOptions.devices.map((entry) => ({
-          id: entry.device.id,
-          label:
-            [entry.device.brand.name, entry.device.modelName].filter(Boolean).join(' ').trim() ||
-            'Unknown Device',
+        devices: devices.map((device) => ({
+          id: device.id,
+          label: brandedName(device),
+          count: device.count,
         })),
         emulators: [...new Set(filterOptions.emulators.map((entry) => entry.emulator.name))],
         systems: filterOptions.systems,
       },
       ratings,
-      mostUsedDevice: mostUsedDevice && brandedName(mostUsedDevice),
       contributionSummary,
       voteSummary,
       isBanned: access.canViewBannedUsers && access.isBanned,

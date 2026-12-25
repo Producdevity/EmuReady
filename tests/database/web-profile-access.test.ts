@@ -120,7 +120,9 @@ describe('a web profile', () => {
 
     const profile = await read({})
     expect(profile.ratings.filter((rating) => rating.count > 0)).toMatchObject([{ rank, count: 1 }])
-    expect(profile.mostUsedDevice).toBe(`${brand.name} ${modelName}`)
+    expect(profile.filterOptions.devices).toMatchObject([
+      { label: `${brand.name} ${modelName}`, count: 1 },
+    ])
     expect(profile.filterOptions.systems.map((system) => system.id)).toEqual([systemId])
 
     const matching = await read({ listingsSystem: systemId, listingsRating: rank })
@@ -164,7 +166,7 @@ describe('a web profile', () => {
     expect(profile.votes.items).toEqual([])
     expect(profile.trustActionLogs.items).toEqual([])
     expect(profile.ratings).toEqual([])
-    expect(profile.mostUsedDevice).toBeNull()
+    expect(profile.filterOptions.devices).toEqual([])
   })
 
   it('hides cast votes when the owner turned them off, but not the votes on their reports', async () => {

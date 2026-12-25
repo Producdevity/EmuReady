@@ -40,7 +40,7 @@ it('ignores values that make no sense', () => {
   mocks.query = 'tab=admin&listingsPage=-3&rating=best&system=switch'
   const { result } = renderHook(useUserPageState)
 
-  expect(result.current.tab).toBe('listings')
+  expect(result.current.tab).toBeNull()
   expect(result.current.getPage('listings')).toBe(1)
   expect(result.current.filters.rating).toBeUndefined()
   expect(result.current.filters.system).toBeUndefined()

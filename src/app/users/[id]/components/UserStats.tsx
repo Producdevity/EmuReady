@@ -1,8 +1,8 @@
 import { useState } from 'react'
 import { type UserProfile } from '@/app/users/[id]/user-profile'
-import { DetailList, DetailRow, LocalizedDate, Modal, RatingMatrix } from '@/components/ui'
+import { Modal, RatingMatrix } from '@/components/ui'
 import { api } from '@/lib/api'
-import { getTrustLevel } from '@/lib/trust/config'
+import { formatCountLabel } from '@/utils/text'
 import { FollowedGames } from './FollowedGames'
 import { FollowList } from './FollowList'
 import { StatButton } from './StatButton'
@@ -11,6 +11,8 @@ type OpenList = 'followers' | 'following' | 'games'
 
 interface Props {
   user: UserProfile
+  /** The device the reports are narrowed to. */
+  deviceId?: string
 }
 
 export function UserStats(props: Props) {
@@ -27,61 +29,49 @@ export function UserStats(props: Props) {
       : null
   const { contributionSummary: contributions, voteSummary: votes } = user
 
+  const facts: string[] = []
+  if (votes && votes.total > 0) {
+    const helpful = Math.round((votes.upvotes / votes.total) * 100)
+    facts.push(`${formatCountLabel('vote', votes.total)} received, ${helpful}% helpful.`)
+  }
+  if (contributions && contributions.games > 0) {
+    facts.push(`${formatCountLabel('game', contributions.games)} added.`)
+  }
+
   function close() {
     setOpenList(null)
   }
 
+  const deviceLabel = user.filterOptions.devices.find(({ id }) => id === props.deviceId)?.label
+
   return (
     <>
-      {user.ratings.some((rating) => rating.count > 0) && (
-        <RatingMatrix
-          ratings={user.ratings}
-          rows={9}
-          dotsPerRow={3}
-          className="rounded-card bg-well px-4.5 pt-5 pb-4 shadow-sunken desk:px-7"
+      <div className="flex divide-x divide-line rounded-card bg-card-face shadow-raised">
+        <StatButton
+          label={followers === 1 ? 'Follower' : 'Followers'}
+          count={followers}
+          onClick={() => setOpenList('followers')}
         />
+        <StatButton label="Following" count={following} onClick={() => setOpenList('following')} />
+        {games !== null && (
+          <StatButton
+            label={games === 1 ? 'Game' : 'Games'}
+            count={games}
+            onClick={() => setOpenList('games')}
+          />
+        )}
+      </div>
+
+      {user.ratings.some((rating) => rating.count > 0) && (
+        <section className="rounded-card bg-well px-4.5 pt-4 pb-4 shadow-sunken desk:px-6">
+          <h2 className="mb-4 font-semibold">
+            {deviceLabel ? `Handheld ratings, ${deviceLabel}` : 'Handheld ratings'}
+          </h2>
+          <RatingMatrix ratings={user.ratings} rows={8} dotsPerRow={3} className="max-w-100" />
+        </section>
       )}
 
-      <DetailList>
-        <DetailRow label="Handheld Reports">{formatCount(contributions?.listings)}</DetailRow>
-        <DetailRow label="PC Reports">{formatCount(contributions?.pcListings)}</DetailRow>
-        {contributions && contributions.games > 0 && (
-          <DetailRow label="Games added">{formatCount(contributions.games)}</DetailRow>
-        )}
-        {contributions?.lastContributionAt && (
-          <DetailRow label="Last contribution">
-            <LocalizedDate date={contributions.lastContributionAt} format="date" />
-          </DetailRow>
-        )}
-        {user.mostUsedDevice && (
-          <DetailRow label="Most used device">{user.mostUsedDevice}</DetailRow>
-        )}
-        <DetailRow label="Votes received">
-          {votes && votes.total > 0
-            ? `${formatCount(votes.total)}, ${Math.round((votes.upvotes / votes.total) * 100)}% helpful`
-            : '0'}
-        </DetailRow>
-        <DetailRow label="Trust">
-          {`${getTrustLevel(user.trustScore).name}, ${formatCount(user.trustScore)}`}
-        </DetailRow>
-        <DetailRow label="Followers">
-          <StatButton label="show followers" onClick={() => setOpenList('followers')}>
-            {formatCount(followers)}
-          </StatButton>
-        </DetailRow>
-        <DetailRow label="Following">
-          <StatButton label="show followed users" onClick={() => setOpenList('following')}>
-            {formatCount(following)}
-          </StatButton>
-        </DetailRow>
-        {games !== null && (
-          <DetailRow label="Games followed">
-            <StatButton label="show followed games" onClick={() => setOpenList('games')}>
-              {formatCount(games)}
-            </StatButton>
-          </DetailRow>
-        )}
-      </DetailList>
+      {facts.length > 0 && <p className="px-1 text-soft">{facts.join(' ')}</p>}
 
       <Modal
         isOpen={openList === 'followers'}

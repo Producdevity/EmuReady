@@ -24,7 +24,7 @@ export function VoteRow(props: Props) {
           {value ? 'Voted helpful' : 'Voted not helpful'}
         </span>
       }
-      meta={<LocalizedDate date={createdAt} format="monthDay" />}
+      meta={<LocalizedDate date={createdAt} format="shortDate" />}
     />
   )
 }

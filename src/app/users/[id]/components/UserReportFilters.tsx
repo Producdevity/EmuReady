@@ -3,16 +3,17 @@ import { type useUserPageState } from '@/app/users/[id]/useUserPageState'
 import { Select } from '@/components/ui'
 
 interface Props {
-  user: UserProfile
+  id: string
+  user: Pick<UserProfile, 'filterOptions' | 'ratings'>
   state: ReturnType<typeof useUserPageState>
 }
 
 export function UserReportFilters(props: Props) {
   const { filters, setFilter } = props.state
-  const { devices, emulators, systems } = props.user.filterOptions
+  const { emulators, systems } = props.user.filterOptions
 
   return (
-    <div className="grid grid-cols-2 gap-3 sm:grid-cols-4">
+    <div id={props.id} className="mt-3 grid gap-3 sm:grid-cols-3">
       <Select
         label="Rating"
         hideLabel
@@ -43,16 +44,6 @@ export function UserReportFilters(props: Props) {
         options={[
           { value: '', label: 'All emulators' },
           ...emulators.map((name) => ({ value: name, label: name })),
-        ]}
-      />
-      <Select
-        label="Device"
-        hideLabel
-        value={filters.device}
-        onChange={(value) => setFilter('device', value)}
-        options={[
-          { value: '', label: 'All devices' },
-          ...devices.map((device) => ({ value: device.id, label: device.label })),
         ]}
       />
     </div>

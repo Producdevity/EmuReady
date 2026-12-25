@@ -64,9 +64,7 @@ it('lets another user follow, add and block', () => {
   showActions(getViewer('user-2', Role.USER))
 
   expect(screen.getByRole('button', { name: 'Follow Marlow', hidden: true })).toBeInTheDocument()
-  expect(
-    screen.getByRole('button', { name: 'Add Marlow as a friend', hidden: true }),
-  ).toBeInTheDocument()
+  expect(screen.getByRole('button', { name: 'Add friend' })).toBeInTheDocument()
   expect(screen.queryByRole('button', { name: 'Manage user' })).not.toBeInTheDocument()
   fireEvent.click(screen.getByRole('button', { name: 'Block user' }))
   expect(mocks.block).toHaveBeenCalledWith({ id: 'user-1', name: 'Marlow' })

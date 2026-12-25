@@ -3,7 +3,7 @@ import Link from 'next/link'
 import { useRouter } from 'next/navigation'
 import { type UserProfile, type Viewer } from '@/app/users/[id]/user-profile'
 import { FollowUserButton } from '@/components/social/FollowUserButton'
-import { FriendButton } from '@/components/social/FriendButton'
+import { FriendMenuItem } from '@/components/social/FriendMenuItem'
 import { ActionMenu, ActionMenuGroup, ActionMenuItem, Button } from '@/components/ui'
 import { useUserBlockActions } from '@/features/user-blocks/client/hooks/useUserBlockActions'
 import { api } from '@/lib/api'
@@ -40,15 +40,8 @@ export function UserActions(props: Props) {
           className="max-sm:flex-1"
         />
       )}
-      {canContact && (
-        <FriendButton
-          userId={user.id}
-          userName={user.name}
-          canRequest={user.allowFriendRequests}
-          className="max-sm:flex-1"
-        />
-      )}
       <ActionMenu label="More actions">
+        {canContact && <FriendMenuItem userId={user.id} canRequest={user.allowFriendRequests} />}
         <ActionMenuItem
           icon={Link2}
           label="Copy link"

@@ -37,9 +37,9 @@ export function useUserPageState() {
   const tab = params.get('tab')
 
   return {
-    tab: isIncludedIn(tab, USER_PAGE_TABS) ? tab : 'listings',
-    setTab: (next: UserPageTab) =>
-      changeResults((params) => setParam(params, 'tab', next === 'listings' ? '' : next)),
+    /** Null without a tab in the address. */
+    tab: isIncludedIn(tab, USER_PAGE_TABS) ? tab : null,
+    setTab: (next: UserPageTab) => changeResults((params) => params.set('tab', next)),
 
     searchText,
     setSearchText,

@@ -11,7 +11,7 @@ import { UserHeading } from './UserHeading'
 import { UserPageSkeleton } from './UserPageSkeleton'
 import { UserStats } from './UserStats'
 
-const PAGE_SIZE = 12
+const PAGE_SIZE = 16
 
 interface Props {
   userId: string
@@ -74,7 +74,7 @@ export function UserPage(props: Props) {
       <div className="space-y-4">
         <UserHeading user={user} />
         <UserActions user={user} viewer={viewer} />
-        <UserStats user={user} />
+        <UserStats user={user} deviceId={state.filters.device} />
       </div>
       <UserActivity user={user} viewer={viewer} state={state} />
     </div>

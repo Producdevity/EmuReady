@@ -1,8 +1,6 @@
-import { type PropsWithChildren } from 'react'
-
-interface Props extends PropsWithChildren {
-  /** Says what the count opens. */
+interface Props {
   label: string
+  count: number
   onClick: () => void
 }
 
@@ -11,10 +9,12 @@ export function StatButton(props: Props) {
     <button
       type="button"
       onClick={props.onClick}
-      className="-my-2.5 min-h-11 min-w-11 cursor-pointer text-right text-accent underline-offset-4 hover:underline"
+      className="min-w-0 flex-1 cursor-pointer px-2 py-3 text-center first:rounded-l-[inherit] last:rounded-r-[inherit] hover:bg-accent/5"
     >
-      {props.children}
-      <span className="sr-only">{`, ${props.label}`}</span>
+      <span className="block text-lg leading-6 font-semibold tabular-nums">
+        {props.count.toLocaleString('en')}
+      </span>
+      <span className="block text-sm text-soft">{props.label}</span>
     </button>
   )
 }

@@ -1,4 +1,11 @@
-import { differenceInMinutes, format, formatDistanceToNow, isToday, isYesterday } from 'date-fns'
+import {
+  differenceInMinutes,
+  format,
+  formatDistanceToNow,
+  isToday,
+  isYesterday,
+  isThisYear,
+} from 'date-fns'
 import { minutesInHour } from 'date-fns/constants'
 import { de, enUS, es, fr, nl, type Locale } from 'date-fns/locale'
 import { useSyncExternalStore } from 'react'
@@ -30,12 +37,13 @@ function getServerLocale(): Locale {
 }
 
 export type DateFormat =
-  'date' | 'day' | 'monthDay' | 'monthYear' | 'dateTime' | 'timeAgo' | 'timeOfDay' | 'year'
+  'date' | 'day' | 'shortDate' | 'monthYear' | 'dateTime' | 'timeAgo' | 'timeOfDay' | 'year'
 
 export const formatters: Record<DateFormat, (date: Date, locale: Locale) => string> = {
   date: (date, locale) => format(date, 'MMM d, yyyy', { locale }),
   day: formatDay,
-  monthDay: (date, locale) => format(date, 'MMM d', { locale }),
+  /** The year only when it is not this one. */
+  shortDate: (date, locale) => format(date, isThisYear(date) ? 'MMM d' : 'MMM d, yyyy', { locale }),
   monthYear: (date, locale) => format(date, 'MMMM yyyy', { locale }),
   dateTime: (date, locale) => format(date, 'Pp', { locale }),
   timeAgo: (date, locale) => formatDistanceToNow(date, { addSuffix: true, locale }),
