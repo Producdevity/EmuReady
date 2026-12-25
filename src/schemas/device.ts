@@ -1,4 +1,4 @@
-import { z } from 'zod'
+import * as z from 'zod'
 import { HOME_PAGE_LIMITS, LOOKUP_PAGINATION, PAGINATION } from '@/data/constants'
 import { SortDirectionSchema } from '@/schemas/common'
 import { DeviceBrandRefSchema, DeviceBrandSchema } from '@/schemas/deviceBrand'

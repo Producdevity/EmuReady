@@ -1,6 +1,6 @@
 import { auth } from '@clerk/nextjs/server'
 import { notFound } from 'next/navigation'
-import { z } from 'zod'
+import * as z from 'zod'
 import UserRecordClientPage from './UserRecordClientPage'
 
 interface Props {

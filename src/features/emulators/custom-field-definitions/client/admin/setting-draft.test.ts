@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { z } from 'zod'
+import * as z from 'zod'
 import { CustomFieldInputSchema } from '@/features/emulators/custom-field-definitions/shared/definition.schemas'
 import {
   customField,

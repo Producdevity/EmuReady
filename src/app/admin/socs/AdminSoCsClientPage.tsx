@@ -5,7 +5,6 @@ import { useAdminTable } from '@/hooks/admin'
 import { api } from '@/lib/api'
 import { SoCSortField } from '@/schemas/soc'
 import { formatCountLabel, pluralize } from '@/utils/text'
-import { Prisma } from '@orm'
 import { SocForm } from './components/SocForm'
 
 const SORTS = [
@@ -19,7 +18,7 @@ export default function AdminSoCsClientPage() {
   const table = useAdminTable({
     sortFields: SoCSortField.options,
     defaultSortField: 'name',
-    defaultSortDirection: Prisma.SortOrder.asc,
+    defaultSortDirection: 'asc',
   })
   const utils = api.useUtils()
   const query = api.socs.get.useQuery(

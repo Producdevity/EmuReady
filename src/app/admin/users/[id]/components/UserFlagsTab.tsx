@@ -1,5 +1,5 @@
 import { useState } from 'react'
-import { z } from 'zod'
+import * as z from 'zod'
 import { FlagRow } from '@/app/admin/components/FlagRow'
 import { AdminListView, AdminToolbar } from '@/components/admin'
 import { FilterSelect, List } from '@/components/ui'

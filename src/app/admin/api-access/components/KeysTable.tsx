@@ -1,6 +1,6 @@
 import { Code2, Copy, Gauge, RefreshCw, X } from 'lucide-react'
 import { useState } from 'react'
-import { z } from 'zod'
+import * as z from 'zod'
 import {
   type AdminApiKey,
   formatLimit,
@@ -24,7 +24,6 @@ import { useAdminFilters, useAdminTable } from '@/hooks/admin'
 import { api } from '@/lib/api'
 import { ApiKeySortFieldSchema } from '@/schemas/apiAccess'
 import { copyToClipboard } from '@/utils/copyToClipboard'
-import { Prisma } from '@orm'
 import { LimitsDialog } from './LimitsDialog'
 
 const FiltersSchema = z.object({
@@ -143,7 +142,7 @@ export function KeysTable(props: Props) {
   const table = useAdminTable({
     sortFields: ApiKeySortFieldSchema.options,
     defaultSortField: 'createdAt',
-    defaultSortDirection: Prisma.SortOrder.desc,
+    defaultSortDirection: 'desc',
   })
   const { filters, setFilter, clearAll } = useAdminFilters(table, FiltersSchema)
   const { replace, revoke } = useKeyActions(props.onNewKey)

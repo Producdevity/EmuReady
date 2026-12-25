@@ -1,5 +1,4 @@
 import { render, screen, fireEvent } from '@testing-library/react'
-import { type ReactNode } from 'react'
 import { describe, it, expect, vi, beforeEach } from 'vitest'
 import CommunitySupportBanner from './CommunitySupportBanner'
 
@@ -21,30 +20,6 @@ vi.mock('@/hooks/useMediaQuery', () => ({
 vi.mock('@/lib/env', () => ({
   env: {
     PATREON_URL: 'https://www.patreon.com/Producdevity',
-  },
-}))
-
-// noinspection JSUnusedGlobalSymbols
-vi.mock('framer-motion', () => ({
-  AnimatePresence: ({ children }: { children: ReactNode }) => <>{children}</>,
-  motion: {
-    aside: ({
-      children,
-      className,
-      role,
-      'aria-label': ariaLabel,
-    }: {
-      children: ReactNode
-      className?: string
-      role?: string
-      'aria-label'?: string
-      // noinspection JSUnusedLocalSymbols
-      [key: string]: unknown
-    }) => (
-      <aside className={className} role={role} aria-label={ariaLabel}>
-        {children}
-      </aside>
-    ),
   },
 }))
 

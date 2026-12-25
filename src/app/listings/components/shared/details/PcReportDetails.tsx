@@ -1,6 +1,7 @@
 'use client'
 
 import { PC_OS_LABELS } from '@/data/pc-os'
+import { usePrefetchReportComments } from '@/features/reports/comments/client/useReportComments'
 import { osName } from '@/features/reports/game-reports/shared/game-report-hardware'
 import { api } from '@/lib/api'
 import { brandedName, graphicsLabel } from '@/utils/hardware-label'
@@ -13,6 +14,7 @@ interface Props {
 
 export function PcReportDetails(props: Props) {
   const reportQuery = api.pcListings.byId.useQuery({ id: props.reportId })
+  usePrefetchReportComments('pc', props.reportId)
 
   return (
     <ReportDetailLoader reportType="pc" reportId={props.reportId} query={reportQuery}>

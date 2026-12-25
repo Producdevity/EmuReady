@@ -1,8 +1,7 @@
-import { z } from 'zod'
+import * as z from 'zod'
 import { LOOKUP_PAGINATION, PAGINATION } from '@/data/constants'
 import { SortDirectionSchema } from '@/schemas/common'
 import { refinePaginationOffset } from '@/schemas/pagination'
-import { Prisma } from '@orm'
 
 export const VerifiedDeveloperSortField = z.enum(['verifiedAt', 'user.name', 'emulator.name'])
 
@@ -20,7 +19,7 @@ export const GetVerifiedDevelopersSchema = z
     search: z.string().nullable().optional(),
     emulatorFilter: z.string().nullable().optional(),
     sortField: VerifiedDeveloperSortField.default('verifiedAt'),
-    sortDirection: SortDirectionSchema.default(Prisma.SortOrder.desc),
+    sortDirection: SortDirectionSchema.default('desc'),
   })
   .superRefine(refinePaginationOffset)
   .prefault({})

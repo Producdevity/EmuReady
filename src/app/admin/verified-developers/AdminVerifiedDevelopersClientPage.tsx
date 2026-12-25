@@ -2,7 +2,7 @@
 
 import { Pencil, Plus, Trash2 } from 'lucide-react'
 import { useState } from 'react'
-import { z } from 'zod'
+import * as z from 'zod'
 import { ADMIN_ROUTES } from '@/app/admin/config/routes'
 import {
   type AdminColumn,
@@ -29,7 +29,6 @@ import { VerifiedDeveloperSortField } from '@/schemas/verifiedDeveloper'
 import { type RouterOutput } from '@/types/trpc'
 import { runWithToast } from '@/utils/runWithToast'
 import { pluralize } from '@/utils/text'
-import { Prisma } from '@orm'
 import { DeveloperDialog } from './components/DeveloperDialog'
 
 type Row = RouterOutput['verifiedDevelopers']['getVerifiedDevelopers']['verifiedDevelopers'][number]
@@ -87,7 +86,7 @@ export default function AdminVerifiedDevelopersClientPage() {
   const table = useAdminTable({
     sortFields: VerifiedDeveloperSortField.options,
     defaultSortField: 'verifiedAt',
-    defaultSortDirection: Prisma.SortOrder.desc,
+    defaultSortDirection: 'desc',
   })
   const { filters, setFilter, clearAll } = useAdminFilters(table, FiltersSchema)
   const utils = api.useUtils()

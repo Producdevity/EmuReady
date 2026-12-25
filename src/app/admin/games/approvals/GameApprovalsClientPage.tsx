@@ -1,7 +1,7 @@
 'use client'
 
 import { useRouter } from 'next/navigation'
-import { z } from 'zod'
+import * as z from 'zod'
 import { GameCover } from '@/app/admin/components/GameCover'
 import {
   FailedDecisions,

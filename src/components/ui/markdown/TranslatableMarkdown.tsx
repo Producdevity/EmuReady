@@ -1,6 +1,5 @@
 'use client'
 
-import { motion, AnimatePresence } from 'framer-motion'
 import { Languages, Earth, Globe } from 'lucide-react'
 import { useEffect, useState } from 'react'
 import { Button } from '@/components/ui'
@@ -59,31 +58,21 @@ export function TranslatableMarkdown(props: Props) {
 
   return (
     <div ref={setContainerElement} className="relative">
-      <AnimatePresence mode="wait">
-        <motion.div
-          key={showTranslated ? 'translated' : 'original'}
-          initial={{ opacity: 0, y: 10 }}
-          animate={{ opacity: 1, y: 0 }}
-          exit={{ opacity: 0, y: -10 }}
-          transition={{ duration: 0.2 }}
-        >
-          {displayedContent?.trim() ? (
-            <MarkdownRenderer
-              content={displayedContent}
-              className={props.className}
-              fallbackToPlainText={props.preserveWhitespace}
-            />
-          ) : null}
-        </motion.div>
-      </AnimatePresence>
+      <div
+        key={showTranslated ? 'translated' : 'original'}
+        className="transition-[opacity,translate] duration-200 ease-out starting:translate-y-2.5 starting:opacity-0"
+      >
+        {displayedContent?.trim() ? (
+          <MarkdownRenderer
+            content={displayedContent}
+            className={props.className}
+            fallbackToPlainText={props.preserveWhitespace}
+          />
+        ) : null}
+      </div>
 
       {showTranslationOption && (
-        <motion.div
-          initial={{ opacity: 0, scale: 0.9 }}
-          animate={{ opacity: 1, scale: 1 }}
-          transition={{ duration: 0.2, delay: 0.1 }}
-          className="mt-2"
-        >
+        <div className="mt-2 transition-opacity duration-200 starting:opacity-0">
           <Button
             variant="ghost"
             size="sm"
@@ -95,16 +84,8 @@ export function TranslatableMarkdown(props: Props) {
             {getButtonLabel()}
           </Button>
 
-          {showTranslated && (
-            <motion.div
-              initial={{ opacity: 0 }}
-              animate={{ opacity: 1 }}
-              className="mt-1 text-xs text-soft"
-            >
-              {getTranslationInfo()}
-            </motion.div>
-          )}
-        </motion.div>
+          {showTranslated && <div className="mt-1 text-xs text-soft">{getTranslationInfo()}</div>}
+        </div>
       )}
     </div>
   )

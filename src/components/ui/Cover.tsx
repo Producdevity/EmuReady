@@ -10,7 +10,11 @@ const sizes = {
     width: 144,
     sizes: `${WIDE_QUERY} 144px, 76px`,
   },
-  lg: { frame: 'w-full rounded-cover', width: 300, sizes: `${WIDE_QUERY} 220px, 33vw` },
+  lg: {
+    frame: 'w-full rounded-cover',
+    width: 300,
+    sizes: `${WIDE_QUERY} 190px, (min-width: 40rem) 20vw, 45vw`,
+  },
 }
 
 interface Props {

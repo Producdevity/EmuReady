@@ -1,4 +1,4 @@
-import { z } from 'zod'
+import * as z from 'zod'
 import { ReportCursorPageFields } from '@/features/reports/shared/report-cursor.schemas'
 import {
   PcHardwareSchema,

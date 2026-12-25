@@ -1,4 +1,4 @@
-import { z } from 'zod'
+import * as z from 'zod'
 import { EntitlementSource } from '@orm'
 
 export const ClaimPlayOrderSchema = z.object({

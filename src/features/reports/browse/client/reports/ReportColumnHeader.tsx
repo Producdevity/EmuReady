@@ -1,7 +1,6 @@
 import { ChevronDown, ChevronUp } from 'lucide-react'
 import { cn } from '@/lib/utils'
 import { type SortDirection } from '@/types/api'
-import { Prisma } from '@orm'
 
 interface Props {
   label: string
@@ -12,7 +11,7 @@ interface Props {
 
 export function ReportColumnHeader(props: Props) {
   const { label, direction, onSort } = props
-  const isAscending = direction === Prisma.SortOrder.asc
+  const isAscending = direction === 'asc'
   const Arrow = isAscending ? ChevronUp : ChevronDown
 
   return (

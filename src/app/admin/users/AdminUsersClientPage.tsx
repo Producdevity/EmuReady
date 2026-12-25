@@ -2,7 +2,7 @@
 
 import { Ban, Copy, Medal, Trash2, UserCog } from 'lucide-react'
 import { useState } from 'react'
-import { z } from 'zod'
+import * as z from 'zod'
 import { ADMIN_ROUTES } from '@/app/admin/config/routes'
 import { getUserName } from '@/app/admin/utils/user-name'
 import {
@@ -27,7 +27,7 @@ import { copyToClipboard } from '@/utils/copyToClipboard'
 import { formatUserRole } from '@/utils/format'
 import { ROLE_HIERARCHY } from '@/utils/permission-system'
 import { pluralize } from '@/utils/text'
-import { Prisma, Role } from '@orm'
+import { Role } from '@orm'
 import { UserDialog, type UserDialogKind } from './components/UserDialog'
 import { type AdminUser, getUserActions } from './user'
 
@@ -149,7 +149,7 @@ export default function AdminUsersClientPage() {
   const table = useAdminTable({
     sortFields: UserSortField.options,
     defaultSortField: 'createdAt',
-    defaultSortDirection: Prisma.SortOrder.desc,
+    defaultSortDirection: 'desc',
   })
   const { filters, setFilter, clearAll } = useAdminFilters(table, FiltersSchema)
   const [dialog, setDialog] = useState<{ kind: UserDialogKind; user: AdminUser } | null>(null)

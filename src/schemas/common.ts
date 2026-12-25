@@ -1,11 +1,10 @@
-import { z } from 'zod'
-import { Prisma } from '@orm'
+import * as z from 'zod'
 
 export const MAX_INT32 = 2_147_483_647
 
 export const SignedInt32Schema = z.number().int().min(-2_147_483_648).max(MAX_INT32)
 
-export const SortDirectionSchema = z.enum(Prisma.SortOrder)
+export const SortDirectionSchema = z.enum(['asc', 'desc'])
 
 export const MutationSuccessSchema = z.object({
   success: z.literal(true),

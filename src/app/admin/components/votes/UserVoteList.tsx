@@ -1,11 +1,10 @@
-import { z } from 'zod'
+import * as z from 'zod'
 import { AdminListView, AdminToolbar } from '@/components/admin'
 import { FilterSelect, List } from '@/components/ui'
 import { useAdminFilters, useAdminTable, useSortSelect } from '@/hooks/admin'
 import { api } from '@/lib/api'
 import { ListingType } from '@/schemas/common'
 import { VoteSortField } from '@/schemas/voteInvestigation'
-import { Prisma } from '@orm'
 import { VoteRow } from './VoteRow'
 
 const PAGE_SIZE = 20
@@ -42,7 +41,7 @@ export function UserVoteList(props: Props) {
   const table = useAdminTable({
     sortFields: VoteSortField.options,
     defaultSortField: 'createdAt',
-    defaultSortDirection: Prisma.SortOrder.desc,
+    defaultSortDirection: 'desc',
     defaultLimit: PAGE_SIZE,
     enableUrlState: false,
   })

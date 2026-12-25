@@ -1,5 +1,6 @@
 import Link from 'next/link'
-import { Button, NoticePage } from '@/components/ui'
+import { Button } from '@/components/ui/Button'
+import { NoticePage } from '@/components/ui/NoticePage'
 
 export default function UserNotFound() {
   return (

@@ -1,15 +1,15 @@
-import { render, screen, waitFor } from '@testing-library/react'
+import { render, screen } from '@testing-library/react'
 import { type PropsWithChildren } from 'react'
-import { beforeEach, expect, it, vi } from 'vitest'
+import { expect, it, vi } from 'vitest'
 import { createApiWrapper } from '@/test/api'
 import { ApprovalStatus } from '@orm'
 import { GameDetailsPage } from './GameDetailsPage'
 
 const gameId = '00000000-0000-4000-a000-000000000001'
-const clerk = vi.hoisted(() => ({ isLoaded: false, user: null }))
 
-vi.mock('@clerk/nextjs', () => ({ useUser: () => clerk }))
-vi.mock('next/navigation', () => ({
+vi.mock('@clerk/nextjs', () => ({ useUser: () => ({ isLoaded: false, user: null }) }))
+vi.mock('next/navigation', async () => ({
+  ...(await import('@/test/navigation')),
   useRouter: () => ({ push: vi.fn() }),
   notFound: () => {
     throw new Error('not found')
@@ -32,22 +32,22 @@ const byId = vi.fn(() => ({
   system: { id: 'system-1', name: 'GameCube' },
 }))
 
-beforeEach(() => {
-  clerk.isLoaded = false
-  byId.mockClear()
-})
+const facets = vi.fn(() => ({ handheld: { total: 1 }, pc: { total: 0 } }))
+const firstPage = vi.fn(() => ({}))
 
-it('asks for the game once, after Clerk knows the session', async () => {
-  const ApiWrapper = createApiWrapper({ 'games.byId': byId })
-  const view = render(<GameDetailsPage gameId={gameId} />, {
+it('asks for the game, its filters and its first reports together, before Clerk has loaded', async () => {
+  const ApiWrapper = createApiWrapper({
+    'games.byId': byId,
+    'gameReports.facets': facets,
+    'gameReports.handheld': firstPage,
+  })
+  render(<GameDetailsPage gameId={gameId} />, {
     wrapper: (props: PropsWithChildren) => <ApiWrapper>{props.children}</ApiWrapper>,
   })
-  await new Promise((resolve) => setTimeout(resolve, 0))
-  expect(byId).not.toHaveBeenCalled()
-
-  clerk.isLoaded = true
-  view.rerender(<GameDetailsPage gameId={gameId} />)
+  expect(byId).toHaveBeenCalledOnce()
+  expect(facets).toHaveBeenCalledOnce()
+  expect(firstPage).toHaveBeenCalledOnce()
 
   expect(await screen.findByRole('heading', { name: /Metroid Prime/ })).toBeInTheDocument()
-  await waitFor(() => expect(byId).toHaveBeenCalledOnce())
+  expect(byId).toHaveBeenCalledOnce()
 })

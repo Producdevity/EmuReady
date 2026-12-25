@@ -3,7 +3,7 @@
 import { Check, Copy, ExternalLink, ImageIcon, Pencil, Plus, Trash2, X } from 'lucide-react'
 import Link from 'next/link'
 import { useState } from 'react'
-import { z } from 'zod'
+import * as z from 'zod'
 import { ADMIN_ROUTES } from '@/app/admin/config/routes'
 import { AdminPage, AdminTableView, CannotDeleteDialog } from '@/components/admin'
 import {

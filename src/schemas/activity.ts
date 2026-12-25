@@ -1,4 +1,4 @@
-import { z } from 'zod'
+import * as z from 'zod'
 
 const TimeRangeSchema = z.enum(['24h', '48h', '7d'])
 export type TimeRange = z.infer<typeof TimeRangeSchema>

@@ -1,4 +1,4 @@
-import { z } from 'zod'
+import * as z from 'zod'
 import { type ProfileAccessResult } from '@/features/users/server/profile-access.service'
 import {
   type GetUserByIdSchema,

@@ -1,6 +1,5 @@
 'use client'
 
-import { MotionConfig } from 'framer-motion'
 import { type PropsWithChildren } from 'react'
 import { HumanVerificationProvider } from '@/features/human-verification/client'
 import { TRPCProvider } from '@/lib/api'
@@ -12,13 +11,11 @@ function Providers(props: PropsWithChildren) {
   return (
     <TRPCProvider>
       <ThemeProvider>
-        <MotionConfig reducedMotion="user">
-          <ConfirmDialogProvider>
-            <HumanVerificationProvider>
-              <CookieSettingsProvider>{props.children}</CookieSettingsProvider>
-            </HumanVerificationProvider>
-          </ConfirmDialogProvider>
-        </MotionConfig>
+        <ConfirmDialogProvider>
+          <HumanVerificationProvider>
+            <CookieSettingsProvider>{props.children}</CookieSettingsProvider>
+          </HumanVerificationProvider>
+        </ConfirmDialogProvider>
       </ThemeProvider>
     </TRPCProvider>
   )

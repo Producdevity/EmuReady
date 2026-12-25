@@ -1,6 +1,6 @@
 'use client'
 
-import { z } from 'zod'
+import * as z from 'zod'
 import { type LogEntry } from '@/app/admin/components/log/log.types'
 import { LogPage } from '@/app/admin/components/log/LogPage'
 import { LogPersonLink } from '@/app/admin/components/log/LogPersonLink'
@@ -10,7 +10,7 @@ import { useAdminFilters, useAdminTable } from '@/hooks/admin'
 import { api } from '@/lib/api'
 import { AuditLogSortField } from '@/schemas/audit'
 import { type RouterOutput } from '@/types/trpc'
-import { AuditAction, AuditEntityType, Prisma } from '@orm'
+import { AuditAction, AuditEntityType } from '@orm'
 import { AUDIT_ACTION_NAMES, AUDIT_KIND_NAMES, getAuditTitle } from './audit-entry'
 
 type AuditLog = RouterOutput['auditLogs']['get']['logs'][number]
@@ -69,7 +69,7 @@ export default function AdminAuditLogsClientPage() {
     sortFields: AuditLogSortField.options,
     defaultLimit: 50,
     defaultSortField: 'createdAt',
-    defaultSortDirection: Prisma.SortOrder.desc,
+    defaultSortDirection: 'desc',
   })
   const { filters, setFilter, clearAll } = useAdminFilters(table, FiltersSchema)
   const summary = api.auditLogs.stats.useQuery().data?.summary

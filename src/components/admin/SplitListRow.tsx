@@ -35,7 +35,7 @@ export function SplitListRow(props: Props) {
       className={cn(
         'flex min-h-16 items-center pr-4 desk:max-xl:flex-wrap first:rounded-t-[inherit] last:rounded-b-[inherit] desk:pr-5',
         props.isOpen ? 'desk:bg-accent/10' : 'hover:bg-accent/5',
-        props.isLeaving && 'overflow-hidden motion-safe:animate-row-leave',
+        props.isLeaving && 'motion-safe:animate-row-leave',
         props.problem &&
           'duration-220 motion-safe:animate-in motion-safe:fade-in motion-safe:slide-in-from-top-2',
       )}

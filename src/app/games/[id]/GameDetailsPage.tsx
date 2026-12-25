@@ -4,6 +4,7 @@ import { useUser } from '@clerk/nextjs'
 import { notFound } from 'next/navigation'
 import { LoadError } from '@/components/ui'
 import { GameReports } from '@/features/reports/game-reports/client/GameReports'
+import { usePrefetchGameReports } from '@/features/reports/game-reports/client/usePrefetchGameReports'
 import { api } from '@/lib/api'
 import { isTRPCNotFoundError } from '@/lib/trpc-client-errors'
 import { hasPermission, PERMISSIONS } from '@/utils/permission-system'
@@ -20,8 +21,8 @@ interface Props {
 export function GameDetailsPage(props: Props) {
   const clerkUser = useUser()
 
-  // A query sent before Clerk knows the session is reset and sent again once it does.
-  const gameQuery = api.games.byId.useQuery({ id: props.gameId }, { enabled: clerkUser.isLoaded })
+  const gameQuery = api.games.byId.useQuery({ id: props.gameId })
+  usePrefetchGameReports(props.gameId)
   const { data: viewer } = api.users.me.useQuery(undefined, { enabled: !!clerkUser.user })
 
   if (gameQuery.isPending) return <GameDetailsPageSkeleton />

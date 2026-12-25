@@ -2,7 +2,7 @@ import { act, fireEvent, render, screen, waitFor, within } from '@testing-librar
 import userEvent from '@testing-library/user-event'
 import { TRPCClientError } from '@trpc/client'
 import { beforeEach, describe, expect, it, vi } from 'vitest'
-import { z } from 'zod'
+import * as z from 'zod'
 import { APP_ERROR_CODES } from '@/lib/errors'
 import toast from '@/lib/toast'
 import { type ApiAnswers, createApiWrapper } from '@/test/api'

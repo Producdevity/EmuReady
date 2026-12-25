@@ -1,7 +1,8 @@
 import { Download, ExternalLink } from 'lucide-react'
 import { type Metadata } from 'next'
 import Link from 'next/link'
-import { Button, Section } from '@/components/ui'
+import { Button } from '@/components/ui/Button'
+import { Section } from '@/components/ui/Section'
 import { generatePageMetadata } from '@/lib/seo/metadata'
 import { CodeBlock } from './CodeBlock'
 

@@ -1,5 +1,5 @@
 import { useEffect, useEffectEvent } from 'react'
-import { z } from 'zod'
+import * as z from 'zod'
 import storageKeys from '@/data/storageKeys'
 import { useLocalStorage } from '@/hooks/useLocalStorage'
 

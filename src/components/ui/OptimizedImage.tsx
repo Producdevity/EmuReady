@@ -56,7 +56,7 @@ export function OptimizedImage(props: Props) {
         width={props.width ?? 300}
         height={props.height ?? 300}
         className={cn(
-          'transition-opacity duration-300',
+          'transition-opacity duration-250',
           isLoading ? 'opacity-0' : 'opacity-100',
           objectFitMap[props.objectFit ?? 'contain'],
           props.imageClassName,

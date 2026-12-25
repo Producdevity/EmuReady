@@ -1,4 +1,4 @@
-import { z } from 'zod'
+import * as z from 'zod'
 import { RATING_COUNT } from '@/data/ratings'
 import { ReportGameSchema } from '@/features/reports/shared/report-parts.schemas'
 import { ListingType, SortDirectionSchema } from '@/schemas/common'

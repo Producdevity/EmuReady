@@ -36,7 +36,7 @@ export function ReportAdded(props: Props) {
         <span className="mx-auto grid size-16 place-items-center rounded-full bg-well text-success shadow-sunken">
           <Check
             aria-hidden
-            className="size-7.5 transition-[opacity,scale] delay-120 duration-320 ease-spring starting:scale-50 starting:opacity-0"
+            className="size-7.5 transition-[opacity,scale] delay-120 duration-250 ease-spring starting:scale-50 starting:opacity-0"
           />
         </span>
         <h1 className="mt-3.5 text-title">Report submitted</h1>

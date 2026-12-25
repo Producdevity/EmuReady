@@ -5,35 +5,49 @@ import {
   isToday,
   isYesterday,
   isThisYear,
+  type Locale,
 } from 'date-fns'
 import { minutesInHour } from 'date-fns/constants'
-import { de, enUS, es, fr, nl, type Locale } from 'date-fns/locale'
+import { enUS } from 'date-fns/locale/en-US'
 import { useSyncExternalStore } from 'react'
-import { capitalize, first } from 'remeda'
+import { capitalize } from 'remeda'
 
-export const localeMap: Record<string, Locale> = {
-  de: de,
-  en: enUS,
-  es: es,
-  fr: fr,
-  nl: nl,
+const locales: Record<string, Locale> = { en: enUS }
+
+const localeLoaders: Record<string, () => Promise<Locale>> = {
+  de: async () => (await import('date-fns/locale/de')).de,
+  es: async () => (await import('date-fns/locale/es')).es,
+  fr: async () => (await import('date-fns/locale/fr')).fr,
+  nl: async () => (await import('date-fns/locale/nl')).nl,
 }
 
-export function getLocale(): Locale {
-  if (typeof window !== 'undefined' && navigator?.language) {
-    const lang = first(navigator.language.split('-')) ?? 'en'
-    return localeMap[lang] ?? localeMap.en
-  }
-  return localeMap.en
+function getLanguage() {
+  return navigator.language.split('-')[0]
 }
 
-function subscribeToLocale(onChange: () => void) {
-  window.addEventListener('languagechange', onChange)
-  return () => window.removeEventListener('languagechange', onChange)
+function getLocale(): Locale {
+  return locales[getLanguage()] ?? enUS
 }
 
 function getServerLocale(): Locale {
-  return localeMap.en
+  return enUS
+}
+
+function subscribeToLocale(onChange: () => void) {
+  async function loadLocale() {
+    const language = getLanguage()
+    const load = localeLoaders[language]
+    if (load) locales[language] ??= await load()
+    onChange()
+  }
+  void loadLocale()
+  window.addEventListener('languagechange', loadLocale)
+  return () => window.removeEventListener('languagechange', loadLocale)
+}
+
+/** English during server rendering, hydration and loading, then the browser locale. */
+export function useDateLocale() {
+  return useSyncExternalStore(subscribeToLocale, getLocale, getServerLocale)
 }
 
 export type DateFormat =
@@ -81,9 +95,8 @@ function formatTimeOfDay(date: Date, locale: Locale) {
   }).format(isUnderAnHour ? minutes : Math.floor(minutes / minutesInHour))
 }
 
-/** English during server rendering and hydration, then the browser locale. */
 export function useLocalizedDate() {
-  const locale = useSyncExternalStore(subscribeToLocale, getLocale, getServerLocale)
+  const locale = useDateLocale()
 
   return {
     formatDate: (dateString: Date | string) => formatters.date(new Date(dateString), locale),

@@ -1,7 +1,7 @@
 'use client'
 
 import { useState } from 'react'
-import { z } from 'zod'
+import * as z from 'zod'
 import { AdminPage, AdminToolbar, SplitList, StatusBadge } from '@/components/admin'
 import { FilterSelect, SegmentedControl, useConfirmDialog } from '@/components/ui'
 import { REPORT_KINDS } from '@/data/report-kinds'
@@ -17,7 +17,7 @@ import { useAdminFilters, useAdminTable, useOpenEntry, useSortSelect } from '@/h
 import { api } from '@/lib/api'
 import { hasPermission, PERMISSIONS } from '@/utils/permission-system'
 import { runWithToast } from '@/utils/runWithToast'
-import { Prisma, ReportReason, ReportStatus } from '@orm'
+import { ReportReason, ReportStatus } from '@orm'
 import {
   type AdminReportWithDetails,
   isAdminReportKind,
@@ -66,7 +66,7 @@ export default function AdminReportsClientPage() {
     sortFields: FLAG_SORT_FIELDS,
     defaultLimit: 20,
     defaultSortField: 'createdAt',
-    defaultSortDirection: Prisma.SortOrder.desc,
+    defaultSortDirection: 'desc',
   })
   const { filters, setFilter } = useAdminFilters(table, FiltersSchema)
   const isPc = filters.type === 'pc'

@@ -2,7 +2,7 @@ import { renderHook, render, screen, act } from '@testing-library/react'
 import { createElement } from 'react'
 import { renderToString } from 'react-dom/server'
 import { describe, it, expect, beforeEach, afterEach, vi } from 'vitest'
-import { z } from 'zod'
+import * as z from 'zod'
 import toast from '@/lib/toast'
 import { useLocalStorage } from './useLocalStorage'
 

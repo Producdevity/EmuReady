@@ -1,4 +1,4 @@
-import { z } from 'zod'
+import * as z from 'zod'
 import { SignedInt32Schema, SortDirectionSchema } from '@/schemas/common'
 
 export const PerformanceScaleSortField = z.enum(['label', 'rank'])

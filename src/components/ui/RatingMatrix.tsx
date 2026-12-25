@@ -57,7 +57,7 @@ export function RatingMatrix(props: Props) {
               {Array.from({ length: getDotCount(rating.count, reportsPerDot) }, (_, index) => (
                 <span
                   key={index}
-                  className="aspect-square p-[3.5%] transition-[translate,opacity] duration-320 ease-spring starting:-translate-y-3 starting:opacity-0"
+                  className="aspect-square p-[3.5%] transition-[translate,opacity] duration-250 ease-spring starting:-translate-y-3 starting:opacity-0"
                   style={{
                     width: `${100 / dotsPerRow}%`,
                     transitionDelay: `${position * COLUMN_DELAY_MS}ms`,

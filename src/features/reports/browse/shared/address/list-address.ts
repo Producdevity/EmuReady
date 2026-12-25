@@ -8,7 +8,6 @@ import {
 } from '@/features/reports/browse/shared/report-browse.schemas'
 import { readWholeNumber, writeParam } from '@/features/reports/shared/address-params'
 import { type SortDirection } from '@/types/api'
-import { Prisma } from '@orm'
 
 export type ReportsPerPage = (typeof REPORTS_PER_PAGE_OPTIONS)[number]
 
@@ -44,7 +43,7 @@ const DESCENDING_FIRST: readonly ReportSort[] = ['date', 'helpful', 'memory']
 
 /** Newest, best, most or A first. */
 export function firstDirection(sort: ReportSort): SortDirection {
-  return DESCENDING_FIRST.includes(sort) ? Prisma.SortOrder.desc : Prisma.SortOrder.asc
+  return DESCENDING_FIRST.includes(sort) ? 'desc' : 'asc'
 }
 
 function readPage(params: URLSearchParams): number {
@@ -101,7 +100,7 @@ export function readReportList(
   return {
     sort: sort ?? 'date',
     sortDirection:
-      sort && (direction === Prisma.SortOrder.asc || direction === Prisma.SortOrder.desc)
+      sort && (direction === 'asc' || direction === 'desc')
         ? direction
         : firstDirection(sort ?? 'date'),
     page: readPage(params),

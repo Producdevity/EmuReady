@@ -1,7 +1,6 @@
 import { ArrowDownWideNarrow, ArrowUpNarrowWide } from 'lucide-react'
 import { Button, FilterSelect } from '@/components/ui'
 import { type UseAdminTableReturn } from '@/hooks/admin'
-import { Prisma } from '@orm'
 
 interface Props {
   columns: readonly { label: string; sortField?: string }[]
@@ -18,7 +17,7 @@ export function AdminSortSelect(props: Props) {
   )
   if (options.length < 2) return null
 
-  const isDescending = props.sort.sortDirection === Prisma.SortOrder.desc
+  const isDescending = props.sort.sortDirection === 'desc'
 
   return (
     <div className="flex min-w-0 flex-[1_1_13rem] gap-2 desk:hidden">
@@ -37,9 +36,7 @@ export function AdminSortSelect(props: Props) {
           size="icon"
           icon={isDescending ? ArrowDownWideNarrow : ArrowUpNarrowWide}
           aria-label={isDescending ? 'Sort ascending' : 'Sort descending'}
-          onClick={() =>
-            props.sort.setSortDirection(isDescending ? Prisma.SortOrder.asc : Prisma.SortOrder.desc)
-          }
+          onClick={() => props.sort.setSortDirection(isDescending ? 'asc' : 'desc')}
         />
       )}
     </div>

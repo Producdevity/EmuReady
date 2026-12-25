@@ -4,7 +4,6 @@ import { useUrlParams, type UrlParams } from '@/hooks/useUrlParams'
 import { useUrlSearch } from '@/hooks/useUrlSearch'
 import { AdminTableParamsSchema } from '@/schemas/common'
 import { validateClientData } from '@/utils/client-validation'
-import { Prisma } from '@orm'
 import type { SortDirection } from '@/types/api'
 
 export interface UseAdminTableOptions<TSortField extends string> {
@@ -107,15 +106,14 @@ export function useAdminTable<TSortField extends string>(
   }
 
   function handleSort(field: string) {
-    const { asc, desc } = Prisma.SortOrder
     const isSorted = field === sortField
-    if (isSorted && sortDirection === desc && field !== opts.defaultSortField) {
+    if (isSorted && sortDirection === 'desc' && field !== opts.defaultSortField) {
       setParam('sortField', null)
       setParam('sortDirection', null)
       return
     }
     setParam('sortField', field)
-    setParam('sortDirection', isSorted && sortDirection === asc ? desc : asc)
+    setParam('sortDirection', isSorted && sortDirection === 'asc' ? 'desc' : 'asc')
   }
 
   function resetFilters() {

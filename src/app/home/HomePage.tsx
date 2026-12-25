@@ -1,6 +1,6 @@
 import { Suspense } from 'react'
 import CommunitySupportBanner from '@/components/banners/CommunitySupportBanner'
-import { ListSkeleton } from '@/components/ui'
+import { ListSkeleton } from '@/components/ui/ListSkeleton'
 import { HomeAndroidApp } from './components/HomeAndroidApp'
 import { HomeContributors } from './components/HomeContributors'
 import { HomeDevices } from './components/HomeDevices'

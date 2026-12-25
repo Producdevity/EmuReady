@@ -1,4 +1,4 @@
-import { z } from 'zod'
+import * as z from 'zod'
 import { createOffsetPaginationInputSchema } from '@/schemas/pagination'
 
 export const DriverReleaseSchema = z.object({

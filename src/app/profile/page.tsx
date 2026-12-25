@@ -1,6 +1,6 @@
 import { type Metadata } from 'next'
 import { Suspense } from 'react'
-import { PageSkeletonLoading } from '@/components/ui'
+import { PageSkeletonLoading } from '@/components/ui/PageSkeletonLoading'
 import { generatePageMetadata } from '@/lib/seo/metadata'
 import { ProfilePage } from './ProfilePage'
 
