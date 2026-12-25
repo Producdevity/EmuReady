@@ -101,6 +101,9 @@ describe('listing followed games', () => {
     const target = { gameId: newer.id, deviceId: device.id }
     await fixtures.createListing(catalog, target)
     await fixtures.createListing(catalog, target, { status: ApprovalStatus.REJECTED })
+    const banned = await fixtures.createUser()
+    await db.userBan.create({ data: { userId: banned.id, reason: 'test ban' } })
+    await fixtures.createListing(catalog, target, { authorId: banned.id })
 
     const result = visibleItems(await repository.list(owner.id, 1, 10))
 

@@ -21,7 +21,7 @@ export const mobileDevicesRouter = createMobileTRPCRouter({
     .output(MobileDevicesOutputSchema)
     .query(async ({ ctx, input }) => {
       const repository = new DevicesRepository(ctx.prisma)
-      return repository.listMobile(input)
+      return repository.listMobile(input, ctx.session?.user?.showNsfw)
     }),
 
   /**
@@ -48,7 +48,7 @@ export const mobileDevicesRouter = createMobileTRPCRouter({
     .output(MobileDeviceOutputSchema)
     .query(async ({ ctx, input }) => {
       const repository = new DevicesRepository(ctx.prisma)
-      const device = await repository.byIdMobile(input.id)
+      const device = await repository.byIdMobile(input.id, ctx.session?.user?.showNsfw)
       return device ?? ResourceError.device.notFound()
     }),
 })
