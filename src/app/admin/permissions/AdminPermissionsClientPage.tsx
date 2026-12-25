@@ -1,395 +1,109 @@
 'use client'
 
+import { Plus } from 'lucide-react'
 import { useState } from 'react'
-import {
-  AdminPageLayout,
-  AdminStatsDisplay,
-  AdminSearchFilters,
-  AdminTableContainer,
-  AdminTableNoResults,
-} from '@/components/admin'
-import { BooleanIcon } from '@/components/icons'
+import { z } from 'zod'
+import { AdminErrorState, AdminPage, AdminToolbar } from '@/components/admin'
 import {
   Button,
-  ColumnVisibilityControl,
-  DeleteButton,
-  EditButton,
-  LoadingSpinner,
-  Pagination,
-  Select,
+  EmptyState,
+  FilterSelect,
+  ListSkeleton,
+  SegmentedTabs,
   type SelectChoice,
-  SortableHeader,
-  useConfirmDialog,
-  Badge,
-  Code,
-  LocalizedDate,
 } from '@/components/ui'
-import storageKeys from '@/data/storageKeys'
-import { useColumnVisibility, type ColumnDefinition } from '@/hooks'
-import { useAdminTable } from '@/hooks/admin'
+import { useAdminFilters, useAdminTable } from '@/hooks/admin'
 import { api } from '@/lib/api'
-import { RolePermissionMatrix } from '@/lib/dynamic-imports'
-import toast from '@/lib/toast'
-import { PermissionSortField } from '@/schemas/permission'
-import { type RouterInput } from '@/types/trpc'
-import { getPermissionCategoryBadgeVariant, getRoleVariant } from '@/utils/badge-colors'
-import getErrorMessage from '@/utils/getErrorMessage'
 import { hasPermission, PERMISSIONS } from '@/utils/permission-system'
 import { PermissionCategory } from '@orm'
-import PermissionModal from './components/PermissionModal'
+import { PermissionDialog } from './components/PermissionDialog'
+import { PermissionList } from './components/PermissionList'
+import { RolePermissions } from './components/RolePermissions'
+import { filterPermissions, GROUP_NAMES } from './permission-changes'
 
-const PERMISSION_COLUMNS: ColumnDefinition[] = [
-  { key: 'id', label: 'ID', defaultVisible: false },
-  { key: 'key', label: 'Permission Key', defaultVisible: true },
-  { key: 'label', label: 'Label', defaultVisible: true },
-  { key: 'description', label: 'Description', defaultVisible: true },
-  { key: 'category', label: 'Category', defaultVisible: true },
-  { key: 'roles', label: 'Assigned Roles', defaultVisible: true },
-  { key: 'isSystem', label: 'System Permission', defaultVisible: false },
-  { key: 'createdAt', label: 'Created', defaultVisible: false },
-  { key: 'actions', label: 'Actions', defaultVisible: true },
+const TABS = [
+  { id: 'roles', label: 'By role' },
+  { id: 'list', label: 'List' },
+] as const
+
+const FiltersSchema = z.object({
+  view: z.enum(['list']).nullable().catch(null),
+  group: z.enum(PermissionCategory).nullable().catch(null),
+})
+
+const GROUP_OPTIONS: SelectChoice<PermissionCategory | ''>[] = [
+  { value: '', label: 'All' },
+  ...Object.values(PermissionCategory).map((value) => ({ value, label: GROUP_NAMES[value] })),
 ]
 
-const PERMISSION_CATEGORIES: SelectChoice<PermissionCategory | ''>[] = [
-  { value: '', label: 'All Categories' },
-  { value: PermissionCategory.CONTENT, label: 'Content Management' },
-  { value: PermissionCategory.MODERATION, label: 'Moderation' },
-  { value: PermissionCategory.USER_MANAGEMENT, label: 'User Management' },
-  { value: PermissionCategory.SYSTEM, label: 'System' },
-]
-
-function AdminPermissionsClientPage() {
-  const table = useAdminTable({ sortFields: PermissionSortField.options, defaultLimit: 50 })
-  const confirm = useConfirmDialog()
-  const utils = api.useUtils()
-  const [selectedCategory, setSelectedCategory] = useState<PermissionCategory | ''>('')
-  const [showMatrix, setShowMatrix] = useState(false)
-  const [permissionModal, setPermissionModal] = useState<{
-    isOpen: boolean
-    permission?: {
-      id: string
-      key: string
-      label: string
-      description?: string | null
-      category?: PermissionCategory | null
-    } | null
-  }>({ isOpen: false, permission: null })
-
-  const columnVisibility = useColumnVisibility(PERMISSION_COLUMNS, {
-    storageKey: storageKeys.columnVisibility.adminPermissions,
-  })
-
-  const permissionsQuery = api.permissions.get.useQuery({
-    search: table.debouncedSearch || undefined,
-    category: selectedCategory || undefined,
-    sortField: table.sortField ?? undefined,
-    sortDirection: table.sortDirection ?? undefined,
-    page: table.page,
-    limit: table.limit,
-  })
-
-  const permissions = permissionsQuery.data?.permissions ?? []
-  const pagination = permissionsQuery.data?.pagination
-
-  const deletePermission = api.permissions.delete.useMutation({
-    onSuccess: () => {
-      toast.success('Permission deleted successfully!')
-      utils.permissions.get.invalidate().catch(console.error)
-    },
-    onError: (err) => {
-      toast.error(`Failed to delete permission: ${getErrorMessage(err)}`)
-    },
-  })
-
-  const handleEdit = (permission: {
-    id: string
-    key: string
-    label: string
-    description?: string | null
-    category?: PermissionCategory | null
-  }) => {
-    setPermissionModal({ isOpen: true, permission })
-  }
-
-  const handleCreate = () => {
-    setPermissionModal({ isOpen: true, permission: null })
-  }
-
-  const handleDelete = async (permission: {
-    id: string
-    key: string
-    label: string
-    description?: string | null
-    category?: PermissionCategory | null
-  }) => {
-    const confirmed = await confirm({
-      title: 'Delete Permission',
-      description: `Are you sure you want to delete the permission "${permission.label}"? This action cannot be undone.`,
-    })
-
-    if (!confirmed) return
-
-    deletePermission.mutate({
-      id: permission.id,
-    } satisfies RouterInput['permissions']['delete'])
-  }
-
-  const handleModalSuccess = () => {
-    setPermissionModal({ isOpen: false, permission: null })
-    utils.permissions.get.invalidate().catch(console.error)
-  }
-
-  const userQuery = api.users.me.useQuery()
-  const canManagePermissions = hasPermission(
-    userQuery.data?.permissions,
-    PERMISSIONS.MANAGE_PERMISSIONS,
-  )
+export default function AdminPermissionsClientPage() {
+  const table = useAdminTable({ sortFields: [] })
+  const { filters, setFilter } = useAdminFilters(table, FiltersSchema)
+  const query = api.permissions.getPermissionMatrix.useQuery()
+  const viewer = api.users.me.useQuery().data
+  const canChange = hasPermission(viewer?.permissions, PERMISSIONS.MANAGE_PERMISSIONS)
+  const [isAdding, setIsAdding] = useState(false)
+  const all = query.data?.permissions
+  const shown =
+    all && filterPermissions(all, { search: table.debouncedSearch, group: filters.group })
+  const systemCount = all?.filter((permission) => permission.isSystem).length
 
   return (
-    <AdminPageLayout
-      title="Permission Management"
-      description="Manage roles, permissions, and access control"
-      headerActions={
+    <AdminPage
+      title="Permissions"
+      subtitle={
+        viewer && !canChange ? 'You can look at permissions, but not change them.' : undefined
+      }
+      actions={
         <>
-          <Button
-            variant={showMatrix ? 'primary' : 'secondary'}
-            onClick={() => setShowMatrix(!showMatrix)}
-          >
-            {showMatrix ? 'Hide Matrix' : 'Show Matrix'}
-          </Button>
-          <ColumnVisibilityControl
-            columns={PERMISSION_COLUMNS}
-            columnVisibility={columnVisibility}
+          <SegmentedTabs
+            tabs={TABS}
+            activeTab={filters.view ?? 'roles'}
+            onTabChange={(view) => setFilter('view', view === 'list' ? view : null)}
           />
-          {canManagePermissions && <Button onClick={handleCreate}>Add Permission</Button>}
+          {canChange && (
+            <Button icon={Plus} onClick={() => setIsAdding(true)}>
+              Add permission
+            </Button>
+          )}
         </>
       }
+      facts={[
+        { value: all?.length, label: 'permissions' },
+        { value: systemCount, label: 'built in' },
+        {
+          value: all && systemCount !== undefined ? all.length - systemCount : undefined,
+          label: 'added by staff',
+        },
+      ]}
     >
-      <AdminStatsDisplay
-        stats={[
-          {
-            label: 'Total Permissions',
-            value: pagination?.total || 0,
-            color: 'blue',
-          },
-          {
-            label: 'System Permissions',
-            value: permissions?.filter((p) => p.isSystem).length,
-            color: 'green',
-          },
-          {
-            label: 'Custom Permissions',
-            value: permissions?.filter((p) => !p.isSystem).length,
-            color: 'purple',
-          },
-        ]}
-        isLoading={permissionsQuery.isPending}
-      />
-
-      {showMatrix && (
-        <RolePermissionMatrix
-          onSuccess={() => {
-            utils.permissions.get.invalidate().catch(console.error)
-          }}
-        />
-      )}
-
-      <AdminSearchFilters<PermissionSortField>
-        table={table}
-        searchPlaceholder="Search permissions by key, label, or description..."
+      <AdminToolbar
+        search={{ value: table.search, onChange: table.setSearch, label: 'Search permissions' }}
       >
-        <div className="flex gap-2">
-          <Select
-            label="Category"
-            hideLabel
-            options={PERMISSION_CATEGORIES}
-            value={selectedCategory}
-            onChange={setSelectedCategory}
-            className="w-full sm:w-56"
-          />
-        </div>
-      </AdminSearchFilters>
-
-      <AdminTableContainer>
-        {permissionsQuery.isPending ? (
-          <LoadingSpinner text="Loading permissions..." />
-        ) : permissions.length === 0 ? (
-          <AdminTableNoResults hasQuery={!!table.search || !!selectedCategory} />
-        ) : (
-          <table className="min-w-full divide-y divide-gray-200 dark:divide-gray-700">
-            <thead className="bg-gray-50 dark:bg-gray-700">
-              <tr>
-                {columnVisibility.isColumnVisible('id') && (
-                  <th className="px-6 py-3 text-left text-xs font-medium text-gray-500 dark:text-gray-400 uppercase tracking-wider">
-                    ID
-                  </th>
-                )}
-                {columnVisibility.isColumnVisible('key') && (
-                  <SortableHeader
-                    label="Permission Key"
-                    field="key"
-                    currentSortField={table.sortField}
-                    currentSortDirection={table.sortDirection}
-                    onSort={table.handleSort}
-                    className="px-6 py-3 text-left"
-                  />
-                )}
-                {columnVisibility.isColumnVisible('label') && (
-                  <SortableHeader
-                    label="Label"
-                    field="label"
-                    currentSortField={table.sortField}
-                    currentSortDirection={table.sortDirection}
-                    onSort={table.handleSort}
-                    className="px-6 py-3 text-left"
-                  />
-                )}
-                {columnVisibility.isColumnVisible('description') && (
-                  <th className="px-6 py-3 text-left text-xs font-medium text-gray-500 dark:text-gray-400 uppercase tracking-wider">
-                    Description
-                  </th>
-                )}
-                {columnVisibility.isColumnVisible('category') && (
-                  <SortableHeader
-                    label="Category"
-                    field="category"
-                    currentSortField={table.sortField}
-                    currentSortDirection={table.sortDirection}
-                    onSort={table.handleSort}
-                    className="px-6 py-3 text-left"
-                  />
-                )}
-                {columnVisibility.isColumnVisible('roles') && (
-                  <th className="px-6 py-3 text-left text-xs font-medium text-gray-500 dark:text-gray-400 uppercase tracking-wider">
-                    Assigned Roles
-                  </th>
-                )}
-                {columnVisibility.isColumnVisible('isSystem') && (
-                  <th className="px-6 py-3 text-left text-xs font-medium text-gray-500 dark:text-gray-400 uppercase tracking-wider">
-                    System
-                  </th>
-                )}
-                {columnVisibility.isColumnVisible('createdAt') && (
-                  <SortableHeader
-                    label="Created"
-                    field="createdAt"
-                    currentSortField={table.sortField}
-                    currentSortDirection={table.sortDirection}
-                    onSort={table.handleSort}
-                    className="px-6 py-3 text-left"
-                  />
-                )}
-                {columnVisibility.isColumnVisible('actions') && (
-                  <th className="px-6 py-3 text-right text-xs font-medium text-gray-500 dark:text-gray-400 uppercase tracking-wider">
-                    Actions
-                  </th>
-                )}
-              </tr>
-            </thead>
-            <tbody className="bg-white dark:bg-gray-800 divide-y divide-gray-200 dark:divide-gray-700">
-              {permissions.map((permission) => (
-                <tr
-                  key={permission.id}
-                  className="hover:bg-gray-50 dark:hover:bg-gray-700/30 transition-colors"
-                >
-                  {columnVisibility.isColumnVisible('id') && (
-                    <td className="px-6 py-4 whitespace-nowrap text-sm text-gray-500 dark:text-gray-400">
-                      <Code label={permission.id} maxLength={8} />
-                    </td>
-                  )}
-                  {columnVisibility.isColumnVisible('key') && (
-                    <td className="px-6 py-4 whitespace-nowrap text-sm font-mono font-medium text-gray-900 dark:text-white">
-                      <Code label={permission.key} value={permission.key} />
-                    </td>
-                  )}
-                  {columnVisibility.isColumnVisible('label') && (
-                    <td className="px-6 py-4 whitespace-nowrap text-sm font-medium text-gray-900 dark:text-white">
-                      {permission.label}
-                    </td>
-                  )}
-                  {columnVisibility.isColumnVisible('description') && (
-                    <td className="px-6 py-4 text-sm text-gray-500 dark:text-gray-400 max-w-xs truncate">
-                      {permission.description || '-'}
-                    </td>
-                  )}
-                  {columnVisibility.isColumnVisible('category') && (
-                    <td className="px-6 py-4 whitespace-nowrap text-sm">
-                      {permission.category && (
-                        <Badge variant={getPermissionCategoryBadgeVariant(permission.category)}>
-                          {permission.category}
-                        </Badge>
-                      )}
-                    </td>
-                  )}
-                  {columnVisibility.isColumnVisible('roles') && (
-                    <td className="px-6 py-4 text-sm">
-                      <div className="flex flex-wrap gap-1">
-                        {permission.assignedRoles.map((role) => (
-                          <Badge key={role} variant={getRoleVariant(role)}>
-                            {role}
-                          </Badge>
-                        ))}
-                      </div>
-                    </td>
-                  )}
-                  {columnVisibility.isColumnVisible('isSystem') && (
-                    <td className="px-6 py-4 whitespace-nowrap text-sm">
-                      <BooleanIcon value={permission.isSystem} />
-                    </td>
-                  )}
-                  {columnVisibility.isColumnVisible('createdAt') && (
-                    <td className="px-6 py-4 whitespace-nowrap text-sm text-gray-500 dark:text-gray-400">
-                      <LocalizedDate date={permission.createdAt} format="date" />
-                    </td>
-                  )}
-                  {columnVisibility.isColumnVisible('actions') && (
-                    <td className="px-6 py-4 text-right">
-                      <div className="flex items-center justify-end gap-2">
-                        {canManagePermissions && (
-                          <EditButton
-                            onClick={() =>
-                              handleEdit({ ...permission, category: permission.category })
-                            }
-                            title="Edit Permission"
-                          />
-                        )}
-                        {canManagePermissions && !permission.isSystem && (
-                          <DeleteButton
-                            onClick={() =>
-                              handleDelete({ ...permission, category: permission.category })
-                            }
-                            title="Delete Permission"
-                            isLoading={deletePermission.isPending}
-                            disabled={deletePermission.isPending}
-                          />
-                        )}
-                      </div>
-                    </td>
-                  )}
-                </tr>
-              ))}
-            </tbody>
-          </table>
-        )}
-      </AdminTableContainer>
-
-      {pagination && pagination.pages > 1 && (
-        <Pagination
-          page={pagination.page}
-          totalPages={pagination.pages}
-          totalItems={pagination.total}
-          onPageChange={table.setPage}
+        <FilterSelect
+          label="Group"
+          options={GROUP_OPTIONS}
+          value={filters.group ?? ''}
+          onChange={(group) => setFilter('group', group || null)}
         />
+      </AdminToolbar>
+      {query.error && !shown ? (
+        <AdminErrorState
+          title="The permissions could not be loaded"
+          message={query.error.message}
+          onRetry={() => void query.refetch()}
+        />
+      ) : !shown ? (
+        <ListSkeleton rows={8} />
+      ) : filters.view === 'list' ? (
+        <PermissionList permissions={shown} canChange={canChange} />
+      ) : (
+        <RolePermissions permissions={shown} canChange={canChange} />
       )}
-
-      <PermissionModal
-        permission={permissionModal.permission || undefined}
-        isOpen={permissionModal.isOpen}
-        onClose={() => setPermissionModal({ isOpen: false, permission: null })}
-        onSuccess={handleModalSuccess}
-      />
-    </AdminPageLayout>
+      {shown?.length === 0 && (
+        <EmptyState title="No permissions found" detail="Try another word or group." />
+      )}
+      {isAdding && <PermissionDialog onClose={() => setIsAdding(false)} />}
+    </AdminPage>
   )
 }
-
-export default AdminPermissionsClientPage

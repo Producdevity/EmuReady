@@ -1,225 +1,246 @@
 'use client'
 
+import { CalendarClock, Check, ExternalLink, Pencil, User, X } from 'lucide-react'
 import { useMemo, useState } from 'react'
-import { type ReportHardwareColumn } from '@/app/admin/components/report-table.types'
 import {
-  AdminErrorState,
-  AdminPageLayout,
-  AdminSearchFilters,
-  AdminStatsDisplay,
-  AdminTableContainer,
-  AdminTableNoResults,
+  type AdminReport,
+  EMULATOR_COLUMN,
+  getGameColumn,
+  STATUS_COLUMN,
+  SYSTEM_COLUMN,
+  USER_COLUMN,
+} from '@/app/admin/components/report-columns'
+import { getReportFacts, type ReportStats } from '@/app/admin/components/report-stats'
+import { ADMIN_ROUTES } from '@/app/admin/config/routes'
+import {
+  type AdminColumn,
+  type AdminListQuery,
+  AdminPage,
+  type AdminPagination,
+  AdminTableView,
 } from '@/components/admin'
 import {
-  ColumnVisibilityControl,
-  DisplayToggleButton,
-  LoadingSpinner,
-  Pagination,
-  Select,
-  type SelectChoice,
+  ActionMenuItem,
+  ActionMenuLink,
+  FilterSelect,
+  LocalizedDate,
+  SegmentedControl,
 } from '@/components/ui'
-import storageKeys from '@/data/storageKeys'
-import {
-  useColumnVisibility,
-  useEmulatorLogos,
-  useLocalStorage,
-  type ColumnDefinition,
-} from '@/hooks'
-import { BooleanPreferenceSchema } from '@/schemas/preferences'
-import { hasPermission, PERMISSIONS, roleIncludesRole } from '@/utils/permission-system'
-import { ApprovalStatus, Role } from '@orm'
-import { ApprovalStatusOverrideModal } from './ApprovalStatusOverrideModal'
-import { ProcessedReportsTable } from './ProcessedReportsTable'
-import { type ProcessedReportsAdminPageProps } from './types'
+import { REPORT_KINDS, reportHref } from '@/data/report-kinds'
+import { type UseAdminTableReturn } from '@/hooks/admin'
+import { type ReportType } from '@/lib/analytics'
+import { api } from '@/lib/api'
+import { hasPermission, PERMISSIONS } from '@/utils/permission-system'
+import { runWithToast } from '@/utils/runWithToast'
+import { ApprovalStatus } from '@orm'
+import { DecisionDialog } from './DecisionDialog'
 
-const STATUS_FILTER_OPTIONS: SelectChoice<ApprovalStatus | 'all'>[] = [
-  { value: 'all', label: 'All Processed' },
+export type ProcessedStatusFilter =
+  typeof ApprovalStatus.APPROVED | typeof ApprovalStatus.REJECTED | ''
+
+export interface ProcessedReport extends AdminReport {
+  processedAt: Date | null
+  processedNotes: string | null
+  processedByUser: { id: string; name: string | null } | null
+}
+
+const STATUS_OPTIONS: { value: ProcessedStatusFilter; label: string }[] = [
+  { value: '', label: 'All' },
   { value: ApprovalStatus.APPROVED, label: 'Approved' },
   { value: ApprovalStatus.REJECTED, label: 'Rejected' },
 ]
 
-function buildColumns<TReport, TSortField extends string>(
-  hardwareColumns: ReportHardwareColumn<TReport, TSortField>[],
-): ColumnDefinition[] {
-  return [
-    { key: 'game', label: 'Game', defaultVisible: true },
-    { key: 'system', label: 'System', defaultVisible: true },
-    ...hardwareColumns.map((column) => ({
-      key: column.key,
-      label: column.label,
-      defaultVisible: column.defaultVisible,
-    })),
-    { key: 'emulator', label: 'Emulator', defaultVisible: true },
-    { key: 'author', label: 'Author', defaultVisible: true },
-    { key: 'status', label: 'Status', defaultVisible: true },
-    { key: 'processedBy', label: 'Processed By', defaultVisible: true },
-    { key: 'processedAt', label: 'Processed At', defaultVisible: true },
-    { key: 'actions', label: 'Actions', alwaysVisible: true },
-  ]
+const REPORT_TYPES: { value: ReportType; label: string }[] = [
+  { value: 'handheld', label: 'Handheld' },
+  { value: 'pc', label: 'PC' },
+]
+
+const DECISION_COLUMNS: AdminColumn<ProcessedReport>[] = [
+  {
+    key: 'processedBy',
+    label: 'By',
+    width: 7,
+    grow: 0.7,
+    render: (report) =>
+      report.processedByUser
+        ? (report.processedByUser.name ?? 'Unnamed user')
+        : report.processedAt && <span className="text-soft">Deleted user</span>,
+  },
+  {
+    key: 'processedNotes',
+    label: 'Note',
+    width: 10,
+    grow: 1.2,
+    render: (report) =>
+      report.processedNotes ? (
+        <span className="line-clamp-2" title={report.processedNotes}>
+          {report.processedNotes}
+        </span>
+      ) : (
+        <span className="text-soft">None</span>
+      ),
+  },
+  {
+    key: 'processedAt',
+    label: 'Date',
+    width: 7,
+    sortField: 'processedAt',
+    render: (report) =>
+      report.processedAt && <LocalizedDate date={report.processedAt} format="date" />,
+  },
+]
+
+interface Props<TReport extends ProcessedReport, TSortField extends string> {
+  reportType: ReportType
+  table: UseAdminTableReturn<TSortField>
+  status: ProcessedStatusFilter
+  storageKey: string
+  hardwareColumns: readonly AdminColumn<TReport>[]
+  reports: TReport[] | undefined
+  pagination: AdminPagination | undefined
+  query: AdminListQuery
+  stats: ReportStats | undefined
+  changeStatus: (reportId: string, status: ApprovalStatus, notes?: string) => Promise<unknown>
+  resetToPending: (reportId: string) => Promise<unknown>
+  isSaving: boolean
+  refresh: () => Promise<unknown>
 }
 
-export function ProcessedReportsAdminPage<TReport, TSortField extends string>(
-  props: ProcessedReportsAdminPageProps<TReport, TSortField>,
-) {
-  const columns = useMemo(() => buildColumns(props.hardwareColumns), [props.hardwareColumns])
-  const columnVisibility = useColumnVisibility(columns, { storageKey: props.storageKey })
-  const [showSystemIcons, setShowSystemIcons, isSystemIconsHydrated] = useLocalStorage(
-    storageKeys.showSystemIcons,
-    true,
-    BooleanPreferenceSchema,
+export function ProcessedReportsAdminPage<
+  TReport extends ProcessedReport,
+  TSortField extends string,
+>(props: Props<TReport, TSortField>) {
+  const { reportType, table, hardwareColumns } = props
+  const [decision, setDecision] = useState<{ report: TReport; status: ApprovalStatus } | null>(null)
+  const viewer = api.users.me.useQuery().data
+  const canEdit = hasPermission(viewer?.permissions, PERMISSIONS.EDIT_ANY_LISTING)
+  const copy = REPORT_KINDS[reportType]
+  const columns = useMemo<AdminColumn<TReport>[]>(
+    () => [
+      ...hardwareColumns,
+      USER_COLUMN,
+      STATUS_COLUMN,
+      ...DECISION_COLUMNS,
+      { ...EMULATOR_COLUMN, isOptional: true },
+      SYSTEM_COLUMN,
+    ],
+    [hardwareColumns],
   )
-  const emulatorLogos = useEmulatorLogos()
-  const [showOverrideModal, setShowOverrideModal] = useState(false)
-  const [selectedReport, setSelectedReport] = useState<TReport | null>(null)
-  const [overrideNotes, setOverrideNotes] = useState('')
-  const [newStatusForOverride, setNewStatusForOverride] = useState<ApprovalStatus | null>(null)
+  const isFiltered = Boolean(table.search || props.status)
 
-  const handleFilterChange = (value: ApprovalStatus | 'all') => {
-    props.onFilterStatusChange(value === 'all' ? null : value)
-    props.table.setPage(1)
+  async function submitDecision(notes: string | undefined) {
+    if (!decision) return
+    const { report, status } = decision
+    const succeeded = await runWithToast(async () => {
+      if (status === ApprovalStatus.PENDING) {
+        await props.resetToPending(report.id)
+        return `${copy.label} returned to pending.`
+      }
+      await props.changeStatus(report.id, status, notes)
+      return `${copy.label} ${status === ApprovalStatus.APPROVED ? 'approved' : 'rejected'}.`
+    }, `Failed to change the ${copy.noun}`)
+    await props.refresh()
+    if (succeeded) setDecision(null)
   }
-
-  const openOverrideModal = (report: TReport, targetStatus: ApprovalStatus) => {
-    setSelectedReport(report)
-    setNewStatusForOverride(targetStatus)
-    setOverrideNotes(props.accessors.getProcessedNotes(report) ?? '')
-    setShowOverrideModal(true)
-  }
-
-  const closeOverrideModal = () => {
-    setShowOverrideModal(false)
-    setSelectedReport(null)
-    setOverrideNotes('')
-    setNewStatusForOverride(null)
-  }
-
-  const handleOverrideSubmit = () => {
-    if (!selectedReport || !newStatusForOverride) return
-
-    void props
-      .onOverrideStatus({
-        report: selectedReport,
-        newStatus: newStatusForOverride,
-        overrideNotes:
-          newStatusForOverride === ApprovalStatus.PENDING ? undefined : overrideNotes || undefined,
-      })
-      .then(closeOverrideModal)
-      .catch(() => undefined)
-  }
-
-  if (props.errorMessage) {
-    return <AdminErrorState message={props.errorMessage} onRetry={props.onRetry} />
-  }
-
-  const canEditReports = hasPermission(props.currentUserPermissions, PERMISSIONS.EDIT_ANY_LISTING)
-  const canOverrideReports = roleIncludesRole(props.currentUserRole, Role.SUPER_ADMIN)
-  const canViewUsers = hasPermission(props.currentUserPermissions, PERMISSIONS.MANAGE_USERS)
-  const selectedReportTitle = selectedReport ? props.accessors.getGameTitle(selectedReport) : ''
-  const overrideModalTitle =
-    newStatusForOverride === ApprovalStatus.PENDING
-      ? `Return to Pending Review: ${selectedReportTitle}`
-      : `Override Status: ${selectedReportTitle}`
 
   return (
-    <AdminPageLayout
-      title={props.title}
-      description={props.description}
-      headerActions={
-        <>
-          <DisplayToggleButton
-            showLogos={showSystemIcons}
-            onToggle={() => setShowSystemIcons(!showSystemIcons)}
-            isHydrated={isSystemIconsHydrated}
-            logoLabel="Show System Icons"
-            nameLabel="Show System Names"
-          />
-          <DisplayToggleButton
-            showLogos={emulatorLogos.showEmulatorLogos}
-            onToggle={emulatorLogos.toggleEmulatorLogos}
-            isHydrated={emulatorLogos.isHydrated}
-            logoLabel="Show Emulator Logos"
-            nameLabel="Show Emulator Names"
-          />
-          <ColumnVisibilityControl columns={columns} columnVisibility={columnVisibility} />
-        </>
+    <AdminPage
+      title="Processed reports"
+      facts={getReportFacts(props.stats)}
+      actions={
+        <SegmentedControl
+          label="Type"
+          options={REPORT_TYPES}
+          value={reportType}
+          onChange={(type) => table.setAdditionalParam('type', type)}
+        />
       }
     >
-      <AdminStatsDisplay
-        stats={[
-          { label: 'Total', value: props.stats.total, color: 'blue' },
-          { label: 'Approved', value: props.stats.approved, color: 'green' },
-          { label: 'Pending', value: props.stats.pending, color: 'yellow' },
-          { label: 'Rejected', value: props.stats.rejected, color: 'red' },
-        ]}
-        isLoading={props.isStatsLoading}
-      />
-
-      <AdminSearchFilters<TSortField>
-        table={props.table}
-        searchPlaceholder={props.searchPlaceholder}
-        onClear={() => props.onFilterStatusChange(null)}
-      >
-        <Select
-          hideLabel
-          label="Status"
-          className="w-full sm:w-52"
-          options={STATUS_FILTER_OPTIONS}
-          value={props.filterStatus ?? 'all'}
-          onChange={handleFilterChange}
-        />
-      </AdminSearchFilters>
-
-      <AdminTableContainer>
-        {props.isReportsLoading ? (
-          <LoadingSpinner text={props.loadingText} />
-        ) : props.reports.length === 0 ? (
-          <AdminTableNoResults
-            hasQuery={Boolean(props.table.search) || props.filterStatus !== null}
+      <AdminTableView
+        label={`Processed ${copy.label}s`}
+        table={table}
+        titleColumn={getGameColumn<TReport>((report) => reportHref(reportType, report.id))}
+        columns={columns}
+        columnsStorageKey={props.storageKey}
+        searchLabel="Search game, hardware, user or note"
+        filters={
+          <FilterSelect
+            label="Status"
+            options={STATUS_OPTIONS}
+            value={props.status}
+            onChange={(status) => table.setAdditionalParam('status', status)}
           />
-        ) : (
-          <ProcessedReportsTable
-            table={props.table}
-            reports={props.reports}
-            hardwareColumns={props.hardwareColumns}
-            columnVisibility={columnVisibility}
-            accessors={props.accessors}
-            reportLabel={props.reportLabel}
-            showSystemIcons={showSystemIcons}
-            isSystemIconsHydrated={isSystemIconsHydrated}
-            showEmulatorLogos={emulatorLogos.showEmulatorLogos}
-            isEmulatorLogosHydrated={emulatorLogos.isHydrated}
-            canEditReports={canEditReports}
-            canOverrideReports={canOverrideReports}
-            canViewUsers={canViewUsers}
-            isOverridePending={props.isOverridePending}
-            onOpenOverrideModal={openOverrideModal}
-          />
+        }
+        clear={{
+          isActive: isFiltered,
+          onClear: () => {
+            table.setSearch('')
+            table.setAdditionalParam('status', '')
+          },
+        }}
+        rows={props.reports}
+        getKey={(report) => report.id}
+        query={props.query}
+        pagination={props.pagination}
+        empty={
+          isFiltered
+            ? { title: 'No reports found', detail: 'Try another search or filter.' }
+            : { title: 'No processed reports yet' }
+        }
+        getMenuLabel={(report) => `Actions for ${report.game.title}`}
+        renderMenu={(report) => (
+          <>
+            {report.status === ApprovalStatus.REJECTED && (
+              <ActionMenuItem
+                icon={Check}
+                label="Approve instead"
+                onSelect={() => setDecision({ report, status: ApprovalStatus.APPROVED })}
+              />
+            )}
+            {report.status === ApprovalStatus.APPROVED && (
+              <ActionMenuItem
+                icon={X}
+                label="Reject instead"
+                onSelect={() => setDecision({ report, status: ApprovalStatus.REJECTED })}
+              />
+            )}
+            <ActionMenuItem
+              icon={CalendarClock}
+              label="Return to pending"
+              onSelect={() => setDecision({ report, status: ApprovalStatus.PENDING })}
+            />
+            {canEdit && (
+              <ActionMenuLink
+                icon={Pencil}
+                label="Edit"
+                href={`/admin${reportHref(reportType, report.id)}/edit`}
+              />
+            )}
+            <ActionMenuLink
+              icon={ExternalLink}
+              label="View report"
+              href={reportHref(reportType, report.id)}
+              target="_blank"
+            />
+            {report.author && (
+              <ActionMenuLink
+                icon={User}
+                label="View user"
+                href={`${ADMIN_ROUTES.USERS}/${report.author.id}`}
+              />
+            )}
+          </>
         )}
-      </AdminTableContainer>
-
-      {props.pagination && props.pagination.pages > 1 && (
-        <div className="px-6 py-4 border-t border-gray-200 dark:border-gray-700">
-          <Pagination
-            page={props.table.page}
-            totalPages={props.pagination.pages}
-            totalItems={props.pagination.total}
-            itemsPerPage={props.pagination.limit}
-            onPageChange={props.table.setPage}
-          />
-        </div>
-      )}
-
-      <ApprovalStatusOverrideModal
-        isOpen={showOverrideModal}
-        onClose={closeOverrideModal}
-        title={overrideModalTitle}
-        currentStatus={selectedReport ? props.accessors.getStatus(selectedReport) : null}
-        newStatus={newStatusForOverride}
-        overrideNotes={overrideNotes}
-        onOverrideNotesChange={setOverrideNotes}
-        onSubmit={handleOverrideSubmit}
-        isLoading={props.isOverridePending}
       />
-    </AdminPageLayout>
+      {decision && (
+        <DecisionDialog
+          report={decision.report}
+          newStatus={decision.status}
+          isSaving={props.isSaving}
+          onClose={() => setDecision(null)}
+          onSubmit={(notes) => void submitDecision(notes)}
+        />
+      )}
+    </AdminPage>
   )
 }

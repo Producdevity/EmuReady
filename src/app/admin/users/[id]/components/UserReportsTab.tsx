@@ -1,0 +1,136 @@
+import { useState } from 'react'
+import { AdminListView, AdminToolbar } from '@/components/admin'
+import { FilterSelect, List, SegmentedTabs } from '@/components/ui'
+import { useAdminTable } from '@/hooks/admin'
+import { api } from '@/lib/api'
+import { type ListingType } from '@/schemas/common'
+import { type RouterOutput } from '@/types/trpc'
+import { brandedName, graphicsLabel } from '@/utils/hardware-label'
+import { UserReportRow } from './UserReportRow'
+
+const PAGE_SIZE = 12
+
+type User = NonNullable<RouterOutput['users']['getUserById']>
+
+function toRows(user: User, reportType: ListingType) {
+  if (reportType === 'pc') {
+    return user.pcListings.items.map(({ cpu, gpu, ...report }) => ({
+      report,
+      hardware: `${brandedName(cpu)}, ${graphicsLabel(gpu)}`,
+    }))
+  }
+  return user.listings.items.map(({ device, ...report }) => ({
+    report,
+    hardware: brandedName(device),
+  }))
+}
+
+interface Props {
+  userId: string
+}
+
+export function UserReportsTab(props: Props) {
+  const [reportType, setReportType] = useState<ListingType>('handheld')
+  const [device, setDevice] = useState('')
+  const [emulator, setEmulator] = useState('')
+  const table = useAdminTable({ sortFields: [], defaultLimit: PAGE_SIZE, enableUrlState: false })
+  const search = table.debouncedSearch || undefined
+  const isPc = reportType === 'pc'
+  const query = api.users.getUserById.useQuery(
+    {
+      userId: props.userId,
+      ...(isPc
+        ? { pcListingsPage: table.page, pcListingsLimit: PAGE_SIZE, pcListingsSearch: search }
+        : {
+            listingsPage: table.page,
+            listingsLimit: PAGE_SIZE,
+            listingsSearch: search,
+            listingsDevice: device || undefined,
+            listingsEmulator: emulator || undefined,
+          }),
+    },
+    { placeholderData: (previous) => previous },
+  )
+  const user = query.data
+  const rows = user && toRows(user, reportType)
+  const isFiltered = Boolean(search || (!isPc && (device || emulator)))
+
+  function changeType(next: ListingType) {
+    setReportType(next)
+    table.resetFilters()
+  }
+
+  return (
+    <>
+      <AdminToolbar
+        search={{
+          value: table.search,
+          onChange: table.setSearch,
+          label: isPc ? 'Search game, emulator, CPU or GPU' : 'Search game, device or emulator',
+        }}
+      >
+        <SegmentedTabs
+          tabs={[
+            { id: 'handheld', label: 'Handheld', count: user?._count.listings },
+            { id: 'pc', label: 'PC', count: user?._count.pcListings },
+          ]}
+          activeTab={reportType}
+          onTabChange={changeType}
+        />
+        {!isPc && user && (
+          <>
+            <FilterSelect
+              label="Device"
+              options={[
+                { value: '', label: 'All' },
+                ...user.filterOptions.devices.map(({ id, label }) => ({ value: id, label })),
+              ]}
+              value={device}
+              onChange={(value) => {
+                setDevice(value)
+                table.setPage(1)
+              }}
+            />
+            <FilterSelect
+              label="Emulator"
+              options={[
+                { value: '', label: 'All' },
+                ...user.filterOptions.emulators.map((name) => ({ value: name, label: name })),
+              ]}
+              value={emulator}
+              onChange={(value) => {
+                setEmulator(value)
+                table.setPage(1)
+              }}
+            />
+          </>
+        )}
+      </AdminToolbar>
+      <AdminListView
+        rows={rows}
+        query={query}
+        pagination={isPc ? user?.pcListings.pagination : user?.listings.pagination}
+        onPageChange={table.setPage}
+        empty={
+          isFiltered
+            ? { title: 'No reports found', detail: 'Try another search or filter.' }
+            : { title: isPc ? 'No PC Reports yet' : 'No Handheld Reports yet' }
+        }
+      >
+        {(reports) => (
+          <List surface="flat">
+            {reports.map(({ report, hardware }) => (
+              <UserReportRow
+                key={report.id}
+                type={reportType}
+                report={report}
+                hardware={hardware}
+                status={report.status}
+              />
+            ))}
+          </List>
+        )}
+      </AdminListView>
+    </>
+  )
+}

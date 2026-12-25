@@ -1,0 +1,40 @@
+import { type AdminCountKey, type AdminViewer } from '@/app/admin/config/menu'
+import { CACHE_DURATIONS, POLLING_INTERVALS } from '@/data/constants'
+import { api } from '@/lib/api'
+import { hasPermission, PERMISSIONS } from '@/utils/permission-system'
+import { Role } from '@orm'
+
+const LIVE = {
+  refetchInterval: POLLING_INTERVALS.SHORT,
+  staleTime: CACHE_DURATIONS.VERY_SHORT,
+  refetchOnMount: true,
+  refetchOnWindowFocus: true,
+} as const
+
+/** Developers only count the reports of their own emulators. */
+export function useAdminMenuCounts(viewer: AdminViewer): Partial<Record<AdminCountKey, number>> {
+  const isDeveloper = viewer.role === Role.DEVELOPER
+  const staff = {
+    ...LIVE,
+    enabled: !isDeveloper && hasPermission(viewer.permissions, PERMISSIONS.VIEW_STATISTICS),
+  }
+  const developer = { ...LIVE, enabled: isDeveloper }
+
+  const games = api.games.stats.useQuery(undefined, staff)
+  const handheld = api.listings.stats.useQuery(undefined, staff)
+  const pc = api.pcListings.stats.useQuery(undefined, staff)
+  const handheldFlags = api.listingReports.stats.useQuery(undefined, staff)
+  const pcFlags = api.pcListingReports.stats.useQuery(undefined, staff)
+  const ownHandheld = api.listings.getPending.useQuery({ page: 1, limit: 1 }, developer)
+  const ownPc = api.pcListings.getPending.useQuery({ page: 1, limit: 1 }, developer)
+
+  return {
+    handheldApprovals: isDeveloper ? ownHandheld.data?.pagination.total : handheld.data?.pending,
+    pcApprovals: isDeveloper ? ownPc.data?.pagination.total : pc.data?.pending,
+    gameApprovals: games.data?.pending,
+    flags:
+      handheldFlags.data && pcFlags.data
+        ? handheldFlags.data.pending + pcFlags.data.pending
+        : undefined,
+  }
+}

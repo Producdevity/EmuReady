@@ -1,462 +1,248 @@
 'use client'
 
-import { ShieldUser, User, Award, Gavel } from 'lucide-react'
-import { useSearchParams, useRouter } from 'next/navigation'
+import { Ban, Copy, Medal, Trash2, UserCog } from 'lucide-react'
 import { useState } from 'react'
-import { isEmpty } from 'remeda'
+import { z } from 'zod'
+import { ADMIN_ROUTES } from '@/app/admin/config/routes'
+import { getUserName } from '@/app/admin/utils/user-name'
 import {
-  AdminPageLayout,
-  AdminStatsDisplay,
-  AdminSearchFilters,
-  AdminTableContainer,
-  AdminTableNoResults,
+  type AdminColumn,
+  AdminPage,
+  AdminTableView,
+  type AdminTitleColumn,
 } from '@/components/admin'
 import {
+  ActionMenuItem,
+  Avatar,
   Badge,
-  ColumnVisibilityControl,
-  DeleteButton,
-  LoadingSpinner,
-  Pagination,
-  SortableHeader,
-  TableButton,
-  ViewButton,
-  useConfirmDialog,
+  FilterSelect,
   LocalizedDate,
+  type SelectChoice,
 } from '@/components/ui'
 import storageKeys from '@/data/storageKeys'
 import { UserSortField } from '@/features/users/shared/user.schemas'
-import { useColumnVisibility, type ColumnDefinition } from '@/hooks'
-import { useAdminTable } from '@/hooks/admin'
+import { useAdminFilters, useAdminTable } from '@/hooks/admin'
 import { api } from '@/lib/api'
-import toast from '@/lib/toast'
-import { type RouterOutput, type RouterInput } from '@/types/trpc'
-import { getRoleVariant } from '@/utils/badge-colors'
-import getErrorMessage from '@/utils/getErrorMessage'
-import { PERMISSIONS, roleIncludesRole } from '@/utils/permission-system'
-import { Role } from '@orm'
-import UserBadgeModal from './components/UserBadgeModal'
-import UserDetailsModal from './components/UserDetailsModal'
-import UserRoleModal from './components/UserRoleModal'
+import { copyToClipboard } from '@/utils/copyToClipboard'
+import { formatUserRole } from '@/utils/format'
+import { ROLE_HIERARCHY } from '@/utils/permission-system'
+import { Prisma, Role } from '@orm'
+import { UserDialog, type UserDialogKind } from './components/UserDialog'
+import { type AdminUser, getUserActions } from './user'
 
-type AdminUser = RouterOutput['users']['get']['users'][number]
+const FiltersSchema = z.object({
+  role: z.enum(Role).nullable().catch(null),
+  status: z.enum(['active', 'banned']).nullable().catch(null),
+})
 
-interface UserForModal {
-  id: string
-  name: string | null
-  email: string
-  role: Role
+const ROLE_OPTIONS: SelectChoice<Role | ''>[] = [
+  { value: '', label: 'All' },
+  ...ROLE_HIERARCHY.map((value) => ({ value, label: formatUserRole(value) })),
+]
+const STATUS_OPTIONS = [
+  { value: '', label: 'All' },
+  { value: 'active', label: 'Active' },
+  { value: 'banned', label: 'Banned' },
+] as const
+
+const TITLE_COLUMN: AdminTitleColumn<AdminUser> = {
+  key: 'user',
+  label: 'User',
+  width: 11,
+  grow: 1.5,
+  sortField: 'name',
+  getTitle: (user) => ({
+    title: getUserName(user),
+    leading: <Avatar name={getUserName(user)} src={user.profileImage} />,
+    href: `${ADMIN_ROUTES.USERS}/${user.id}`,
+  }),
 }
 
-const USERS_COLUMNS: ColumnDefinition[] = [
-  { key: 'name', label: 'Name', defaultVisible: true },
-  { key: 'email', label: 'Email', defaultVisible: true },
-  { key: 'role', label: 'Role', defaultVisible: true },
-  { key: 'trustScore', label: 'Trust Score', defaultVisible: true },
-  { key: 'createdAt', label: 'Joined', defaultVisible: true },
-  { key: 'listingsCount', label: 'Reports', defaultVisible: false },
-  { key: 'votesCount', label: 'Votes', defaultVisible: false },
-  { key: 'commentsCount', label: 'Comments', defaultVisible: false },
-  { key: 'followersCount', label: 'Followers', defaultVisible: false },
-  { key: 'followingCount', label: 'Following', defaultVisible: false },
-  { key: 'actions', label: 'Actions', alwaysVisible: true },
+const COLUMNS: AdminColumn<AdminUser>[] = [
+  {
+    key: 'email',
+    label: 'Email',
+    width: 13,
+    grow: 1,
+    sortField: 'email',
+    isOptional: true,
+    render: (user) => user.email,
+  },
+  {
+    key: 'role',
+    label: 'Role',
+    width: 7.5,
+    sortField: 'role',
+    inRow: 'detail',
+    render: (user) => formatUserRole(user.role),
+  },
+  {
+    key: 'reports',
+    label: 'Reports',
+    width: 5.5,
+    sortField: 'listingsCount',
+    render: (user) => user._count.listings.toLocaleString('en'),
+  },
+  {
+    key: 'votes',
+    label: 'Votes',
+    width: 5,
+    sortField: 'votesCount',
+    isOptional: true,
+    render: (user) => user._count.votes.toLocaleString('en'),
+  },
+  {
+    key: 'comments',
+    label: 'Comments',
+    width: 6.5,
+    sortField: 'commentsCount',
+    isOptional: true,
+    render: (user) => user._count.comments.toLocaleString('en'),
+  },
+  {
+    key: 'followers',
+    label: 'Followers',
+    width: 6,
+    sortField: 'followersCount',
+    isOptional: true,
+    render: (user) => user._count.followers.toLocaleString('en'),
+  },
+  {
+    key: 'following',
+    label: 'Following',
+    width: 6,
+    sortField: 'followingCount',
+    isOptional: true,
+    render: (user) => user._count.following.toLocaleString('en'),
+  },
+  {
+    key: 'trust',
+    label: 'Trust',
+    width: 5.5,
+    sortField: 'trustScore',
+    render: (user) => user.trustScore.toLocaleString('en'),
+  },
+  {
+    key: 'joined',
+    label: 'Joined',
+    width: 7.5,
+    sortField: 'createdAt',
+    inRow: 'detail',
+    render: (user) => <LocalizedDate date={user.createdAt} format="date" />,
+  },
+  {
+    key: 'status',
+    label: 'Status',
+    width: 6,
+    inRow: 'trailing',
+    render: (user) => (user.isBanned ? <Badge variant="danger">Banned</Badge> : null),
+  },
 ]
 
-function AdminUsersClientPage() {
-  const searchParams = useSearchParams()
-  const router = useRouter()
-  const table = useAdminTable({ sortFields: UserSortField.options })
-  const columnVisibility = useColumnVisibility(USERS_COLUMNS, {
-    storageKey: storageKeys.columnVisibility.adminUsers,
+export default function AdminUsersClientPage() {
+  const table = useAdminTable({
+    sortFields: UserSortField.options,
+    defaultSortField: 'createdAt',
+    defaultSortDirection: Prisma.SortOrder.desc,
   })
-
-  const userIdFromUrl = searchParams.get('userId')
-  const [selectedUserForRole, setSelectedUserForRole] = useState<UserForModal | null>(null)
-  const [selectedUserForBadge, setSelectedUserForBadge] = useState<{
-    id: string
-    name: string | null
-    email: string
-  } | null>(null)
-
-  const currentUserQuery = api.users.me.useQuery()
-  const canManageUsers = currentUserQuery.data?.permissions?.includes(PERMISSIONS.MANAGE_USERS)
-  const canManageBadges = currentUserQuery.data?.permissions?.includes(PERMISSIONS.MANAGE_BADGES)
-  const canChangeRoles = currentUserQuery.data?.permissions?.includes(PERMISSIONS.CHANGE_USER_ROLES)
-  const isModerator =
-    roleIncludesRole(currentUserQuery.data?.role, Role.MODERATOR) &&
-    !roleIncludesRole(currentUserQuery.data?.role, Role.ADMIN)
-  const canBanUsers =
-    roleIncludesRole(currentUserQuery.data?.role, Role.MODERATOR) &&
-    currentUserQuery.data?.permissions?.includes(PERMISSIONS.MANAGE_USER_BANS)
-
-  const usersQuery = api.users.get.useQuery({
-    search: isEmpty(table.debouncedSearch) ? null : table.debouncedSearch,
-    sortField: table.sortField ?? null,
-    sortDirection: table.sortDirection ?? null,
-    page: table.page,
-    limit: table.limit,
-  })
-
-  const usersStatsQuery = api.users.stats.useQuery()
-
-  const users = usersQuery.data?.users ?? []
-  const pagination = usersQuery.data?.pagination
-  const deleteUser = api.users.delete.useMutation()
-  const confirm = useConfirmDialog()
-
-  const handleDelete = async (userId: string) => {
-    const confirmed = await confirm({
-      title: 'Delete User',
-      description: 'Are you sure you want to delete this user? This action cannot be undone.',
-    })
-
-    if (!confirmed) return
-
-    try {
-      await deleteUser.mutateAsync({
-        userId,
-      } satisfies RouterInput['users']['delete'])
-      toast.success('User deleted successfully')
-      usersQuery.refetch().catch(console.error)
-    } catch (err) {
-      console.error('Failed to delete user:', err)
-      toast.error(`Failed to delete user: ${getErrorMessage(err)}`)
-    }
-  }
-
-  const openRoleModal = (user: AdminUser) => {
-    setSelectedUserForRole({ id: user.id, name: user.name, email: user.email, role: user.role })
-  }
-
-  const openBadgeModal = (user: AdminUser) => {
-    setSelectedUserForBadge({ id: user.id, name: user.name, email: user.email })
-  }
-
-  const openUserDetailsModal = (userId: string) => {
-    const params = new URLSearchParams(searchParams.toString())
-    params.set('userId', userId)
-    router.replace(`?${params.toString()}`, { scroll: false })
-  }
-
-  const closeUserDetailsModal = () => {
-    const params = new URLSearchParams(searchParams.toString())
-    params.delete('userId')
-    params.delete('tab')
-    const newUrl = params.toString() ? `?${params.toString()}` : '/admin/users'
-    router.replace(newUrl, { scroll: false })
-  }
-
-  const handleBanUser = (userId: string) => {
-    router.push(`/admin/user-bans?action=ban&userId=${userId}`)
-  }
+  const { filters, setFilter, clearAll } = useAdminFilters(table, FiltersSchema)
+  const [dialog, setDialog] = useState<{ kind: UserDialogKind; user: AdminUser } | null>(null)
+  const viewer = api.users.me.useQuery().data
+  const stats = api.users.stats.useQuery().data
+  const query = api.users.get.useQuery(
+    {
+      search: table.debouncedSearch || undefined,
+      role: filters.role ?? undefined,
+      isBanned: filters.status ? filters.status === 'banned' : undefined,
+      sortField: table.sortField ?? undefined,
+      sortDirection: table.sortDirection ?? undefined,
+      page: table.page,
+      limit: table.limit,
+    },
+    { placeholderData: (previous) => previous },
+  )
+  const isFiltered = Boolean(table.debouncedSearch || filters.role || filters.status)
 
   return (
-    <AdminPageLayout
-      title="Users Management"
-      description="Manage user accounts and roles"
-      headerActions={
-        <ColumnVisibilityControl columns={USERS_COLUMNS} columnVisibility={columnVisibility} />
-      }
+    <AdminPage
+      title="Users"
+      facts={[
+        { value: stats?.total, label: 'users' },
+        { value: stats?.byRole.author, label: 'authors' },
+        { value: stats?.byRole.developer, label: 'developers' },
+        { value: stats?.byRole.moderator, label: 'moderators' },
+        { value: stats && stats.byRole.admin + stats.byRole.superAdmin, label: 'admins' },
+        { value: stats?.bannedUsers, label: 'banned' },
+      ]}
     >
-      <AdminStatsDisplay
-        stats={[
-          {
-            label: 'Total Users',
-            value: usersStatsQuery.data?.total,
-            color: 'blue',
-          },
-          {
-            label: 'Users',
-            value: usersStatsQuery.data?.byRole.user,
-            color: 'green',
-          },
-          {
-            label: 'Authors',
-            value: usersStatsQuery.data?.byRole.author,
-            color: 'gray',
-          },
-          {
-            label: 'Developers',
-            value: usersStatsQuery.data?.byRole.developer,
-            color: 'purple',
-          },
-          {
-            label: 'Moderators',
-            value: usersStatsQuery.data?.byRole.moderator,
-            color: 'yellow',
-          },
-          {
-            label: 'Admins',
-            value: usersStatsQuery.data?.byRole.admin,
-            color: 'rose',
-          },
-          {
-            label: 'Super Admins',
-            value: usersStatsQuery.data?.byRole.superAdmin,
-            color: 'pink',
-          },
-          {
-            label: 'Banned',
-            value: usersStatsQuery.data?.bannedUsers,
-            color: 'red',
-          },
-        ]}
-        isLoading={usersStatsQuery.isPending}
-      />
-
-      <AdminSearchFilters<UserSortField>
+      <AdminTableView
+        label="Users"
         table={table}
-        searchPlaceholder="Search users by name or email..."
-      />
-
-      <AdminTableContainer>
-        {usersQuery.isPending ? (
-          <LoadingSpinner text="Loading users..." />
-        ) : users.length === 0 ? (
-          <AdminTableNoResults icon={User} hasQuery={!!table.search} />
-        ) : (
-          <div className="overflow-x-auto">
-            <table className="min-w-full">
-              <thead className="bg-gray-50 dark:bg-gray-700/50">
-                <tr>
-                  {columnVisibility.isColumnVisible('name') && (
-                    <SortableHeader
-                      label="Name"
-                      field="name"
-                      currentSortField={table.sortField}
-                      currentSortDirection={table.sortDirection}
-                      onSort={table.handleSort}
-                    />
-                  )}
-                  {columnVisibility.isColumnVisible('email') && (
-                    <SortableHeader
-                      label="Email"
-                      field="email"
-                      currentSortField={table.sortField}
-                      currentSortDirection={table.sortDirection}
-                      onSort={table.handleSort}
-                    />
-                  )}
-                  {columnVisibility.isColumnVisible('role') && (
-                    <SortableHeader
-                      label="Role"
-                      field="role"
-                      currentSortField={table.sortField}
-                      currentSortDirection={table.sortDirection}
-                      onSort={table.handleSort}
-                    />
-                  )}
-                  {columnVisibility.isColumnVisible('trustScore') && (
-                    <SortableHeader
-                      label="Trust Score"
-                      field="trustScore"
-                      currentSortField={table.sortField}
-                      currentSortDirection={table.sortDirection}
-                      onSort={table.handleSort}
-                    />
-                  )}
-                  {columnVisibility.isColumnVisible('createdAt') && (
-                    <SortableHeader
-                      label="Joined"
-                      field="createdAt"
-                      currentSortField={table.sortField}
-                      currentSortDirection={table.sortDirection}
-                      onSort={table.handleSort}
-                    />
-                  )}
-                  {columnVisibility.isColumnVisible('listingsCount') && (
-                    <SortableHeader
-                      label="Reports"
-                      field="listingsCount"
-                      currentSortField={table.sortField}
-                      currentSortDirection={table.sortDirection}
-                      onSort={table.handleSort}
-                    />
-                  )}
-                  {columnVisibility.isColumnVisible('votesCount') && (
-                    <SortableHeader
-                      label="Votes"
-                      field="votesCount"
-                      currentSortField={table.sortField}
-                      currentSortDirection={table.sortDirection}
-                      onSort={table.handleSort}
-                    />
-                  )}
-                  {columnVisibility.isColumnVisible('commentsCount') && (
-                    <SortableHeader
-                      label="Comments"
-                      field="commentsCount"
-                      currentSortField={table.sortField}
-                      currentSortDirection={table.sortDirection}
-                      onSort={table.handleSort}
-                    />
-                  )}
-                  {columnVisibility.isColumnVisible('followersCount') && (
-                    <SortableHeader
-                      label="Followers"
-                      field="followersCount"
-                      currentSortField={table.sortField}
-                      currentSortDirection={table.sortDirection}
-                      onSort={table.handleSort}
-                    />
-                  )}
-                  {columnVisibility.isColumnVisible('followingCount') && (
-                    <SortableHeader
-                      label="Following"
-                      field="followingCount"
-                      currentSortField={table.sortField}
-                      currentSortDirection={table.sortDirection}
-                      onSort={table.handleSort}
-                    />
-                  )}
-                  {columnVisibility.isColumnVisible('actions') && (
-                    <th className="px-6 py-3 text-left text-xs font-medium text-gray-500 dark:text-gray-300 uppercase tracking-wider">
-                      Actions
-                    </th>
-                  )}
-                </tr>
-              </thead>
-              <tbody className="bg-white dark:bg-gray-800 divide-y divide-gray-200 dark:divide-gray-700">
-                {users?.map((user) => (
-                  <tr
-                    key={user.id}
-                    className="hover:bg-gray-50 dark:hover:bg-gray-700/30 transition-colors"
-                  >
-                    {columnVisibility.isColumnVisible('name') && (
-                      <td className="px-6 py-4 whitespace-nowrap text-sm font-medium">
-                        <button
-                          type="button"
-                          onClick={() => openUserDetailsModal(user.id)}
-                          className="text-blue-600 dark:text-blue-400 hover:text-blue-700 dark:hover:text-blue-300 transition-colors duration-200 font-medium"
-                        >
-                          {user.name ?? 'N/A'}
-                        </button>
-                      </td>
-                    )}
-                    {columnVisibility.isColumnVisible('email') && (
-                      <td className="px-6 py-4 whitespace-nowrap text-sm text-gray-500 dark:text-gray-400">
-                        {user.email}
-                      </td>
-                    )}
-                    {columnVisibility.isColumnVisible('role') && (
-                      <td className="px-6 py-4 whitespace-nowrap">
-                        <Badge variant={getRoleVariant(user.role)}>{user.role}</Badge>
-                      </td>
-                    )}
-                    {columnVisibility.isColumnVisible('trustScore') && (
-                      <td className="px-6 py-4 whitespace-nowrap text-sm text-gray-500 dark:text-gray-400">
-                        <Badge pill>{user.trustScore}</Badge>
-                      </td>
-                    )}
-                    {columnVisibility.isColumnVisible('createdAt') && (
-                      <td className="px-6 py-4 whitespace-nowrap text-sm text-gray-500 dark:text-gray-400">
-                        <LocalizedDate date={user.createdAt} format="date" />
-                      </td>
-                    )}
-                    {columnVisibility.isColumnVisible('listingsCount') && (
-                      <td className="px-6 py-4 whitespace-nowrap text-sm text-gray-500 dark:text-gray-400">
-                        {user._count.listings}
-                      </td>
-                    )}
-                    {columnVisibility.isColumnVisible('votesCount') && (
-                      <td className="px-6 py-4 whitespace-nowrap text-sm text-gray-500 dark:text-gray-400">
-                        {user._count.votes}
-                      </td>
-                    )}
-                    {columnVisibility.isColumnVisible('commentsCount') && (
-                      <td className="px-6 py-4 whitespace-nowrap text-sm text-gray-500 dark:text-gray-400">
-                        {user._count.comments}
-                      </td>
-                    )}
-                    {columnVisibility.isColumnVisible('followersCount') && (
-                      <td className="px-6 py-4 whitespace-nowrap text-sm text-gray-500 dark:text-gray-400">
-                        {user._count.followers}
-                      </td>
-                    )}
-                    {columnVisibility.isColumnVisible('followingCount') && (
-                      <td className="px-6 py-4 whitespace-nowrap text-sm text-gray-500 dark:text-gray-400">
-                        {user._count.following}
-                      </td>
-                    )}
-                    {columnVisibility.isColumnVisible('actions') && (
-                      <td className="px-6 py-4 whitespace-nowrap text-sm font-medium space-x-2">
-                        {!isModerator && canChangeRoles && (
-                          <TableButton
-                            onClick={() => openRoleModal(user)}
-                            title="Change Role"
-                            icon={ShieldUser}
-                            color="yellow"
-                          />
-                        )}
-                        {!isModerator && canManageBadges && (
-                          <TableButton
-                            onClick={() => openBadgeModal(user)}
-                            title="Manage Badges"
-                            icon={Award}
-                            color="purple"
-                          />
-                        )}
-                        <ViewButton
-                          title="View User Details"
-                          onClick={() => openUserDetailsModal(user.id)}
-                        />
-                        {canBanUsers && (
-                          <TableButton
-                            onClick={() => handleBanUser(user.id)}
-                            title="Ban User"
-                            icon={Gavel}
-                            color="red"
-                          />
-                        )}
-                        {!isModerator && canManageUsers && (
-                          <DeleteButton
-                            onClick={() => handleDelete(user.id)}
-                            title="Delete User"
-                            isLoading={deleteUser.isPending}
-                            disabled={deleteUser.isPending}
-                          />
-                        )}
-                      </td>
-                    )}
-                  </tr>
-                ))}
-              </tbody>
-            </table>
-          </div>
-        )}
-
-        {pagination && pagination.pages > 1 && (
-          <div className="px-6 py-4 border-t border-gray-200 dark:border-gray-700">
-            <Pagination
-              page={table.page}
-              totalPages={pagination.pages}
-              onPageChange={table.setPage}
+        titleColumn={TITLE_COLUMN}
+        columns={COLUMNS}
+        columnsStorageKey={storageKeys.columnVisibility.adminUsers}
+        searchLabel="Search name, email or ID"
+        filters={
+          <>
+            <FilterSelect
+              label="Role"
+              options={ROLE_OPTIONS}
+              value={filters.role ?? ''}
+              onChange={(role) => setFilter('role', role || null)}
             />
-          </div>
-        )}
-      </AdminTableContainer>
-
-      {selectedUserForRole && (
-        <UserRoleModal user={selectedUserForRole} onClose={() => setSelectedUserForRole(null)} />
-      )}
-
-      <UserBadgeModal
-        isOpen={!!selectedUserForBadge}
-        onClose={() => setSelectedUserForBadge(null)}
-        user={selectedUserForBadge}
-        onSuccess={() => {
-          usersQuery.refetch().catch(console.error)
+            <FilterSelect
+              label="Status"
+              options={STATUS_OPTIONS}
+              value={filters.status ?? ''}
+              onChange={(status) => setFilter('status', status || null)}
+            />
+          </>
+        }
+        clear={{
+          isActive: isFiltered,
+          onClear: () => {
+            table.resetFilters()
+            clearAll()
+          },
+        }}
+        rows={query.data?.users}
+        getKey={(user) => user.id}
+        query={query}
+        pagination={query.data?.pagination}
+        empty={{ title: 'No users found', detail: 'Try another search or filter.' }}
+        getMenuLabel={(user) => `Actions for ${getUserName(user)}`}
+        renderMenu={(user) => {
+          const can = getUserActions(viewer, user)
+          const open = (kind: UserDialogKind) => setDialog({ kind, user })
+          return (
+            <>
+              {can.canChangeRole && (
+                <ActionMenuItem icon={UserCog} label="Change role" onSelect={() => open('role')} />
+              )}
+              {can.canChangeBadges && (
+                <ActionMenuItem icon={Medal} label="Badges" onSelect={() => open('badges')} />
+              )}
+              <ActionMenuItem
+                icon={Copy}
+                label="Copy ID"
+                onSelect={() => copyToClipboard(user.id, 'the ID')}
+              />
+              {can.canBan && (
+                <ActionMenuItem icon={Ban} label="Ban user" isDanger onSelect={() => open('ban')} />
+              )}
+              {can.canDelete && (
+                <ActionMenuItem
+                  icon={Trash2}
+                  label="Delete user"
+                  isDanger
+                  onSelect={() => open('delete')}
+                />
+              )}
+            </>
+          )
         }}
       />
-
-      <UserDetailsModal
-        key={userIdFromUrl}
-        userId={userIdFromUrl}
-        isOpen={!!userIdFromUrl}
-        onClose={closeUserDetailsModal}
-        initialTab={searchParams.get('tab')}
-      />
-    </AdminPageLayout>
+      {dialog && <UserDialog {...dialog} onClose={() => setDialog(null)} />}
+    </AdminPage>
   )
 }
-
-export default AdminUsersClientPage

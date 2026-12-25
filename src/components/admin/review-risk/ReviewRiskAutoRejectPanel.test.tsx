@@ -20,14 +20,8 @@ describe('ReviewRiskAutoRejectPanel', () => {
       />,
     )
 
-    expect(screen.getByText('Auto-reject matching review-risk reports')).toBeInTheDocument()
-    expect(
-      screen.getByText(
-        'Scans all pending PC reports and matches high author risk, or high submission risk plus at least one author risk signal.',
-      ),
-    ).toBeInTheDocument()
-    expect(screen.getByText('Eligible: 3 PC reports')).toBeInTheDocument()
-    expect(screen.getByText('All pending review-risk queue: 8 PC reports')).toBeInTheDocument()
+    expect(screen.getByText('Reject reports with a high risk')).toBeInTheDocument()
+    expect(screen.getByText('3 of 8 PC reports with a warning match.')).toBeInTheDocument()
 
     await user.click(screen.getByRole('button', { name: /reject 3 reports/i }))
 
@@ -48,7 +42,7 @@ describe('ReviewRiskAutoRejectPanel', () => {
     )
 
     expect(screen.getByRole('button')).toBeDisabled()
-    expect(screen.getByText(/pending handheld reports/i)).toBeInTheDocument()
+    expect(screen.getByText('2 of 4 handheld reports with a warning match.')).toBeInTheDocument()
   })
 
   it('disables the action when no reports match the auto-reject rule', () => {
@@ -64,7 +58,7 @@ describe('ReviewRiskAutoRejectPanel', () => {
       />,
     )
 
-    expect(screen.getByText('Eligible: 0 handheld reports')).toBeInTheDocument()
-    expect(screen.getByRole('button', { name: /no matching reports/i })).toBeDisabled()
+    expect(screen.getByText('0 of 5 handheld reports with a warning match.')).toBeInTheDocument()
+    expect(screen.getByRole('button', { name: 'No matches' })).toBeDisabled()
   })
 })

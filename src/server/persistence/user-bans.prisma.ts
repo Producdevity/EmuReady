@@ -1,3 +1,4 @@
+import { type UserBanStatus } from '@/schemas/userBan'
 import { Prisma } from '@orm/client'
 
 export const USER_BAN_DETAILS_INCLUDE = {
@@ -22,13 +23,30 @@ export function activeBanWhere() {
   } satisfies Prisma.UserBanWhereInput
 }
 
+function banStatusWhere(status: UserBanStatus): Prisma.UserBanWhereInput {
+  switch (status) {
+    case 'active':
+      return activeBanWhere()
+    case 'permanent':
+      return { isActive: true, expiresAt: null }
+    case 'temporary':
+      return { isActive: true, expiresAt: { gt: new Date() } }
+    case 'expired':
+      return { isActive: true, expiresAt: { lte: new Date() } }
+    case 'lifted':
+      return { isActive: false }
+  }
+}
+
 export function userBansWhere(filters: {
   search?: string
   isActive?: boolean
+  status?: UserBanStatus
 }): Prisma.UserBanWhereInput {
   const contains = { contains: filters.search, mode: Prisma.QueryMode.insensitive }
   return {
     ...(filters.isActive === undefined ? {} : { isActive: filters.isActive }),
+    ...(filters.status ? { AND: banStatusWhere(filters.status) } : {}),
     ...(filters.search
       ? {
           OR: [

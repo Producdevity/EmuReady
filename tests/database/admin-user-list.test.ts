@@ -1,6 +1,6 @@
 import { afterAll, beforeAll, describe, expect, it } from 'vitest'
 import { UserRepository } from '@/features/users/server/user.repository'
-import { Prisma } from '@orm/client'
+import { Prisma, Role } from '@orm/client'
 import { createRepositoryFixtures } from './repository.fixtures'
 
 const fixtures = createRepositoryFixtures('admin-user-list')
@@ -194,5 +194,60 @@ describe('admin user list report and comment counts', () => {
     })
 
     expect(result.users.map((user) => user.id)).toEqual([reportsHandheld.id, reportsNone.id])
+  })
+})
+
+describe('admin user list filters', () => {
+  const search = `${prefix} filters`
+  let author: { id: string }
+  let banned: { id: string }
+  let formerlyBanned: { id: string }
+
+  beforeAll(async () => {
+    author = await fixtures.createUser({ name: `${search} author`, role: Role.AUTHOR })
+    banned = await fixtures.createUser({ name: `${search} banned` })
+    formerlyBanned = await fixtures.createUser({ name: `${search} expired` })
+    await db.userBan.createMany({
+      data: [
+        { userId: banned.id, reason: 'Spam' },
+        { userId: formerlyBanned.id, reason: 'Spam', expiresAt: new Date(Date.now() - 1000) },
+      ],
+    })
+  })
+
+  // The list is read with Prisma for one sort and with SQL for the other.
+  describe.each(['name', 'votesCount'] as const)('sorted by %s', (sortField) => {
+    const list = (filters: { role?: Role; isBanned?: boolean }) =>
+      repository.listAdmin({ search, sortField, page: 1, limit: 10, ...filters })
+    const idsOf = (result: Awaited<ReturnType<typeof list>>) =>
+      new Set(result.users.map((user) => user.id))
+
+    it('filters by role', async () => {
+      const result = await list({ role: Role.AUTHOR })
+
+      expect(idsOf(result)).toEqual(new Set([author.id]))
+      expect(result.pagination.total).toBe(1)
+    })
+
+    it('filters by an active ban and says who has one', async () => {
+      const withBan = await list({ isBanned: true })
+      const withoutBan = await list({ isBanned: false })
+
+      expect(idsOf(withBan)).toEqual(new Set([banned.id]))
+      expect(withBan.users[0]?.isBanned).toBe(true)
+      expect(idsOf(withoutBan)).toEqual(new Set([author.id, formerlyBanned.id]))
+      expect(withoutBan.users.every((user) => !user.isBanned)).toBe(true)
+    })
+
+    it('finds a user by the ID', async () => {
+      const result = await repository.listAdmin({
+        search: ` ${banned.id} `,
+        sortField,
+        page: 1,
+        limit: 10,
+      })
+
+      expect(idsOf(result)).toEqual(new Set([banned.id]))
+    })
   })
 })

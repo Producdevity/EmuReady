@@ -142,6 +142,22 @@ describe('listing a user’s votes', () => {
     )
   })
 
+  it('finds votes by the game, the emulator or the hardware of the report', async () => {
+    const voter = await fixtures.createUser()
+    await castTitled(voter.id, null, 'Zelda', { value: true })
+    await castPcTitled(voter.id, null, 'Zelda PC', { value: true })
+    await castTitled(voter.id, null, 'Mario', { value: true })
+
+    const byGame = await listVotes(voter.id, { search: title('Zelda') })
+    const other = await listVotes(voter.id, { search: title('Metroid') })
+
+    expect(
+      byGame.items.map((item) => item.game.title).toSorted((a, b) => a.localeCompare(b)),
+    ).toEqual([title('Zelda'), title('Zelda PC')])
+    expect(byGame.pagination.total).toBe(2)
+    expect(other.items).toEqual([])
+  })
+
   it('sorts both kinds together by title', async () => {
     const voter = await fixtures.createUser()
     await castTitled(voter.id, null, 'Zelda', { value: true })
@@ -150,7 +166,7 @@ describe('listing a user’s votes', () => {
 
     const result = await listVotes(voter.id, { sortField: 'listingTitle', sortDirection: 'asc' })
 
-    expect(result.items.map((item) => item.listingTitle)).toEqual([
+    expect(result.items.map((item) => item.game.title)).toEqual([
       title('Doom'),
       title('Mario'),
       title('Zelda'),
@@ -183,7 +199,7 @@ describe('listing a user’s votes', () => {
         nullifiedAt: null,
         type: 'handheld',
         listingId: vote.listingId,
-        listingTitle: title('Mario'),
+        game: { title: title('Mario'), boxartUrl: null, imageUrl: null, bannerUrl: null },
         authorId: author.id,
         authorName: 'Alice',
       },
@@ -219,9 +235,9 @@ describe('listing a user’s votes', () => {
     const first = await listVotes(voter.id, { limit: 2 })
     const third = await listVotes(voter.id, { limit: 2, page: 3 })
 
-    expect(first.items.map((item) => item.listingTitle)).toEqual([title('Echo'), title('Bravo')])
+    expect(first.items.map((item) => item.game.title)).toEqual([title('Echo'), title('Bravo')])
     expect(first.pagination).toMatchObject({ total: 5, pages: 3 })
-    expect(third.items.map((item) => item.listingTitle)).toEqual([title('Delta')])
+    expect(third.items.map((item) => item.game.title)).toEqual([title('Delta')])
     expect(third.pagination).toMatchObject({ hasNextPage: false, hasPreviousPage: true })
   })
 
@@ -233,7 +249,7 @@ describe('listing a user’s votes', () => {
 
     const up = await listVotes(voter.id, { voteType: 'up' })
 
-    expect(up.items.map((item) => item.listingTitle)).toEqual([title('Echo'), title('Delta')])
+    expect(up.items.map((item) => item.game.title)).toEqual([title('Echo'), title('Delta')])
     expect(up.pagination.total).toBe(2)
   })
 
@@ -267,8 +283,8 @@ describe('listing a user’s votes', () => {
       const first = await listVotes(voter.id, options)
       const second = await listVotes(voter.id, { ...options, page: 2 })
 
-      expect(first.items.map((item) => item.listingTitle)).toEqual([title('Alpha'), title('Bravo')])
-      expect(second.items.map((item) => item.listingTitle)).toEqual([
+      expect(first.items.map((item) => item.game.title)).toEqual([title('Alpha'), title('Bravo')])
+      expect(second.items.map((item) => item.game.title)).toEqual([
         title('Charlie'),
         title('Delta'),
       ])
@@ -345,6 +361,21 @@ describe('listing votes on an author’s reports', () => {
     expect(result.items.map((item) => item.voterId)).toEqual([voterB.id, voterA.id])
   })
 
+  it('counts the votes of all voters, not only of the page', async () => {
+    const { author, voterA, voterB } = await setup()
+    await fixtures.castHandheldVotes(voterA.id, author.id, [{ value: true }])
+    await fixtures.castHandheldVotes(voterB.id, author.id, [{ value: false }, { value: false }])
+
+    const result = await listOnAuthor(author.id, { limit: 1 })
+
+    expect(result.summary).toEqual({
+      totalVotes: 3,
+      upvotes: 1,
+      downvotes: 2,
+      largestVoterVotes: 2,
+    })
+  })
+
   it('pages the voters', async () => {
     const { author, voterA, voterB, voterC } = await setup()
     for (const voter of [voterA, voterB, voterC]) {
@@ -383,10 +414,9 @@ describe('listing votes on an author’s reports', () => {
     const [voter] = result.items
     expect(voter).toMatchObject({ totalVotes: 2, upvotes: 1, downvotes: 1 })
     expect(voter?.votes.map((vote) => vote.type).toSorted()).toEqual(['handheld', 'pc'])
-    expect(voter?.votes.map((vote) => vote.listingTitle).toSorted()).toEqual([
-      title('Doom'),
-      title('Mario'),
-    ])
+    expect(
+      voter?.votes.map((vote) => vote.game.title).toSorted((a, b) => a.localeCompare(b)),
+    ).toEqual([title('Doom'), title('Mario')])
   })
 
   it('ignores nullified votes and votes on other authors', async () => {
@@ -452,6 +482,7 @@ describe('analysing voting patterns', () => {
         totalVotes: 0,
         upvotes: 0,
         downvotes: 0,
+        nullifiedVotes: 0,
         downvotePercentage: 0,
         votesLast24h: 0,
         votesLast7d: 0,
@@ -537,7 +568,7 @@ describe('analysing voting patterns', () => {
         scenario.severity && {
           type: 'RAPID_VOTING',
           severity: scenario.severity,
-          description: `${scenario.count} votes within a 5-minute window`,
+          description: `${scenario.count} votes within 5 minutes`,
         },
       )
     })
@@ -569,7 +600,7 @@ describe('analysing voting patterns', () => {
 
       expect(flag).toMatchObject({ severity: 'medium' })
       expect(flag?.description).toContain(target?.name ?? '')
-      expect(flag?.description).toContain('(2/3)')
+      expect(flag?.description).toContain('(2 of 3)')
     })
 
     it('rates more than 80 percent as high severity', async () => {
@@ -604,7 +635,7 @@ describe('analysing voting patterns', () => {
       expect(flagsOf(await analyzeVotePatterns(db, voter.id), 'SINGLE_AUTHOR_TARGETING')).toEqual({
         type: 'SINGLE_AUTHOR_TARGETING',
         severity: 'medium',
-        description: '60% of downvotes target the target (3/5)',
+        description: '60% of the No votes are on reports by the target (3 of 5)',
       })
     })
 
@@ -658,7 +689,7 @@ describe('analysing voting patterns', () => {
       expect(flagsOf(await analyzeVotePatterns(db, highShare.id), 'ALL_DOWNVOTES')).toEqual({
         type: 'ALL_DOWNVOTES',
         severity: 'medium',
-        description: '91% of all votes are downvotes (10/11)',
+        description: '91% of all votes are No (10 of 11)',
       })
     })
 

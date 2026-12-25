@@ -1,6 +1,6 @@
 import { type z } from 'zod'
 import { type GetPermissionLogsSchema } from '@/schemas/permission'
-import { type Prisma } from '@orm/client'
+import { Prisma } from '@orm/client'
 
 const ACTOR_SELECT = { id: true, name: true, email: true } as const
 
@@ -33,7 +33,7 @@ type PermissionLogsInput = z.output<typeof GetPermissionLogsSchema>
 
 export type PermissionLogFilter = Pick<
   PermissionLogsInput,
-  'userId' | 'action' | 'targetRole' | 'permissionId' | 'dateFrom' | 'dateTo'
+  'search' | 'userId' | 'action' | 'targetRole' | 'permissionId' | 'dateFrom' | 'dateTo'
 >
 
 export type PermissionLogSortField = NonNullable<PermissionLogsInput['sortField']>
@@ -42,7 +42,19 @@ export function permissionLogListWhere(
   filter: PermissionLogFilter,
 ): Prisma.PermissionActionLogWhereInput {
   const { userId, action, targetRole, permissionId, dateFrom, dateTo } = filter
+  const search = filter.search?.trim()
+  const matches = { contains: search, mode: Prisma.QueryMode.insensitive }
   return {
+    ...(search
+      ? {
+          OR: [
+            { user: { name: matches } },
+            { user: { email: matches } },
+            { permission: { label: matches } },
+            { permission: { key: matches } },
+          ],
+        }
+      : {}),
     ...(userId ? { userId } : {}),
     ...(action ? { action } : {}),
     ...(targetRole ? { targetRole } : {}),

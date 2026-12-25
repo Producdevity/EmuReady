@@ -1,139 +1,53 @@
 import { describe, expect, it, vi } from 'vitest'
-import { type Severity } from '@/schemas/common'
 import { confirmBulkApproval } from './bulkApprovalConfirmation'
 
-interface TestRiskProfile {
-  highestSeverity: Severity | null
-}
-
-interface TestListing {
-  id: string
-  author?: { name: string | null } | null
-  authorRiskProfile?: TestRiskProfile | null
-  submissionRiskProfile?: TestRiskProfile | null
-}
-
-interface ConfirmOptions {
-  title: string
-  description: string
-  confirmText: string
-}
-
-function createConfirm() {
-  return vi.fn((options: ConfirmOptions) => Promise.resolve(options.confirmText.length > 0))
-}
+const NO_RISK = { highestSeverity: null }
+const HIGH_RISK = { highestSeverity: 'high' } as const
 
 describe('confirmBulkApproval', () => {
-  it('warns when a selected listing only has submission risk', async () => {
-    const confirm = createConfirm()
+  it.each([
+    { authorRiskProfile: NO_RISK, submissionRiskProfile: HIGH_RISK },
+    { authorRiskProfile: HIGH_RISK, submissionRiskProfile: NO_RISK },
+    { authorRiskProfile: HIGH_RISK },
+  ])('names the users behind selected reports with a warning: %j', async (risk) => {
+    const confirm = vi.fn().mockResolvedValue(true)
 
-    const result = await confirmBulkApproval<TestListing>(
+    const isConfirmed = await confirmBulkApproval(
       [
-        {
-          id: 'listing-1',
-          author: { name: 'New User' },
-          authorRiskProfile: null,
-          submissionRiskProfile: { highestSeverity: 'high' },
-        },
+        { id: '1', author: { name: 'LunaPad' }, ...risk },
+        { id: '2', author: { name: 'tarn' } },
+        { id: '3', author: { name: 'not selected' }, ...risk },
       ],
-      ['listing-1'],
+      ['1', '2'],
       confirm,
-      'listings',
+      'handheld report',
     )
 
-    expect(result).toBe(true)
+    expect(isConfirmed).toBe(true)
     expect(confirm).toHaveBeenCalledWith(
       expect.objectContaining({
-        title: 'Bulk Approval Warning',
-        confirmText: 'Approve Selected',
-      }),
-    )
-    expect(confirm.mock.calls[0]?.[0].description).toContain('including 1 with review risk signals')
-    expect(confirm.mock.calls[0]?.[0].description).toContain('highest: high')
-  })
-
-  it('uses the highest severity across author and submission risk', async () => {
-    const confirm = createConfirm()
-
-    await confirmBulkApproval<TestListing>(
-      [
-        {
-          id: 'listing-1',
-          author: { name: 'Risky Author' },
-          authorRiskProfile: { highestSeverity: 'medium' },
-          submissionRiskProfile: { highestSeverity: 'high' },
-        },
-      ],
-      ['listing-1'],
-      confirm,
-      'listings',
-    )
-
-    expect(confirm.mock.calls[0]?.[0].description).toContain('highest: high')
-  })
-
-  it('uses the loaded selected listing count in risk warnings', async () => {
-    const confirm = createConfirm()
-
-    await confirmBulkApproval<TestListing>(
-      [
-        {
-          id: 'listing-1',
-          author: { name: 'Risky Author' },
-          submissionRiskProfile: { highestSeverity: 'high' },
-        },
-      ],
-      ['listing-1', 'stale-listing-id'],
-      confirm,
-      'listings',
-    )
-
-    expect(confirm.mock.calls[0]?.[0].description).toContain('approve 1 listings')
-  })
-
-  it('uses the normal confirmation when selected listings have no risk', async () => {
-    const confirm = createConfirm()
-
-    await confirmBulkApproval<TestListing>(
-      [
-        {
-          id: 'listing-1',
-          author: { name: 'Clean Author' },
-          authorRiskProfile: { highestSeverity: null },
-          submissionRiskProfile: { highestSeverity: null },
-        },
-      ],
-      ['listing-1'],
-      confirm,
-      'listings',
-    )
-
-    expect(confirm).toHaveBeenCalledWith(
-      expect.objectContaining({
-        title: 'Bulk Approval Confirmation',
+        title: 'Approve 2 handheld reports?',
+        details: [
+          { label: 'With a risk warning', value: '1', tone: 'danger' },
+          { label: 'Sent by', value: 'LunaPad' },
+        ],
       }),
     )
   })
 
-  it('uses the normal confirmation when selected listings have no risk profiles loaded', async () => {
-    const confirm = createConfirm()
+  it('shows no warning when no selected report has one', async () => {
+    const confirm = vi.fn().mockResolvedValue(false)
 
-    await confirmBulkApproval<TestListing>(
-      [
-        {
-          id: 'listing-1',
-          author: { name: 'Unknown Risk Author' },
-        },
-      ],
-      ['listing-1'],
+    const isConfirmed = await confirmBulkApproval(
+      [{ id: '1', authorRiskProfile: NO_RISK, submissionRiskProfile: NO_RISK }],
+      ['1'],
       confirm,
-      'listings',
+      'PC report',
     )
 
+    expect(isConfirmed).toBe(false)
     expect(confirm).toHaveBeenCalledWith(
-      expect.objectContaining({
-        title: 'Bulk Approval Confirmation',
-      }),
+      expect.objectContaining({ title: 'Approve 1 PC report?', details: undefined }),
     )
   })
 })

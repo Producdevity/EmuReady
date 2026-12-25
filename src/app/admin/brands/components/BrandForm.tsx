@@ -1,90 +1,45 @@
-'use client'
+import { CatalogForm, type CatalogFormControl, useDraft } from '@/app/admin/components/catalog'
+import { FormField, Input } from '@/components/ui'
+import { api } from '@/lib/api'
+import { type RouterOutput } from '@/types/trpc'
 
-import { useRef, useEffect, useState, type SubmitEvent } from 'react'
-import { Input, Button } from '@/components/ui'
-import { type api } from '@/lib/api'
-import toast from '@/lib/toast'
-import { type RouterInput } from '@/types/trpc'
-import getErrorMessage from '@/utils/getErrorMessage'
-import { type Props as BrandModalProps } from './BrandModal'
-
-type Props = Omit<BrandModalProps, 'isOpen'> & {
-  createBrand: ReturnType<typeof api.deviceBrands.create.useMutation>
-  updateBrand: ReturnType<typeof api.deviceBrands.update.useMutation>
+interface Props {
+  control: CatalogFormControl<RouterOutput['deviceBrands']['get'][number]>
 }
 
 export function BrandForm(props: Props) {
-  const active = useRef(false)
-  useEffect(() => {
-    active.current = true
-    return () => {
-      active.current = false
-    }
-  }, [])
-  const [name, setName] = useState(props.brandName)
-  const [error, setError] = useState('')
+  const { entry } = props.control
+  const create = api.deviceBrands.create.useMutation()
+  const update = api.deviceBrands.update.useMutation()
+  const { draft, change, errors, check } = useDraft({ name: entry?.name ?? '' }, (fields) => ({
+    name: fields.name.trim() ? undefined : 'Enter a name',
+  }))
 
-  const handleSubmit = async (ev: SubmitEvent) => {
-    ev.preventDefault()
-    if (props.createBrand.isPending || props.updateBrand.isPending) return
-    setError('')
-    try {
-      if (props.editId) {
-        await props.updateBrand.mutateAsync({
-          id: props.editId,
-          name,
-        } satisfies RouterInput['deviceBrands']['update'])
-      } else {
-        await props.createBrand.mutateAsync({
-          name,
-        } satisfies RouterInput['deviceBrands']['create'])
-      }
-
-      toast.success(props.editId ? 'Brand updated!' : 'Brand created!')
-      props.onSuccess()
-      if (active.current) props.onClose()
-    } catch (err) {
-      if (active.current) setError(getErrorMessage(err, 'Failed to save brand.'))
-    }
+  async function save() {
+    const name = draft.name.trim()
+    if (!entry) return (await create.mutateAsync({ name })).id
+    await update.mutateAsync({ id: entry.id, name })
+    return entry.id
   }
 
   return (
-    <form onSubmit={handleSubmit} className="space-y-4">
-      <div>
-        <label htmlFor="name" className="block mb-2 font-medium text-gray-700 dark:text-gray-300">
-          Brand Name
-        </label>
-        <Input
-          id="name"
-          value={name}
-          onChange={(e) => setName(e.target.value)}
-          required
-          className="w-full"
-          placeholder="Enter brand name"
-        />
-      </div>
-
-      {error && (
-        <div className="text-red-500 text-sm bg-red-50 dark:bg-red-900/20 p-3 rounded">{error}</div>
-      )}
-
-      <div className="flex gap-3 justify-end pt-4 border-t border-gray-200 dark:border-gray-700">
-        <Button
-          type="button"
-          variant="ghost"
-          onClick={props.onClose}
-          disabled={props.createBrand.isPending || props.updateBrand.isPending}
-        >
-          Cancel
-        </Button>
-        <Button
-          type="submit"
-          isLoading={props.createBrand.isPending || props.updateBrand.isPending}
-          disabled={props.createBrand.isPending || props.updateBrand.isPending}
-        >
-          {props.editId ? 'Save' : 'Create'}
-        </Button>
-      </div>
-    </form>
+    <CatalogForm
+      noun="brand"
+      control={props.control}
+      check={check}
+      save={save}
+      note="Used by devices, CPUs and GPUs. A brand in use cannot be deleted."
+    >
+      <FormField label="Name" error={errors.name} isRequired>
+        {(field) => (
+          <Input
+            {...field}
+            value={draft.name}
+            onChange={(event) => change({ name: event.target.value })}
+            placeholder="For example AYN"
+          />
+        )}
+      </FormField>
+    </CatalogForm>
   )
 }

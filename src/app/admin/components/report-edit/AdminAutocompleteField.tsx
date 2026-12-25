@@ -11,6 +11,7 @@ interface Props {
   selectedOption: SelectOption | null
   placeholder: string
   required?: boolean
+  hint?: string
 }
 
 export function AdminAutocompleteField(props: Props) {
@@ -19,6 +20,7 @@ export function AdminAutocompleteField(props: Props) {
     id: field.name,
     error: fieldState.error?.message,
     isRequired: props.required,
+    hint: props.hint,
   }
 
   return (

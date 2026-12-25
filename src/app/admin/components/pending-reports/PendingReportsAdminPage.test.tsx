@@ -4,10 +4,12 @@ import { beforeEach, describe, expect, it, vi } from 'vitest'
 import AdminApprovalsClientPage from '@/app/admin/approvals/AdminApprovalsClientPage'
 import PcListingApprovalsClientPage from '@/app/admin/pc-listing-approvals/PcListingApprovalsClientPage'
 import { ConfirmDialogProvider } from '@/components/ui'
+import { REPORT_KINDS } from '@/data/report-kinds'
 import toast from '@/lib/toast'
+import { REVIEW_RISK_FILTERS } from '@/schemas/submissionRisk'
 import { createApiWrapper } from '@/test/api'
 import { PERMISSIONS } from '@/utils/permission-system'
-import { Role } from '@orm'
+import { PcOs, Role } from '@orm'
 
 vi.mock('next/navigation', () => ({
   useSearchParams: () => new URLSearchParams(window.location.search),
@@ -25,7 +27,9 @@ function pendingReport() {
     id: reportId,
     authorId: 'author-id',
     author: { id: 'author-id', name: 'Report Author' },
+    gameId: 'game-id',
     game: {
+      id: 'game-id',
       title: 'Test Game',
       imageUrl: null,
       system: { name: 'Nintendo Switch', key: null },
@@ -50,8 +54,10 @@ const kinds = [
     reject: 'listings.reject',
     approve: 'listings.approve',
     bulkApprove: 'listings.bulkApprove',
-    report: { ...pendingReport(), device: { brand, modelName: 'Odin 2' } },
+    report: { ...pendingReport(), deviceId: 'device-id', device: { brand, modelName: 'Odin 2' } },
     hardware: ['Brand Odin 2'],
+    noun: REPORT_KINDS.handheld.noun,
+    editHref: `/admin/listings/${reportId}/edit`,
   },
   {
     kind: 'PC',
@@ -62,18 +68,38 @@ const kinds = [
     reject: 'pcListings.reject',
     approve: 'pcListings.approve',
     bulkApprove: 'pcListings.bulkApprove',
-    report: { ...pendingReport(), cpu: { brand, modelName: 'Ryzen 7' }, gpu: null },
-    hardware: ['Brand Ryzen 7', 'Integrated Graphics'],
+    report: {
+      ...pendingReport(),
+      cpu: { brand, modelName: 'Ryzen 7' },
+      gpu: null,
+      memorySize: 32,
+      os: PcOs.LINUX,
+      osVersion: 'Fedora 43',
+    },
+    hardware: ['Brand Ryzen 7', 'Integrated Graphics', '32 GB, Linux Fedora 43'],
+    noun: REPORT_KINDS.pc.noun,
+    editHref: `/admin/pc-listings/${reportId}/edit`,
   },
 ]
 
 describe.each(kinds)('$kind report approvals', (kind) => {
   const reject = vi.fn<(input: unknown) => unknown>()
   const bulkApprove = vi.fn<(input: unknown) => unknown>()
+  const approve = vi.fn<(input: unknown) => unknown>()
+  const pending = vi.fn<(input: unknown) => unknown>()
+
+  function queueOf(report: object) {
+    return {
+      [kind.listKey]: [report],
+      pagination: { total: 1, pages: 1, page: 1, limit: 20 },
+    }
+  }
 
   beforeEach(() => {
     window.history.replaceState(null, '', '/admin/approvals')
     vi.mocked(toast.success).mockReset()
+    pending.mockReset().mockReturnValue(queueOf(kind.report))
+    approve.mockReset().mockReturnValue({ id: reportId, status: 'REJECTED', processedAt: null })
     reject.mockReset().mockReturnValue({ id: reportId, status: 'REJECTED', processedAt: null })
     bulkApprove.mockReset().mockReturnValue({
       success: true,
@@ -85,7 +111,7 @@ describe.each(kinds)('$kind report approvals', (kind) => {
     })
   })
 
-  function show() {
+  function show(permissions: string[] = [PERMISSIONS.APPROVE_LISTINGS]) {
     const Page = kind.page
     render(
       <ConfirmDialogProvider>
@@ -96,36 +122,42 @@ describe.each(kinds)('$kind report approvals', (kind) => {
           'users.me': () => ({
             id: 'moderator',
             role: Role.MODERATOR,
-            permissions: [PERMISSIONS.APPROVE_LISTINGS],
+            permissions,
           }),
-          [kind.pendingPath]: () => ({
-            [kind.listKey]: [kind.report],
-            pagination: { total: 1, pages: 1, page: 1, limit: 20 },
-          }),
+          [kind.pendingPath]: pending,
+          'reportRatings.counts': () => [],
           [`${kind.router}.stats`]: () => ({ total: 1, pending: 1, approved: 0, rejected: 0 }),
           'games.stats': () => ({ pending: 0 }),
           [kind.reject]: reject,
-          [kind.approve]: () => ({ id: reportId, status: 'REJECTED', processedAt: null }),
+          [kind.approve]: approve,
           [kind.bulkApprove]: bulkApprove,
         }),
       },
     )
   }
 
-  it('lists pending reports with their hardware', async () => {
+  it('shows the first report with its hardware next to the list', async () => {
     show()
 
-    expect(await screen.findByRole('link', { name: 'Test Game' })).toBeInTheDocument()
+    expect(await screen.findByRole('heading', { name: 'Test Game' })).toBeInTheDocument()
     for (const value of kind.hardware) {
       expect(screen.getByText(value)).toBeInTheDocument()
     }
+    expect(screen.getByRole('link', { name: 'Edit' })).toHaveAttribute('href', kind.editHref)
+  })
+
+  it('keeps editing from a developer, who may only approve and reject', async () => {
+    show([])
+
+    expect(await screen.findByRole('button', { name: 'Approve' })).toBeInTheDocument()
+    expect(screen.queryByRole('link', { name: 'Edit' })).not.toBeInTheDocument()
   })
 
   it('rejects one report with the reason the moderator gives', async () => {
     const user = userEvent.setup()
     show()
 
-    await user.click(await screen.findByRole('button', { name: `Reject ${kind.kind} Report` }))
+    await user.click(await screen.findByRole('button', { name: 'Reject' }))
     await user.type(screen.getByPlaceholderText('Reason for rejection...'), 'Wrong emulator')
     await user.click(screen.getByRole('button', { name: 'Confirm Rejection' }))
 
@@ -137,12 +169,44 @@ describe.each(kinds)('$kind report approvals', (kind) => {
     const user = userEvent.setup()
     show()
 
-    await user.click(await screen.findByRole('button', { name: `Approve ${kind.kind} Report` }))
-    await user.click(screen.getByRole('button', { name: 'Confirm Approval' }))
+    await user.click(await screen.findByRole('button', { name: 'Approve' }))
 
     await waitFor(() =>
       expect(toast.success).toHaveBeenCalledWith(
         `${kind.kind} Report rejected automatically because its author is banned.`,
+      ),
+    )
+  })
+
+  it('asks before it approves a report with a warning', async () => {
+    const user = userEvent.setup()
+    pending.mockReturnValue(
+      queueOf({
+        ...kind.report,
+        submissionRiskProfile: {
+          highestSeverity: 'high',
+          signals: [{ severity: 'high', label: 'New user', description: 'First report' }],
+        },
+      }),
+    )
+    show()
+
+    await user.click(await screen.findByRole('button', { name: 'Approve' }))
+    expect(approve).not.toHaveBeenCalled()
+    await user.click(await screen.findByRole('button', { name: 'Approve Anyway' }))
+
+    await waitFor(() => expect(approve).toHaveBeenCalledWith({ reportId }))
+  })
+
+  it('asks the server for reports with a warning only', async () => {
+    const user = userEvent.setup()
+    show()
+
+    await user.click(await screen.findByRole('radio', { name: /With a warning/ }))
+
+    await waitFor(() =>
+      expect(pending).toHaveBeenLastCalledWith(
+        expect.objectContaining({ riskFilter: REVIEW_RISK_FILTERS.RISKY, limit: 20 }),
       ),
     )
   })
@@ -152,9 +216,9 @@ describe.each(kinds)('$kind report approvals', (kind) => {
     show()
 
     await user.click(await screen.findByRole('checkbox', { name: 'Select Test Game' }))
-    await user.click(screen.getByRole('button', { name: /Approve Selected/ }))
+    await user.click(screen.getByRole('button', { name: 'Approve selected' }))
     const dialog = await screen.findByRole('alertdialog')
-    await user.click(within(dialog).getByRole('button', { name: 'Approve Selected' }))
+    await user.click(within(dialog).getByRole('button', { name: `Approve 1 ${kind.noun}` }))
 
     await waitFor(() => expect(bulkApprove).toHaveBeenCalledWith({ reportIds: [reportId] }))
     await waitFor(() =>
@@ -170,7 +234,7 @@ describe.each(kinds)('$kind report approvals', (kind) => {
     await user.click(checkbox)
     expect(checkbox).toBeChecked()
 
-    await user.type(screen.getByPlaceholderText(/^Search /), 'Zelda')
+    await user.type(screen.getByRole('searchbox', { name: 'Search reports' }), 'Zelda')
 
     await waitFor(() =>
       expect(screen.getByRole('checkbox', { name: 'Select Test Game' })).not.toBeChecked(),

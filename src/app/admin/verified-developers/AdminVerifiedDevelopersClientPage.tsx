@@ -1,363 +1,190 @@
 'use client'
 
-import { Shield, UserCheck } from 'lucide-react'
-import Image from 'next/image'
+import { Pencil, Plus, Trash2 } from 'lucide-react'
 import { useState } from 'react'
+import { z } from 'zod'
+import { ADMIN_ROUTES } from '@/app/admin/config/routes'
 import {
-  AdminPageLayout,
-  AdminTableContainer,
-  AdminStatsDisplay,
-  AdminSearchFilters,
-  AdminTableNoResults,
+  type AdminColumn,
+  AdminPage,
+  AdminTableView,
+  type AdminTitleColumn,
 } from '@/components/admin'
-import { EmulatorIcon } from '@/components/icons'
 import {
-  Button,
-  ColumnVisibilityControl,
-  DeleteButton,
-  EditButton,
-  LoadingSpinner,
+  ActionMenuItem,
   Autocomplete,
-  SortableHeader,
-  VerifiedDeveloperBadge,
-  useConfirmDialog,
+  Avatar,
+  Button,
   LocalizedDate,
+  useConfirmDialog,
 } from '@/components/ui'
 import storageKeys from '@/data/storageKeys'
-import { useEmulatorOptions } from '@/features/emulators/client/hooks/useEmulatorOptions'
-import { useColumnVisibility, type ColumnDefinition } from '@/hooks'
-import { useAdminTable } from '@/hooks/admin'
+import {
+  useChosenEmulator,
+  useEmulatorOptions,
+} from '@/features/emulators/client/hooks/useEmulatorOptions'
+import { useAdminFilters, useAdminTable } from '@/hooks/admin'
 import { api } from '@/lib/api'
-import toast from '@/lib/toast'
+import { VerifiedDeveloperSortField } from '@/schemas/verifiedDeveloper'
 import { type RouterOutput } from '@/types/trpc'
-import getErrorMessage from '@/utils/getErrorMessage'
-import { hasPermission, PERMISSIONS } from '@/utils/permission-system'
+import { runWithToast } from '@/utils/runWithToast'
 import { Prisma } from '@orm'
-import EditVerifiedDeveloperModal from './components/EditVerifiedDeveloperModal'
-import VerifyDeveloperModal from './components/VerifyDeveloperModal'
+import { DeveloperDialog } from './components/DeveloperDialog'
 
-const SORT_FIELDS = ['verifiedAt', 'user.name', 'emulator.name'] as const
+type Row = RouterOutput['verifiedDevelopers']['getVerifiedDevelopers']['verifiedDevelopers'][number]
 
-const VERIFIED_DEVELOPERS_COLUMNS: ColumnDefinition[] = [
-  { key: 'user', label: 'Developer', defaultVisible: true },
-  { key: 'emulator', label: 'Emulator', defaultVisible: true },
-  { key: 'verifier', label: 'Verified By', defaultVisible: true },
-  { key: 'verifiedAt', label: 'Verified', defaultVisible: true },
-  { key: 'notes', label: 'Notes', defaultVisible: false },
-  { key: 'actions', label: 'Actions', alwaysVisible: true },
+const FiltersSchema = z.object({ emulatorId: z.uuid().nullable().catch(null) })
+
+const getName = (row: Row) => row.user.name ?? row.user.email
+
+const TITLE_COLUMN: AdminTitleColumn<Row> = {
+  key: 'user',
+  label: 'Developer',
+  width: 13,
+  grow: 1,
+  sortField: 'user.name',
+  getTitle: (row) => ({
+    title: getName(row),
+    detail: row.user.email,
+    leading: <Avatar name={getName(row)} src={row.user.profileImage} />,
+    href: `${ADMIN_ROUTES.USERS}/${row.user.id}`,
+  }),
+}
+
+const COLUMNS: AdminColumn<Row>[] = [
+  {
+    key: 'emulator',
+    label: 'Emulator',
+    width: 9,
+    sortField: 'emulator.name',
+    inRow: 'trailing',
+    render: (row) => row.emulator.name,
+  },
+  {
+    key: 'notes',
+    label: 'Note',
+    width: 12,
+    grow: 1,
+    render: (row) => row.notes,
+  },
+  {
+    key: 'verifier',
+    label: 'Added by',
+    width: 8,
+    render: (row) => (row.verifier ? (row.verifier.name ?? row.verifier.email) : 'Deleted account'),
+  },
+  {
+    key: 'verifiedAt',
+    label: 'Added',
+    width: 7.5,
+    sortField: 'verifiedAt',
+    render: (row) => <LocalizedDate date={row.verifiedAt} format="date" />,
+  },
 ]
 
-type VerifiedDeveloper =
-  RouterOutput['verifiedDevelopers']['getVerifiedDevelopers']['verifiedDevelopers'][number]
-
-function AdminVerifiedDevelopersClientPage() {
-  const utils = api.useUtils()
+export default function AdminVerifiedDevelopersClientPage() {
   const table = useAdminTable({
-    sortFields: SORT_FIELDS,
-    defaultLimit: 20,
+    sortFields: VerifiedDeveloperSortField.options,
     defaultSortField: 'verifiedAt',
     defaultSortDirection: Prisma.SortOrder.desc,
   })
-
-  const columnVisibility = useColumnVisibility(VERIFIED_DEVELOPERS_COLUMNS, {
-    storageKey: storageKeys.columnVisibility.adminVerifiedDevelopers,
-  })
-
+  const { filters, setFilter, clearAll } = useAdminFilters(table, FiltersSchema)
+  const utils = api.useUtils()
   const confirm = useConfirmDialog()
-  const [showAddModal, setShowAddModal] = useState(false)
-  const [showEditModal, setShowEditModal] = useState(false)
-  const [selectedDeveloper, setSelectedDeveloper] = useState<VerifiedDeveloper | null>(null)
-  const [emulatorFilter, setEmulatorFilter] = useState('')
-
   const emulatorOptions = useEmulatorOptions()
-
-  const verifiedDevelopersQuery = api.verifiedDevelopers.getVerifiedDevelopers.useQuery({
-    page: table.page,
-    limit: table.limit,
-    search: table.debouncedSearch || null,
-    emulatorFilter: emulatorFilter || null,
-  })
-
-  const userQuery = api.users.me.useQuery()
-  const canManageVD = hasPermission(
-    userQuery.data?.permissions,
-    PERMISSIONS.MANAGE_EMULATOR_VERIFIED_DEVELOPERS,
+  const chosenEmulator = useChosenEmulator(filters.emulatorId)
+  const removeDeveloper = api.verifiedDevelopers.removeVerifiedDeveloper.useMutation()
+  const [isAdding, setIsAdding] = useState(false)
+  const [edited, setEdited] = useState<Row | null>(null)
+  const query = api.verifiedDevelopers.getVerifiedDevelopers.useQuery(
+    {
+      page: table.page,
+      limit: table.limit,
+      search: table.debouncedSearch || null,
+      emulatorFilter: filters.emulatorId,
+      sortField: table.sortField ?? undefined,
+      sortDirection: table.sortDirection ?? undefined,
+    },
+    { placeholderData: (previous) => previous },
   )
+  const isFiltered = Boolean(table.debouncedSearch || filters.emulatorId)
 
-  const removeVerifiedDeveloperMutation =
-    api.verifiedDevelopers.removeVerifiedDeveloper.useMutation({
-      onSuccess: async (result) => {
-        toast.success(result.message)
-        await utils.verifiedDevelopers.getVerifiedDevelopers.invalidate()
-      },
-      onError: (err) => {
-        toast.error(`Failed to remove verified developer: ${getErrorMessage(err)}`)
-      },
-    })
-
-  const handleRemove = async (id: string) => {
+  async function remove(row: Row) {
     const confirmed = await confirm({
-      title: 'Remove Verified Developer',
-      description:
-        'Are you sure you want to remove this verified developer? This action cannot be undone.',
+      title: `Remove ${getName(row)} from ${row.emulator.name}?`,
+      description: `Reports verified by ${getName(row)} stay verified.`,
+      confirmText: 'Remove developer',
+      cancelText: 'Keep developer',
+      confirmVariant: 'danger',
     })
-
     if (!confirmed) return
-
-    removeVerifiedDeveloperMutation.mutate({ id })
-  }
-
-  const handleEdit = (developer: VerifiedDeveloper) => {
-    setSelectedDeveloper(developer)
-    setShowEditModal(true)
-  }
-
-  const handleModalSuccess = () => {
-    utils.verifiedDevelopers.getVerifiedDevelopers.invalidate().catch(console.error)
-  }
-
-  if (verifiedDevelopersQuery.error) {
-    return <div className="p-8 text-center text-red-500">Failed to load verified developers.</div>
+    await runWithToast(async () => {
+      await removeDeveloper.mutateAsync({ id: row.id })
+      return `${getName(row)} removed from ${row.emulator.name}`
+    }, 'Failed to remove the developer')
+    await utils.verifiedDevelopers.invalidate()
   }
 
   return (
-    <AdminPageLayout
-      title="Verified Developers"
-      description="Manage verified developers for emulators"
-      headerActions={
-        <>
-          <ColumnVisibilityControl
-            columns={VERIFIED_DEVELOPERS_COLUMNS}
-            columnVisibility={columnVisibility}
-          />
-          {canManageVD && (
-            <Button icon={UserCheck} onClick={() => setShowAddModal(true)}>
-              Verify Developer
-            </Button>
-          )}
-        </>
+    <AdminPage
+      title="Verified developers"
+      subtitle="Developers who can change the settings of their emulator and verify reports."
+      actions={
+        <Button icon={Plus} onClick={() => setIsAdding(true)}>
+          Add developer
+        </Button>
       }
     >
-      {verifiedDevelopersQuery.data && (
-        <AdminStatsDisplay
-          stats={[
-            {
-              label: 'Total Verified',
-              value: verifiedDevelopersQuery.data.verifiedDevelopers.length,
-              color: 'blue',
-            },
-            {
-              label: 'Emulators Covered',
-              value: new Set(
-                verifiedDevelopersQuery.data.verifiedDevelopers.map((vd) => vd.emulator.id),
-              ).size,
-              color: 'gray',
-            },
-            {
-              label: 'Unique Developers',
-              value: new Set(
-                verifiedDevelopersQuery.data.verifiedDevelopers.map((vd) => vd.user.id),
-              ).size,
-              color: 'gray',
-            },
-          ]}
-          isLoading={verifiedDevelopersQuery.isPending}
-        />
-      )}
-
-      <AdminSearchFilters
+      <AdminTableView
+        label="Verified developers"
         table={table}
-        searchPlaceholder="Search developers, emulators, or notes..."
-        onClear={() => setEmulatorFilter('')}
-      >
-        <Autocomplete
-          aria-label="Emulator"
-          value={emulatorFilter}
-          onChange={(value) => {
-            setEmulatorFilter(value ?? '')
-            table.setPage(1)
-          }}
-          options={emulatorOptions}
-          className="w-full md:w-64"
-          placeholder="All emulators"
-          searchPlaceholder="Search emulators..."
-        />
-      </AdminSearchFilters>
-
-      <AdminTableContainer>
-        {verifiedDevelopersQuery.isPending ? (
-          <LoadingSpinner text="Loading verified developers..." />
-        ) : (
-          <table className="min-w-full divide-y divide-gray-200 dark:divide-gray-700">
-            <thead className="bg-gray-50 dark:bg-gray-700/50">
-              <tr>
-                {columnVisibility.isColumnVisible('user') && (
-                  <SortableHeader
-                    label="Developer"
-                    field="user.name"
-                    currentSortField={table.sortField}
-                    currentSortDirection={table.sortDirection}
-                    onSort={table.handleSort}
-                  />
-                )}
-                {columnVisibility.isColumnVisible('emulator') && (
-                  <SortableHeader
-                    label="Emulator"
-                    field="emulator.name"
-                    currentSortField={table.sortField}
-                    currentSortDirection={table.sortDirection}
-                    onSort={table.handleSort}
-                  />
-                )}
-                {columnVisibility.isColumnVisible('verifier') && (
-                  <th className="px-6 py-3 text-left text-xs font-medium text-gray-500 dark:text-gray-300 uppercase tracking-wider">
-                    Verified By
-                  </th>
-                )}
-                {columnVisibility.isColumnVisible('verifiedAt') && (
-                  <SortableHeader
-                    label="Verified"
-                    field="verifiedAt"
-                    currentSortField={table.sortField}
-                    currentSortDirection={table.sortDirection}
-                    onSort={table.handleSort}
-                  />
-                )}
-                {columnVisibility.isColumnVisible('notes') && (
-                  <th className="px-6 py-3 text-left text-xs font-medium text-gray-500 dark:text-gray-300 uppercase tracking-wider">
-                    Notes
-                  </th>
-                )}
-                {columnVisibility.isColumnVisible('actions') && (
-                  <th className="px-6 py-3 text-left text-xs font-medium text-gray-500 dark:text-gray-300 uppercase tracking-wider">
-                    Actions
-                  </th>
-                )}
-              </tr>
-            </thead>
-            <tbody className="bg-white dark:bg-gray-800 divide-y divide-gray-200 dark:divide-gray-700">
-              {verifiedDevelopersQuery.data?.verifiedDevelopers.map((verifiedDev) => (
-                <tr
-                  key={verifiedDev.id}
-                  className="hover:bg-gray-50 dark:hover:bg-gray-700/30 transition-colors"
-                >
-                  {columnVisibility.isColumnVisible('user') && (
-                    <td className="px-6 py-4 whitespace-nowrap">
-                      <div className="flex items-center">
-                        {verifiedDev.user.profileImage && (
-                          <Image
-                            src={verifiedDev.user.profileImage}
-                            alt={verifiedDev.user.name || verifiedDev.user.email}
-                            width={32}
-                            height={32}
-                            className="rounded-full mr-3"
-                            unoptimized
-                          />
-                        )}
-                        <div>
-                          <div className="text-sm font-medium text-gray-900 dark:text-white flex items-center gap-2">
-                            {verifiedDev.user.name || verifiedDev.user.email}
-                            <VerifiedDeveloperBadge size="sm" />
-                          </div>
-                          <div className="text-sm text-gray-500 dark:text-gray-400">
-                            {verifiedDev.user.email}
-                          </div>
-                        </div>
-                      </div>
-                    </td>
-                  )}
-                  {columnVisibility.isColumnVisible('emulator') && (
-                    <td className="px-6 py-4 whitespace-nowrap">
-                      <div className="flex items-center">
-                        {verifiedDev.emulator.logo && (
-                          <EmulatorIcon
-                            logo={verifiedDev.emulator.logo}
-                            name={verifiedDev.emulator.name}
-                            showLogo={true}
-                            size="md"
-                          />
-                        )}
-                        <span className="text-sm text-gray-900 dark:text-white">
-                          {verifiedDev.emulator.name}
-                        </span>
-                      </div>
-                    </td>
-                  )}
-                  {columnVisibility.isColumnVisible('verifier') && (
-                    <td className="px-6 py-4 whitespace-nowrap text-sm text-gray-500 dark:text-gray-400">
-                      {verifiedDev.verifier
-                        ? verifiedDev.verifier.name || verifiedDev.verifier.email || 'Unknown'
-                        : 'Deleted account'}
-                    </td>
-                  )}
-                  {columnVisibility.isColumnVisible('verifiedAt') && (
-                    <td className="px-6 py-4 whitespace-nowrap text-sm text-gray-500 dark:text-gray-400">
-                      <LocalizedDate date={verifiedDev.verifiedAt} format="timeAgo" />
-                    </td>
-                  )}
-                  {columnVisibility.isColumnVisible('notes') && (
-                    <td className="px-6 py-4 text-sm text-gray-500 dark:text-gray-400 max-w-xs truncate">
-                      {verifiedDev.notes || '-'}
-                    </td>
-                  )}
-                  {columnVisibility.isColumnVisible('actions') && (
-                    <td className="px-6 py-4 whitespace-nowrap text-sm font-medium">
-                      <div className="flex items-center gap-2">
-                        {canManageVD && (
-                          <EditButton
-                            onClick={() => handleEdit(verifiedDev)}
-                            title="Edit Verified Developer"
-                          />
-                        )}
-                        {canManageVD && (
-                          <DeleteButton
-                            onClick={() => handleRemove(verifiedDev.id)}
-                            title="Remove Verification"
-                            isLoading={removeVerifiedDeveloperMutation.isPending}
-                            disabled={removeVerifiedDeveloperMutation.isPending}
-                          />
-                        )}
-                      </div>
-                    </td>
-                  )}
-                </tr>
-              ))}
-              {verifiedDevelopersQuery.data?.verifiedDevelopers.length === 0 && (
-                <tr>
-                  <td colSpan={6}>
-                    <AdminTableNoResults
-                      icon={Shield}
-                      hasQuery={!!table.search || !!emulatorFilter}
-                      title="No verified developers found."
-                      queryTitle="No verified developers found."
-                      description="Add your first verified developer."
-                      queryDescription="Try adjusting your search or filters."
-                    />
-                  </td>
-                </tr>
-              )}
-            </tbody>
-          </table>
-        )}
-      </AdminTableContainer>
-
-      <VerifyDeveloperModal
-        isOpen={showAddModal}
-        onClose={() => setShowAddModal(false)}
-        onSuccess={handleModalSuccess}
-      />
-
-      <EditVerifiedDeveloperModal
-        isOpen={showEditModal}
-        onClose={() => {
-          setShowEditModal(false)
-          setSelectedDeveloper(null)
+        titleColumn={TITLE_COLUMN}
+        columns={COLUMNS}
+        columnsStorageKey={storageKeys.columnVisibility.adminVerifiedDevelopers}
+        searchLabel="Search developer, emulator or note"
+        filters={
+          <Autocomplete
+            aria-label="Emulator"
+            value={filters.emulatorId}
+            onChange={(emulatorId) => setFilter('emulatorId', emulatorId)}
+            options={emulatorOptions}
+            selectedOption={chosenEmulator}
+            placeholder="All emulators"
+            searchPlaceholder="Search emulators"
+            className="min-w-48"
+          />
+        }
+        clear={{
+          isActive: isFiltered,
+          onClear: () => {
+            table.resetFilters()
+            clearAll()
+          },
         }}
-        onSuccess={handleModalSuccess}
-        verifiedDeveloper={selectedDeveloper}
+        rows={query.data?.verifiedDevelopers}
+        getKey={(row) => row.id}
+        query={query}
+        pagination={query.data?.pagination}
+        empty={
+          isFiltered
+            ? { title: 'No developers found', detail: 'Try another search or emulator.' }
+            : { title: 'No verified developers yet' }
+        }
+        getMenuLabel={(row) => `Actions for ${getName(row)}, ${row.emulator.name}`}
+        renderMenu={(row) => (
+          <>
+            <ActionMenuItem icon={Pencil} label="Edit" onSelect={() => setEdited(row)} />
+            <ActionMenuItem
+              icon={Trash2}
+              label="Remove"
+              isDanger
+              onSelect={() => void remove(row)}
+            />
+          </>
+        )}
       />
-    </AdminPageLayout>
+      {isAdding && <DeveloperDialog onClose={() => setIsAdding(false)} />}
+      {edited && <DeveloperDialog developer={edited} onClose={() => setEdited(null)} />}
+    </AdminPage>
   )
 }
-
-export default AdminVerifiedDevelopersClientPage

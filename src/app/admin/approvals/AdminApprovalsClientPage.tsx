@@ -4,34 +4,30 @@ import {
   PendingReportsAdminPage,
   usePendingReportsState,
 } from '@/app/admin/components/pending-reports'
-import { type ReportHardwareColumn } from '@/app/admin/components/report-table.types'
 import { POLLING_INTERVALS } from '@/data/constants'
-import { reportHref } from '@/data/report-kinds'
-import storageKeys from '@/data/storageKeys'
 import { api } from '@/lib/api'
-import { type RouterOutput } from '@/types/trpc'
+import { REVIEW_RISK_FILTERS } from '@/schemas/submissionRisk'
+import { brandedName } from '@/utils/hardware-label'
+import { hasPermission, PERMISSIONS } from '@/utils/permission-system'
+import { DeviceRatings } from './DeviceRatings'
 
-type PendingHandheldReport = RouterOutput['listings']['getPending']['listings'][number]
-
-const HANDHELD_COLUMNS: ReportHardwareColumn<PendingHandheldReport, 'device'>[] = [
-  {
-    key: 'device',
-    label: 'Device',
-    sortField: 'device',
-    defaultVisible: true,
-    render: (report) => `${report.device.brand.name} ${report.device.modelName}`,
-  },
-]
-
-function AdminApprovalsClientPage() {
+export default function AdminApprovalsClientPage() {
   const state = usePendingReportsState(['device'])
   const utils = api.useUtils()
-  const pendingQuery = api.listings.getPending.useQuery(state.queueInput)
+  const pendingQuery = api.listings.getPending.useQuery(state.queueInput, {
+    placeholderData: (previous) => previous,
+  })
+  const riskyQuery = api.listings.getPending.useQuery({
+    page: 1,
+    limit: 1,
+    riskFilter: REVIEW_RISK_FILTERS.RISKY,
+  })
   const statsQuery = api.listings.stats.useQuery(undefined, {
+    enabled: hasPermission(state.currentUser?.permissions, PERMISSIONS.VIEW_STATISTICS),
     refetchInterval: POLLING_INTERVALS.SHORT,
   })
   const previewQuery = api.listings.autoRejectRiskyPreview.useQuery(undefined, {
-    enabled: state.canAutoReject && state.reviewRiskFilter.isRiskOnly,
+    enabled: state.canAutoReject && state.isRiskOnly,
   })
   const approve = api.listings.approve.useMutation()
   const reject = api.listings.reject.useMutation()
@@ -43,19 +39,16 @@ function AdminApprovalsClientPage() {
     <PendingReportsAdminPage
       reportType="handheld"
       state={state}
-      storageKey={storageKeys.columnVisibility.adminApprovals}
-      hardwareColumns={HANDHELD_COLUMNS}
-      reportHref={(reportId) => reportHref('handheld', reportId)}
+      hardwareSorts={[{ field: 'device', label: 'Device' }]}
+      getHardware={(report) => [{ label: 'Device', value: brandedName(report.device) }]}
+      renderContext={(report) => <DeviceRatings deviceId={report.deviceId} />}
       queue={{
-        reports: pendingQuery.data?.listings ?? [],
+        reports: pendingQuery.data?.listings,
         pagination: pendingQuery.data?.pagination,
-        isPending: pendingQuery.isPending,
-        errorMessage: pendingQuery.error
-          ? `Error loading pending handheld reports: ${pendingQuery.error.message}`
-          : null,
-        onRetry: () => void pendingQuery.refetch(),
+        query: pendingQuery,
       }}
-      stats={{ data: statsQuery.data, isPending: statsQuery.isPending }}
+      stats={statsQuery.data}
+      riskCount={riskyQuery.data?.pagination.total}
       autoRejectPreview={{
         eligibleCount: previewQuery.data?.eligibleCount,
         reviewRiskQueueCount: previewQuery.data?.reviewRiskQueueCount,
@@ -82,5 +75,3 @@ function AdminApprovalsClientPage() {
     />
   )
 }
-
-export default AdminApprovalsClientPage
