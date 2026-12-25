@@ -65,9 +65,8 @@ export function UserPage(props: Props) {
   }
 
   const user = userQuery.data
-  if (user.limitedProfile) return <LimitedUser user={user} />
-
   const viewer = viewerQuery.data ?? null
+  if (user.limitedProfile) return <LimitedUser user={user} viewer={viewer} />
 
   return (
     <div className="page-width grid gap-x-8 gap-y-7 pt-6 pb-8 desk:grid-cols-[minmax(0,26.25rem)_minmax(0,1fr)] desk:pt-10">

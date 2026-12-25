@@ -1,11 +1,13 @@
 import Link from 'next/link'
-import { type UserProfile } from '@/app/users/[id]/user-profile'
+import { type UserProfile, type Viewer } from '@/app/users/[id]/user-profile'
 import { Button, Card } from '@/components/ui'
 import { useUserBlockActions } from '@/features/user-blocks/client/hooks/useUserBlockActions'
+import { UserActions } from './UserActions'
 import { UserHeading } from './UserHeading'
 
 interface Props {
   user: UserProfile
+  viewer: Viewer
 }
 
 /** What is left of a user page that is private or belongs to a blocked user. */
@@ -17,6 +19,11 @@ export function LimitedUser(props: Props) {
   return (
     <div className="page-width pt-6 pb-8 desk:pt-10">
       <UserHeading user={user} />
+      {!user.blockedByViewer && (
+        <div className="mt-4">
+          <UserActions user={user} viewer={props.viewer} />
+        </div>
+      )}
       <Card className="mt-6 max-w-170 desk:p-8">
         <h2 className="text-section">
           {user.blockedByViewer ? `You blocked ${name}` : 'This profile is private'}

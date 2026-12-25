@@ -3,6 +3,7 @@ import { SearchableList } from '@/components/social/SearchableList'
 import { useSearchableList } from '@/components/social/useSearchableList'
 import { Cover, ListRow } from '@/components/ui'
 import { api } from '@/lib/api'
+import { formatCountLabel } from '@/utils/text'
 
 interface Props {
   userId: string
@@ -18,15 +19,18 @@ export function FollowedGames(props: Props) {
   return (
     <SearchableList surface="flat" list={list} query={query} emptyText="Follows no games yet">
       {query.data?.visibility === 'visible' &&
-        query.data.items.map((item) => (
-          <ListRow
-            key={item.id}
-            href={`/games/${item.game.id}`}
-            leading={<Cover title={item.game.title} src={item.game.imageUrl} size="sm" />}
-            title={item.game.title}
-            detail={item.game.system.name}
-          />
-        ))}
+        query.data.items.map(({ id, game }) => {
+          const reports = formatCountLabel('report', game._count.listings + game._count.pcListings)
+          return (
+            <ListRow
+              key={id}
+              href={`/games/${game.id}`}
+              leading={<Cover title={game.title} src={game.imageUrl} size="sm" />}
+              title={game.title}
+              detail={`${game.system.name}, ${reports}`}
+            />
+          )
+        })}
     </SearchableList>
   )
 }
