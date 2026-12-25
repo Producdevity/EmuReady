@@ -54,6 +54,7 @@ const beta = {
   id: 'beta-1',
   channel: 'beta',
   versionName: '1.15.0',
+  versionCode: 11500,
   apkUrl: 'https://cdn.test/android/beta/emuready-1.15.0.apk',
   sha256: '9f2c41d7',
 }
@@ -127,6 +128,7 @@ it('explains how to get access without offering the beta', () => {
   expect(betaCard().queryByRole('button', { name: 'Download beta' })).not.toBeInTheDocument()
   expect(betaCard().getByRole('link', { name: 'Google Play purchase' })).toBeInTheDocument()
   expect(betaCard().getByRole('link', { name: 'Patreon' })).toBeInTheDocument()
+  expect(betaCard().getByText(/version code 11500\./)).toBeInTheDocument()
 })
 
 it('links to Google Play while there is no APK', () => {
