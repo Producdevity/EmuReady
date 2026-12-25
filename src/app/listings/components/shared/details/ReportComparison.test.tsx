@@ -10,6 +10,11 @@ vi.mock('@/hooks/useMyDevices', () => ({ useMyDevices: () => myDevices }))
 const device = { id: 'odin', soc: { id: 'sd8g2' } }
 const chips: Record<string, string> = { pocket: 'sd865', thor: 'sd8g2' }
 
+const readDevices = vi.fn((input: unknown) => {
+  const { ids } = input as { ids: string[] }
+  return ids.toSorted().map((id) => ({ id, soc: { id: chips[id] } }))
+})
+
 function Comparison() {
   const own = useOwnDevice(device)
   return (
@@ -23,10 +28,7 @@ function Comparison() {
 function show() {
   render(<Comparison />, {
     wrapper: createApiWrapper({
-      'devices.byId': (input) => {
-        const { id } = input as { id: string }
-        return { id, soc: { id: chips[id] } }
-      },
+      'devices.getByIds': readDevices,
       'reportRatings.counts': (input) => {
         const { deviceId } = input as { deviceId: string }
         return [
@@ -45,6 +47,7 @@ function show() {
 
 beforeEach(() => {
   myDevices.devices = []
+  readDevices.mockClear()
 })
 
 it('shows the reports on the device of the report', async () => {
@@ -77,4 +80,5 @@ it('compares with my device that has the same chip', async () => {
   const link = await screen.findByRole('link', { name: /On my AYN Thor/ })
   expect(link).toHaveTextContent('No reports')
   expect(screen.getByText('Match: chip')).toBeInTheDocument()
+  expect(readDevices).toHaveBeenCalledOnce()
 })
