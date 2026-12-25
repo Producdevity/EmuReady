@@ -2,6 +2,7 @@
 
 import { ChevronLeft, ChevronRight, MoreHorizontal } from 'lucide-react'
 import { type ReactNode } from 'react'
+import { cn } from '@/lib/utils'
 import { PaginationButton } from './PaginationButton'
 
 const PAGES_AROUND_CURRENT = 2
@@ -62,6 +63,7 @@ export function Pagination(props: Props) {
               label={`Go to page ${number}`}
               isCurrent={number === page}
               onClick={() => props.onPageChange(number)}
+              className={cn(Math.abs(number - page) > 1 && 'max-sm:hidden')}
             >
               {number}
             </PaginationButton>

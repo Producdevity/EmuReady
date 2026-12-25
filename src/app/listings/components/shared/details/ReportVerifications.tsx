@@ -20,7 +20,7 @@ export function ReportVerifications(props: Props) {
       <button
         type="button"
         onClick={() => setIsOpen(true)}
-        className="flex min-h-7 cursor-pointer items-center gap-1.5 text-left text-sm font-medium text-success hover:underline"
+        className="relative flex min-h-7 touch-area cursor-pointer items-center gap-1.5 text-left text-sm font-medium text-success hover:underline"
       >
         <BadgeCheck aria-hidden className="size-4 shrink-0" />
         {verifications.length === 1

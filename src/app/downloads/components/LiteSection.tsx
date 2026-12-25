@@ -63,7 +63,7 @@ export function LiteSection() {
           <p className="flex-1 basis-72 text-soft">
             Lite does not ask for permission to install apps or to access all files.
           </p>
-          <div className="flex gap-3 max-sm:w-full max-sm:*:flex-1">
+          <div className="flex flex-wrap gap-3 max-sm:w-full max-sm:*:flex-1">
             <Button asChild variant="secondary">
               <a
                 href={EMUREADY_LITE_PLAY_URL}

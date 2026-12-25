@@ -28,7 +28,7 @@ export function ReportHeading(props: Props) {
           {REPORT_KINDS[props.reportType].label}, <LocalizedDate date={createdAt} format="date" />
         </p>
         <h1 className="mt-0.5 text-[1.625rem] leading-[1.2] font-semibold text-balance wrap-anywhere">
-          <Link href={`/games/${game.id}`} className="hover:text-accent">
+          <Link href={`/games/${game.id}`} className="relative touch-area hover:text-accent">
             {game.title}
           </Link>
         </h1>
@@ -36,7 +36,10 @@ export function ReportHeading(props: Props) {
           <span className="flex min-w-0 flex-wrap items-center gap-x-2 gap-y-1">
             <Avatar name={author?.name} src={author?.profileImage} size="sm" />
             {author ? (
-              <Link href={`/users/${author.id}`} className="font-medium hover:text-accent">
+              <Link
+                href={`/users/${author.id}`}
+                className="relative touch-area font-medium hover:text-accent"
+              >
                 {author.name ?? 'Anonymous'}
               </Link>
             ) : (

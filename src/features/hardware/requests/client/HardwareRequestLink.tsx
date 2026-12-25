@@ -16,7 +16,7 @@ export function HardwareRequestLink(props: Props) {
       href={url.toString()}
       target="_blank"
       rel="noopener noreferrer"
-      className="font-medium text-accent hover:underline"
+      className="relative touch-area font-medium text-accent hover:underline"
     >
       {`Request a ${NAMES[props.hardwareType]}`}
     </a>

@@ -32,7 +32,7 @@ export function SimilarGames(props: Props) {
       actions={
         <Link
           href={`/games?systemIds=${props.system.id}`}
-          className="font-semibold text-accent hover:underline"
+          className="relative touch-area font-semibold text-accent hover:underline"
         >
           View all games
         </Link>

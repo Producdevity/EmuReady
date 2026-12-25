@@ -235,7 +235,7 @@ const sections: LegalSection[] = [
           </li>
           <li>
             <strong>Cookie Control:</strong> Change or withdraw your cookie choices at any time in{' '}
-            <CookieSettingsButton className="font-semibold text-accent hover:underline">
+            <CookieSettingsButton className="relative touch-area font-semibold text-accent hover:underline">
               Cookie Settings
             </CookieSettingsButton>
           </li>

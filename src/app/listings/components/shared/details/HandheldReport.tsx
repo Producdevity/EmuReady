@@ -26,7 +26,10 @@ export function HandheldReport(props: Props) {
       report={report}
       deviceName={deviceName}
       hardwareName={
-        <Link href={`/devices?deviceId=${device.id}`} className="hover:text-accent">
+        <Link
+          href={`/devices?deviceId=${device.id}`}
+          className="relative touch-area hover:text-accent"
+        >
           {deviceName}
         </Link>
       }

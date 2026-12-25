@@ -8,7 +8,7 @@ export function ReportFactLink(props: Props) {
       href={props.href}
       target="_blank"
       rel="noopener noreferrer"
-      className="break-all text-accent hover:underline"
+      className="relative break-all touch-area text-accent hover:underline"
     >
       {getHost(props.href)}
     </a>

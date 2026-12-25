@@ -33,7 +33,7 @@ export function BestReport(props: Props) {
       <p className="mt-auto pt-3">
         <Link
           href={reportHref(props.type, report.id)}
-          className="font-semibold text-accent hover:underline"
+          className="relative touch-area font-semibold text-accent hover:underline"
         >
           {report.authorName ? `View report by ${report.authorName}` : 'View report'}
         </Link>
