@@ -63,18 +63,26 @@ describe('on a page the browser has translated', () => {
     expect(screen.getByRole('button')).toHaveTextContent(/^Show names$/)
   })
 
-  it('shows the pages again after a search without results', () => {
+  it('shows the part of the list after a page change', () => {
     const { rerender } = render(
       <Pagination
-        page={1}
-        totalPages={0}
-        totalItems={0}
+        page={2}
+        totalPages={3}
+        totalItems={50}
+        itemsPerPage={20}
         onPageChange={vi.fn()}
-        pageSizeSelector={<span>10</span>}
       />,
     )
     translatePage()
-    rerender(<Pagination page={1} totalPages={3} totalItems={50} onPageChange={vi.fn()} />)
-    expect(screen.getByRole('navigation')).toHaveTextContent('Page 1 of 3')
+    rerender(
+      <Pagination
+        page={3}
+        totalPages={3}
+        totalItems={50}
+        itemsPerPage={20}
+        onPageChange={vi.fn()}
+      />,
+    )
+    expect(screen.getByRole('navigation')).toHaveTextContent('41 to 50 of 50')
   })
 })

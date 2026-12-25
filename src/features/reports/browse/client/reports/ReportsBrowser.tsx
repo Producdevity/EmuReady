@@ -1,11 +1,10 @@
 import { type ReactNode } from 'react'
-import { SortSelect } from '@/components/ui'
+import { Pagination, SortSelect } from '@/components/ui'
 import { WIDE_QUERY } from '@/data/breakpoints'
 import { REPORT_KINDS } from '@/data/report-kinds'
 import { BrowseLayout } from '@/features/reports/browse/client/BrowseLayout'
 import { MoreReports } from '@/features/reports/browse/client/results/MoreReports'
 import { NoResults } from '@/features/reports/browse/client/results/NoResults'
-import { ResultPages } from '@/features/reports/browse/client/results/ResultPages'
 import { ResultsArea } from '@/features/reports/browse/client/results/ResultsArea'
 import { TitleSkeleton } from '@/features/reports/browse/client/results/TitleSkeleton'
 import { useMediaQuery } from '@/hooks/useMediaQuery'
@@ -71,10 +70,10 @@ export function ReportsBrowser(props: Props) {
       >
         {reports && renderReports(reports)}
         {pagination && (
-          <ResultPages
+          <Pagination
             page={pagination.page}
-            pages={pagination.pages}
-            total={pagination.total}
+            totalPages={pagination.pages}
+            totalItems={pagination.total}
             itemsPerPage={pagination.limit}
             onPageChange={browser.setPage}
           />

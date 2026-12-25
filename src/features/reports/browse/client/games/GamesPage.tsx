@@ -2,7 +2,7 @@
 
 import { keepPreviousData } from '@tanstack/react-query'
 import { useEffect } from 'react'
-import { SortSelect } from '@/components/ui'
+import { Pagination, SortSelect } from '@/components/ui'
 import { useAddress } from '@/features/reports/browse/client/address/useAddress'
 import { BrowseLayout } from '@/features/reports/browse/client/BrowseLayout'
 import { useFilterSummary } from '@/features/reports/browse/client/filters/useFilterSummary'
@@ -12,7 +12,6 @@ import { useFilterPanels } from '@/features/reports/browse/client/panels/useFilt
 import { MoreReports } from '@/features/reports/browse/client/results/MoreReports'
 import { NoResults } from '@/features/reports/browse/client/results/NoResults'
 import { showResultTitle } from '@/features/reports/browse/client/results/result-title'
-import { ResultPages } from '@/features/reports/browse/client/results/ResultPages'
 import { ResultsArea } from '@/features/reports/browse/client/results/ResultsArea'
 import { TitleSkeleton } from '@/features/reports/browse/client/results/TitleSkeleton'
 import { writeFilters } from '@/features/reports/browse/shared/address/filter-address'
@@ -149,10 +148,10 @@ export function GamesPage() {
           </GameGrid>
         )}
         {pagination && (
-          <ResultPages
+          <Pagination
             page={pagination.page}
-            pages={pagination.pages}
-            total={pagination.total}
+            totalPages={pagination.pages}
+            totalItems={pagination.total}
             itemsPerPage={pagination.limit}
             onPageChange={(page) => {
               changeList({ page })
