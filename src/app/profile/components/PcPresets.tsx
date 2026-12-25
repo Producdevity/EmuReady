@@ -51,7 +51,7 @@ export function PcPresets() {
   }
 
   if (query.isPending) return <ListSkeleton rows={3} />
-  if (query.isError) {
+  if (query.isError && !query.data) {
     return (
       <LoadError
         title="Your PC presets could not be loaded"

@@ -24,7 +24,7 @@ export function ReportAdded(props: Props) {
   const pcQuery = api.pcListings.byId.useQuery({ id: reportId }, { enabled: !isHandheld })
   const query = isHandheld ? handheldQuery : pcQuery
 
-  if (query.isError) {
+  if (query.isError && !query.data) {
     return <ReportLoadError {...props} error={query.error} />
   }
   if (!query.data) return <ReportAddedSkeleton />

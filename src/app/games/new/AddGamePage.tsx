@@ -46,7 +46,7 @@ export function AddGamePage(props: Props) {
     return <SignedOutPage title="Add game" detail="Sign in to add a game" />
   }
 
-  if (viewerQuery.isError || viewer === null) {
+  if ((viewerQuery.isError && !viewer) || viewer === null) {
     return (
       <LoadError
         title="Your account could not be loaded"

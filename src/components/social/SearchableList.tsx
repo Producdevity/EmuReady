@@ -36,7 +36,7 @@ export function SearchableList(props: Props) {
   })
 
   if (query.isPending) return <ListSkeleton rows={4} />
-  if (query.isError) {
+  if (query.isError && !query.data) {
     return (
       <LoadError title="The list could not be loaded" error={query.error} onRetry={query.refetch} />
     )

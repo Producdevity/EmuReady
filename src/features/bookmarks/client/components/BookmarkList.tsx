@@ -107,7 +107,7 @@ export function BookmarkList(props: Props) {
     onPageChange: props.onPageChange,
   })
 
-  if (query.isError) {
+  if (query.isError && !query.data) {
     return (
       <>
         <LoadError

@@ -1,4 +1,4 @@
-import { render, screen, waitFor, within } from '@testing-library/react'
+import { act, render, screen, waitFor, within } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
 import { beforeEach, describe, expect, it, vi } from 'vitest'
 import { ConfirmDialogProvider } from '@/components/ui'
@@ -188,8 +188,10 @@ describe.each(kinds)('$kind report details', (kind) => {
   const muteState = vi.fn<(input: unknown) => unknown>()
   const setMute = vi.fn<(input: unknown) => unknown>()
   const ratingCounts = vi.fn<(input: unknown) => unknown>()
+  let isReportFailing = false
 
   beforeEach(() => {
+    isReportFailing = false
     vote.mockReset().mockReturnValue({ userVote: true })
     remove.mockReset().mockReturnValue({ id: 'deleted' })
     approve.mockReset()
@@ -221,7 +223,10 @@ describe.each(kinds)('$kind report details', (kind) => {
           [`${kind.router}.verify`]: verify,
           'emulators.getVerifiedDeveloper': () => true,
           [`${kind.router}.restore`]: restore,
-          [`${kind.router}.byId`]: () => kind.report(status, deletion),
+          [`${kind.router}.byId`]: () => {
+            if (isReportFailing) throw new Error('No connection')
+            return kind.report(status, deletion)
+          },
           [`${kind.router}.canEdit`]: () => ({
             canEdit: false,
             grant: null,
@@ -250,6 +255,21 @@ describe.each(kinds)('$kind report details', (kind) => {
     for (const value of kind.hardware) {
       expect(await screen.findByText(value)).toBeInTheDocument()
     }
+  })
+
+  it('keeps the report when it cannot be loaded again', async () => {
+    const queryClient = createTestQueryClient()
+    show(ApprovalStatus.APPROVED, { id: 'viewer', permissions: [] }, queryClient)
+    await screen.findByText(kind.hardware[0])
+
+    isReportFailing = true
+    await act(async () => {
+      await queryClient.invalidateQueries({ queryKey: [[kind.router, 'byId']] })
+      await new Promise((resolve) => setTimeout(resolve, 0))
+    })
+
+    expect(screen.getByText(kind.hardware[0])).toBeInTheDocument()
+    expect(screen.queryByText('The report could not be loaded')).not.toBeInTheDocument()
   })
 
   it('lets the author delete a pending report and returns to the list', async () => {

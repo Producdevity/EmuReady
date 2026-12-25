@@ -20,7 +20,7 @@ export function AddReportPage() {
   // The queries start again once the session is known, which would drop what is filled in.
   if (!auth.isLoaded || viewerQuery.isPending) return <AddReportSkeleton />
 
-  if (viewerQuery.isError) {
+  if (viewerQuery.isError && !viewerQuery.data) {
     return (
       <LoadError
         title="Your account could not be loaded"

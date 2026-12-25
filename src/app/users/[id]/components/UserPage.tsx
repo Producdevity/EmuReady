@@ -58,6 +58,9 @@ export function UserPage(props: Props) {
         </NoticePage>
       )
     }
+  }
+
+  if (!userQuery.data) {
     return (
       <div className="page-width pt-5 pb-16 desk:pt-7">
         <LoadError

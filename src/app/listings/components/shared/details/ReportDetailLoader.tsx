@@ -35,6 +35,8 @@ export function ReportDetailLoader<TReport>(props: Props<TReport>) {
   const blocked = getBlockedContent(props.query.error)
   if (blocked) return <BlockedReportNotice blocked={blocked} backHref={backHref} />
 
+  if (props.query.data) return props.children(sanitizeForClient(props.query.data))
+
   if (props.query.error && !isRefusedTRPCError(props.query.error)) {
     return (
       <LoadError
@@ -47,16 +49,12 @@ export function ReportDetailLoader<TReport>(props: Props<TReport>) {
     )
   }
 
-  if (!props.query.data) {
-    return (
-      <MissingReport
-        reportType={props.reportType}
-        reportId={props.reportId}
-        backHref={backHref}
-        skeleton={skeleton}
-      />
-    )
-  }
-
-  return props.children(sanitizeForClient(props.query.data))
+  return (
+    <MissingReport
+      reportType={props.reportType}
+      reportId={props.reportId}
+      backHref={backHref}
+      skeleton={skeleton}
+    />
+  )
 }

@@ -18,7 +18,7 @@ export function FriendRequests() {
     },
   })
 
-  if (query.isError) {
+  if (query.isError && !query.data) {
     return (
       <LoadError
         title="Friend requests could not be loaded"

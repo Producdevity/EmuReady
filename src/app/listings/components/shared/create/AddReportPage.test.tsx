@@ -1,4 +1,5 @@
 import { act, fireEvent, render, screen, waitFor, within } from '@testing-library/react'
+import { getQueryKey } from '@trpc/react-query'
 import { beforeEach, describe, expect, it, vi } from 'vitest'
 import { AVERAGE_FPS_FIELD_NAME, EMULATOR_VERSION_FIELD_NAME } from '@/constants/customFields'
 import storageKeys from '@/data/storageKeys'
@@ -10,6 +11,7 @@ import {
   fieldId,
   userId,
 } from '@/features/reports/last-settings/tests/fixtures'
+import { api } from '@/lib/api'
 import toast from '@/lib/toast'
 import { type ApiAnswers, createApiWrapper, createTestQueryClient } from '@/test/api'
 import { type RouterInput, type RouterOutput } from '@/types/trpc'
@@ -99,6 +101,7 @@ vi.mock('@/features/human-verification/client', () => ({
       return operation()
     },
 }))
+let isViewerFailing = false
 let presets: object[] = []
 let lastReport: object | null = null
 let myDevices: { deviceId: string; device: typeof device }[] = []
@@ -106,7 +109,10 @@ let myDevices: { deviceId: string; device: typeof device }[] = []
 function getAnswers(): ApiAnswers {
   const pagination = { hasNextPage: false }
   return {
-    'users.me': () => ({ id: userId, role: Role.USER }),
+    'users.me': () => {
+      if (isViewerFailing) throw new Error('No connection')
+      return { id: userId, role: Role.USER }
+    },
     'games.byId': () => game,
     'games.get': () => ({ games: [game], pagination }),
     'emulators.get': () => ({
@@ -137,6 +143,7 @@ beforeEach(() => {
   emulator.name = 'Test Emulator'
   presets = []
   myDevices = []
+  isViewerFailing = false
   mocks.isAuthLoaded = true
   mocks.search = `gameId=${game.id}`
   lastReport = null
@@ -195,6 +202,20 @@ async function prepareForm(kind: 'handheld' | 'pc') {
   fireEvent.change(getNote(), { target: { value: 'Keep these report notes' } })
   return { queryClient }
 }
+
+it('keeps the form when the account cannot be loaded again', async () => {
+  const { queryClient } = await prepareForm('handheld')
+  isViewerFailing = true
+  await act(async () => {
+    await queryClient.invalidateQueries({ queryKey: getQueryKey(api.users.me) })
+    await new Promise((resolve) => setTimeout(resolve, 0))
+  })
+
+  expect(queryClient.getQueryState(getQueryKey(api.users.me, undefined, 'query'))?.status).toBe(
+    'error',
+  )
+  expect(getNote()).toHaveValue('Keep these report notes')
+})
 
 function getFeature(choice: 'Not set' | 'Off' | 'On') {
   const group = screen.getByRole('radiogroup', { name: 'Enable feature' })

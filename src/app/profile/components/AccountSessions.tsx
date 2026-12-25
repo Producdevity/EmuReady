@@ -42,7 +42,7 @@ export function AccountSessions() {
     <Section title="Sessions">
       {query.isPending ? (
         <ListSkeleton rows={2} />
-      ) : query.isError ? (
+      ) : query.isError && !query.data ? (
         <LoadError
           title="Your sessions could not be loaded"
           error={query.error}

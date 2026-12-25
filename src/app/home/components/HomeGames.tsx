@@ -15,8 +15,7 @@ export function HomeGames() {
     { enabled: !isPending, placeholderData: (previous) => previous },
   )
 
-  if (isError) return null
-  if (!data) return <HomeGamesSkeleton />
+  if (!data) return isError ? null : <HomeGamesSkeleton />
 
   return (
     <Section
