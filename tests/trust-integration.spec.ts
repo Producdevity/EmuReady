@@ -7,7 +7,7 @@ import {
   resetUserTrustScore,
   withContext,
 } from './helpers/data-factory'
-import { openReportToVoteOn } from './helpers/votes'
+import { openReportToVoteOn, sendVote } from './helpers/votes'
 import type { Locator, Page } from '@playwright/test'
 
 const ACTOR_EMAIL = 'user@emuready.com'
@@ -28,17 +28,6 @@ async function expectLatestTrustActions(page: Page, actions: string[]) {
       return actions.every((action) => latest.some((entry) => entry.includes(action)))
     })
     .toBe(true)
-}
-
-/** The button changes at once, so wait until the server has the vote. */
-async function sendVote(button: Locator) {
-  const saved = button
-    .page()
-    .waitForResponse(
-      (response) => response.request().method() === 'POST' && /istings\.vote/.test(response.url()),
-    )
-  await button.click()
-  expect((await saved).ok()).toBe(true)
 }
 
 async function ensureVoteButtonPressed(button: Locator) {

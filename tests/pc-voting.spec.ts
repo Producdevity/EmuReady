@@ -1,5 +1,5 @@
 import { test, expect } from './fixtures'
-import { openReportToVoteOn } from './helpers/votes'
+import { openReportToVoteOn, sendVote } from './helpers/votes'
 import type { Page } from '@playwright/test'
 
 async function navigateToFirstPcListing(page: Page) {
@@ -47,10 +47,10 @@ test.describe('PC Listing Vote — Toggle and Change Flows (Authenticated)', () 
 
     const initial = await yesButton.getAttribute('aria-pressed')
 
-    await yesButton.click()
+    await sendVote(yesButton)
     await expect(yesButton).toHaveAttribute('aria-pressed', initial === 'true' ? 'false' : 'true')
 
-    await yesButton.click()
+    await sendVote(yesButton)
     await expect(yesButton).toHaveAttribute('aria-pressed', initial ?? 'false')
   })
 
@@ -62,11 +62,11 @@ test.describe('PC Listing Vote — Toggle and Change Flows (Authenticated)', () 
 
     const yesPressed = await yesButton.getAttribute('aria-pressed')
     if (yesPressed !== 'true') {
-      await yesButton.click()
+      await sendVote(yesButton)
       await expect(yesButton).toHaveAttribute('aria-pressed', 'true')
     }
 
-    await noButton.click()
+    await sendVote(noButton)
     await expect(noButton).toHaveAttribute('aria-pressed', 'true')
     await expect(yesButton).toHaveAttribute('aria-pressed', 'false')
   })
