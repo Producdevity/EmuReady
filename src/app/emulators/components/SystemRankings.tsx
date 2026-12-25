@@ -2,6 +2,7 @@ import { useEffect } from 'react'
 import { countEmulators, type SystemRanking } from '@/app/emulators/emulator-ranking'
 import { useActiveSection } from '@/app/emulators/useActiveSection'
 import { CatalogRail, type RailItem } from '@/components/catalog/CatalogRail'
+import { decodeText } from '@/features/reports/shared/address-params'
 import { scrollToElement } from '@/utils/scroll-to-element'
 import { getShortSystemName } from '@/utils/systems-label'
 import { SingleEmulators } from './SingleEmulators'
@@ -39,7 +40,7 @@ export function SystemRankings(props: Props) {
 
   // The rows were not there yet when the browser looked for the part in the address.
   useEffect(() => {
-    const anchor = decodeURIComponent(window.location.hash.slice(1))
+    const anchor = decodeText(window.location.hash.slice(1))
     if (anchor) document.getElementById(anchor)?.scrollIntoView()
   }, [])
 

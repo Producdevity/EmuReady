@@ -136,6 +136,12 @@ beforeEach(() => {
 })
 
 describe('the list of emulators', () => {
+  it('opens from a link with a broken anchor', async () => {
+    renderPage(list, '/emulators#%')
+    expect(await screen.findByRole('heading', { name: 'Emulators' })).toBeVisible()
+    expect(await screen.findByRole('heading', { name: /Nintendo Switch/ })).toBeVisible()
+  })
+
   it('ranks them per system and names those without reports', async () => {
     renderPage(list, '/emulators')
 
