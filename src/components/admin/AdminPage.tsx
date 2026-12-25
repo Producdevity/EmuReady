@@ -16,13 +16,14 @@ export interface AdminPageProps {
   badge?: ReactNode
   actions?: ReactNode
   facts?: readonly AdminFact[]
-  /** On a phone an open record takes the place of the page, header included. */
+  /** On a phone an open record takes the place of the page. The title stays for screen readers. */
   isHeaderHiddenOnPhone?: boolean
   children: ReactNode
 }
 
 export function AdminPage(props: AdminPageProps) {
   const hasActions = Boolean(props.badge) || Boolean(props.actions)
+  const hiddenOnPhone = props.isHeaderHiddenOnPhone && 'max-desk:hidden'
 
   return (
     <>
@@ -34,23 +35,31 @@ export function AdminPage(props: AdminPageProps) {
           </Link>
         </Button>
       )}
-      <div className={cn(props.isHeaderHiddenOnPhone && 'max-desk:hidden')}>
+      <div className={cn(props.isHeaderHiddenOnPhone && 'max-desk:sr-only')}>
         <header className="mb-5 flex flex-wrap items-center gap-x-4 gap-y-3.5">
           <div className="mr-auto flex min-w-0 items-center gap-4">
             {props.leading}
             <div className="min-w-0">
               <h1 className="text-title wrap-anywhere">{props.title}</h1>
-              {props.subtitle && <p className="mt-1 wrap-anywhere text-soft">{props.subtitle}</p>}
+              {props.subtitle && (
+                <p className={cn('mt-1 wrap-anywhere text-soft', hiddenOnPhone)}>
+                  {props.subtitle}
+                </p>
+              )}
             </div>
           </div>
           {hasActions && (
-            <div className="flex max-w-full flex-wrap items-center gap-3">
+            <div className={cn('flex max-w-full flex-wrap items-center gap-3', hiddenOnPhone)}>
               {props.badge}
               {props.actions}
             </div>
           )}
         </header>
-        {props.facts && <AdminFacts facts={props.facts} />}
+        {props.facts && (
+          <div className={cn(hiddenOnPhone)}>
+            <AdminFacts facts={props.facts} />
+          </div>
+        )}
       </div>
       {props.children}
     </>
