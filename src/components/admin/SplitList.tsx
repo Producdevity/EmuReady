@@ -1,5 +1,6 @@
 import { type ReactNode } from 'react'
 import { Button, EmptyState, List, ListSkeleton, Pagination } from '@/components/ui'
+import { useExistingPage } from '@/hooks/useExistingPage'
 import { cn } from '@/lib/utils'
 import { type AdminListQuery, type AdminPagination } from './admin-list.types'
 import { AdminErrorState } from './AdminErrorState'
@@ -38,6 +39,12 @@ interface Props<TEntry extends { id: string }> {
 /** A list with the open entry next to it, or in place of it on a phone. */
 export function SplitList<TEntry extends { id: string }>(props: Props<TEntry>) {
   const { entries, query, openEntry, selection, pagination, onPageChange } = props
+
+  useExistingPage({
+    page: pagination?.page ?? 1,
+    pageCount: query.isPlaceholderData ? undefined : pagination?.pages,
+    onPageChange: (page) => onPageChange?.(page),
+  })
 
   const list =
     query.error && !entries ? (

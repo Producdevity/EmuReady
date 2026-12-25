@@ -13,6 +13,7 @@ import {
   getDeviceListInput,
   readDeviceList,
 } from '@/features/reports/hardware-results/shared/device-list-address'
+import { useExistingPage } from '@/hooks/useExistingPage'
 import { useMyDevices } from '@/hooks/useMyDevices'
 import { useUrlParams } from '@/hooks/useUrlParams'
 import { useUrlSearch } from '@/hooks/useUrlSearch'
@@ -59,6 +60,12 @@ export function DevicesPage(props: Props) {
 
   const list = first.shownPage?.data ?? listQuery.data
   const groups = first.shownPage?.groups ?? groupsQuery.data
+  useExistingPage({
+    page: list?.pagination.page ?? 1,
+    pageCount: listQuery.isPlaceholderData ? undefined : list?.pagination.pages,
+    onPageChange: (page) => urlParams.changeParams((next) => setPageParam(next, page)),
+  })
+
   const failed = [listQuery, groupsQuery].find((query) => query.isError && !query.data)
   if (!failed && !(list && groups)) return <DevicesSkeleton />
 

@@ -27,6 +27,7 @@ import {
 } from '@/features/reports/browse/shared/address/list-address'
 import { type FirstGamesPage, getGamesInput } from '@/features/reports/browse/shared/list-inputs'
 import { type GameSort } from '@/features/reports/browse/shared/report-browse.schemas'
+import { useExistingPage } from '@/hooks/useExistingPage'
 import { useSearchTracking } from '@/hooks/useSearchTracking'
 import { api } from '@/lib/api'
 import { formatCountLabel } from '@/utils/text'
@@ -88,9 +89,15 @@ export function GamesPage(props: Props) {
     applied.type === 'handheld' && applied.deviceIds.length === 1 ? applied.deviceIds[0] : undefined
   const pagination = data?.pagination
 
-  function changeList(change: Partial<GameListAddress>) {
-    address.change((params) => writeGameList(params, { ...list, page: 1, ...change }))
+  function changeList(change: Partial<GameListAddress>, options?: { replace: boolean }) {
+    address.change((params) => writeGameList(params, { ...list, page: 1, ...change }), options)
   }
+
+  useExistingPage({
+    page: pagination?.page ?? 1,
+    pageCount: gamesQuery.isPlaceholderData ? undefined : pagination?.pages,
+    onPageChange: (page) => changeList({ page }, { replace: true }),
+  })
 
   function clear() {
     controls.clear((params) => writeGameList(params, { ...list, page: 1, scope: 'withReports' }))

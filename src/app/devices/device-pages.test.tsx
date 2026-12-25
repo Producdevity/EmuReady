@@ -216,6 +216,22 @@ describe('the list of devices', () => {
     expect(screen.queryByRole('button', { name: 'Choose device' })).toBeNull()
   })
 
+  it('moves to the last page when the page in the address does not exist', async () => {
+    const pagination = { ...deviceList.pagination, total: 26, pages: 2 }
+    readDevices.mockImplementation((input) => {
+      const { page } = z.object({ page: z.number() }).parse(input)
+      return {
+        ...deviceList,
+        devices: page > 2 ? [] : cards,
+        pagination: { ...pagination, page },
+      }
+    })
+    renderPage(list, '/devices?page=9')
+
+    expect(await screen.findByRole('link', { name: /AYN Odin 2/ })).toBeVisible()
+    expect(window.location.search).toBe('?page=2')
+  })
+
   it('offers another try when loading fails', async () => {
     readDevices.mockImplementationOnce(() => {
       throw new Error('Offline')

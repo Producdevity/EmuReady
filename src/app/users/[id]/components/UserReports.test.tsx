@@ -82,8 +82,8 @@ const user: Props['user'] = {
   ratings: [],
 }
 
-function show(changes: Partial<typeof state> = {}) {
-  render(<UserReports user={user} tab="listings" state={{ ...state, ...changes }} tabBar={null} />)
+function show(changes: Partial<typeof state> = {}, shown = user) {
+  render(<UserReports user={shown} tab="listings" state={{ ...state, ...changes }} tabBar={null} />)
 }
 
 it('groups the reports by month', () => {
@@ -120,4 +120,12 @@ it('opens the other filters, and shows them at once when one is set', () => {
 
   fireEvent.click(screen.getByRole('button', { name: 'Filters' }))
   expect(screen.getAllByRole('combobox')).toHaveLength(3)
+})
+
+it('moves to the last page when the page in the address does not exist', () => {
+  const setPage = vi.fn()
+  const listings = { items: [], pagination: { ...pagination, total: 20, pages: 2, page: 9 } }
+  show({ setPage }, { ...user, listings })
+
+  expect(setPage).toHaveBeenCalledExactlyOnceWith('listings', 2)
 })

@@ -3,6 +3,7 @@ import { type ReactNode, useId, useRef, useState } from 'react'
 import { type UserProfile, type UserReport } from '@/app/users/[id]/user-profile'
 import { type ReportTab, type useUserPageState } from '@/app/users/[id]/useUserPageState'
 import { Button, Card, EmptyState, Input, Pagination } from '@/components/ui'
+import { useExistingPage } from '@/hooks/useExistingPage'
 import { DeviceFilter } from './DeviceFilter'
 import { MonthList } from './MonthList'
 import { ReportRow } from './ReportRow'
@@ -38,6 +39,12 @@ export function UserReports(props: Props) {
   const isSearch = state.search !== ''
   const isNarrowed = isSearch || (isHandheld && Object.values(state.filters).some(Boolean))
   const searchLabel = `Search ${tab === 'votes' ? 'votes' : 'reports'}`
+
+  useExistingPage({
+    page: pagination.page,
+    pageCount: pagination.pages,
+    onPageChange: (page) => state.setPage(tab, page),
+  })
 
   function changePage(page: number) {
     state.setPage(tab, page)

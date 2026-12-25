@@ -1,5 +1,6 @@
 import { type ReactNode } from 'react'
 import { EmptyState, ListSkeleton, Pagination } from '@/components/ui'
+import { useExistingPage } from '@/hooks/useExistingPage'
 import { cn } from '@/lib/utils'
 import { type AdminListQuery, type AdminPagination } from './admin-list.types'
 import { AdminErrorState } from './AdminErrorState'
@@ -17,6 +18,12 @@ interface Props<TRow> {
 /** The loading, error and empty states of a list, and its pages. */
 export function AdminListView<TRow>(props: Props<TRow>) {
   const { rows, query, pagination, onPageChange } = props
+
+  useExistingPage({
+    page: pagination?.page ?? 1,
+    pageCount: query.isPlaceholderData ? undefined : pagination?.pages,
+    onPageChange: (page) => onPageChange?.(page),
+  })
 
   return (
     <>

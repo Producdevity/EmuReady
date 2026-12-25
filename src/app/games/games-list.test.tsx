@@ -161,6 +161,21 @@ describe('games list', () => {
     expect(lastInput().page).toBe(page)
   })
 
+  it('moves to the last page when the page in the address does not exist', async () => {
+    list.mockImplementation((input) => {
+      const { page } = BrowseGamesInputSchema.parse(input)
+      const { pagination } = answer([])
+      return {
+        games: page > 2 ? [] : [game],
+        pagination: { ...pagination, total: 49, pages: 2, page },
+      }
+    })
+    openPage('page=9')
+
+    expect(await screen.findByText('Test Game')).toBeVisible()
+    expect(window.location.search).toBe('?page=2')
+  })
+
   it('searches titles and goes back to the first page', async () => {
     const user = userEvent.setup()
     openPage('page=2')

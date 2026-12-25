@@ -17,6 +17,7 @@ import {
   type SelectChoice,
 } from '@/components/ui'
 import { type UseAdminTableReturn, useSortSelect } from '@/hooks/admin'
+import { useExistingPage } from '@/hooks/useExistingPage'
 import { cn } from '@/lib/utils'
 import { type LogEntry } from './log.types'
 import { LogRow } from './LogRow'
@@ -41,6 +42,12 @@ export function LogPage<TSortField extends string>(props: Props<TSortField>) {
   const { table, entries, query, pagination } = props
   const sort = useSortSelect(table, props.sortFields)
   const isFiltered = props.hasFilter || Boolean(table.debouncedSearch)
+
+  useExistingPage({
+    page: pagination?.page ?? 1,
+    pageCount: query.isPlaceholderData ? undefined : pagination?.pages,
+    onPageChange: (page) => table.setPage(page),
+  })
 
   return (
     <AdminPage title={props.title} actions={props.actions} facts={props.facts}>

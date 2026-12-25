@@ -1,7 +1,8 @@
 import { Search } from 'lucide-react'
-import { type ReactNode, useEffect } from 'react'
+import { type ReactNode } from 'react'
 import { type z } from 'zod'
 import { EmptyState, Input, List, ListSkeleton, LoadError, Pagination } from '@/components/ui'
+import { useExistingPage } from '@/hooks/useExistingPage'
 import { type PaginationResultSchema } from '@/schemas/pagination'
 import { type useSearchableList } from './useSearchableList'
 
@@ -25,15 +26,14 @@ interface Props {
 
 export function SearchableList(props: Props) {
   const { list, query, searchLabel } = props
-  const { page } = list.input
   const { setPage } = list
   const pagination = query.data && 'pagination' in query.data ? query.data.pagination : null
-  const lastPage = Math.max(1, pagination?.pages ?? page)
 
-  useEffect(() => {
-    // The last row of the last page can be removed.
-    if (!query.isPlaceholderData && page > lastPage) setPage(lastPage)
-  }, [query.isPlaceholderData, page, lastPage, setPage])
+  useExistingPage({
+    page: list.input.page,
+    pageCount: query.isPlaceholderData ? undefined : pagination?.pages,
+    onPageChange: setPage,
+  })
 
   if (query.isPending) return <ListSkeleton rows={4} />
   if (query.isError) {

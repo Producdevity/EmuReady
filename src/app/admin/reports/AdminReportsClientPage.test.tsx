@@ -1,15 +1,15 @@
 import { render, screen, waitFor, within } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
 import { beforeEach, describe, expect, it, vi } from 'vitest'
+import * as z from 'zod'
 import { ConfirmDialogProvider } from '@/components/ui'
 import { createApiWrapper } from '@/test/api'
+import { UrlProvider } from '@/test/navigation'
 import { PERMISSIONS } from '@/utils/permission-system'
 import { ApprovalStatus, ReportReason, ReportStatus, Role } from '@orm'
 import AdminReportsClientPage from './AdminReportsClientPage'
 
-vi.mock('next/navigation', () => ({
-  useSearchParams: () => new URLSearchParams(window.location.search),
-}))
+vi.mock('next/navigation', () => import('@/test/navigation'))
 vi.mock('@/lib/toast', () => ({ default: { success: vi.fn(), error: vi.fn() } }))
 
 const flagId = '00000000-0000-4000-a000-000000000001'
@@ -44,9 +44,11 @@ const remove = vi.fn<(input: unknown) => unknown>()
 function show(query: string, permissions: string[] = [PERMISSIONS.MANAGE_USER_BANS]) {
   window.history.replaceState(null, '', `/admin/reports${query}`)
   render(
-    <ConfirmDialogProvider>
-      <AdminReportsClientPage />
-    </ConfirmDialogProvider>,
+    <UrlProvider>
+      <ConfirmDialogProvider>
+        <AdminReportsClientPage />
+      </ConfirmDialogProvider>
+    </UrlProvider>,
     {
       wrapper: createApiWrapper({
         'users.me': () => ({ id: 'moderator', role: Role.MODERATOR, permissions }),
@@ -101,6 +103,18 @@ describe('flagged reports', () => {
     expect(screen.getByText('Other flags on this report').closest('div')).toHaveTextContent('0')
     expect(handheld).toHaveBeenLastCalledWith(expect.objectContaining({ isOpen: true }))
     expect(pc).not.toHaveBeenCalled()
+  })
+
+  it('goes back a page when the last flag of the last page is gone', async () => {
+    const reports = [{ ...flag, listing: { ...report, device: { brand, modelName: 'Odin 2' } } }]
+    handheld.mockImplementation((input) => {
+      const { page } = z.object({ page: z.number() }).parse(input)
+      return { reports: page === 1 ? reports : [], pagination: { ...pagination, total: 20, page } }
+    })
+    show('?page=2')
+
+    expect(await screen.findByText('Sent twice')).toBeInTheDocument()
+    expect(window.location.search).toBe('')
   })
 
   it('saves a status with a note', async () => {
