@@ -101,11 +101,6 @@ export function createDropGeometry(width: number, stopCount: number): DropGeomet
   }
 }
 
-export function getPathWidth({ knobRadius, stops }: DropGeometry): number {
-  const distance = stops.length > 1 ? stops[1] - stops[0] : 0
-  return 2 * (distance + 2 * knobRadius)
-}
-
 function getHollows(distance: number): Hollows {
   const radius = Math.max(8, Math.min(CHANNEL_HEIGHT / 2, Math.floor(distance / 2 - 1)))
   const isTight = radius < 21

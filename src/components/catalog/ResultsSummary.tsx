@@ -1,4 +1,5 @@
 import { type ReactNode } from 'react'
+import { GoodReports } from '@/components/listings/GoodReports'
 import { RatingMatrix, Verdict } from '@/components/ui'
 import { toRatingShare } from '@/features/reports/shared/good-ratings'
 import { type RatingCounts } from '@/features/reports/shared/rating-counts.schemas'
@@ -16,7 +17,6 @@ interface Props {
 
 export function ResultsSummary(props: Props) {
   const { ratings, labels } = props
-  const { good, total } = toRatingShare(ratings)
   const rank = verdictRank(new Map(ratings.map((count, index) => [index + 1, count])))
   if (rank === null) return <div className="pt-3 pb-1">{props.emptyText}</div>
 
@@ -30,9 +30,8 @@ export function ResultsSummary(props: Props) {
         dotsPerRow={3}
         className="mt-3"
       />
-      <p className="mt-2.5 text-lg text-pretty tabular-nums">
-        <strong className="font-bold">{good.toLocaleString('en')}</strong>
-        {` of ${total.toLocaleString('en')} ${total === 1 ? 'report is' : 'reports are'} Great or better`}
+      <p className="mt-2.5 text-lg text-pretty">
+        <GoodReports {...toRatingShare(ratings)} />
       </p>
     </>
   )

@@ -15,7 +15,7 @@ export function SliderLabels(props: Props) {
         <span
           key={index}
           className={cn(
-            'min-w-0 flex-1 text-center text-[0.78rem] leading-4 tracking-tight wrap-normal @max-[27rem]:text-[0.6875rem] @max-[27rem]:even:pt-4',
+            'min-w-0 flex-1 text-center text-[0.78rem] leading-4 tracking-tight wrap-normal @min-[40rem]:text-[0.9375rem] @min-[40rem]:leading-5 @max-[27rem]:text-[0.6875rem] @max-[27rem]:even:pt-4',
             props.isChosen(index) && 'font-semibold',
             props.isSoft?.(index) && 'text-soft',
           )}

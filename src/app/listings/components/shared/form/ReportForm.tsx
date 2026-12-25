@@ -59,7 +59,7 @@ export function ReportForm(props: Props) {
       className="page-width pt-5 desk:pt-7 desk:pb-16"
     >
       <h1 className="text-title">{props.title}</h1>
-      {props.notice && <div className="mt-4">{props.notice}</div>}
+      {props.notice && <div className="mt-1">{props.notice}</div>}
       <fieldset disabled={props.isLocked} className="mt-5 min-w-0">
         <AsideLayout
           isAsideAtBottom

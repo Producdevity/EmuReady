@@ -8,10 +8,7 @@ interface Props {
 export function ReportEditNotice(props: Props) {
   return (
     <output
-      className={cn(
-        'block rounded-xl bg-well px-4 py-3 font-medium shadow-sunken',
-        !props.access.canEdit && 'text-warning',
-      )}
+      className={cn('block', props.access.canEdit ? 'text-soft' : 'font-medium text-warning')}
     >
       {getNotice(props.access)}
     </output>
