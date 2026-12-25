@@ -89,43 +89,40 @@ export function HandheldGameReports(props: GameReportsView) {
       overview={
         <GameRatingOverview
           performance={facets.performance}
-          total={facets.total}
           selectedIds={state.performanceIds}
           onMinimumChange={handleMinimumChange}
         />
       }
       filters={
-        facets.total > 0 && (
-          <GameReportFilters
-            activeCount={activeCount}
-            canClear={hasActiveFilters}
-            onClear={handleClearFilters}
-          >
-            <MyDevicesFilter
-              myDevices={myDevices}
-              isOn={isMyDevicesOn}
-              onToggle={handleMyDevicesToggle}
-            />
-            <MultiSelect
-              label="Devices"
-              leftIcon={<MonitorSmartphone className="size-4" />}
-              value={state.deviceIds}
-              onChange={handleDeviceChange}
-              options={deviceOptions}
-              placeholder={`All ${deviceOptions.length}`}
-              maxDisplayed={1}
-            />
-            <MultiSelect
-              label="Emulators"
-              leftIcon={<Gamepad className="size-4" />}
-              value={state.emulatorIds}
-              onChange={handleEmulatorChange}
-              options={emulatorOptions}
-              placeholder={`All ${emulatorOptions.length}`}
-              maxDisplayed={1}
-            />
-          </GameReportFilters>
-        )
+        <GameReportFilters
+          activeCount={activeCount}
+          canClear={hasActiveFilters}
+          onClear={handleClearFilters}
+        >
+          <MyDevicesFilter
+            myDevices={myDevices}
+            isOn={isMyDevicesOn}
+            onToggle={handleMyDevicesToggle}
+          />
+          <MultiSelect
+            label="Devices"
+            leftIcon={<MonitorSmartphone className="size-4" />}
+            value={state.deviceIds}
+            onChange={handleDeviceChange}
+            options={deviceOptions}
+            placeholder={`All ${deviceOptions.length}`}
+            maxDisplayed={1}
+          />
+          <MultiSelect
+            label="Emulators"
+            leftIcon={<Gamepad className="size-4" />}
+            value={state.emulatorIds}
+            onChange={handleEmulatorChange}
+            options={emulatorOptions}
+            placeholder={`All ${emulatorOptions.length}`}
+            maxDisplayed={1}
+          />
+        </GameReportFilters>
       }
       results={
         <GameReportsResults
@@ -137,14 +134,6 @@ export function HandheldGameReports(props: GameReportsView) {
           hasActiveFilters={hasActiveFilters}
           onClearFilters={handleClearFilters}
           onPageChange={props.onPageChange}
-          notice={
-            myDevices.hasPreferences &&
-            myDevices.ids.length === 0 && (
-              <p className="rounded-card bg-well px-4.5 py-3.5 shadow-sunken">
-                There are no Handheld Reports for this game on your saved devices.
-              </p>
-            )
-          }
         >
           <GameReportsList
             type="handheld"

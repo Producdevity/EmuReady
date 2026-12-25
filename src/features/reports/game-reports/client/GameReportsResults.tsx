@@ -36,7 +36,6 @@ interface Props {
   hasActiveFilters: boolean
   onClearFilters: () => void
   onPageChange: (page: number) => void
-  notice?: ReactNode
   children: ReactNode
 }
 
@@ -57,18 +56,6 @@ export function GameReportsResults(props: Props) {
     </Button>
   )
 
-  if (props.total === 0) {
-    return (
-      <EmptyState
-        title={`No ${noun}s`}
-        detail={`Add the first ${noun} for this game.`}
-        className="py-16"
-      >
-        {addButton}
-      </EmptyState>
-    )
-  }
-
   const matching = props.hasActiveFilters && !query.isError ? pagination?.total : props.total
 
   return (
@@ -87,8 +74,6 @@ export function GameReportsResults(props: Props) {
           className="w-38 desk:w-44"
         />
       </div>
-
-      {props.notice}
 
       {query.isPending ? (
         <ListSkeleton rows={6} />

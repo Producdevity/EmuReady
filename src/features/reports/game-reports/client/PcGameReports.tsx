@@ -97,56 +97,53 @@ export function PcGameReports(props: GameReportsView) {
       overview={
         <GameRatingOverview
           performance={facets.performance}
-          total={facets.total}
           selectedIds={state.performanceIds}
           onMinimumChange={handleMinimumChange}
         />
       }
       filters={
-        facets.total > 0 && (
-          <GameReportFilters
-            activeCount={activeCount}
-            canClear={hasActiveFilters}
-            onClear={handleClearFilters}
-          >
-            <MultiSelect
-              label="CPUs"
-              leftIcon={<Cpu className="size-4" />}
-              value={state.cpuIds}
-              onChange={handleCpuChange}
-              options={cpuOptions}
-              placeholder={`All ${cpuOptions.length}`}
-              maxDisplayed={1}
-            />
-            <MultiSelect
-              label="GPUs"
-              leftIcon={<HardDrive className="size-4" />}
-              value={state.gpuIds}
-              onChange={handleGpuChange}
-              options={gpuOptions}
-              placeholder={`All ${gpuOptions.length}`}
-              maxDisplayed={1}
-            />
-            <MultiSelect
-              label="Operating systems"
-              leftIcon={<Laptop className="size-4" />}
-              value={state.osList}
-              onChange={handleOsChange}
-              options={osOptions}
-              placeholder={`All ${osOptions.length}`}
-              maxDisplayed={1}
-            />
-            <MultiSelect
-              label="Emulators"
-              leftIcon={<Gamepad2 className="size-4" />}
-              value={state.emulatorIds}
-              onChange={handleEmulatorChange}
-              options={emulatorOptions}
-              placeholder={`All ${emulatorOptions.length}`}
-              maxDisplayed={1}
-            />
-          </GameReportFilters>
-        )
+        <GameReportFilters
+          activeCount={activeCount}
+          canClear={hasActiveFilters}
+          onClear={handleClearFilters}
+        >
+          <MultiSelect
+            label="CPUs"
+            leftIcon={<Cpu className="size-4" />}
+            value={state.cpuIds}
+            onChange={handleCpuChange}
+            options={cpuOptions}
+            placeholder={`All ${cpuOptions.length}`}
+            maxDisplayed={1}
+          />
+          <MultiSelect
+            label="GPUs"
+            leftIcon={<HardDrive className="size-4" />}
+            value={state.gpuIds}
+            onChange={handleGpuChange}
+            options={gpuOptions}
+            placeholder={`All ${gpuOptions.length}`}
+            maxDisplayed={1}
+          />
+          <MultiSelect
+            label="Operating systems"
+            leftIcon={<Laptop className="size-4" />}
+            value={state.osList}
+            onChange={handleOsChange}
+            options={osOptions}
+            placeholder={`All ${osOptions.length}`}
+            maxDisplayed={1}
+          />
+          <MultiSelect
+            label="Emulators"
+            leftIcon={<Gamepad2 className="size-4" />}
+            value={state.emulatorIds}
+            onChange={handleEmulatorChange}
+            options={emulatorOptions}
+            placeholder={`All ${emulatorOptions.length}`}
+            maxDisplayed={1}
+          />
+        </GameReportFilters>
       }
       results={
         <GameReportsResults

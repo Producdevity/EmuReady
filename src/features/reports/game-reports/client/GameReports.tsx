@@ -3,11 +3,11 @@
 import { useEffect, useEffectEvent, useRef } from 'react'
 import { Button, EmptyState, ListSkeleton, Skeleton } from '@/components/ui'
 import { api } from '@/lib/api'
-import { gameReportType } from './game-report-type'
 import { GameReportTypeTabs } from './GameReportTypeTabs'
 import { HandheldGameReports } from './HandheldGameReports'
 import { PcGameReports } from './PcGameReports'
-import { handheldReportsInput, pcReportsInput, useGameReportsState } from './useGameReportsState'
+import { useGameFacets } from './useGameFacets'
+import { handheldReportsInput, pcReportsInput } from './useGameReportsState'
 
 interface Props {
   gameId: string
@@ -16,8 +16,7 @@ interface Props {
 
 export function GameReports(props: Props) {
   const topRef = useRef<HTMLDivElement>(null)
-  const state = useGameReportsState()
-  const facetsQuery = api.gameReports.facets.useQuery({ gameId: props.gameId })
+  const { state, query: facetsQuery, facets, type } = useGameFacets(props.gameId)
   const utils = api.useUtils()
 
   // Starts the first page together with the facets; the list reuses it by its query key.
@@ -56,7 +55,11 @@ export function GameReports(props: Props) {
     )
   }
 
-  const type = gameReportType(state.type, facetsQuery.data)
+  if (!facets || facets.handheld.total + facets.pc.total === 0) return null
+
+  const tabs = <GameReportTypeTabs type={type} facets={facets} onTypeChange={state.setType} />
+  if (facets[type].total === 0) return <div className="max-w-83">{tabs}</div>
+
   const Reports = type === 'pc' ? PcGameReports : HandheldGameReports
 
   function handlePageChange(page: number) {
@@ -69,12 +72,10 @@ export function GameReports(props: Props) {
       <Reports
         gameId={props.gameId}
         canEdit={props.canEdit}
-        facets={facetsQuery.data}
+        facets={facets}
         state={state}
         onPageChange={handlePageChange}
-        tabs={
-          <GameReportTypeTabs type={type} facets={facetsQuery.data} onTypeChange={state.setType} />
-        }
+        tabs={tabs}
       />
     </div>
   )

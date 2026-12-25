@@ -16,6 +16,8 @@ vi.mock('next/navigation', () => ({
   },
 }))
 vi.mock('@/features/reports/game-reports/client/GameReports', () => ({ GameReports: () => null }))
+vi.mock('@/features/reports/game-reports/client/GameAnswer', () => ({ GameAnswer: () => null }))
+vi.mock('./components/SimilarGames', () => ({ SimilarGames: () => null }))
 vi.mock('@/features/reports/game-reports/client/AddGameReportButton', () => ({
   AddGameReportButton: () => null,
 }))
