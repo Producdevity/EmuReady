@@ -47,7 +47,7 @@ it('shows the new state at once and goes back when following fails', async () =>
 
   fireEvent.click(screen.getByRole('button', { name: 'Follow Marlow' }))
   expect(mocks.follow).toHaveBeenCalledExactlyOnceWith({ userId: 'user-1' })
-  expect(screen.getByRole('button', { name: 'Unfollow Marlow' })).toHaveTextContent('Following')
+  expect(screen.getByRole('button', { name: 'Following Marlow' })).toHaveTextContent('Following')
 
   await act(async () => {
     mocks.options.current?.onError(new Error('This user does not allow followers'))
@@ -60,6 +60,6 @@ it('shows the new state at once and goes back when following fails', async () =>
 it('unfollows a followed user', () => {
   render(<FollowUserButton userId="user-1" userName="Marlow" isFollowing />)
 
-  fireEvent.click(screen.getByRole('button', { name: 'Unfollow Marlow' }))
+  fireEvent.click(screen.getByRole('button', { name: 'Following Marlow' }))
   expect(mocks.unfollow).toHaveBeenCalledExactlyOnceWith({ userId: 'user-1' })
 })

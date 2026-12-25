@@ -18,6 +18,9 @@ const device = z.object({
 })
 const game = z.object({
   title: z.string(),
+  imageUrl: z.string().nullable(),
+  boxartUrl: z.string().nullable(),
+  bannerUrl: z.string().nullable(),
   system: z.object({ id: z.uuid(), name: z.string(), key: z.string().nullable() }),
 })
 const emulator = z.object({ name: z.string() })
@@ -170,7 +173,13 @@ export const PublicUserProfileOutputSchema = profileIdentity
     filterOptions: z.object({
       devices: z.array(z.object({ id: z.uuid(), label: z.string() })),
       emulators: z.array(z.string()),
+      systems: z.array(z.object({ id: z.uuid(), name: z.string() })),
     }),
+    /** Handheld Reports per rating, all ratings, best first. */
+    ratings: z.array(
+      z.object({ rank: z.number().int(), label: z.string(), count: z.number().int() }),
+    ),
+    mostUsedDevice: z.string().nullable(),
     contributionSummary: contribution.nullable(),
     voteSummary: z
       .object({ total: z.number(), upvotes: z.number(), downvotes: z.number() })

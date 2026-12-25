@@ -6,7 +6,7 @@ import { api } from '@/lib/api'
 import toast from '@/lib/toast'
 import getErrorMessage from '@/utils/getErrorMessage'
 
-interface Props extends Pick<ButtonProps, 'size' | 'className'> {
+interface Props extends Pick<ButtonProps, 'variant' | 'size' | 'className'> {
   userId: string
   userName: string | null
   isFollowing: boolean
@@ -45,13 +45,14 @@ export function FollowUserButton(props: Props) {
 
   return (
     <Button
-      variant={isFollowing ? 'secondary' : 'primary'}
+      variant={isFollowing ? 'secondary' : (props.variant ?? 'primary')}
       size={props.size}
       className={props.className}
-      aria-label={`${isFollowing ? 'Unfollow' : 'Follow'} ${props.userName ?? 'this user'}`}
+      aria-pressed={isFollowing}
       onClick={toggle}
     >
-      {isFollowing ? 'Following' : 'Follow'}
+      {isFollowing ? 'Following' : 'Follow'}{' '}
+      <span className="sr-only">{props.userName ?? 'this user'}</span>
     </Button>
   )
 }

@@ -1,0 +1,45 @@
+import Link from 'next/link'
+import { type UserProfile } from '@/app/users/[id]/user-profile'
+import { Button, Card } from '@/components/ui'
+import { useUserBlockActions } from '@/features/user-blocks/client/hooks/useUserBlockActions'
+import { UserHeading } from './UserHeading'
+
+interface Props {
+  user: UserProfile
+}
+
+/** What is left of a user page that is private or belongs to a blocked user. */
+export function LimitedUser(props: Props) {
+  const { user } = props
+  const blocks = useUserBlockActions()
+  const name = user.name ?? 'this user'
+
+  return (
+    <div className="page-width pt-6 pb-8 desk:pt-10">
+      <UserHeading user={user} />
+      <Card className="mt-6 max-w-170 desk:p-8">
+        <h2 className="text-section">
+          {user.blockedByViewer ? `You blocked ${name}` : 'This profile is private'}
+        </h2>
+        <p className="mt-1 text-soft">
+          {user.blockedByViewer
+            ? 'You do not see each other’s reports, comments and votes.'
+            : 'Only the name is public.'}
+        </p>
+        {user.blockedByViewer ? (
+          <Button
+            className="mt-5 max-sm:w-full"
+            isLoading={blocks.isPending}
+            onClick={() => void blocks.unblock({ id: user.id, name: user.name })}
+          >
+            {`Unblock ${name}`}
+          </Button>
+        ) : (
+          <Button asChild variant="secondary" className="mt-5 max-sm:w-full">
+            <Link href="/">Go home</Link>
+          </Button>
+        )}
+      </Card>
+    </div>
+  )
+}

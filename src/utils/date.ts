@@ -30,11 +30,12 @@ function getServerLocale(): Locale {
 }
 
 export type DateFormat =
-  'date' | 'day' | 'monthYear' | 'dateTime' | 'timeAgo' | 'timeOfDay' | 'year'
+  'date' | 'day' | 'monthDay' | 'monthYear' | 'dateTime' | 'timeAgo' | 'timeOfDay' | 'year'
 
 export const formatters: Record<DateFormat, (date: Date, locale: Locale) => string> = {
   date: (date, locale) => format(date, 'MMM d, yyyy', { locale }),
   day: formatDay,
+  monthDay: (date, locale) => format(date, 'MMM d', { locale }),
   monthYear: (date, locale) => format(date, 'MMMM yyyy', { locale }),
   dateTime: (date, locale) => format(date, 'Pp', { locale }),
   timeAgo: (date, locale) => formatDistanceToNow(date, { addSuffix: true, locale }),

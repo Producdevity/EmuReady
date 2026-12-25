@@ -3,7 +3,7 @@ import { Avatar, Cover, LocalizedDate, RatingRail } from '@/components/ui'
 import { reportHref } from '@/data/report-kinds'
 import { type RouterOutput } from '@/types/trpc'
 import { brandedName, graphicsLabel } from '@/utils/hardware-label'
-import getGameImageUrl from '@/utils/images/getGameImageUrl'
+import { getGameCoverUrl } from '@/utils/images/getGameCoverUrl'
 
 export type FeedItem = RouterOutput['social']['getActivityFeed']['items'][number]
 
@@ -46,7 +46,7 @@ export function FeedRow(props: Props) {
       </div>
       <Cover
         title={report.game.title}
-        src={getGameImageUrl(report.game)}
+        src={getGameCoverUrl(report.game)}
         size="sm"
         className="max-sm:hidden"
       />
