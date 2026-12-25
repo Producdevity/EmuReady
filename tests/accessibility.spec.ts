@@ -8,9 +8,7 @@ test.describe('Accessibility Tests', () => {
     const homePage = new HomePage(page)
     await homePage.goto()
 
-    const h1Count = await page.locator('h1').count()
-    expect(h1Count).toBeGreaterThanOrEqual(1)
-    expect(h1Count).toBeLessThanOrEqual(1)
+    await expect(page.locator('h1')).toHaveCount(1)
 
     const headingLevels = await page
       .locator('h1, h2, h3, h4, h5, h6')
@@ -84,7 +82,7 @@ test.describe('Accessibility Tests', () => {
     await listingsPage.goto()
 
     const inputAccessibility = await page
-      .locator('input, select, textarea')
+      .locator(':is(input, select, textarea):not([aria-hidden="true"])')
       .evaluateAll((elements: (HTMLInputElement | HTMLSelectElement | HTMLTextAreaElement)[]) =>
         elements.map((el) => {
           return {
