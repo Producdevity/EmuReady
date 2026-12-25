@@ -5,6 +5,7 @@ import { useRouter } from 'next/navigation'
 import {
   type FocusEvent,
   type KeyboardEvent,
+  type ReactNode,
   type Ref,
   type SubmitEvent,
   useEffect,
@@ -37,7 +38,7 @@ interface Props {
   location: 'navbar' | 'home' | 'not_found'
   /** `floating` opens the results over the page, `inline` under the field in a dialog. */
   results: 'floating' | 'inline'
-  placeholder?: string
+  rightIcon?: ReactNode
   ref?: Ref<HTMLInputElement>
   focusOnMount?: boolean
   onNavigate?: () => void
@@ -163,7 +164,7 @@ export function SiteSearchField(props: Props) {
         isExpanded={hasList}
         markedId={markedHref && getSuggestionId(listId, markedHref)}
         aria-label={SITE_SEARCH_LABEL}
-        placeholder={props.placeholder ?? SITE_SEARCH_PLACEHOLDER}
+        placeholder={SITE_SEARCH_PLACEHOLDER}
         enterKeyHint="search"
         maxLength={GAME_SEARCH_MAX_LENGTH}
         value={text}
@@ -178,6 +179,7 @@ export function SiteSearchField(props: Props) {
         leftIcon={
           isSearching ? <Loader2 className="size-5 animate-spin" /> : <Search className="size-5" />
         }
+        rightIcon={props.rightIcon}
         inputClassName={cn('text-ellipsis', props.inputClassName)}
       />
 

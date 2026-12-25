@@ -290,7 +290,7 @@
 
 @utility page-width {
   width: 100%;
-  max-width: calc(85rem + 2 * var(--page-side));
+  max-width: 85rem;
   margin-inline: auto;
   padding-inline: var(--page-side);
 }

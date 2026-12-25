@@ -1,27 +1,36 @@
 'use client'
 
-import { SignUpButton, useUser } from '@clerk/nextjs'
-import { ChevronRight, Menu } from 'lucide-react'
+import { SignOutButton, SignUpButton, useUser } from '@clerk/nextjs'
+import { Menu, Plus } from 'lucide-react'
 import Link from 'next/link'
-import { usePathname } from 'next/navigation'
 import { useState } from 'react'
-import {
-  Button,
-  Dialog,
-  DialogTrigger,
-  FullScreenDialog,
-  List,
-  ListRow,
-  ColorSelect,
-} from '@/components/ui'
-import { trackEvent } from '@/lib/analytics'
+import { Button, ColorSelect, Dialog, DialogTrigger, FullScreenDialog, List } from '@/components/ui'
+import { roleIncludesRole } from '@/utils/permission-system'
+import { Role } from '@orm'
+import { MenuLink } from './MenuLink'
 import { MenuMyDevice } from './MenuMyDevice'
-import { isCurrentPage, navigationItems } from './navigation'
+import { type NavigationItem, navigationItems } from './navigation'
+import { useMyRole } from './useMyRole'
+
+const accountItems: NavigationItem[] = [
+  { href: '/feed', label: 'Activity' },
+  { href: '/profile', label: 'Profile' },
+]
 
 export function HeaderMenu() {
   const [isOpen, setIsOpen] = useState(false)
-  const pathname = usePathname()
   const { user, isLoaded } = useUser()
+  const role = useMyRole()
+  const items: NavigationItem[] = [
+    ...navigationItems,
+    { href: '/downloads', label: 'Download the app' },
+    ...(user ? accountItems : []),
+    ...(roleIncludesRole(role, Role.DEVELOPER) ? [{ href: '/admin', label: 'Admin' }] : []),
+  ]
+
+  function close() {
+    setIsOpen(false)
+  }
 
   return (
     <Dialog open={isOpen} onOpenChange={setIsOpen}>
@@ -31,30 +40,18 @@ export function HeaderMenu() {
         </Button>
       </DialogTrigger>
       <FullScreenDialog title="Menu">
-        <nav aria-label="Main" className="flex flex-1 flex-col gap-6 overflow-y-auto p-4">
+        <nav aria-label="Main" className="flex flex-1 flex-col gap-4 overflow-y-auto p-4">
+          <MenuMyDevice />
           <List>
-            {navigationItems.map((item) => (
-              <ListRow
-                key={item.href}
-                title={item.label}
-                href={item.href}
-                isSelected={isCurrentPage(item.href, pathname)}
-                trailing={<ChevronRight aria-hidden className="size-5 text-soft" />}
-                onClick={() => {
-                  trackEvent('navigation_click', {
-                    menu_item: item.label,
-                    nav_location: 'main_nav',
-                  })
-                  setIsOpen(false)
-                }}
-              />
+            {items.map((item) => (
+              <MenuLink key={item.href} item={item} onOpen={close} />
             ))}
           </List>
-          <MenuMyDevice />
           {user && (
             <Button asChild size="lg">
-              <Link href="/listings/new" onClick={() => setIsOpen(false)}>
-                Create Compatibility Report
+              <Link href="/listings/new" onClick={close}>
+                <Plus aria-hidden />
+                Add report
               </Link>
             </Button>
           )}
@@ -63,7 +60,14 @@ export function HeaderMenu() {
               <Button size="lg">Sign up</Button>
             </SignUpButton>
           )}
-          <ColorSelect className="mt-auto self-center" />
+          <div className="mt-auto flex flex-wrap items-end justify-between gap-4 pt-4">
+            <ColorSelect />
+            {user && (
+              <SignOutButton>
+                <Button variant="secondary">Sign out</Button>
+              </SignOutButton>
+            )}
+          </div>
         </nav>
       </FullScreenDialog>
     </Dialog>

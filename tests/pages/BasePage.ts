@@ -17,12 +17,12 @@ export abstract class BasePage {
     return this.page.getByRole('navigation', { name: 'Main' })
   }
 
-  get handheldLink() {
-    return this.navigation.getByRole('link', { name: 'Handheld Reports' })
+  get reportsLink() {
+    return this.navigation.getByRole('link', { name: 'Reports' })
   }
 
-  get pcLink() {
-    return this.navigation.getByRole('link', { name: 'PC Reports' })
+  get devicesLink() {
+    return this.navigation.getByRole('link', { name: 'Devices' })
   }
 
   get signInButton() {

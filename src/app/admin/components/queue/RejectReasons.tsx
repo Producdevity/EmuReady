@@ -1,6 +1,6 @@
 import { useEffect, useId, useRef } from 'react'
 import { Button, TextArea } from '@/components/ui'
-import { KeyHint } from './KeyHint'
+import { KeyHint } from '@/components/ui/KeyHint'
 
 interface Props {
   reasons: readonly string[]

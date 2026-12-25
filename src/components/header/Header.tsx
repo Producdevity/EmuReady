@@ -9,7 +9,7 @@ import { HeaderSearch } from './HeaderSearch'
 
 export function Header() {
   return (
-    <header className="sticky top-0 z-40 page-width flex h-(--header-height) items-center gap-1.5 bg-ground/94 backdrop-blur-[14px] print:hidden min-[22.5rem]:gap-2 xl:gap-3">
+    <header className="sticky top-0 z-40 page-width flex h-(--header-height) items-center gap-1.5 bg-ground after:pointer-events-none after:absolute after:inset-x-0 after:top-full after:h-3.5 after:bg-linear-to-b after:from-ground print:hidden min-[22.5rem]:gap-2 xl:gap-3">
       <Link
         href="/"
         className="group/logo mr-auto flex items-center gap-2 text-[1.375rem] font-bold tracking-[-0.04em] desk:mr-1 desk:gap-2.5 xl:mr-4"
