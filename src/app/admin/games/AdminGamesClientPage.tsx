@@ -1,499 +1,204 @@
 'use client'
 
-import { useUser } from '@clerk/nextjs'
+import { Check, Copy, ExternalLink, Pencil, Plus, Trash2, X } from 'lucide-react'
 import Link from 'next/link'
 import { useState } from 'react'
-import { isEmpty } from 'remeda'
 import { z } from 'zod'
-import { GameThumbnail } from '@/app/admin/games/components/GameThumbnail'
-import { ImagePreviewModal } from '@/app/admin/games/components/ImagePreviewModal'
+import { ADMIN_ROUTES } from '@/app/admin/config/routes'
+import { AdminPage, AdminTableView, CannotDeleteDialog } from '@/components/admin'
 import {
-  AdminPageLayout,
-  AdminStatsDisplay,
-  AdminTableContainer,
-  AdminSearchFilters,
-  AdminTableNoResults,
-} from '@/components/admin'
-import {
-  ApprovalStatusBadge,
-  ApproveButton,
-  Badge,
+  ActionMenuItem,
+  ActionMenuLink,
   Button,
-  DeleteButton,
-  EditButton,
-  LoadingSpinner,
-  Pagination,
-  RejectButton,
-  Select,
-  type SelectChoice,
-  SortableHeader,
-  Tooltip,
-  TooltipContent,
-  TooltipTrigger,
+  FilterSelect,
   useConfirmDialog,
-  ViewButton,
-  LocalizedDate,
-  ColumnVisibilityControl,
 } from '@/components/ui'
 import storageKeys from '@/data/storageKeys'
-import { useColumnVisibility, type ColumnDefinition } from '@/hooks'
-import { useAdminTable, useAdminFilters } from '@/hooks/admin'
+import { useAdminFilters, useAdminTable } from '@/hooks/admin'
 import { api } from '@/lib/api'
-import { logger } from '@/lib/logger'
-import toast from '@/lib/toast'
 import { GameSortField } from '@/schemas/game'
-import { type RouterOutput, type RouterInput } from '@/types/trpc'
-import getErrorMessage from '@/utils/getErrorMessage'
+import { copyToClipboard } from '@/utils/copyToClipboard'
 import { hasPermission, PERMISSIONS } from '@/utils/permission-system'
-import { truncateText } from '@/utils/text'
+import { runWithToast } from '@/utils/runWithToast'
+import { formatCountLabel } from '@/utils/text'
 import { ApprovalStatus } from '@orm'
+import { GAME_COLUMNS, getGameTitleColumn, type ListedGame } from './game-columns'
+import { useGameReview } from './useGameReview'
 
-export type Game = RouterOutput['games']['get']['games'][number]
+const FiltersSchema = z.object({
+  systemId: z.string().catch(''),
+  status: z.union([z.enum(ApprovalStatus), z.literal('')]).catch(''),
+})
 
-const STATUS_OPTIONS: SelectChoice<ApprovalStatus | ''>[] = [
-  { value: '', label: 'All Status' },
+const STATUSES: { value: ApprovalStatus | ''; label: string }[] = [
+  { value: '', label: 'All' },
   { value: ApprovalStatus.APPROVED, label: 'Approved' },
   { value: ApprovalStatus.PENDING, label: 'Pending' },
   { value: ApprovalStatus.REJECTED, label: 'Rejected' },
 ]
 
-const FiltersSchema = z.object({
-  systemId: z.string().catch(''),
-  status: z.enum(ApprovalStatus).nullable().catch(null),
-})
+const editHref = (game: ListedGame) => `${ADMIN_ROUTES.GAMES}/${game.id}`
+const TITLE_COLUMN = getGameTitleColumn(editHref)
 
-const GAMES_COLUMNS: ColumnDefinition[] = [
-  { key: 'game', label: 'Game', defaultVisible: true },
-  { key: 'system', label: 'System', defaultVisible: true },
-  { key: 'listings', label: 'Handheld Reports', defaultVisible: true },
-  { key: 'status', label: 'Status', defaultVisible: true },
-  { key: 'erotic', label: '18+', defaultVisible: false },
-  { key: 'submitter', label: 'Submitter', defaultVisible: false },
-  { key: 'submittedAt', label: 'Submitted', defaultVisible: false },
-  { key: 'actions', label: 'Actions', alwaysVisible: true },
-]
-
-function AdminGamesClientPage() {
-  const [isImagePreviewOpen, setIsImagePreviewOpen] = useState(false)
-  const [selectedGameForImagePreview, setSelectedGameForImagePreview] = useState<Game | null>(null)
-  const [processingGameId, setProcessingGameId] = useState<string | null>(null)
-  const [processingAction, setProcessingAction] = useState<'approve' | 'reject' | null>(null)
-  const confirm = useConfirmDialog()
-
-  const table = useAdminTable({ sortFields: GameSortField.options, defaultLimit: 20 })
+export default function AdminGamesClientPage() {
+  const table = useAdminTable({ sortFields: GameSortField.options })
   const { filters, setFilter, clearAll } = useAdminFilters(table, FiltersSchema)
-
-  const columnVisibility = useColumnVisibility(GAMES_COLUMNS, {
-    storageKey: storageKeys.columnVisibility.adminGames,
-  })
-
-  const { user } = useUser()
-
-  const userQuery = api.users.me.useQuery(undefined, { enabled: !!user })
-
-  const systemsQuery = api.systems.get.useQuery()
-  const gamesQuery = api.games.get.useQuery({
-    search: isEmpty(table.debouncedSearch) ? null : table.debouncedSearch,
-    systemId: isEmpty(filters.systemId) ? null : filters.systemId,
-    page: table.page,
-    limit: table.limit,
-    sortField: table.sortField ?? null,
-    sortDirection: table.sortDirection ?? null,
-    status: filters.status,
-    listingFilter: 'all',
-  })
-
-  const gameStatsQuery = api.games.stats.useQuery()
-
-  const deleteGame = api.games.delete.useMutation({
-    onSuccess: () => {
-      toast.success('Game deleted successfully')
-      gamesQuery.refetch().catch((error) => {
-        toast.error('Failed to refresh games list')
-        logger.error('[AdminGamesClientPage] Error refreshing games:', error)
-      })
+  const viewer = api.users.me.useQuery().data
+  const canApprove = hasPermission(viewer?.permissions, PERMISSIONS.APPROVE_GAMES)
+  const canDelete = hasPermission(viewer?.permissions, PERMISSIONS.DELETE_GAMES)
+  const confirm = useConfirmDialog()
+  const systems = api.systems.get.useQuery().data ?? []
+  const stats = api.games.stats.useQuery()
+  const query = api.games.get.useQuery(
+    {
+      search: table.debouncedSearch || null,
+      systemId: filters.systemId || null,
+      status: filters.status || null,
+      page: table.page,
+      limit: table.limit,
+      sortField: table.sortField,
+      sortDirection: table.sortDirection,
+      listingFilter: 'all',
     },
-    onError: (error) => {
-      toast.error(`Failed to delete game: ${getErrorMessage(error)}`)
-      logger.error('[AdminGamesClientPage] Error deleting game:', error)
-    },
-  })
+    { placeholderData: (previous) => previous },
+  )
+  const deleteGame = api.games.delete.useMutation()
+  const review = useGameReview()
+  const [gameInUse, setGameInUse] = useState<ListedGame | null>(null)
+  const isFiltered = Boolean(table.search || filters.systemId || filters.status)
 
-  const updateGameStatus = api.games.updateStatus.useMutation({
-    onSuccess: (data) => {
-      toast.success(`Game ${data.status.toLowerCase()} successfully!`)
-      gamesQuery.refetch().catch((error) => {
-        logger.error('[AdminGamesClientPage] Error refreshing games:', error)
-      })
-      setProcessingGameId(null)
-      setProcessingAction(null)
-    },
-    onError: (error) => {
-      toast.error(`Failed to update game status: ${getErrorMessage(error)}`)
-      logger.error('[AdminGamesClientPage] Error updating game status:', error)
-      setProcessingGameId(null)
-      setProcessingAction(null)
-    },
-  })
-
-  const handleDelete = async (game: Game) => {
+  async function remove(game: ListedGame) {
+    if (game._count.listings + game._count.pcListings > 0) return setGameInUse(game)
     const confirmed = await confirm({
-      title: 'Delete Game',
-      description: `Are you sure you want to delete "${game.title}"? This action cannot be undone.`,
+      title: `Delete ${game.title}?`,
+      description: 'The game has no reports. You cannot undo this.',
+      confirmText: 'Delete game',
+      cancelText: 'Keep game',
+      confirmVariant: 'danger',
     })
-
     if (!confirmed) return
-
-    deleteGame.mutate({ id: game.id } satisfies RouterInput['games']['delete'])
+    await runWithToast(async () => {
+      await deleteGame.mutateAsync({ id: game.id })
+      return `${game.title} deleted`
+    }, 'Failed to delete the game')
+    await review.refresh()
   }
-
-  const handleImageClick = (game: Game) => {
-    setSelectedGameForImagePreview(game)
-    setIsImagePreviewOpen(true)
-  }
-
-  const handleApproveGame = async (game: Game) => {
-    const confirmed = await confirm({
-      title: 'Approve Game',
-      description: `Are you sure you want to approve "${game.title}"? This will make it visible to all users.`,
-      confirmText: 'Approve',
-    })
-
-    if (!confirmed) return
-
-    setProcessingGameId(game.id)
-    setProcessingAction('approve')
-    updateGameStatus.mutate({
-      gameId: game.id,
-      newStatus: ApprovalStatus.APPROVED,
-      overrideNotes: 'Approved by admin from games management page',
-    })
-  }
-
-  const handleRejectGame = async (game: Game) => {
-    const confirmed = await confirm({
-      title: 'Reject Game',
-      description: `Are you sure you want to reject "${game.title}"? This will hide it from users.`,
-      confirmText: 'Reject',
-    })
-
-    if (!confirmed) return
-
-    setProcessingGameId(game.id)
-    setProcessingAction('reject')
-    updateGameStatus.mutate({
-      gameId: game.id,
-      newStatus: ApprovalStatus.REJECTED,
-      overrideNotes: 'Rejected by admin from games management page',
-    })
-  }
-
-  const SYSTEM_OPTIONS = [
-    { value: '', label: 'All Systems' },
-    ...(systemsQuery.data?.map((system) => ({
-      value: system.id,
-      label: system.name,
-    })) ?? []),
-  ]
 
   return (
-    <AdminPageLayout
-      title="Games Management"
-      description="Manage all games in the system"
-      headerActions={
+    <AdminPage
+      title="Games"
+      actions={
         <>
-          <ColumnVisibilityControl columns={GAMES_COLUMNS} columnVisibility={columnVisibility} />
-          <Button asChild variant="primary">
-            <Link href="/admin/games/approvals">Game Approvals</Link>
-          </Button>
-          <Button asChild variant="primary">
-            <Link href="/games/new">Add Game</Link>
+          {canApprove && (
+            <Button asChild variant="secondary">
+              <Link href={ADMIN_ROUTES.GAME_APPROVALS}>
+                {stats.data
+                  ? `Game approvals, ${stats.data.pending.toLocaleString('en')}`
+                  : 'Game approvals'}
+              </Link>
+            </Button>
+          )}
+          <Button asChild icon={Plus}>
+            <Link href="/games/new">Add game</Link>
           </Button>
         </>
       }
+      facts={
+        stats.isError
+          ? undefined
+          : [
+              { value: stats.data?.total, label: 'games' },
+              { value: stats.data?.approved, label: 'approved' },
+              { value: stats.data?.pending, label: 'waiting' },
+              { value: stats.data?.rejected, label: 'rejected' },
+            ]
+      }
     >
-      <AdminStatsDisplay
-        stats={[
-          {
-            label: 'Total Games',
-            value: gameStatsQuery.data?.total,
-            color: 'blue',
-          },
-          {
-            label: 'Used in Reports',
-            value: gameStatsQuery.data?.approved,
-            color: 'green',
-          },
-          {
-            label: 'Rejected',
-            value: gameStatsQuery.data?.rejected,
-            color: 'red',
-          },
-        ]}
-        isLoading={gameStatsQuery.isPending}
-      />
-
-      <AdminSearchFilters<GameSortField>
+      <AdminTableView
+        label="Games"
         table={table}
-        searchPlaceholder="Search games by title..."
-        onClear={() => clearAll()}
-      >
-        <div className="flex flex-wrap gap-2">
-          <Select
-            label="System"
-            hideLabel
-            options={SYSTEM_OPTIONS}
-            value={filters.systemId}
-            onChange={(value) => setFilter('systemId', value)}
-            className="w-full sm:w-52"
-          />
-          <Select
-            label="Status"
-            hideLabel
-            options={STATUS_OPTIONS}
-            value={filters.status ?? ''}
-            onChange={(value) => setFilter('status', value === '' ? null : value)}
-            className="w-full sm:w-40"
-          />
-        </div>
-      </AdminSearchFilters>
-
-      <AdminTableContainer>
-        {gamesQuery.isPending ? (
-          <div className="flex justify-center items-center py-16">
-            <LoadingSpinner text="Loading games..." />
-          </div>
-        ) : gamesQuery.data?.games.length === 0 ? (
-          <AdminTableNoResults
-            hasQuery={!!table.search || !!filters.systemId || !!filters.status}
-            queryTitle="No games found matching your criteria."
-            title="No games found."
-          />
-        ) : (
+        titleColumn={TITLE_COLUMN}
+        columns={GAME_COLUMNS}
+        columnsStorageKey={storageKeys.columnVisibility.adminGames}
+        searchLabel="Search games"
+        filters={
           <>
-            <div className="overflow-x-auto">
-              <table className="min-w-full">
-                <thead className="bg-gray-50 dark:bg-gray-700">
-                  <tr>
-                    {columnVisibility.isColumnVisible('game') && (
-                      <SortableHeader
-                        label="Game Title"
-                        field="title"
-                        currentSortField={table.sortField}
-                        currentSortDirection={table.sortDirection}
-                        onSort={table.handleSort}
-                        className="px-6 py-3 text-left"
-                      />
-                    )}
-                    {columnVisibility.isColumnVisible('system') && (
-                      <SortableHeader
-                        label="System"
-                        field="system.name"
-                        currentSortField={table.sortField}
-                        currentSortDirection={table.sortDirection}
-                        onSort={table.handleSort}
-                        className="px-6 py-3 text-left"
-                      />
-                    )}
-                    {columnVisibility.isColumnVisible('listings') && (
-                      <SortableHeader
-                        label="Handheld Reports"
-                        field="listingsCount"
-                        currentSortField={table.sortField}
-                        currentSortDirection={table.sortDirection}
-                        onSort={table.handleSort}
-                        className="px-6 py-3 text-left"
-                      />
-                    )}
-                    {columnVisibility.isColumnVisible('status') && (
-                      <SortableHeader
-                        label="Status"
-                        field="status"
-                        currentSortField={table.sortField}
-                        currentSortDirection={table.sortDirection}
-                        onSort={table.handleSort}
-                        className="px-6 py-3 text-left"
-                      />
-                    )}
-                    {columnVisibility.isColumnVisible('erotic') && (
-                      <th className="px-6 py-3 text-left text-xs font-medium text-gray-500 dark:text-gray-400 uppercase tracking-wider">
-                        18+
-                      </th>
-                    )}
-                    {columnVisibility.isColumnVisible('submitter') && (
-                      <th className="px-6 py-3 text-left text-xs font-medium text-gray-500 dark:text-gray-400 uppercase tracking-wider">
-                        Submitter
-                      </th>
-                    )}
-                    {columnVisibility.isColumnVisible('submittedAt') && (
-                      <SortableHeader
-                        label="Submitted"
-                        field="submittedAt"
-                        currentSortField={table.sortField}
-                        currentSortDirection={table.sortDirection}
-                        onSort={table.handleSort}
-                        className="px-6 py-3 text-left"
-                      />
-                    )}
-                    {columnVisibility.isColumnVisible('actions') && (
-                      <th className="px-6 py-3 text-right text-xs font-medium text-gray-500 dark:text-gray-400 uppercase tracking-wider">
-                        Actions
-                      </th>
-                    )}
-                  </tr>
-                </thead>
-                <tbody className="bg-white dark:bg-gray-800 divide-y divide-gray-200 dark:divide-gray-700">
-                  {gamesQuery.data?.games.map((game) => (
-                    <tr key={game.id} className="hover:bg-gray-50 dark:hover:bg-gray-700">
-                      {columnVisibility.isColumnVisible('game') && (
-                        <td className="px-6 py-4">
-                          <div className="flex items-center">
-                            <GameThumbnail game={game} onClick={handleImageClick} />
-                            <div className="ml-4">
-                              {game.title.length > 30 ? (
-                                <Tooltip>
-                                  <TooltipTrigger asChild>
-                                    <div className="text-sm font-medium text-gray-900 dark:text-white">
-                                      {game.title.substring(0, 30)}...
-                                    </div>
-                                  </TooltipTrigger>
-                                  <TooltipContent side="top">{game.title}</TooltipContent>
-                                </Tooltip>
-                              ) : (
-                                <div className="text-sm font-medium text-gray-900 dark:text-white">
-                                  {game.title}
-                                </div>
-                              )}
-
-                              <Tooltip>
-                                <TooltipTrigger asChild>
-                                  <div className="text-sm text-gray-500 dark:text-gray-400">
-                                    ID: {truncateText(game.id, 8)}
-                                  </div>
-                                </TooltipTrigger>
-                                <TooltipContent side="bottom">ID: {game.id}</TooltipContent>
-                              </Tooltip>
-                            </div>
-                          </div>
-                        </td>
-                      )}
-                      {columnVisibility.isColumnVisible('system') && (
-                        <td className="px-6 py-4 text-sm text-gray-900 dark:text-gray-100">
-                          <Badge variant="default">{game.system?.name || game.systemId}</Badge>
-                        </td>
-                      )}
-                      {columnVisibility.isColumnVisible('listings') && (
-                        <td className="px-6 py-4 text-sm text-gray-900 dark:text-gray-100">
-                          <Badge>{game._count?.listings || 0} reports</Badge>
-                        </td>
-                      )}
-                      {columnVisibility.isColumnVisible('status') && (
-                        <td className="px-6 py-4">
-                          <ApprovalStatusBadge status={game.status} />
-                        </td>
-                      )}
-                      {columnVisibility.isColumnVisible('erotic') && (
-                        <td className="px-6 py-4 text-sm">
-                          {game.isErotic ? (
-                            <Badge variant="danger" size="sm">
-                              18+
-                            </Badge>
-                          ) : (
-                            '-'
-                          )}
-                        </td>
-                      )}
-                      {columnVisibility.isColumnVisible('submitter') && (
-                        <td className="px-6 py-4 text-sm text-gray-900 dark:text-gray-100">
-                          {'submitter' in game && game.submitter?.name
-                            ? game.submitter.name
-                            : 'System'}
-                        </td>
-                      )}
-                      {columnVisibility.isColumnVisible('submittedAt') && (
-                        <td className="px-6 py-4 text-sm text-gray-900 dark:text-gray-100">
-                          {game.submittedAt ? (
-                            <LocalizedDate date={game.submittedAt} format="date" />
-                          ) : (
-                            'N/A'
-                          )}
-                        </td>
-                      )}
-                      {columnVisibility.isColumnVisible('actions') && (
-                        <td className="px-6 py-4 text-right">
-                          <div className="flex items-center justify-end gap-2">
-                            <ViewButton href={`/games/${game.id}`} title="View Game" />
-                            {hasPermission(userQuery.data?.permissions, PERMISSIONS.EDIT_GAMES) && (
-                              <EditButton href={`/admin/games/${game.id}`} title="Edit Game" />
-                            )}
-                            {hasPermission(
-                              userQuery.data?.permissions,
-                              PERMISSIONS.APPROVE_GAMES,
-                            ) &&
-                              game.status === ApprovalStatus.REJECTED && (
-                                <ApproveButton
-                                  onClick={() => handleApproveGame(game)}
-                                  title="Approve Game"
-                                  isLoading={
-                                    processingGameId === game.id && processingAction === 'approve'
-                                  }
-                                  disabled={processingGameId === game.id}
-                                />
-                              )}
-                            {hasPermission(
-                              userQuery.data?.permissions,
-                              PERMISSIONS.APPROVE_GAMES,
-                            ) &&
-                              game.status === ApprovalStatus.APPROVED && (
-                                <RejectButton
-                                  onClick={() => handleRejectGame(game)}
-                                  title="Reject Game"
-                                  isLoading={
-                                    processingGameId === game.id && processingAction === 'reject'
-                                  }
-                                  disabled={processingGameId === game.id}
-                                />
-                              )}
-                            {hasPermission(
-                              userQuery.data?.permissions,
-                              PERMISSIONS.DELETE_GAMES,
-                            ) && (
-                              <DeleteButton
-                                onClick={() => handleDelete(game)}
-                                title="Delete Game"
-                                isLoading={deleteGame.isPending}
-                                disabled={deleteGame.isPending}
-                              />
-                            )}
-                          </div>
-                        </td>
-                      )}
-                    </tr>
-                  ))}
-                </tbody>
-              </table>
-            </div>
-
-            {gamesQuery.data?.pagination && gamesQuery.data.pagination.pages > 1 && (
-              <div className="px-6 py-4 border-t border-gray-200 dark:border-gray-700">
-                <Pagination
-                  page={table.page}
-                  totalPages={gamesQuery.data.pagination.pages}
-                  onPageChange={table.setPage}
-                />
-              </div>
+            <FilterSelect
+              label="System"
+              options={[
+                { value: '', label: 'All' },
+                ...systems.map((system) => ({ value: system.id, label: system.name })),
+              ]}
+              value={filters.systemId}
+              onChange={(value) => setFilter('systemId', value)}
+            />
+            <FilterSelect
+              label="Status"
+              options={STATUSES}
+              value={filters.status}
+              onChange={(value) => setFilter('status', value)}
+            />
+          </>
+        }
+        clear={{
+          isActive: isFiltered,
+          onClear: () => {
+            table.setSearch('')
+            clearAll()
+          },
+        }}
+        rows={query.data?.games}
+        getKey={(game) => game.id}
+        query={query}
+        pagination={query.data?.pagination}
+        empty={
+          isFiltered
+            ? { title: 'No games found', detail: 'Try another search or filter.' }
+            : { title: 'No games yet' }
+        }
+        getMenuLabel={(game) => `Actions for ${game.title}`}
+        renderMenu={(game) => (
+          <>
+            <ActionMenuLink icon={Pencil} label="Edit" href={editHref(game)} />
+            <ActionMenuLink icon={ExternalLink} label="View game" href={`/games/${game.id}`} />
+            <ActionMenuItem
+              icon={Copy}
+              label="Copy ID"
+              onSelect={() => copyToClipboard(game.id, 'game ID')}
+            />
+            {canApprove && game.status !== ApprovalStatus.APPROVED && (
+              <ActionMenuItem
+                icon={Check}
+                label="Approve"
+                disabled={review.isDeciding}
+                onSelect={() => void review.decide(game, ApprovalStatus.APPROVED)}
+              />
+            )}
+            {canApprove && game.status !== ApprovalStatus.REJECTED && (
+              <ActionMenuItem
+                icon={X}
+                label="Reject"
+                isDanger
+                disabled={review.isDeciding}
+                onSelect={() => void review.decide(game, ApprovalStatus.REJECTED)}
+              />
+            )}
+            {canDelete && (
+              <ActionMenuItem
+                icon={Trash2}
+                label="Delete"
+                isDanger
+                onSelect={() => void remove(game)}
+              />
             )}
           </>
         )}
-      </AdminTableContainer>
-
-      <ImagePreviewModal
-        isOpen={isImagePreviewOpen}
-        onClose={() => setIsImagePreviewOpen(false)}
-        game={selectedGameForImagePreview}
       />
-    </AdminPageLayout>
+      {gameInUse && (
+        <CannotDeleteDialog name={gameInUse.title} onClose={() => setGameInUse(null)}>
+          {`${formatCountLabel('Handheld Report', gameInUse._count.listings)} and ${formatCountLabel('PC Report', gameInUse._count.pcListings)} are about this game. You can reject the game to hide it.`}
+        </CannotDeleteDialog>
+      )}
+    </AdminPage>
   )
 }
-
-export default AdminGamesClientPage
