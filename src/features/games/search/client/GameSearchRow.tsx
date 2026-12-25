@@ -4,7 +4,7 @@ import getGameImageUrl from '@/utils/images/getGameImageUrl'
 import { formatCountLabel } from '@/utils/text'
 
 interface Props {
-  game: RouterOutput['games']['search'][number]
+  game: RouterOutput['games']['search']['games'][number]
 }
 
 export function GameSearchRow(props: Props) {

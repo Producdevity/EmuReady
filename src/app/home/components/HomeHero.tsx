@@ -1,7 +1,7 @@
 'use client'
 
 import Link from 'next/link'
-import { GameSearchField } from '@/features/games/search/client/GameSearchField'
+import { SiteSearchField } from '@/features/games/search/client/SiteSearchField'
 import { trackEvent } from '@/lib/analytics'
 import { api } from '@/lib/api'
 
@@ -45,7 +45,7 @@ export function HomeHero() {
         </Link>
         .
       </p>
-      <GameSearchField
+      <SiteSearchField
         location="home"
         results="floating"
         inputClassName="h-13.5 rounded-[1.25rem] text-base desk:h-15 desk:text-lg"

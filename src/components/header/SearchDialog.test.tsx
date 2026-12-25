@@ -7,20 +7,24 @@ const { push, trackSearch } = vi.hoisted(() => ({ push: vi.fn(), trackSearch: vi
 vi.mock('next/navigation', () => ({ useRouter: () => ({ push }) }))
 vi.mock('@/lib/analytics', () => ({ trackSearch }))
 vi.mock('@/lib/api', () => ({
-  api: { games: { search: { useQuery: () => ({ data: [], isError: false, isFetching: false }) } } },
+  api: {
+    games: { search: { useQuery: () => ({ isFetching: true }) } },
+    devices: { get: { useQuery: () => ({ isFetching: true }) } },
+    emulators: { get: { useQuery: () => ({ isFetching: true }) } },
+  },
 }))
 
 beforeEach(() => vi.clearAllMocks())
 
 function search(text: string) {
-  const field = screen.getByRole('searchbox', { name: 'Search games' })
+  const field = screen.getByRole('combobox')
   fireEvent.change(field, { target: { value: text } })
   fireEvent.submit(field)
 }
 
 it('focuses the search field as soon as it opens', async () => {
   render(<SearchDialog isOpen onClose={vi.fn()} />)
-  await waitFor(() => expect(screen.getByRole('searchbox')).toHaveFocus())
+  await waitFor(() => expect(screen.getByRole('combobox')).toHaveFocus())
 })
 
 it('opens the results, tracks the search and closes', () => {
@@ -28,7 +32,7 @@ it('opens the results, tracks the search and closes', () => {
   render(<SearchDialog isOpen onClose={onClose} />)
   search('  Mario & Luigi ')
 
-  expect(push).toHaveBeenCalledWith('/games?search=Mario%20%26%20Luigi')
+  expect(push).toHaveBeenCalledWith('/games?search=Mario%20%26%20Luigi&listingFilter=all')
   expect(trackSearch).toHaveBeenCalledExactlyOnceWith('Mario & Luigi', 'navbar')
   expect(onClose).toHaveBeenCalledOnce()
 })
@@ -45,8 +49,8 @@ it('does nothing for an empty search', () => {
 
 it('starts empty each time it opens', () => {
   const { rerender } = render(<SearchDialog isOpen onClose={vi.fn()} />)
-  fireEvent.change(screen.getByRole('searchbox'), { target: { value: 'zelda' } })
+  fireEvent.change(screen.getByRole('combobox'), { target: { value: 'zelda' } })
   rerender(<SearchDialog isOpen={false} onClose={vi.fn()} />)
   rerender(<SearchDialog isOpen onClose={vi.fn()} />)
-  expect(screen.getByRole('searchbox')).toHaveValue('')
+  expect(screen.getByRole('combobox')).toHaveValue('')
 })

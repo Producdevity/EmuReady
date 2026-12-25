@@ -52,7 +52,7 @@ describe('games.search', () => {
     await report(busy.id)
     await pcReport(busy.id)
 
-    const games = await visitor.search({ query: `${prefix} rank` })
+    const { games } = await visitor.search({ query: `${prefix} rank` })
 
     expect(games.map((game) => [game.id, game.reportCount])).toEqual([
       [busy.id, 2],
@@ -65,7 +65,7 @@ describe('games.search', () => {
     const sequel = await createGame(`${prefix} exact 2`)
     await report(sequel.id)
 
-    const games = await visitor.search({ query: ` ${prefix.toUpperCase()}  exact ` })
+    const { games } = await visitor.search({ query: ` ${prefix.toUpperCase()}  exact ` })
 
     expect(games.map((game) => game.id)).toEqual([exact.id, sequel.id])
   })
@@ -73,7 +73,7 @@ describe('games.search', () => {
   it('finds words in any order and ignores accents', async () => {
     const game = await createGame(`${prefix} Pokémon Édition`)
 
-    const games = await visitor.search({ query: `edition ${prefix} pokemon` })
+    const { games } = await visitor.search({ query: `edition ${prefix} pokemon` })
 
     expect(games.map((found) => found.id)).toEqual([game.id])
   })
@@ -81,8 +81,8 @@ describe('games.search', () => {
   it('takes wildcard characters literally', async () => {
     await createGame(`${prefix} wild card`)
 
-    expect(await visitor.search({ query: `${prefix} wild%card` })).toEqual([])
-    expect(await visitor.search({ query: `${prefix} wild_card` })).toEqual([])
+    expect(await visitor.search({ query: `${prefix} wild%card` })).toEqual({ games: [], total: 0 })
+    expect(await visitor.search({ query: `${prefix} wild_card` })).toEqual({ games: [], total: 0 })
   })
 
   it('leaves out pending games, adult games, and reports the public cannot see', async () => {
@@ -95,14 +95,17 @@ describe('games.search', () => {
     await createGame(`${prefix} public pending`, { status: ApprovalStatus.PENDING })
     await createGame(`${prefix} public adult`, { isErotic: true })
 
-    const games = await visitor.search({ query: `${prefix} public` })
+    const { games } = await visitor.search({ query: `${prefix} public` })
 
     expect(games.map((game) => [game.id, game.reportCount])).toEqual([[visible.id, 1]])
   })
 
-  it('returns at most six games', async () => {
+  it('returns at most six games and says how many match', async () => {
     for (const number of [1, 2, 3, 4, 5, 6, 7]) await createGame(`${prefix} many ${number}`)
 
-    expect(await visitor.search({ query: `${prefix} many` })).toHaveLength(6)
+    const { games, total } = await visitor.search({ query: `${prefix} many` })
+
+    expect(games).toHaveLength(6)
+    expect(total).toBe(7)
   })
 })

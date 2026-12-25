@@ -16,10 +16,10 @@ test.describe('Dialogs on a phone', () => {
 
   test('searches games from the menu bar', async ({ page }) => {
     await page.goto('/', { waitUntil: 'domcontentloaded' })
-    const dialog = page.getByRole('dialog', { name: 'Search games' })
-    await openDialog(page.getByRole('button', { name: 'Search games' }), dialog)
+    const dialog = page.getByRole('dialog', { name: 'Search' })
+    await openDialog(page.getByRole('button', { name: 'Search', exact: true }), dialog)
 
-    const field = dialog.getByRole('searchbox')
+    const field = dialog.getByRole('combobox')
     await expect(field).toBeFocused()
     await field.fill('mario')
     await field.press('Enter')
