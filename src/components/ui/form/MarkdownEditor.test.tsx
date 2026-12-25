@@ -59,7 +59,7 @@ describe('MarkdownEditor', () => {
     field.setSelectionRange(3, 3)
     await userEvent.click(screen.getByRole('button', { name: 'Expand editor' }))
     await userEvent.click(screen.getByRole('button', { name: 'Preview' }))
-    expect(screen.getByText('Great').tagName).toBe('STRONG')
+    expect(await screen.findByText('Great')).toHaveProperty('tagName', 'STRONG')
     expect(screen.getByRole('button', { name: 'Bold' })).toBeDisabled()
     expect(screen.getByRole('button', { name: 'Collapse editor' })).toBeInTheDocument()
     await userEvent.click(screen.getByRole('button', { name: 'Edit' }))

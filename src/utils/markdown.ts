@@ -9,7 +9,6 @@ declare const __non_webpack_require__: JSDOMRequire
 
 // Runtime-only package name prevents client bundlers from statically including jsdom.
 const JSDOM_PACKAGE_NAME = 'js' + 'dom'
-const MARKDOWN_PARSE_ERROR = 'Invalid markdown syntax'
 const HTML_ESCAPE_ENTITIES: Record<string, string> = {
   '&': '&amp;',
   '<': '&lt;',
@@ -17,18 +16,6 @@ const HTML_ESCAPE_ENTITIES: Record<string, string> = {
   '"': '&quot;',
   "'": '&#39;',
 }
-
-type MarkdownValidationResult =
-  | {
-      isValid: true
-      cleanText: string
-      errors: []
-    }
-  | {
-      isValid: false
-      cleanText: string
-      errors: [typeof MARKDOWN_PARSE_ERROR]
-    }
 
 const md = new MarkdownIt({
   html: false,
@@ -153,48 +140,5 @@ export function parseMarkdown(markdownText: string): string {
   } catch (error) {
     console.warn('Markdown parsing failed:', error)
     return escapeHtml(markdownText)
-  }
-}
-
-export function hasMarkdownSyntax(text: string): boolean {
-  if (!text) return false
-
-  const markdownPatterns = [
-    /\*\*.*?\*\*/,
-    /\*.*?\*/,
-    /`.*?`/,
-    /^#{1,6}\s/m,
-    /^\s*[-*+]\s/m,
-    /^\s*\d+\.\s/m,
-    /\[.*?]\(.*?\)/,
-    /^>\s/m,
-    /```[\s\S]*?```/,
-  ]
-
-  return markdownPatterns.some((pattern) => pattern.test(text))
-}
-
-export function validateMarkdown(markdownText: string): {
-  isValid: boolean
-  cleanText: string
-  errors: string[]
-} {
-  if (!markdownText) {
-    return { isValid: true, cleanText: '', errors: [] }
-  }
-
-  try {
-    return {
-      isValid: true,
-      cleanText: renderMarkdown(markdownText),
-      errors: [],
-    } satisfies MarkdownValidationResult
-  } catch (error) {
-    console.warn('Markdown validation failed:', error)
-    return {
-      isValid: false,
-      cleanText: escapeHtml(markdownText),
-      errors: [MARKDOWN_PARSE_ERROR],
-    } satisfies MarkdownValidationResult
   }
 }

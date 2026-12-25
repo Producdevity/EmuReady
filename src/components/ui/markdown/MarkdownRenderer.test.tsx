@@ -1,5 +1,5 @@
 import { render, screen } from '@testing-library/react'
-import { describe, expect, it } from 'vitest'
+import { describe, expect, it, vi } from 'vitest'
 import { MarkdownRenderer } from './MarkdownRenderer'
 
 function getRenderedElement(element: Element | null): HTMLElement {
@@ -20,11 +20,27 @@ describe('MarkdownRenderer', () => {
     expect(container.querySelector('p')).not.toBeInTheDocument()
   })
 
-  it('parses content when markdown syntax is present', () => {
+  it('parses content when markdown syntax is present', async () => {
     render(<MarkdownRenderer content="Use **bold** and `code`" fallbackToPlainText />)
 
-    expect(screen.getByText('bold').tagName).toBe('STRONG')
+    expect(await screen.findByText('bold')).toHaveProperty('tagName', 'STRONG')
     expect(screen.getByText('code').tagName).toBe('CODE')
+  })
+
+  it('shows the text as it was written until the parser has loaded', async () => {
+    const parser = Promise.withResolvers<void>()
+    vi.resetModules()
+    vi.doMock('./ParsedMarkdown', async (importOriginal) => {
+      await parser.promise
+      return importOriginal()
+    })
+    const { MarkdownRenderer: FreshRenderer } = await import('./MarkdownRenderer')
+    const { container } = render(<FreshRenderer content={'**One**\nTwo'} />)
+    expect(container.textContent).toBe('**One**\nTwo')
+
+    parser.resolve()
+    expect(await screen.findByText('One')).toHaveProperty('tagName', 'STRONG')
+    vi.doUnmock('./ParsedMarkdown')
   })
 
   it('escapes literal HTML in plain-text notes without changing their content', () => {
@@ -34,11 +50,11 @@ describe('MarkdownRenderer', () => {
     expect(container.querySelector('img')).not.toBeInTheDocument()
   })
 
-  it('sanitizes raw HTML and unsafe links at the Markdown rendering boundary', () => {
+  it('sanitizes raw HTML and unsafe links at the Markdown rendering boundary', async () => {
     const content =
       '**safe** <script>alert(1)</script> <img src=x onerror=alert(1)> [bad](javascript:alert(1))'
     const { container } = render(<MarkdownRenderer content={content} fallbackToPlainText />)
-    expect(screen.getByText('safe').tagName).toBe('STRONG')
+    expect(await screen.findByText('safe')).toHaveProperty('tagName', 'STRONG')
     expect(container.querySelector('script, [onerror], a[href^="javascript:"]')).toBeNull()
   })
 })
