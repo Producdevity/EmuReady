@@ -7,7 +7,7 @@ import { generatePageMetadata } from '@/lib/seo/metadata'
 
 export const metadata: Metadata = generatePageMetadata(
   'PC Compatibility Reports',
-  'Browse PC emulator compatibility reports. Find optimal settings for running games on Windows, Mac, and Linux systems.',
+  'See how games run in emulators on Windows, Linux and macOS: rating, hardware and settings from players.',
   '/pc-listings',
 )
 

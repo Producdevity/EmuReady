@@ -6,7 +6,7 @@ import { EmulatorsPage } from './EmulatorsPage'
 
 export const metadata: Metadata = generatePageMetadata(
   'Emulators',
-  'Discover all supported emulators and their compatibility with various games. Compare features and performance across different emulation platforms.',
+  'Emulators with their systems, the games that run well and the settings that players use.',
   '/emulators',
 )
 

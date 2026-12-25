@@ -3,7 +3,10 @@ import { Suspense } from 'react'
 import { PatreonCallback } from './components/PatreonCallback'
 import { PatreonResult } from './components/PatreonResult'
 
-export const metadata: Metadata = { title: 'Connect Patreon' }
+export const metadata: Metadata = {
+  title: 'Connect Patreon',
+  robots: { index: false },
+}
 
 export default function PatreonCallbackPage() {
   return (

@@ -1,10 +1,11 @@
+import { siteConfig } from '@/lib/seo/metadata'
 import type { MetadataRoute } from 'next'
 
 export default function manifest(): MetadataRoute.Manifest {
   return {
     name: 'EmuReady - Emulator Compatibility Database',
     short_name: 'EmuReady',
-    description: 'Find the perfect emulator settings for your games and devices',
+    description: siteConfig.description,
     start_url: '/',
     display: 'standalone',
     background_color: '#e9edf3',

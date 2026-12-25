@@ -13,16 +13,16 @@ export async function generateMetadata(props: Props): Promise<Metadata> {
   const params = await props.params
   const user = await getUserForSEO(params.id)
 
-  if (!user) return generatePageMetadata('User not found')
+  if (!user) return { title: 'User not found', robots: { index: false } }
 
   const displayName = user.name || 'Anonymous User'
-  const description = `View ${displayName}'s compatibility reports and contributions on EmuReady.`
+  const description = `Compatibility Reports by ${displayName} on EmuReady.`
 
   return generatePageMetadata(
     `${displayName} - ${USER_PROFILE_TITLE}`,
     description,
     `/users/${user.id}`,
-    user.profileImage || undefined,
+    user.profileImage,
   )
 }
 

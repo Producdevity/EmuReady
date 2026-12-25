@@ -7,7 +7,7 @@ import { generatePageMetadata } from '@/lib/seo/metadata'
 import { CodeBlock } from './CodeBlock'
 
 export const metadata: Metadata = generatePageMetadata(
-  'EmuReady API',
+  'API',
   'How to read Compatibility Reports, games, devices and emulators with the EmuReady API.',
   '/docs/api',
 )
