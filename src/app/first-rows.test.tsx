@@ -151,16 +151,19 @@ describe.each(lists)('the rows of $name that come with the page', (list) => {
     const { prelude } = await prerender(wrap(page))
     container.innerHTML = await new Response(prelude).text()
     const html = container.textContent
+    const row = container.querySelector('[data-item]')
     await act(async () => {
       root = hydrateRoot(container, wrap(page), { onRecoverableError })
     })
-    return html
+    return { html, row }
   }
 
   it('are in the HTML and stay, without a request for them', async () => {
-    const html = await openPage(list.page)
+    const { html, row } = await openPage(list.page)
 
     expect(html).toContain(list.text)
+    expect(row).not.toBeNull()
+    expect(container.querySelector('[data-item]')).toBe(row)
     expect(container).toHaveTextContent(list.text)
     expect(query).not.toHaveBeenCalled()
     expect(onRecoverableError).not.toHaveBeenCalled()
@@ -180,7 +183,7 @@ describe.each(lists)('the rows of $name that come with the page', (list) => {
   })
 
   it('are loaded by the browser when the server sent none', async () => {
-    const html = await openPage(list.withoutRows)
+    const { html } = await openPage(list.withoutRows)
 
     expect(html).not.toContain(list.text)
     await vi.waitFor(() => expect(container).toHaveTextContent(list.text))

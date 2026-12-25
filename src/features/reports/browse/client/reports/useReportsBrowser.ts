@@ -71,13 +71,14 @@ export function useReportsBrowser(type: ListingType, firstPage: Promise<FirstRep
   })
   const summary = useFilterSummary(controls)
   const input = getReportsInput(controls.applied, list)
+  const sentData = controls.isReady && first.answers(input) ? first.page?.data : undefined
   const reportsQuery = api.reportBrowse.reports.useQuery(input, {
     enabled: controls.isReady,
     placeholderData: keepPreviousData,
-    initialData: controls.isReady && first.answers(input) ? first.page?.data : undefined,
+    initialData: sentData,
     initialDataUpdatedAt: getPageLoadTime,
   })
-  const data = reportsQuery.data ?? first.shownPage?.data
+  const data = reportsQuery.data ?? sentData ?? first.shownPage?.data
   const sameColumns = getSameColumns(controls.filters)
   const viewer = useListViewer(controls.myDevices.isSignedIn)
   const allColumns = getColumns(type, viewer)

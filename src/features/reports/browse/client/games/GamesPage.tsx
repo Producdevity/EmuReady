@@ -70,17 +70,18 @@ export function GamesPage(props: Props) {
   const summary = useFilterSummary(controls)
   const ratingLabels = useRatingLabels(first.page?.scales)
   const input = getGamesInput(controls.applied, list, controls.ownHardwareIds)
+  const sentData = controls.isReady && first.answers(input) ? first.page?.data : undefined
   const gamesQuery = api.reportBrowse.games.useQuery(input, {
     enabled: controls.isReady,
     placeholderData: keepPreviousData,
-    initialData: controls.isReady && first.answers(input) ? first.page?.data : undefined,
+    initialData: sentData,
     initialDataUpdatedAt: getPageLoadTime,
   })
   const trackSearch = useSearchTracking('games')
   const { search } = controls.written
   useEffect(() => trackSearch(search), [search, trackSearch])
 
-  const data = gamesQuery.data ?? first.shownPage?.data
+  const data = gamesQuery.data ?? sentData ?? first.shownPage?.data
   const games = data?.games
   const { applied } = controls
   const onlyDeviceId =
