@@ -20,7 +20,14 @@ const other = {
 
 function Filter() {
   const [value, setValue] = useState([selected.id])
-  return <DeviceMultiSelect label="Devices" value={value} onChange={setValue} />
+  return (
+    <DeviceMultiSelect
+      label="Devices"
+      searchPlaceholder="Search devices"
+      value={value}
+      onChange={setValue}
+    />
+  )
 }
 
 it('names a selection from the URL and loads the list when it is opened', async () => {

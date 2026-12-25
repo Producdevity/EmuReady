@@ -11,7 +11,11 @@ export const DEVICE_FACET_SELECT = {
   soc: { select: { id: true, name: true } },
 } satisfies Prisma.DeviceSelect
 
-export const EMULATOR_FACET_SELECT = { id: true, name: true } satisfies Prisma.EmulatorSelect
+export const EMULATOR_FACET_SELECT = {
+  id: true,
+  name: true,
+  logo: true,
+} satisfies Prisma.EmulatorSelect
 
 export const PERFORMANCE_FACET_SELECT = {
   id: true,

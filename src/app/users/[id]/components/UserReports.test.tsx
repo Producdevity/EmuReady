@@ -76,6 +76,7 @@ const user: Props['user'] = {
       { id: 'pocket', label: 'Retroid Pocket 5', count: 2 },
     ],
     emulators: ['Eden'],
+    emulatorLogos: {},
     systems: [],
   },
   ratings: [],

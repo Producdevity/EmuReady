@@ -576,7 +576,25 @@ it('fills in a PC preset and shows it as chosen until a part changes', async () 
   expect(screen.getByRole('radio', { name: 'No preset' })).toBeChecked()
 })
 
+it('starts with the only emulator for the system, which can still be opened', async () => {
+  openPage('handheld')
+  const field = await screen.findByRole('combobox', { name: 'Emulator' })
+  await waitFor(() => expect(field).toHaveTextContent(emulator.name))
+  fireEvent.click(field)
+  expect(await screen.findByRole('option', { name: emulator.name })).toBeInTheDocument()
+})
+
+it('asks for the game before the emulator', async () => {
+  mocks.search = ''
+  openPage('handheld')
+  const field = await screen.findByRole('combobox', { name: 'Emulator' })
+  expect(field).toHaveTextContent('Choose a game first')
+  fireEvent.click(field)
+  expect(screen.getByText('Choose a game first.')).toBeInTheDocument()
+})
+
 it('lists what is missing, in the order of the page, with a way to each field', async () => {
+  otherEmulator = { emulator: { ...emulator, id: fieldId(20), name: 'Other' }, definitions: [] }
   openPage('pc')
   await waitFor(() =>
     expect(screen.getByRole('combobox', { name: 'Game' })).toHaveTextContent(game.title),

@@ -18,12 +18,12 @@ const many = Array.from({ length: 40 }, (_, index) => option(index))
 const first = { pinnedIds: [], mineIds: [] }
 
 describe('getOptionSections', () => {
-  it('shows a short list whole, without the options that have no reports', () => {
+  it('shows a short list whole, also the options without reports', () => {
     const options = [option(1), option(2), option(3, { ratings: nothing })]
     expect(getOptionSections(options, first)).toEqual({
       pinned: [],
       mine: [],
-      rest: options.slice(0, 2),
+      rest: options,
       groups: [],
     })
   })
@@ -31,6 +31,16 @@ describe('getOptionSections', () => {
   it('shows the options with most reports of a long list, and its groups', () => {
     const sections = getOptionSections(many, first)
     expect(sections.rest).toEqual(many.slice(0, 8))
+    expect(sections.groups).toEqual([
+      { name: 'AYN', optionCount: 20 },
+      { name: 'Retroid', optionCount: 20 },
+    ])
+  })
+
+  it('shows every option of a long list with reports when few are left, and all groups', () => {
+    const options = many.map((item, index) => (index < 3 ? item : { ...item, ratings: nothing }))
+    const sections = getOptionSections(options, first)
+    expect(sections.rest).toEqual(options.slice(0, 3))
     expect(sections.groups).toEqual([
       { name: 'AYN', optionCount: 20 },
       { name: 'Retroid', optionCount: 20 },
@@ -58,7 +68,6 @@ describe('searchOptions', () => {
     expect(searchOptions(options, '865 pocket')).toEqual({
       withReports: [options[0]],
       withoutReports: [options[2]],
-      withoutReportsCount: 1,
     })
   })
 

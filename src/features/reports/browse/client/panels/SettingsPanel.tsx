@@ -3,7 +3,7 @@ import { type ReportFilterControls } from '@/features/reports/browse/client/filt
 import { type SettingField } from '@/features/reports/browse/shared/report-browse.schemas'
 import { api } from '@/lib/api'
 import { groupBy } from '@/utils/array'
-import { formatCountLabel, normalizeString } from '@/utils/text'
+import { normalizeString } from '@/utils/text'
 import { panelHeadingClassName } from './panel-classes'
 import { PanelError } from './PanelError'
 import { PanelFrame } from './PanelFrame'
@@ -86,11 +86,7 @@ export function SettingsPanel(props: Props) {
       onClose={props.onClose}
       controls={
         fields.length > 0 && (
-          <PanelSearch
-            label={`Search ${formatCountLabel('setting', fields.length)}`}
-            value={search}
-            onChange={setSearch}
-          />
+          <PanelSearch label="Search settings" value={search} onChange={setSearch} />
         )
       }
     >

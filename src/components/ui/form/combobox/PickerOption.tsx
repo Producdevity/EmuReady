@@ -1,10 +1,13 @@
 import { Check } from 'lucide-react'
 import { cn } from '@/lib/utils'
+import { PickerPicture } from './PickerPicture'
+import { type OptionPicture } from './types'
 
 interface Props {
   id: string
   name: string
   description?: string
+  picture?: OptionPicture
   position: number
   /** -1 while more options can be loaded. */
   total: number
@@ -33,9 +36,9 @@ export function PickerOption(props: Props) {
       onMouseMove={props.isActive ? undefined : props.onHover}
       onClick={props.onPick}
       className={cn(
-        'flex min-h-10 cursor-pointer items-center gap-3 rounded-lg px-3 py-2 text-[0.9375rem] select-none [contain-intrinsic-size:auto_2.5rem] [content-visibility:auto] max-sm:min-h-12 max-sm:text-base pointer-coarse:min-h-12 pointer-coarse:text-base',
+        'flex min-h-10 cursor-pointer items-center gap-3 rounded-lg px-3 py-2 text-[0.9375rem] font-medium select-none [contain-intrinsic-size:auto_2.5rem] [content-visibility:auto] max-sm:min-h-12 max-sm:text-base pointer-coarse:min-h-12 pointer-coarse:text-base',
         props.isActive && 'bg-accent-soft',
-        props.isSelected && 'font-semibold text-accent',
+        props.isSelected && 'text-accent',
       )}
     >
       {props.multiple && (
@@ -49,6 +52,7 @@ export function PickerOption(props: Props) {
           {props.isSelected && <Check className="size-3" strokeWidth={3} />}
         </span>
       )}
+      {props.picture && <PickerPicture name={props.name} picture={props.picture} />}
       <span id={nameId} className="min-w-0 flex-1 break-words">
         {props.name}
       </span>
@@ -60,7 +64,13 @@ export function PickerOption(props: Props) {
           {props.description}
         </span>
       )}
-      {!props.multiple && props.isSelected && <Check className="size-4 shrink-0" />}
+      {!props.multiple && (
+        <Check
+          aria-hidden
+          className={cn('size-4 shrink-0', !props.isSelected && 'invisible')}
+          strokeWidth={2.5}
+        />
+      )}
     </div>
   )
 }

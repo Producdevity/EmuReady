@@ -24,6 +24,7 @@ export function SavedReportsBrowser(props: Props) {
         <>
           <DeviceMultiSelect
             label="Device"
+            searchPlaceholder="Search devices"
             value={filters.deviceIds}
             onChange={(deviceIds) => browser.changeFilters({ ...filters, deviceIds })}
             maxDisplayed={1}
@@ -31,6 +32,7 @@ export function SavedReportsBrowser(props: Props) {
           />
           <SocMultiSelect
             label="Chip"
+            searchPlaceholder="Search chips"
             value={filters.socIds}
             onChange={(socIds) => browser.changeFilters({ ...filters, socIds })}
             maxDisplayed={1}
@@ -41,6 +43,7 @@ export function SavedReportsBrowser(props: Props) {
         <>
           <CpuMultiSelect
             label="Processor"
+            searchPlaceholder="Search processors"
             value={filters.cpuIds}
             onChange={(cpuIds) => browser.changeFilters({ ...filters, cpuIds })}
             maxDisplayed={1}
@@ -48,6 +51,7 @@ export function SavedReportsBrowser(props: Props) {
           />
           <GpuMultiSelect
             label="Graphics card"
+            searchPlaceholder="Search graphics cards"
             value={filters.gpuIds}
             onChange={(gpuIds) => browser.changeFilters({ ...filters, gpuIds })}
             maxDisplayed={1}

@@ -1,6 +1,7 @@
 import { PC_OS_LABELS } from '@/data/pc-os'
 import { INTEGRATED_GRAPHICS_ID } from '@/features/reports/shared/pc-graphics'
 import { brandedName, graphicsLabel } from '@/utils/hardware-label'
+import { toEmulatorOption } from '@/utils/options'
 import { formatCountLabel } from '@/utils/text'
 import type { SelectOption } from '@/components/ui/form/combobox/types'
 import type { GameReportFacets } from '@/features/reports/game-reports/shared/game-report-list.schemas'
@@ -62,8 +63,7 @@ export function osFacetOptions(os: PcFacets['os']): SelectOption[] {
 
 export function emulatorFacetOptions(emulators: HandheldFacets['emulators']): SelectOption[] {
   return emulators.map((emulator) => ({
-    id: emulator.id,
-    name: emulator.name,
+    ...toEmulatorOption(emulator),
     description: reportCount(emulator.count),
   }))
 }

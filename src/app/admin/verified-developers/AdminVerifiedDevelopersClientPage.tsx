@@ -10,6 +10,7 @@ import {
   AdminTableView,
   type AdminTitleColumn,
 } from '@/components/admin'
+import { EmulatorName } from '@/components/listings/EmulatorName'
 import {
   ActionMenuItem,
   Autocomplete,
@@ -58,7 +59,7 @@ const COLUMNS: AdminColumn<Row>[] = [
     width: 9,
     sortField: 'emulator.name',
     inRow: 'trailing',
-    render: (row) => row.emulator.name,
+    render: (row) => <EmulatorName emulator={row.emulator} />,
   },
   {
     key: 'notes',

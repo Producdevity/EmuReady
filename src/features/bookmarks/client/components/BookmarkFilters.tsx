@@ -13,7 +13,7 @@ import { WIDE_QUERY } from '@/data/breakpoints'
 import { type useBookmarkBrowser } from '@/features/bookmarks/client/hooks/useBookmarkBrowser'
 import { useMediaQuery } from '@/hooks/useMediaQuery'
 import { api } from '@/lib/api'
-import { emulatorOptions, performanceOptions, systemOptions } from '@/utils/options'
+import { performanceOptions, systemOptions, toEmulatorOption } from '@/utils/options'
 
 interface Props {
   browser: ReturnType<typeof useBookmarkBrowser>
@@ -37,6 +37,7 @@ export function BookmarkFilters(props: Props) {
     <>
       <MultiSelect
         label="System"
+        searchPlaceholder="Search systems"
         value={filters.systemIds}
         options={systemOptions(systems.data ?? [])}
         onChange={(systemIds) => changeFilters({ ...filters, systemIds })}
@@ -45,14 +46,16 @@ export function BookmarkFilters(props: Props) {
       />
       <MultiSelect
         label="Emulator"
+        searchPlaceholder="Search emulators"
         value={filters.emulatorIds}
-        options={emulatorOptions(emulators.data?.emulators ?? [])}
+        options={(emulators.data?.emulators ?? []).map(toEmulatorOption)}
         onChange={(emulatorIds) => changeFilters({ ...filters, emulatorIds })}
         maxDisplayed={1}
         placeholder="All emulators"
       />
       <MultiSelect
         label="Rating"
+        searchPlaceholder="Search ratings"
         value={filters.performanceIds.map(String)}
         options={performanceOptions(performance.data ?? [])}
         onChange={(values) => changeFilters({ ...filters, performanceIds: values.map(Number) })}

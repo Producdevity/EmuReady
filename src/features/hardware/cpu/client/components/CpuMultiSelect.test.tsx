@@ -10,7 +10,14 @@ const other = { id: 'b', modelName: 'Core i7-12700K', brand: { id: 'intel', name
 
 function Filter() {
   const [value, setValue] = useState([selected.id])
-  return <CpuMultiSelect label="CPUs" value={value} onChange={setValue} />
+  return (
+    <CpuMultiSelect
+      label="CPUs"
+      searchPlaceholder="Search CPUs"
+      value={value}
+      onChange={setValue}
+    />
+  )
 }
 
 it('names a selection from the URL and loads the list when it is opened', async () => {

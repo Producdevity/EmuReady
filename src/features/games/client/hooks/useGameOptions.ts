@@ -2,6 +2,7 @@ import { getQueryKey } from '@trpc/react-query'
 import { type RemoteOptions, type SelectOption } from '@/components/ui/form/combobox/types'
 import { api } from '@/lib/api'
 import { type RouterOutput } from '@/types/trpc'
+import getGameImageUrl from '@/utils/images/getGameImageUrl'
 import { ApprovalStatus } from '@orm'
 
 type GameSummary = RouterOutput['games']['get']['games'][number]
@@ -24,6 +25,7 @@ export function toGameOption(game: GameChoice): GameOption {
       game.status === ApprovalStatus.PENDING
         ? `${game.system.name}, pending approval`
         : game.system.name,
+    picture: { kind: 'cover', src: getGameImageUrl(game) },
     game,
   }
 }

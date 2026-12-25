@@ -2,7 +2,7 @@
 
 import { MessageSquare } from 'lucide-react'
 import Link from 'next/link'
-import { EmulatorLogo } from '@/components/icons'
+import { EmulatorName } from '@/components/listings/EmulatorName'
 import { ReportDate } from '@/components/listings/ReportDate'
 import { RowAuthor } from '@/components/listings/RowAuthor'
 import { RowTooltip } from '@/components/listings/RowTooltip'
@@ -43,9 +43,8 @@ export function GameReportListRow(props: Props) {
         {hardware.details && <p className="text-sm text-soft">{hardware.details}</p>}
       </div>
 
-      <div className="relative flex min-w-0 items-center gap-2 justify-self-start @max-[50rem]:row-start-2">
-        <EmulatorLogo name={report.emulator.name} logo={report.emulator.logo} size="sm" />
-        <span className="min-w-0 wrap-break-word">{report.emulator.name}</span>
+      <div className="relative min-w-0 justify-self-start @max-[50rem]:row-start-2">
+        <EmulatorName emulator={report.emulator} />
       </div>
 
       <div className="col-start-2 row-start-1 @min-[50rem]:col-start-3">

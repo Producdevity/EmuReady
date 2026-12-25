@@ -14,12 +14,12 @@ const emulator: EmulatorChoice = {
   logo: null,
   systems: [system],
 }
-function game(id: string, title = id): GameChoice {
+function game(id: string, title = id, gameSystem = system): GameChoice {
   return {
     id,
     title,
     status: ApprovalStatus.APPROVED,
-    system,
+    system: gameSystem,
   }
 }
 
@@ -99,7 +99,10 @@ it('loads nothing without a game in the URL', () => {
 })
 
 it.each([
-  ['another game is chosen', game('game-2')],
+  [
+    'it does not run the system of another game',
+    game('game-2', 'Other', { id: 'system-2', name: 'Other' }),
+  ],
   ['the game is cleared', null],
 ])('clears the emulator when %s', (_, nextGame) => {
   const { result } = mount(null)
@@ -109,4 +112,12 @@ it.each([
   act(() => result.current.selectGame(nextGame))
   expect(result.current.emulator).toBeNull()
   expect(result.current.getValues()).toEqual({ gameId: nextGame?.id ?? '', emulatorId: '' })
+})
+
+it('keeps the emulator when it also runs the next game', () => {
+  const { result } = mount(null)
+  act(() => result.current.selectGame(game('game-1')))
+  act(() => result.current.selectEmulator(emulator))
+  act(() => result.current.selectGame(game('game-2')))
+  expect(result.current.getValues()).toEqual({ gameId: 'game-2', emulatorId: 'emulator-1' })
 })

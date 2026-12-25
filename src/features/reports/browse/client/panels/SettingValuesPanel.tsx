@@ -89,11 +89,7 @@ export function SettingValuesPanel(props: Props) {
       onClose={props.onClose}
       controls={
         values.length > SEARCH_FROM && (
-          <PanelSearch
-            label={`Search ${formatCountLabel('value', values.length)}`}
-            value={search}
-            onChange={setSearch}
-          />
+          <PanelSearch label="Search values" value={search} onChange={setSearch} />
         )
       }
     >

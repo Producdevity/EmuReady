@@ -238,7 +238,7 @@ export class UserRepository extends PrismaWriteRepository<WriteContext> {
     const [emulators, systems] = await Promise.all([
       this.prisma.emulator.findMany({
         where: { listings: { some: where } },
-        select: { name: true },
+        select: { name: true, logo: true },
         orderBy: { name: Prisma.SortOrder.asc },
       }),
       this.prisma.system.findMany({

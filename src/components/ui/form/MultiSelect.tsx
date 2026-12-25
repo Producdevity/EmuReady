@@ -19,6 +19,8 @@ interface Props<TOption extends SelectOption> extends Omit<PickerFieldProps, 'ar
   /** The current choices, for a server list that was not loaded yet. */
   selectedOptions?: SelectOption[]
   maxDisplayed?: number
+  /** Names what is searched, such as "Search emulators". */
+  searchPlaceholder: string
 }
 
 export function MultiSelect<TOption extends SelectOption>(props: Props<TOption>) {
@@ -95,7 +97,7 @@ export function MultiSelect<TOption extends SelectOption>(props: Props<TOption>)
             multiple
             source={props.options}
             label={props.label}
-            searchPlaceholder={`Search ${props.label}...`}
+            searchPlaceholder={props.searchPlaceholder}
             initialSearch={picker.initialSearch}
             selectedIds={selectedIds}
             knownOptions={knownOptions}

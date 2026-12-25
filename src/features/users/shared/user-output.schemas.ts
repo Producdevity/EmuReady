@@ -175,6 +175,8 @@ export const PublicUserProfileOutputSchema = profileIdentity
       /** With the number of Handheld Reports, the most used first. */
       devices: z.array(z.object({ id: z.uuid(), label: z.string(), count: z.number().int() })),
       emulators: z.array(z.string()),
+      /** By the name of the emulator. */
+      emulatorLogos: z.record(z.string(), z.string().nullable()),
       systems: z.array(z.object({ id: z.uuid(), name: z.string() })),
     }),
     /** Handheld Reports per rating, best first, for one device when that filter is set. */

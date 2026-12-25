@@ -3,13 +3,12 @@
 import { Gamepad2 } from 'lucide-react'
 import Link from 'next/link'
 import { type FieldBinding } from '@/app/listings/components/shared/field-binding'
-import { Autocomplete, Cover, Field, getFieldControlProps } from '@/components/ui'
+import { Autocomplete, Field, getFieldControlProps } from '@/components/ui'
 import {
   type GameChoice,
   toGameOption,
   useGameOptions,
 } from '@/features/games/client/hooks/useGameOptions'
-import getGameImageUrl from '@/utils/images/getGameImageUrl'
 import { ApprovalStatus } from '@orm'
 
 interface Props {
@@ -47,13 +46,7 @@ export function GameField(props: Props) {
         selectedOption={game && toGameOption(game)}
         onChange={(_, option) => props.onChange(option?.game ?? null)}
         options={options}
-        leftIcon={
-          game ? (
-            <Cover title={game.title} src={getGameImageUrl(game)} size="sm" className="-my-1 w-7" />
-          ) : (
-            <Gamepad2 aria-hidden className="size-5" />
-          )
-        }
+        leftIcon={<Gamepad2 aria-hidden className="mx-1 size-5" />}
         placeholder="Choose a game"
         searchPlaceholder="Search games"
       />

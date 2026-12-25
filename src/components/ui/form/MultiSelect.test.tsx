@@ -20,6 +20,7 @@ function Harness(props: Partial<MultiSelectProps>) {
   return (
     <MultiSelect
       label="Devices"
+      searchPlaceholder="Search devices"
       options={devices}
       {...props}
       value={value}
@@ -119,7 +120,7 @@ describe('MultiSelect list', () => {
     await user.click(getField())
     await user.keyboard('odin{Enter}')
     expect(onChange).toHaveBeenCalledExactlyOnceWith(['2'], [devices[1]])
-    expect(screen.getByPlaceholderText('Search Devices...')).toHaveFocus()
+    expect(screen.getByPlaceholderText('Search devices')).toHaveFocus()
   })
 
   it('starts with the selected options, which do not move while picking', async () => {
@@ -214,6 +215,7 @@ describe('MultiSelect with a server list', () => {
       <QueryClientProvider client={queryClient}>
         <MultiSelect
           label="Devices"
+          searchPlaceholder="Search devices"
           options={options}
           value={['cpu-900']}
           selectedOptions={selectedOptions}

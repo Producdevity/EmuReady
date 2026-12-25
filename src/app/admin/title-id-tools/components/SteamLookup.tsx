@@ -120,6 +120,7 @@ export function SteamLookup() {
                 options={emulatorOptions}
                 onChange={(_id, option) => setEmulator(option)}
                 placeholder="Any emulator"
+                searchPlaceholder="Search emulators"
               />
             )}
           </FormField>

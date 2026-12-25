@@ -191,7 +191,7 @@ export function ManageReportsAdminPage<TReport extends ManagedReport, THardware 
               options={emulatorOptions}
               selectedOption={chosenEmulator}
               placeholder="All emulators"
-              searchPlaceholder="Search emulators..."
+              searchPlaceholder="Search emulators"
               className="w-full sm:w-56"
             />
             {props.hardwareFilters?.node}

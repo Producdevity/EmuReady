@@ -91,7 +91,7 @@ export function HomeDevicePicker(props: Props) {
           <Autocomplete
             aria-label="Another device"
             placeholder={deviceCount ? `All ${deviceCount} devices` : 'All devices'}
-            searchPlaceholder="Search devices..."
+            searchPlaceholder="Search devices"
             options={deviceOptions}
             value={isListed ? null : (device?.id ?? null)}
             selectedOption={device && !isListed ? device : null}

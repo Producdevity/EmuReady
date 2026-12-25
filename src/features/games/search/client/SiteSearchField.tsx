@@ -13,6 +13,7 @@ import {
   useRef,
   useState,
 } from 'react'
+import { EmulatorLogo } from '@/components/icons'
 import { SuggestionInput } from '@/components/ui/form/combobox/SuggestionInput'
 import {
   getSuggestionId,
@@ -92,6 +93,7 @@ export function SiteSearchField(props: Props) {
         href: `/emulators?emulatorId=${emulator.id}`,
         content: (
           <SearchNameRow
+            picture={<EmulatorLogo name={emulator.name} logo={emulator.logo} />}
             name={emulator.name}
             detail={getSystemsLabel(emulator.systems.map((system) => system.name))}
             reportCount={emulator._count.listings}

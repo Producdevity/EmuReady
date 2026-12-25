@@ -215,9 +215,10 @@ export class FilterOptionsService {
           group: null,
         }))
       case 'emulatorIds':
-        return (await this.catalog.emulators(ids)).map(({ id, name, systems }) => ({
+        return (await this.catalog.emulators(ids)).map(({ id, name, logo, systems }) => ({
           id,
           name,
+          logo,
           detail: systems.length > 0 ? getSystemsLabel(systems.map((system) => system.name)) : null,
           group: null,
         }))

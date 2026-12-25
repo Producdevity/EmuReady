@@ -29,7 +29,6 @@ import { formatCountLabel } from '@/utils/text'
 import { MyDeviceRow } from './MyDeviceRow'
 
 const ALL_REPORTS = ReportFiltersSchema.parse({ type: 'handheld' })
-const SEARCH_RESULTS = 60
 
 interface Props {
   myDevices: MyDevices
@@ -85,7 +84,7 @@ export function MyDevicesPicker(props: Props) {
     }
     if (optionsQuery.isPending) return <PanelSkeleton />
     if (isSearching) {
-      const { withReports, withoutReports } = searchOptions(options, search, SEARCH_RESULTS)
+      const { withReports, withoutReports } = searchOptions(options, search)
       const found = [...withReports, ...withoutReports]
       return found.length === 0 ? (
         <p className="px-4 py-4 text-soft desk:px-5">{`No devices found for “${search.trim()}”.`}</p>
@@ -135,11 +134,7 @@ export function MyDevicesPicker(props: Props) {
           </DialogDescription>
         </div>
         {options.length > 0 && (
-          <PanelSearch
-            label={`Search ${formatCountLabel('device', options.length)}`}
-            value={search}
-            onChange={setSearch}
-          />
+          <PanelSearch label="Search devices" value={search} onChange={setSearch} />
         )}
       </header>
       <div className="min-h-0 flex-1 overflow-y-auto overscroll-contain scrollbar-native-thin pb-3">

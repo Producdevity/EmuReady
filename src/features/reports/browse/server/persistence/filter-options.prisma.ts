@@ -20,5 +20,6 @@ export const SYSTEM_OPTION_SELECT = { id: true, name: true } satisfies Prisma.Sy
 export const EMULATOR_OPTION_SELECT = {
   id: true,
   name: true,
+  logo: true,
   systems: { select: { name: true }, orderBy: { name: 'asc' } },
 } satisfies Prisma.EmulatorSelect

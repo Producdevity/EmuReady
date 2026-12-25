@@ -90,6 +90,7 @@ export function PcGameReports(props: GameReportsView) {
         >
           <MultiSelect
             label="CPUs"
+            searchPlaceholder="Search CPUs"
             leftIcon={<Cpu className="size-4" />}
             value={state.cpuIds}
             onChange={handleCpuChange}
@@ -99,6 +100,7 @@ export function PcGameReports(props: GameReportsView) {
           />
           <MultiSelect
             label="GPUs"
+            searchPlaceholder="Search GPUs"
             leftIcon={<HardDrive className="size-4" />}
             value={state.gpuIds}
             onChange={handleGpuChange}
@@ -108,6 +110,7 @@ export function PcGameReports(props: GameReportsView) {
           />
           <MultiSelect
             label="Operating systems"
+            searchPlaceholder="Search operating systems"
             leftIcon={<Laptop className="size-4" />}
             value={state.osList}
             onChange={handleOsChange}
@@ -117,6 +120,7 @@ export function PcGameReports(props: GameReportsView) {
           />
           <MultiSelect
             label="Emulators"
+            searchPlaceholder="Search emulators"
             leftIcon={<Gamepad2 className="size-4" />}
             value={state.emulatorIds}
             onChange={handleEmulatorChange}

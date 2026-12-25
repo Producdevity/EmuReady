@@ -7,6 +7,7 @@ import { useUserOptions } from '@/features/users/client/hooks/useUserOptions'
 import { api } from '@/lib/api'
 import toast from '@/lib/toast'
 import getErrorMessage from '@/utils/getErrorMessage'
+import { toEmulatorOption } from '@/utils/options'
 import { Role } from '@orm'
 
 interface Props {
@@ -87,7 +88,7 @@ export function DeveloperDialog(props: Props) {
             options={emulatorOptions}
             value={emulatorId}
             onChange={setEmulatorId}
-            selectedOption={developer?.emulator}
+            selectedOption={developer && toEmulatorOption(developer.emulator)}
             placeholder="Choose an emulator"
             searchPlaceholder="Search emulators"
           />

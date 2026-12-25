@@ -1,4 +1,6 @@
 import { type ReactNode, useState } from 'react'
+import { EmulatorLogo } from '@/components/icons'
+import { Button } from '@/components/ui'
 import { OPTION_FILTER_TEXT } from '@/features/reports/browse/client/filters/option-filters'
 import { type ReportFilterControls } from '@/features/reports/browse/client/filters/useReportFilters'
 import {
@@ -16,7 +18,6 @@ import { getOptionSections, hasReports, searchOptions } from './option-sections'
 import { OptionColumnHeader } from './OptionColumnHeader'
 import { OptionGroupList } from './OptionGroupList'
 import { OptionRow } from './OptionRow'
-import { OptionWithoutReports } from './OptionWithoutReports'
 import { panelHeadingClassName } from './panel-classes'
 import { PanelBackButton } from './PanelBackButton'
 import { PanelError } from './PanelError'
@@ -25,6 +26,8 @@ import { PanelSearch } from './PanelSearch'
 import { PanelSkeleton } from './PanelSkeleton'
 
 const SEARCH_FROM = 12
+/** Every option without reports would make the list of a short text very long. */
+const FOUND_WITHOUT_REPORTS = 40
 
 interface View {
   filter: OptionFilter
@@ -63,12 +66,11 @@ export function OptionPanel(props: Props) {
   )
   const options = optionsQuery.data ?? []
   const available = options.filter(hasReports)
-  const found = searchOptions(options, search)
   const sections = getOptionSections(options, {
     pinnedIds: view.pinnedIds,
     mineIds: getMineIds(),
   })
-  const groupOptions = available.filter((option) => option.group === openGroup)
+  const groupOptions = options.filter((option) => option.group === openGroup)
   const isSearching = search.trim() !== ''
 
   function getMineIds() {
@@ -89,7 +91,25 @@ export function OptionPanel(props: Props) {
     controls.change({ ...next, sameChip: true }, { name: 'same_chip', labels: [option.name] })
   }
 
-  function renderSection(title: string, sectionOptions: FilterOption[]) {
+  function renderSameChipButton(option: FilterOption) {
+    return (
+      <Button
+        variant="link"
+        size="sm"
+        aria-label={`Use the same chip as ${option.name}`}
+        onClick={() => showSameChip(option)}
+        className="mb-1 ml-12.5 px-0"
+      >
+        Use the same chip
+      </Button>
+    )
+  }
+
+  function renderSection(
+    title: string,
+    sectionOptions: FilterOption[],
+    renderAction?: (option: FilterOption) => ReactNode,
+  ) {
     if (sectionOptions.length === 0) return null
     return (
       <section aria-label={title}>
@@ -100,6 +120,11 @@ export function OptionPanel(props: Props) {
               key={option.id}
               name={option.name}
               detail={option.detail}
+              picture={
+                filter === 'emulatorIds' && (
+                  <EmulatorLogo name={option.name} logo={option.logo} size="sm" />
+                )
+              }
               ratings={option.ratings}
               shownRatings={filters.ratings}
               isSelected={ids.includes(option.id)}
@@ -110,6 +135,7 @@ export function OptionPanel(props: Props) {
                     : [...ids, option.id],
                 )
               }
+              action={renderAction?.(option)}
             />
           ))}
         </ul>
@@ -118,32 +144,25 @@ export function OptionPanel(props: Props) {
   }
 
   function renderFound() {
-    if (found.withReports.length + found.withoutReportsCount === 0) {
+    const { withReports, withoutReports } = searchOptions(options, search)
+    if (withReports.length + withoutReports.length === 0) {
       return (
         <p className="px-4 py-4 text-soft">{`No ${text.noun}s found for “${search.trim()}”.`}</p>
       )
     }
+    const hiddenCount = withoutReports.length - FOUND_WITHOUT_REPORTS
     return (
       <>
-        {renderSection(formatCountLabel(text.noun, found.withReports.length), found.withReports)}
-        {found.withoutReportsCount > 0 && (
-          <section aria-label="No matching reports">
-            <h3 className={panelHeadingClassName}>
-              {`No matching reports, ${found.withoutReportsCount}`}
-            </h3>
-            <ul>
-              {found.withoutReports.map((option) => (
-                <OptionWithoutReports
-                  key={option.id}
-                  name={option.name}
-                  detail={option.detail}
-                  onUseSameChip={
-                    filter === 'deviceIds' && option.detail ? () => showSameChip(option) : undefined
-                  }
-                />
-              ))}
-            </ul>
-          </section>
+        {renderSection(formatCountLabel(text.noun, withReports.length), withReports)}
+        {renderSection(
+          `No matching reports, ${withoutReports.length}`,
+          withoutReports.slice(0, FOUND_WITHOUT_REPORTS),
+          (option) => filter === 'deviceIds' && option.detail && renderSameChipButton(option),
+        )}
+        {hiddenCount > 0 && (
+          <p className="px-4 py-3 text-sm text-soft">
+            {`${hiddenCount.toLocaleString('en')} more without reports. Type more of the name.`}
+          </p>
         )}
       </>
     )
@@ -181,6 +200,9 @@ export function OptionPanel(props: Props) {
         <OptionColumnHeader
           title={`${formatCountLabel(text.noun, available.length)} with reports`}
         />
+        {!isSearching && available.length === 0 && (
+          <p className="px-4 pt-2 text-soft">No reports match the other filters.</p>
+        )}
         {!isSearching && openGroup !== null && (
           <>
             <PanelBackButton
@@ -208,7 +230,7 @@ export function OptionPanel(props: Props) {
           {props.tabs}
           {options.length > SEARCH_FROM && (
             <PanelSearch
-              label={`Search ${formatCountLabel(text.noun, options.length)}`}
+              label={`Search ${text.noun}s`}
               value={search}
               onChange={(value) => setView({ ...view, search: value })}
             />

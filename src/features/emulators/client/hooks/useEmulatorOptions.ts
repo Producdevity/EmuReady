@@ -2,6 +2,7 @@ import { getQueryKey } from '@trpc/react-query'
 import { type RemoteOptions, type SelectOption } from '@/components/ui/form/combobox/types'
 import { api } from '@/lib/api'
 import { type RouterOutput } from '@/types/trpc'
+import { toEmulatorOption } from '@/utils/options'
 
 type EmulatorSummary = RouterOutput['emulators']['get']['emulators'][number]
 
@@ -16,7 +17,7 @@ export interface EmulatorOption extends SelectOption {
 /** An emulator that was chosen before the picker loaded its options, such as from the address. */
 export function useChosenEmulator(id: string | null | undefined): SelectOption | null {
   const query = api.emulators.byId.useQuery({ id: id ?? '' }, { enabled: Boolean(id) })
-  return query.data ? { id: query.data.id, name: query.data.name } : null
+  return query.data ? toEmulatorOption(query.data) : null
 }
 
 export function useEmulatorOptions(systemId?: string): RemoteOptions<EmulatorOption> {
@@ -28,8 +29,7 @@ export function useEmulatorOptions(systemId?: string): RemoteOptions<EmulatorOpt
       const page = await utils.client.emulators.get.query({ ...input, systemId })
       return {
         options: page.emulators.map((emulator) => ({
-          id: emulator.id,
-          name: emulator.name,
+          ...toEmulatorOption(emulator),
           emulator,
         })),
         hasMore: page.pagination.hasNextPage,

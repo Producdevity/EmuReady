@@ -5,6 +5,7 @@ import { needsSearch } from './combobox/option-helpers'
 import { PickerClearButton } from './combobox/PickerClearButton'
 import { type PickerFieldProps, PickerTrigger } from './combobox/PickerField'
 import { PickerPanel } from './combobox/PickerPanel'
+import { PickerPicture } from './combobox/PickerPicture'
 import { PickerSurface } from './combobox/PickerSurface'
 import { type OptionSource, type SelectOption } from './combobox/types'
 import { usePickerState } from './combobox/usePickerState'
@@ -16,7 +17,8 @@ interface Props<TOption extends SelectOption> extends PickerFieldProps {
   options: OptionSource<TOption>
   /** The current choice, for a server list that was not loaded yet. */
   selectedOption?: SelectOption | null
-  searchPlaceholder?: string
+  /** Names what is searched, such as "Search emulators". */
+  searchPlaceholder: string
   emptyMessage?: ReactElement
   allowText?: boolean
 }
@@ -28,7 +30,7 @@ export function Autocomplete<TOption extends SelectOption>(props: Props<TOption>
   const name = props.label ?? props['aria-label'] ?? props.placeholder ?? 'Select an option'
   const knownOption = findKnownOption()
   const typedText = props.allowText && props.value && !knownOption ? props.value : null
-  const selected = typedText ? { id: typedText, name: typedText } : knownOption
+  const selected: SelectOption | null = typedText ? { id: typedText, name: typedText } : knownOption
   const picker = usePickerState({ defaultSearch: typedText ?? undefined, onClose: props.onBlur })
 
   function findKnownOption(): SelectOption | null {
@@ -72,7 +74,13 @@ export function Autocomplete<TOption extends SelectOption>(props: Props<TOption>
               id={id}
               text={selected?.name ?? null}
               placeholder={props.placeholder ?? 'Select an option'}
-              leftIcon={props.leftIcon}
+              leftIcon={
+                selected?.picture ? (
+                  <PickerPicture name={selected.name} picture={selected.picture} />
+                ) : (
+                  props.leftIcon
+                )
+              }
               canClear={canClear}
               disabled={props.disabled}
               onBlur={picker.isOpen ? undefined : props.onBlur}
@@ -87,7 +95,7 @@ export function Autocomplete<TOption extends SelectOption>(props: Props<TOption>
           <PickerPanel
             source={props.options}
             label={name}
-            searchPlaceholder={props.searchPlaceholder ?? 'Search...'}
+            searchPlaceholder={props.searchPlaceholder}
             initialSearch={picker.initialSearch}
             selectedIds={new Set(props.value ? [props.value] : [])}
             knownOptions={new Map(knownOption ? [[knownOption.id, knownOption]] : [])}

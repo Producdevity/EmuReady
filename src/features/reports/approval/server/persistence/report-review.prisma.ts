@@ -125,7 +125,7 @@ const ADMIN_EDIT_FIELDS = {
       system: { select: { id: true, name: true } },
     },
   },
-  emulator: { select: { id: true, name: true } },
+  emulator: { select: REPORT_EMULATOR_SELECT },
   customFieldValues: {
     select: {
       id: true,

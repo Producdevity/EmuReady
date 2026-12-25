@@ -5,7 +5,7 @@ import { useRef, useState, useTransition } from 'react'
 import { useForm } from 'react-hook-form'
 import { type PcParts } from '@/app/listings/components/shared/fields/PcHardwareFields'
 import { reportFormResolver } from '@/app/listings/components/shared/reportFormResolver'
-import { useReportTarget } from '@/app/listings/hooks/useReportTarget'
+import { supportsSystem, useReportTarget } from '@/app/listings/hooks/useReportTarget'
 import { REPORT_KINDS, reportHref } from '@/data/report-kinds'
 import { type DeviceChoice } from '@/features/hardware/device/client/hooks/useDeviceOptions'
 import { useSubmitWithHumanVerification } from '@/features/human-verification/client'
@@ -76,7 +76,7 @@ export function useReportCreate(params: Params) {
     gameIdFromUrl: draft ? null : searchParams.get('gameId'),
     initial: draft ?? undefined,
     getEmulatorFor: (game) =>
-      lastReport?.emulator.systems.some((system) => system.id === game.system.id)
+      lastReport && supportsSystem(lastReport.emulator, game.system.id)
         ? lastReport.emulator
         : null,
     onGameChange: (gameId) =>

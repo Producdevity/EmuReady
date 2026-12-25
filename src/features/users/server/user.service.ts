@@ -113,7 +113,7 @@ export class UserService {
           page: 1,
           limit: input.trustActionsLimit,
         }),
-        filterOptions: { devices: [], emulators: [], systems: [] },
+        filterOptions: { devices: [], emulators: [], emulatorLogos: {}, systems: [] },
         ratings: [],
         contributionSummary: null,
         voteSummary: null,
@@ -183,6 +183,9 @@ export class UserService {
           count: device.count,
         })),
         emulators: filterOptions.emulators.map((emulator) => emulator.name),
+        emulatorLogos: Object.fromEntries(
+          filterOptions.emulators.map((emulator) => [emulator.name, emulator.logo]),
+        ),
         systems: filterOptions.systems,
       },
       ratings,

@@ -1,5 +1,6 @@
 import Link from 'next/link'
 import { type ReactNode } from 'react'
+import { EmulatorName } from '@/components/listings/EmulatorName'
 import { ReportDate } from '@/components/listings/ReportDate'
 import { RowAuthor } from '@/components/listings/RowAuthor'
 import { RowTooltip } from '@/components/listings/RowTooltip'
@@ -72,7 +73,13 @@ export function ReportCell(props: Props) {
     case 'system':
       return <TwoLines name={report.game.system.name} />
     case 'emulator':
-      return <TwoLines name={report.emulator.name} detail={getEmulatorVersion(report)} />
+      return (
+        <span className="@container/emulator block">
+          <EmulatorName emulator={report.emulator}>
+            <TwoLines name={report.emulator.name} detail={getEmulatorVersion(report)} />
+          </EmulatorName>
+        </span>
+      )
     case 'rating':
       return (
         <span className="block">

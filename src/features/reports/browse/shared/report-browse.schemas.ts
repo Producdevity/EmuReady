@@ -41,6 +41,8 @@ const FilterOptionSchema = z.object({
   detail: z.string().nullable(),
   /** The brand or maker. */
   group: z.string().nullable(),
+  /** Emulators only. */
+  logo: z.string().nullish(),
   ratings: RatingCountsSchema,
 })
 export type FilterOption = z.output<typeof FilterOptionSchema>
@@ -62,7 +64,7 @@ export const OptionTotalsSchema = z.object({
 export type OptionTotals = z.output<typeof OptionTotalsSchema>
 
 export const GetSelectedOptionsSchema = z.object({ filters: ReportFiltersSchema })
-const SelectedOptionSchema = FilterOptionSchema.omit({ ratings: true, group: true })
+const SelectedOptionSchema = FilterOptionSchema.omit({ ratings: true, group: true, logo: true })
 export type SelectedOption = z.output<typeof SelectedOptionSchema>
 
 /** An ID that names nothing is missing from the answer. */

@@ -105,7 +105,7 @@ const AdminEditFields = {
     boxartUrl: z.string().nullable(),
     system: z.object({ id: z.uuid(), name: z.string() }),
   }),
-  emulator: z.object({ id: z.uuid(), name: z.string() }),
+  emulator: ReportEmulatorSchema,
   customFieldValues: z.array(
     z.object({
       id: z.uuid(),

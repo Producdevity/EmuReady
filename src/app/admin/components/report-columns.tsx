@@ -1,4 +1,5 @@
 import { type AdminColumn, type AdminTitleColumn, StatusBadge } from '@/components/admin'
+import { EmulatorName } from '@/components/listings/EmulatorName'
 import { LocalizedDate, RatingMark } from '@/components/ui'
 import { type PerformanceRank } from '@/types/api'
 import { type ApprovalStatus } from '@orm'
@@ -17,7 +18,7 @@ export interface AdminReport {
     imageUrl: string | null
     system: { name: string }
   }
-  emulator: { name: string }
+  emulator: { name: string; logo: string | null }
   performance: { label: string; rank: PerformanceRank; description?: string | null }
   author: { id: string; name: string | null } | null
 }
@@ -57,7 +58,7 @@ export const EMULATOR_COLUMN: AdminColumn<AdminReport> = {
   width: 8,
   grow: 0.8,
   sortField: 'emulator.name',
-  render: (report) => report.emulator.name,
+  render: (report) => <EmulatorName emulator={report.emulator} />,
 }
 
 export const RATING_COLUMN: AdminColumn<AdminReport> = {

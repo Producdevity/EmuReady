@@ -27,6 +27,7 @@ import { PcMemoryFieldSchema } from '@/features/reports/shared/report-input.sche
 import { useRefreshReportLists } from '@/hooks/useRefreshReportLists'
 import { api } from '@/lib/api'
 import { type RouterOutput } from '@/types/trpc'
+import { toEmulatorOption } from '@/utils/options'
 import { runWithToast } from '@/utils/runWithToast'
 
 const LIST_HREF = '/admin/pc-listings'
@@ -154,7 +155,7 @@ function PcListingEditForm(props: Props) {
             label="Emulator"
             binding={emulator}
             options={emulatorOptions}
-            selectedOption={{ id: report.emulator.id, name: report.emulator.name }}
+            selectedOption={toEmulatorOption(report.emulator)}
             placeholder="Search emulators"
             hint="Answers with the same setting are kept when you change it."
             required

@@ -113,7 +113,7 @@ export function ReportSettings(props: Props) {
                     }))}
                   leftIcon={<Plus aria-hidden className="size-5" />}
                   placeholder="Add a changed setting"
-                  searchPlaceholder={`Search ${all.length} settings`}
+                  searchPlaceholder="Search settings"
                   emptyMessage={<p>No setting found.</p>}
                 />
               </div>

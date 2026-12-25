@@ -89,6 +89,7 @@ export function HandheldGameReports(props: GameReportsView) {
           />
           <MultiSelect
             label="Devices"
+            searchPlaceholder="Search devices"
             leftIcon={<MonitorSmartphone className="size-4" />}
             value={state.deviceIds}
             onChange={handleDeviceChange}
@@ -98,6 +99,7 @@ export function HandheldGameReports(props: GameReportsView) {
           />
           <MultiSelect
             label="Emulators"
+            searchPlaceholder="Search emulators"
             leftIcon={<Gamepad className="size-4" />}
             value={state.emulatorIds}
             onChange={handleEmulatorChange}

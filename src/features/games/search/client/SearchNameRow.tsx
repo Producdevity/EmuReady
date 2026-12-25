@@ -1,6 +1,8 @@
+import { type ReactNode } from 'react'
 import { formatCountLabel } from '@/utils/text'
 
 interface Props {
+  picture?: ReactNode
   name: string
   detail?: string | null
   reportCount: number
@@ -10,6 +12,7 @@ interface Props {
 export function SearchNameRow(props: Props) {
   return (
     <>
+      {props.picture}
       <span className="min-w-0 flex-1">
         <span className="line-clamp-2 leading-5 font-semibold">{props.name}</span>
         {props.detail && (

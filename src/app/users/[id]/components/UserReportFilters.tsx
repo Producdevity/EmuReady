@@ -1,6 +1,7 @@
 import { type UserProfile } from '@/app/users/[id]/user-profile'
 import { type useUserPageState } from '@/app/users/[id]/useUserPageState'
-import { Select } from '@/components/ui'
+import { Autocomplete, Select } from '@/components/ui'
+import { toEmulatorOption } from '@/utils/options'
 
 interface Props {
   id: string
@@ -10,7 +11,7 @@ interface Props {
 
 export function UserReportFilters(props: Props) {
   const { filters, setFilter } = props.state
-  const { emulators, systems } = props.user.filterOptions
+  const { emulators, emulatorLogos, systems } = props.user.filterOptions
 
   return (
     <div id={props.id} className="mt-3 grid gap-3 sm:grid-cols-3">
@@ -36,15 +37,15 @@ export function UserReportFilters(props: Props) {
           ...systems.map((system) => ({ value: system.id, label: system.name })),
         ]}
       />
-      <Select
-        label="Emulator"
-        hideLabel
+      <Autocomplete
+        aria-label="Emulator"
         value={filters.emulator}
-        onChange={(value) => setFilter('emulator', value)}
-        options={[
-          { value: '', label: 'All emulators' },
-          ...emulators.map((name) => ({ value: name, label: name })),
-        ]}
+        onChange={(value) => setFilter('emulator', value ?? '')}
+        options={emulators.map((name) =>
+          toEmulatorOption({ id: name, name, logo: emulatorLogos[name] ?? null }),
+        )}
+        placeholder="All emulators"
+        searchPlaceholder="Search emulators"
       />
     </div>
   )

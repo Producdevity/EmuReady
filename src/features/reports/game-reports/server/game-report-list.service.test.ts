@@ -67,8 +67,8 @@ describe('GameReportListService.facets', () => {
     labels.cpusByIds.mockResolvedValue([cpu])
     labels.gpusByIds.mockResolvedValue([gpu])
     labels.emulatorsByIds.mockResolvedValue([
-      { id: emulatorId, name: 'Eden' },
-      { id: otherEmulatorId, name: 'Citron' },
+      { id: emulatorId, name: 'Eden', logo: 'eden.png' },
+      { id: otherEmulatorId, name: 'Citron', logo: null },
     ])
     labels.performanceScalesByIds.mockResolvedValue([
       { id: 5, label: 'Playable', rank: 5 },
@@ -93,8 +93,8 @@ describe('GameReportListService.facets', () => {
       { ...deck, count: 2 },
     ])
     expect(facets.handheld.emulators).toEqual([
-      { id: emulatorId, name: 'Eden', count: 6 },
-      { id: otherEmulatorId, name: 'Citron', count: 4 },
+      { id: emulatorId, name: 'Eden', logo: 'eden.png', count: 6 },
+      { id: otherEmulatorId, name: 'Citron', logo: null, count: 4 },
     ])
     expect(facets.handheld.performance).toEqual([
       { id: 1, label: 'Perfect', rank: 1, count: 6 },
@@ -114,7 +114,9 @@ describe('GameReportListService.facets', () => {
       { os: PcOs.LINUX, count: 3 },
       { os: PcOs.WINDOWS, count: 2 },
     ])
-    expect(facets.pc.emulators).toEqual([{ id: emulatorId, name: 'Eden', count: 5 }])
+    expect(facets.pc.emulators).toEqual([
+      { id: emulatorId, name: 'Eden', logo: 'eden.png', count: 5 },
+    ])
   })
 
   it('orders equally reported options by name', async () => {

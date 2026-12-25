@@ -97,6 +97,7 @@ const CountSchema = z.number().int().positive()
 const EmulatorFacetSchema = z.object({
   id: z.uuid(),
   name: z.string(),
+  logo: z.string().nullable(),
   count: CountSchema,
 })
 

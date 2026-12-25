@@ -10,7 +10,14 @@ const other = { id: 'b', modelName: 'GeForce RTX 4070', brand: { id: 'nvidia', n
 
 function Filter() {
   const [value, setValue] = useState([selected.id])
-  return <GpuMultiSelect label="GPUs" value={value} onChange={setValue} />
+  return (
+    <GpuMultiSelect
+      label="GPUs"
+      searchPlaceholder="Search GPUs"
+      value={value}
+      onChange={setValue}
+    />
+  )
 }
 
 it('names a selection from the URL and loads the list when it is opened', async () => {

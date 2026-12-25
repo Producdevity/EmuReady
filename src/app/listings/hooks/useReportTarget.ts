@@ -7,7 +7,7 @@ interface Params {
   gameIdFromUrl: string | null
   /** The choices of an opened draft. */
   initial?: { game: GameChoice | null; emulator: EmulatorChoice | null }
-  /** The emulator a newly chosen game starts with. */
+  /** The emulator a newly chosen game starts with, when the current one does not run it. */
   getEmulatorFor?: (game: GameChoice) => EmulatorChoice | null
   onGameChange: (gameId: string) => void
   onEmulatorChange: (emulatorId: string) => void
@@ -33,7 +33,12 @@ export function useReportTarget(params: Params) {
     if (nextGame?.id === game?.id) return
     setGame(nextGame)
     params.onGameChange(nextGame?.id ?? '')
-    selectEmulator((nextGame && params.getEmulatorFor?.(nextGame)) ?? null)
+    selectEmulator(nextGame && getEmulatorFor(nextGame))
+  }
+
+  function getEmulatorFor(nextGame: GameChoice) {
+    if (emulator && supportsSystem(emulator, nextGame.system.id)) return emulator
+    return params.getEmulatorFor?.(nextGame) ?? null
   }
 
   const applyGameFromUrl = useEffectEvent(selectGame)
@@ -49,4 +54,8 @@ export function useReportTarget(params: Params) {
   }, [gameFromUrl, gameIdFromUrl])
 
   return { game, emulator, selectGame, selectEmulator }
+}
+
+export function supportsSystem(emulator: EmulatorChoice, systemId: string) {
+  return emulator.systems.some((system) => system.id === systemId)
 }

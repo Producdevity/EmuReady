@@ -54,7 +54,7 @@ export default function DriverVersionField<TFieldValues extends FieldValues>(
               ref={field.ref}
               leftIcon={<Search aria-hidden className="size-5" />}
               placeholder={props.fieldDef.placeholder || 'Search drivers or type a name'}
-              searchPlaceholder="Search or type a driver..."
+              searchPlaceholder="Search or type a driver"
             />
           )
         }}

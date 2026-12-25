@@ -147,6 +147,7 @@ export function PickerContent<TOption extends SelectOption>(
               id={getRowId(index)}
               name={row.kind === 'text' ? `Use "${row.text}"` : row.option.name}
               description={row.kind === 'text' ? undefined : row.option.description}
+              picture={row.kind === 'text' ? undefined : row.option.picture}
               position={index + 1}
               total={results.hasMore ? -1 : rows.length}
               isActive={index === activeIndex}

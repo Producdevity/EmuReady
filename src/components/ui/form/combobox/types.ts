@@ -1,11 +1,18 @@
 import { type QueryKey } from '@tanstack/react-query'
 
+/** What stands in front of a name: the logo of an emulator or the cover of a game. */
+export interface OptionPicture {
+  kind: 'logo' | 'cover'
+  src: string | null
+}
+
 export interface SelectOption {
   id: string
   name: string
   /** Secondary text shown next to the name and included in static searches. */
   description?: string
   badgeName?: string
+  picture?: OptionPicture
 }
 
 export interface OptionPage<TOption extends SelectOption> {

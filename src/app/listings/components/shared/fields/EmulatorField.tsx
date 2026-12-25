@@ -1,15 +1,17 @@
 'use client'
 
 import { Cpu } from 'lucide-react'
+import { useEffect, useEffectEvent } from 'react'
 import { type FieldBinding } from '@/app/listings/components/shared/field-binding'
-import { EmulatorLogo } from '@/components/icons/EmulatorLogo'
 import { Autocomplete, Field, getFieldControlProps } from '@/components/ui'
 import {
   type EmulatorChoice,
   useEmulatorOptions,
 } from '@/features/emulators/client/hooks/useEmulatorOptions'
 import { type GameChoice } from '@/features/games/client/hooks/useGameOptions'
+import { api } from '@/lib/api'
 import { env } from '@/lib/env'
+import { toEmulatorOption } from '@/utils/options'
 
 interface Props {
   binding: FieldBinding<string>
@@ -18,9 +20,23 @@ interface Props {
   onChange: (emulator: EmulatorChoice | null) => void
 }
 
+/** Starts with the only emulator for the system of the game. */
 export function EmulatorField(props: Props) {
   const { game, emulator, binding } = props
   const options = useEmulatorOptions(game?.system.id)
+  const firstTwo = api.emulators.get.useQuery(
+    { systemId: game?.system.id, limit: 2 },
+    { enabled: game !== null && emulator === null },
+  ).data?.emulators
+  const onlyEmulator = game && firstTwo?.length === 1 ? firstTwo[0] : null
+
+  const fillIn = useEffectEvent(() => {
+    if (onlyEmulator && !emulator) props.onChange(onlyEmulator)
+  })
+  useEffect(() => {
+    fillIn()
+  }, [game?.id, onlyEmulator?.id])
+
   const field = {
     id: binding.field.name,
     error: binding.fieldState.error?.message,
@@ -48,17 +64,11 @@ export function EmulatorField(props: Props) {
         aria-label="Emulator"
         ref={binding.field.ref}
         value={binding.field.value}
-        selectedOption={emulator && { id: emulator.id, name: emulator.name }}
+        selectedOption={emulator && toEmulatorOption(emulator)}
         onChange={(_, option) => props.onChange(option?.emulator ?? null)}
         options={game ? options : []}
-        leftIcon={
-          emulator ? (
-            <EmulatorLogo name={emulator.name} logo={emulator.logo} size="sm" className="-my-1" />
-          ) : (
-            <Cpu aria-hidden className="size-5" />
-          )
-        }
-        placeholder="Choose an emulator"
+        leftIcon={<Cpu aria-hidden className="mx-1.5 size-5" />}
+        placeholder={game ? 'Choose an emulator' : 'Choose a game first'}
         searchPlaceholder="Search emulators"
         emptyMessage={
           <p>{game ? `No emulators found for ${game.system.name}.` : 'Choose a game first.'}</p>

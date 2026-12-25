@@ -1,11 +1,12 @@
 import { useState } from 'react'
 import { AdminListView, AdminToolbar } from '@/components/admin'
-import { FilterSelect, List, SegmentedTabs } from '@/components/ui'
+import { Autocomplete, FilterSelect, List, SegmentedTabs } from '@/components/ui'
 import { useAdminTable } from '@/hooks/admin'
 import { api } from '@/lib/api'
 import { type ListingType } from '@/schemas/common'
 import { type RouterOutput } from '@/types/trpc'
 import { brandedName, graphicsLabel } from '@/utils/hardware-label'
+import { toEmulatorOption } from '@/utils/options'
 import { UserReportRow } from './UserReportRow'
 
 const PAGE_SIZE = 12
@@ -91,17 +92,23 @@ export function UserReportsTab(props: Props) {
                 table.setPage(1)
               }}
             />
-            <FilterSelect
-              label="Emulator"
-              options={[
-                { value: '', label: 'All' },
-                ...user.filterOptions.emulators.map((name) => ({ value: name, label: name })),
-              ]}
+            <Autocomplete
+              aria-label="Emulator"
               value={emulator}
               onChange={(value) => {
-                setEmulator(value)
+                setEmulator(value ?? '')
                 table.setPage(1)
               }}
+              options={user.filterOptions.emulators.map((name) =>
+                toEmulatorOption({
+                  id: name,
+                  name,
+                  logo: user.filterOptions.emulatorLogos[name] ?? null,
+                }),
+              )}
+              placeholder="All emulators"
+              searchPlaceholder="Search emulators"
+              className="w-full sm:w-56"
             />
           </>
         )}

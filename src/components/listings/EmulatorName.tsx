@@ -1,0 +1,20 @@
+import { type ReactNode } from 'react'
+import { EmulatorLogo } from '@/components/icons'
+
+interface Props {
+  emulator: { name: string; logo: string | null }
+  /** Stands instead of the plain name. */
+  children?: ReactNode
+}
+
+/** An emulator in a row of a table. A narrow cell, marked `@container/emulator`, has only the name. */
+export function EmulatorName(props: Props) {
+  const { name, logo } = props.emulator
+
+  return (
+    <span className="flex min-w-0 items-center gap-2">
+      <EmulatorLogo name={name} logo={logo} size="sm" className="@max-[7.5rem]/emulator:hidden" />
+      {props.children ?? <span className="min-w-0 wrap-break-word">{name}</span>}
+    </span>
+  )
+}

@@ -1,18 +1,22 @@
+import { type ReactNode } from 'react'
 import { Checkbox } from '@/components/ui'
 import { countReports } from '@/features/reports/browse/client/filters/rating-totals'
 import { type RatingCounts } from '@/features/reports/browse/shared/report-browse.schemas'
 import { cn } from '@/lib/utils'
 import { type ShownRatings } from '@/utils/shown-ratings'
-import { optionGridClassName } from './panel-classes'
+import { optionGridClassName, pictureOptionGridClassName } from './panel-classes'
 import { RatingDots } from './RatingDots'
 
 interface Props {
   name: string
   detail?: string | null
+  picture?: ReactNode
   ratings: RatingCounts
   shownRatings: ShownRatings
   isSelected: boolean
   onToggle: () => void
+  /** Stands under the option, outside its label. */
+  action?: ReactNode
 }
 
 export function OptionRow(props: Props) {
@@ -22,20 +26,26 @@ export function OptionRow(props: Props) {
     <li className="relative not-first:before:absolute not-first:before:top-0 not-first:before:right-4 not-first:before:left-12.5 not-first:before:h-px not-first:before:bg-line">
       <label
         className={cn(
-          optionGridClassName,
+          props.picture ? pictureOptionGridClassName : optionGridClassName,
           'min-h-14.5 cursor-pointer content-center py-2 hover:bg-accent/5 max-desk:min-h-16',
         )}
       >
         <Checkbox checked={props.isSelected} onChange={props.onToggle} className="row-span-2" />
+        {props.picture && <span className="row-span-2">{props.picture}</span>}
         <span
           className={cn(
             'col-span-2 text-[0.9375rem] leading-5 font-medium wrap-anywhere',
-            props.isSelected && 'font-semibold text-accent',
+            props.isSelected ? 'text-accent' : count === 0 && 'text-soft',
           )}
         >
           {props.name}
         </span>
-        <span className="text-right text-[0.9375rem] font-semibold tabular-nums">
+        <span
+          className={cn(
+            'text-right text-[0.9375rem] font-semibold tabular-nums',
+            count === 0 && 'text-soft',
+          )}
+        >
           {count.toLocaleString('en')}
           <span className="sr-only">{count === 1 ? ' report' : ' reports'}</span>
         </span>
@@ -46,6 +56,7 @@ export function OptionRow(props: Props) {
           <RatingDots ratings={props.ratings} shownRatings={props.shownRatings} />
         </span>
       </label>
+      {props.action}
     </li>
   )
 }
