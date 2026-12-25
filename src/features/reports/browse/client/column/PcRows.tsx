@@ -56,7 +56,7 @@ export function PcRows(props: Props) {
         value={memory === null ? 'Any amount' : memory}
         isSet={memory !== null}
         isOpen={panels.panel === 'memory'}
-        onOpen={() => panels.togglePanel('memory')}
+        onOpen={(row) => panels.togglePanel('memory', row)}
         onClear={() =>
           controls.change(
             { ...filters, minMemory: null, maxMemory: null },

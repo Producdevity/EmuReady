@@ -1,9 +1,14 @@
 'use client'
 
-import { useMemo } from 'react'
+import { lazy, Suspense } from 'react'
 import { cn } from '@/lib/utils'
-import { parseMarkdown, hasMarkdownSyntax } from '@/utils/markdown'
+import { hasMarkdownSyntax } from '@/utils/markdown-syntax'
 import { MARKDOWN_PROSE_CLASSES } from './markdownProseClasses'
+import { PlainMarkdown } from './PlainMarkdown'
+
+const ParsedMarkdown = lazy(() =>
+  import('./ParsedMarkdown').catch(() => ({ default: PlainMarkdown })),
+)
 
 interface Props {
   content: string
@@ -11,30 +16,20 @@ interface Props {
   fallbackToPlainText?: boolean
 }
 
+/** Loads the parser only for a text that needs it. Until then the text shows as it was written. */
 export function MarkdownRenderer(props: Props) {
-  const hasMarkdown = useMemo(() => hasMarkdownSyntax(props.content), [props.content])
-  const shouldRenderPlainText = props.fallbackToPlainText && !hasMarkdown
+  const text = {
+    content: props.content,
+    className: cn(...MARKDOWN_PROSE_CLASSES, props.className),
+  }
 
-  const renderedContent = useMemo(() => {
-    if (!props.content) return ''
-
-    if (shouldRenderPlainText) return ''
-
-    return parseMarkdown(props.content)
-  }, [props.content, shouldRenderPlainText])
-
-  if (shouldRenderPlainText) {
-    return (
-      <div className={cn(...MARKDOWN_PROSE_CLASSES, 'whitespace-pre-wrap', props.className)}>
-        {props.content}
-      </div>
-    )
+  if (props.fallbackToPlainText && !hasMarkdownSyntax(props.content)) {
+    return <PlainMarkdown {...text} />
   }
 
   return (
-    <div
-      className={cn(...MARKDOWN_PROSE_CLASSES, props.className)}
-      dangerouslySetInnerHTML={{ __html: renderedContent }}
-    />
+    <Suspense fallback={<PlainMarkdown {...text} />}>
+      <ParsedMarkdown {...text} />
+    </Suspense>
   )
 }

@@ -14,7 +14,7 @@ import {
   SITEMAP_ORDER,
   sitemapReportsWhere,
 } from '@/server/persistence/seo.prisma'
-import { brandedName } from '@/utils/hardware-label'
+import { brandedName, graphicsLabel } from '@/utils/hardware-label'
 
 export class SeoRepository extends PrismaRepository {
   constructor(prisma: PrismaRepositoryClient) {
@@ -64,7 +64,7 @@ export class SeoRepository extends PrismaRepository {
     const name = brandedName(device)
     return {
       ...shared,
-      hardware: { description: name, name, cacheTags: [`device-${deviceId}`] },
+      hardware: { description: name, name, ratedPart: name, cacheTags: [`device-${deviceId}`] },
     }
   }
 
@@ -80,6 +80,7 @@ export class SeoRepository extends PrismaRepository {
       hardware: {
         description: gpu ? `${cpu.modelName} with ${gpu.modelName}` : cpu.modelName,
         name: gpu ? `${cpu.modelName} / ${gpu.modelName}` : cpu.modelName,
+        ratedPart: graphicsLabel(gpu),
         cacheTags: gpuId ? [`cpu-${cpuId}`, `gpu-${gpuId}`] : [`cpu-${cpuId}`],
       },
     }

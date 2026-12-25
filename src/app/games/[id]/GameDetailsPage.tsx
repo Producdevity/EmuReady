@@ -1,6 +1,7 @@
 'use client'
 
 import { useUser } from '@clerk/nextjs'
+import dynamic from 'next/dynamic'
 import { notFound } from 'next/navigation'
 import { LoadError } from '@/components/ui'
 import { GameReports } from '@/features/reports/game-reports/client/GameReports'
@@ -9,13 +10,18 @@ import { api } from '@/lib/api'
 import { isRefusedTRPCError } from '@/lib/trpc-client-errors'
 import { hasPermission, PERMISSIONS } from '@/utils/permission-system'
 import { ApprovalStatus } from '@orm'
+import { type GamePreview } from './components/game-preview'
 import { GameDetailsPageSkeleton } from './components/GameDetailsPageSkeleton'
 import { GameHeading } from './components/GameHeading'
-import { GameReviewBar } from './components/GameReviewBar'
 import { SimilarGames } from './components/SimilarGames'
+
+const GameReviewBar = dynamic(() =>
+  import('./components/GameReviewBar').then((mod) => mod.GameReviewBar),
+)
 
 interface Props {
   gameId: string
+  preview?: GamePreview
 }
 
 export function GameDetailsPage(props: Props) {
@@ -25,7 +31,7 @@ export function GameDetailsPage(props: Props) {
   usePrefetchGameReports(props.gameId)
   const { data: viewer } = api.users.me.useQuery(undefined, { enabled: !!clerkUser.user })
 
-  if (gameQuery.isPending) return <GameDetailsPageSkeleton />
+  if (gameQuery.isPending) return <GameDetailsPageSkeleton preview={props.preview} />
 
   if (gameQuery.isError) {
     if (isRefusedTRPCError(gameQuery.error)) notFound()

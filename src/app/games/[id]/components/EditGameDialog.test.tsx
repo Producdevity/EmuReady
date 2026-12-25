@@ -53,7 +53,8 @@ const OWNER = { role: Role.USER, permissions: [] }
 function GamePage() {
   const gameQuery = api.games.byId.useQuery({ id: 'game-1' })
   const viewerQuery = api.users.me.useQuery()
-  return gameQuery.data ? <GameMenu game={gameQuery.data} viewer={viewerQuery.data} /> : null
+  if (!gameQuery.data || !viewerQuery.data) return null
+  return <GameMenu game={gameQuery.data} viewer={viewerQuery.data} />
 }
 
 function renderPage(viewer: { id?: string; role: Role; permissions: string[] }) {

@@ -11,15 +11,13 @@ import { type Game, type Viewer } from './game'
 
 interface Props {
   game: Game
-  viewer: Viewer | null | undefined
+  viewer: Viewer
 }
 
 export function GameMenu(props: Props) {
   const { game, viewer } = props
   const router = useRouter()
   const [isEditing, setIsEditing] = useState(false)
-
-  if (!viewer) return null
 
   const canEditGames = hasPermission(viewer.permissions, PERMISSIONS.EDIT_GAMES)
   const isOwnPendingGame = game.submittedBy === viewer.id && game.status === ApprovalStatus.PENDING

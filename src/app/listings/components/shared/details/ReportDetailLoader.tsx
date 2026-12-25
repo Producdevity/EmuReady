@@ -9,11 +9,13 @@ import { getBlockedContent } from '@/features/user-blocks/client/utils/getBlocke
 import { isRefusedTRPCError } from '@/lib/trpc-client-errors'
 import { type ListingType } from '@/schemas/common'
 import sanitizeForClient from '@/utils/sanitizeForClient'
+import { type ReportPreview } from './report-preview'
 import { ReportDetailSkeleton } from './ReportDetailSkeleton'
 
 interface Props<TReport> {
   reportType: ListingType
   reportId: string
+  preview: ReportPreview | undefined
   query: {
     data: TReport | null | undefined
     isPending: boolean
@@ -25,7 +27,7 @@ interface Props<TReport> {
 }
 
 export function ReportDetailLoader<TReport>(props: Props<TReport>) {
-  const skeleton = <ReportDetailSkeleton />
+  const skeleton = <ReportDetailSkeleton preview={props.preview} />
   const backHref = REPORT_KINDS[props.reportType].path
 
   if (props.query.isPending) return skeleton

@@ -2,7 +2,13 @@ import { publicReportsWhere } from '@/features/reports/server/report-visibility.
 import { adultGamesWhere } from '@/server/policies/game-visibility.policy'
 import { ApprovalStatus, Prisma } from '@orm/client'
 
-const SEO_GAME_SELECT = { title: true, imageUrl: true, isErotic: true } as const
+const SEO_GAME_SELECT = {
+  title: true,
+  imageUrl: true,
+  boxartUrl: true,
+  bannerUrl: true,
+  isErotic: true,
+} as const
 
 export const SEO_GAME_RECORD_SELECT = {
   id: true,
@@ -18,7 +24,7 @@ const SEO_REPORT_SELECT = {
   createdAt: true,
   game: { select: SEO_GAME_SELECT },
   emulator: { select: { name: true } },
-  performance: { select: { label: true, rank: true } },
+  performance: { select: { label: true, rank: true, description: true } },
   author: { select: { name: true } },
 } as const
 
@@ -33,7 +39,7 @@ export const SEO_PC_REPORT_SELECT = {
   cpuId: true,
   gpuId: true,
   cpu: { select: { modelName: true } },
-  gpu: { select: { modelName: true } },
+  gpu: { select: { modelName: true, brand: { select: { name: true } } } },
 } satisfies Prisma.PcListingSelect
 
 export const SEO_USER_SELECT = {
