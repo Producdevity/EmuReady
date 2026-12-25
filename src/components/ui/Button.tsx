@@ -9,7 +9,7 @@ const raised =
   'bg-card-face shadow-raised hover:shadow-floating active:bg-none active:bg-well active:shadow-sunken aria-pressed:bg-none aria-pressed:bg-well aria-pressed:text-accent aria-pressed:shadow-sunken'
 
 export const buttonVariants = cva(
-  "inline-flex shrink-0 cursor-pointer items-center justify-center font-semibold whitespace-nowrap transition-[box-shadow,scale,color,background-color] duration-200 active:scale-[.985] active:duration-50 disabled:scale-100 disabled:cursor-not-allowed disabled:bg-none disabled:bg-transparent disabled:text-soft disabled:shadow-[inset_0_0_0_1.5px_var(--line)] [&_svg]:pointer-events-none [&_svg]:shrink-0 [&_svg:not([class*='size-'])]:size-5",
+  "relative inline-flex shrink-0 touch-area cursor-pointer items-center justify-center font-semibold whitespace-nowrap transition-[box-shadow,scale,color,background-color] duration-200 active:scale-[.985] active:duration-50 disabled:scale-100 disabled:cursor-not-allowed disabled:bg-none disabled:bg-transparent disabled:text-soft disabled:shadow-[inset_0_0_0_1.5px_var(--line)] [&_svg]:pointer-events-none [&_svg]:shrink-0 [&_svg:not([class*='size-'])]:size-5",
   {
     variants: {
       variant: {

@@ -38,7 +38,7 @@ export function RadioList<TValue extends string>(props: Props<TValue>) {
             onChange={() => props.onChange(option.value)}
             aria-describedby={option.hint ? `${name}-${option.value}` : undefined}
             aria-label={option.label}
-            className="size-6 shrink-0 cursor-[inherit] appearance-none rounded-full bg-well shadow-sunken transition-colors checked:border-7 checked:border-fill checked:bg-on-fill checked:shadow-none"
+            className="size-6 shrink-0 cursor-[inherit] appearance-none rounded-full bg-well shadow-empty-control transition-colors checked:border-7 checked:border-fill checked:bg-on-fill checked:shadow-none"
           />
           <span className="min-w-0 flex-1">
             <span className="block font-semibold">{option.label}</span>
