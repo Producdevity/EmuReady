@@ -16,7 +16,7 @@ interface SystemTally extends RatingShare {
   emulators: Map<string, RatingShare>
 }
 
-export class DeviceSystemsService {
+class DeviceSystemsService {
   constructor(
     private readonly repository: Pick<
       DeviceSystemsRepository,
