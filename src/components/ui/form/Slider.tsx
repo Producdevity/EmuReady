@@ -1,5 +1,7 @@
 import { type ComponentProps } from 'react'
 import { cn } from '@/lib/utils'
+import { KEYS_TOWARDS_START, sliderInputClassName, sliderTrackClassName } from './slider-parts'
+import { SliderKnob } from './SliderKnob'
 
 interface Stop {
   label: string
@@ -7,29 +9,43 @@ interface Stop {
   className?: string
 }
 
-interface Props extends Pick<ComponentProps<'input'>, 'id' | 'name' | 'disabled' | 'onBlur'> {
+interface Props extends Pick<
+  ComponentProps<'input'>,
+  | 'ref'
+  | 'id'
+  | 'name'
+  | 'disabled'
+  | 'onBlur'
+  | 'aria-required'
+  | 'aria-invalid'
+  | 'aria-describedby'
+> {
   label: string
   stops: readonly Stop[]
-  value: number
+  value: number | null
   onChange: (value: number) => void
   /** Lights the stops from the chosen one to this end. */
   lit?: 'before' | 'after'
+  /** Writes the name of every stop under it. */
+  hasStopLabels?: boolean
   className?: string
 }
 
 export function Slider(props: Props) {
-  const { label, stops, value, onChange, lit, className, ...inputProps } = props
-  const stop = stops[value]
+  const { label, stops, value, onChange, lit, hasStopLabels, className, ...inputProps } = props
+  const position = value ?? 0
+  const valueLabel = value === null ? 'Not chosen' : stops[value]?.label
   const getPosition = (index: number) => `${((index + 0.5) / stops.length) * 100}%`
-  const isLit = (index: number) => (lit === 'after' ? index >= value : index <= value)
+  const isLit = (index: number) =>
+    value === null || (lit === 'after' ? index >= value : index <= value)
 
   return (
-    <label className={cn('block has-disabled:opacity-50', className)}>
+    <label className={cn('@container block has-disabled:opacity-50', className)}>
       <span className="mb-2 flex justify-between gap-3 font-medium">
         {label}
-        <span className="font-semibold">{stop?.label}</span>
+        <span className="font-semibold">{valueLabel}</span>
       </span>
-      <span className="relative block h-10.5 rounded-full bg-well shadow-sunken has-focus-visible:outline-3 has-focus-visible:outline-offset-3 has-focus-visible:outline-accent">
+      <span className={sliderTrackClassName}>
         {stops.map((item, index) => (
           <span
             key={item.label}
@@ -40,27 +56,44 @@ export function Slider(props: Props) {
             style={{ left: getPosition(index) }}
           />
         ))}
-        <span
-          className={cn(
-            'absolute top-1 grid size-8.5 -translate-x-1/2 place-items-center rounded-full bg-knob-face text-accent shadow-raised transition-[left] duration-320 ease-spring',
-            stop?.className,
-          )}
-          style={{ left: getPosition(value) }}
-        >
-          <span className="size-3.5 rounded-full bg-current ring-4 ring-current/20" />
-        </span>
+        <SliderKnob
+          position={getPosition(position)}
+          isUnset={value === null}
+          className={stops[position]?.className}
+        />
         <input
           {...inputProps}
           type="range"
           min={0}
           max={stops.length - 1}
-          value={value}
+          value={position}
           aria-label={label}
-          aria-valuetext={stop?.label}
+          aria-valuetext={valueLabel}
           onChange={(event) => onChange(event.target.valueAsNumber)}
-          className="absolute inset-0 size-full cursor-pointer opacity-0 disabled:cursor-not-allowed"
+          onClick={() => {
+            if (value === null) onChange(0)
+          }}
+          onKeyDown={(event) => {
+            if (value === null && KEYS_TOWARDS_START.has(event.key)) onChange(0)
+          }}
+          className={cn(sliderInputClassName, hasStopLabels && 'h-[calc(100%+3rem)]')}
         />
       </span>
+      {hasStopLabels && (
+        <span aria-hidden className="mt-2.5 flex">
+          {stops.map((item, index) => (
+            <span
+              key={item.label}
+              className={cn(
+                'min-w-0 flex-1 text-center text-[0.78rem] leading-4 tracking-tight @max-[27rem]:text-[0.6875rem] @max-[27rem]:even:pt-4',
+                index === value && 'font-semibold',
+              )}
+            >
+              {item.label}
+            </span>
+          ))}
+        </span>
+      )}
     </label>
   )
 }

@@ -51,7 +51,7 @@ export function Autocomplete<TOption extends SelectOption>(props: Props<TOption>
     if (text !== props.value) props.onChange(text, null)
   }
 
-  const canClear = Boolean(props.value) && !props.disabled
+  const canClear = Boolean(props.value) && !props.disabled && !props['aria-required']
 
   return (
     <div className={props.className}>
