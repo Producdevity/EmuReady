@@ -51,7 +51,6 @@ export function VoteCountDialog(props: Props) {
           : `${formatCountLabel('vote', summary.nullifiedVotes)} on reports and comments count again, and so does the trust from them.`
       }
       submitLabel={isNullifying ? 'Do not count votes' : 'Count votes again'}
-      submitVariant={isNullifying ? 'danger' : undefined}
       cancelLabel={isNullifying ? 'Keep votes' : 'Cancel'}
       isSaving={nullify.isPending || restore.isPending}
       isSubmitDisabled={!reason.trim()}

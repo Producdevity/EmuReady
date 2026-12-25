@@ -34,7 +34,6 @@ export function useGameReview() {
         title: 'Reject this game?',
         description: `Visitors do not see ${game.title}. You can still approve it later.`,
         confirmText: 'Reject game',
-        confirmVariant: 'danger',
       })
       if (!confirmed) return false
     }

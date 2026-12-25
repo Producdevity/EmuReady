@@ -33,7 +33,6 @@ export function DecisionDialog(props: Props) {
       title={copy.title}
       description={report.game.title}
       submitLabel={copy.submit}
-      submitVariant={newStatus === ApprovalStatus.REJECTED ? 'danger' : 'primary'}
       isSaving={props.isSaving}
       onClose={props.onClose}
       onSubmit={() => props.onSubmit(notes.trim() || undefined)}

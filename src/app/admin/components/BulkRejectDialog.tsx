@@ -19,7 +19,6 @@ export function BulkRejectDialog(props: Props) {
     <FormDialog
       title={`${label}?`}
       submitLabel={label}
-      submitVariant="danger"
       onClose={props.onClose}
       onSubmit={() => props.onReject(notes.trim() || undefined)}
     >

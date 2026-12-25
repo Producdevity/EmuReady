@@ -212,7 +212,6 @@ export function PendingReportsAdminPage<
         },
       ],
       confirmText: `Reject ${eligibleLabel}`,
-      confirmVariant: 'danger',
     })
     if (!confirmed) return
     const succeeded = await runWithToast(

@@ -28,7 +28,7 @@ export function DeleteRatingDialog(props: Props) {
       description={`${handheld} and ${pc} have this rating.`}
       submitLabel="Move reports and delete"
       cancelLabel="Keep rating"
-      submitVariant="danger"
+      submitVariant="destructive"
       isSaving={deleteRating.isPending}
       isSubmitDisabled={!replacementId}
       error={deleteRating.error ? getErrorMessage(deleteRating.error) : undefined}

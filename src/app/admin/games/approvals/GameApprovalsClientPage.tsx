@@ -157,7 +157,6 @@ export default function GameApprovalsClientPage() {
       title: `${label}?`,
       description: titles.join(', '),
       confirmText: label,
-      confirmVariant: isApproving ? undefined : 'danger',
     })
     if (confirmed) queue.decideSelected({ status })
   }

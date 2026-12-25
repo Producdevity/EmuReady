@@ -32,7 +32,6 @@ export function FollowersList(props: Props) {
       title: `Remove ${name ?? 'this user'} from your followers?`,
       description: 'They are not told. They can follow you again.',
       confirmText: 'Remove',
-      confirmVariant: 'danger',
     })
     if (isConfirmed) remove.mutate({ userId })
   }

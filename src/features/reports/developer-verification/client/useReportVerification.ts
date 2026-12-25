@@ -49,7 +49,6 @@ export function useReportVerification(
       title: 'Remove Verification',
       description: `Remove your verification from this ${REPORT_KINDS[reportType].noun}?`,
       confirmText: 'Remove',
-      confirmVariant: 'danger',
     })
     if (!confirmed) return false
 

@@ -117,7 +117,6 @@ export default function AdminVerifiedDevelopersClientPage() {
       description: `Reports verified by ${getName(row)} stay verified.`,
       confirmText: 'Remove developer',
       cancelText: 'Keep developer',
-      confirmVariant: 'danger',
     })
     if (!confirmed) return
     await runWithToast(async () => {

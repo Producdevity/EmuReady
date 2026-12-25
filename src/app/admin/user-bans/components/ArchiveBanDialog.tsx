@@ -22,7 +22,6 @@ export function ArchiveBanDialog(props: Props) {
     <FormDialog
       title={`Archive the ban of ${name}?`}
       submitLabel="Archive ban"
-      submitVariant="danger"
       cancelLabel="Cancel"
       isSaving={archive.isPending}
       isSubmitDisabled={typedName.trim() !== name}

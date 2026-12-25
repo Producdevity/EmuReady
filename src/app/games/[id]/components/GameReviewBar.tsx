@@ -36,7 +36,6 @@ export function GameReviewBar(props: Props) {
       title: 'Reject this game?',
       description: `${game.title} will not appear on EmuReady.`,
       confirmText: 'Reject',
-      confirmVariant: 'danger',
     })
     if (isConfirmed) review.mutate({ id: game.id, status: ApprovalStatus.REJECTED })
   }

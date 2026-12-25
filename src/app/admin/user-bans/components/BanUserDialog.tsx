@@ -84,7 +84,6 @@ export function BanUserDialog(props: Props) {
       title="Ban user"
       description="Others, except moderators, no longer see the reports, comments and profile. The user can no longer vote, save or follow, and pending reports cannot be approved."
       submitLabel="Ban user"
-      submitVariant="danger"
       isSaving={ban.isPending}
       isSubmitDisabled={!user || obstacle !== null || !reason.trim() || isDateMissing}
       error={ban.error ? getErrorMessage(ban.error, 'Failed to ban the user.') : undefined}

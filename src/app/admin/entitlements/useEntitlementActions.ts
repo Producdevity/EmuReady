@@ -21,7 +21,6 @@ export function useEntitlementActions() {
         .join(' '),
       confirmText: 'Revoke entitlement',
       cancelText: 'Keep entitlement',
-      confirmVariant: 'danger',
     })
     if (!confirmed) return false
     const succeeded = await runWithToast(async () => {

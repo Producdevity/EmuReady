@@ -34,7 +34,7 @@ export function DeleteUserDialog(props: Props) {
     <FormDialog
       title={`Delete the user ${name}?`}
       submitLabel="Delete user"
-      submitVariant="danger"
+      submitVariant="destructive"
       cancelLabel="Keep user"
       isSaving={deleteUser.isPending}
       isSubmitDisabled={typedName.trim() !== name}

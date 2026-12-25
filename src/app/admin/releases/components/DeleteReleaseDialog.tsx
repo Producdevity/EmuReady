@@ -34,7 +34,7 @@ export function DeleteReleaseDialog(props: Props) {
       title={`Delete release ${release.versionName}?`}
       size="md"
       submitLabel="Delete release"
-      submitVariant="danger"
+      submitVariant="destructive"
       cancelLabel="Keep release"
       isSaving={deleteRelease.isPending}
       error={
