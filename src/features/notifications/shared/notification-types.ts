@@ -54,6 +54,20 @@ export function canonicalNotificationType(type: NotificationType): NotificationT
   return CANONICAL_TYPE_BY_ALIAS[type] ?? type
 }
 
+/**
+ * The kinds that tell the reader who acted. For every other kind the reader must not learn it,
+ * because staff act there.
+ */
+export const TYPES_NAMING_ACTOR: readonly NotificationType[] = [
+  NotificationType.LISTING_COMMENT,
+  NotificationType.COMMENT_REPLY,
+  NotificationType.LISTING_VOTE_UP,
+  NotificationType.LISTING_VOTE_DOWN,
+  NotificationType.COMMENT_UPVOTED,
+  NotificationType.COMMENT_DOWNVOTED,
+  NotificationType.LISTING_DEVELOPER_VERIFIED,
+]
+
 type NotificationPreferenceAudience = 'everyone' | 'staff'
 
 export interface NotificationPreferenceItem {

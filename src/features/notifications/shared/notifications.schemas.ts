@@ -23,7 +23,7 @@ export const LegacyNotificationMetadataSchema = z
   .catch({})
 
 const NotificationDetailsSchema = z.object({
-  /** The person who acted last. */
+  /** The person who acted last, for kinds that name them. */
   actor: PublicAuthorSchema.nullable(),
   actorCount: z.number().int(),
   game: z
