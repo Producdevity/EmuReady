@@ -1,4 +1,5 @@
 import { revalidatePath, revalidateTag } from 'next/cache'
+import { clearHardwareResultCaches } from '@/server/utils/cache/instances'
 
 interface ReportSeoFields {
   id: string
@@ -71,6 +72,17 @@ export async function withdrawGameFromPublicCaches(gameId: string) {
     revalidateTag('sitemap', { expire: 0 })
   } catch (error) {
     console.error(`Failed to withdraw game from public caches: ${gameId}`, error)
+  }
+}
+
+/** For new, renamed or deleted emulators, devices, brands and chips: their names are page addresses. */
+export function refreshHardwareCatalog() {
+  clearHardwareResultCaches()
+  try {
+    revalidatePath('/sitemap.xml')
+    for (const tag of ['emulators', 'devices', 'sitemap']) revalidateTag(tag, { expire: 0 })
+  } catch (error) {
+    console.error('Failed to refresh the hardware pages', error)
   }
 }
 

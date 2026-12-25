@@ -3,6 +3,8 @@ import { type PropsWithChildren, type ReactNode, Suspense } from 'react'
 import { hydrateRoot, type Root } from 'react-dom/client'
 import { prerender } from 'react-dom/static'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
+import { EmulatorPage } from '@/app/emulators/[name]/components/EmulatorPage'
+import { EmulatorsPage } from '@/app/emulators/EmulatorsPage'
 import { ReportsPage } from '@/app/listings/ReportsPage'
 import storageKeys from '@/data/storageKeys'
 import { GamesPage } from '@/features/reports/browse/client/games/GamesPage'
@@ -77,6 +79,54 @@ const firstReports = Promise.resolve({
   data: { type: 'handheld' as const, reports: [report], pagination },
 })
 
+const forSavedDevice = {
+  filters: expect.objectContaining({ deviceIds: [device.id] }),
+}
+
+const ratings = [30, 20, 10, 0, 0, 0, 0, 0]
+const emulator = { id: id(4), name: 'Eden', address: 'eden', logo: null }
+const otherEmulator = { id: id(8), name: 'Sudachi', address: 'sudachi', logo: null }
+const emulators = {
+  emulators: [emulator, otherEmulator].map((entry) => ({
+    ...entry,
+    systemIds: [system.id],
+    reportCount: 60,
+  })),
+  systems: [
+    {
+      ...system,
+      reportCount: 120,
+      allDevices: {
+        results: [emulator, otherEmulator].map((entry) => ({ emulatorId: entry.id, ratings })),
+        bestGames: [],
+      },
+      onDevice: { results: [], bestGames: [] },
+    },
+  ],
+}
+const emulatorResults = {
+  ratings,
+  pcReportCount: 0,
+  onDevice: null,
+  devices: [],
+  chips: [],
+  alternatives: [],
+}
+const emulatorRecord = {
+  ...emulator,
+  description: null,
+  officialUrl: null,
+  repositoryUrl: null,
+  androidGithubRepoUrl: null,
+  systems: [system],
+}
+const firstEmulators = Promise.resolve({ input: {}, data: emulators })
+const firstEmulator = Promise.resolve({
+  input: { emulatorId: emulator.id },
+  results: emulatorResults,
+  scales,
+})
+
 const lists = [
   {
     name: 'Games',
@@ -84,6 +134,8 @@ const lists = [
     withoutRows: <GamesPage firstPage={Promise.resolve(null)} />,
     data: { games: [game], pagination },
     text: 'Perfect, 65 reports',
+    row: '[data-item]',
+    savedInput: forSavedDevice,
   },
   {
     name: 'Handheld Reports',
@@ -91,6 +143,26 @@ const lists = [
     withoutRows: <ReportsPage type="handheld" firstPage={Promise.resolve(null)} />,
     data: { type: 'handheld', reports: [report], pagination },
     text: 'Report Author',
+    row: '[data-item]',
+    savedInput: forSavedDevice,
+  },
+  {
+    name: 'Emulators',
+    page: <EmulatorsPage firstPage={firstEmulators} />,
+    withoutRows: <EmulatorsPage firstPage={Promise.resolve(null)} />,
+    data: emulators,
+    text: 'Sudachi',
+    row: '[data-item]',
+    savedInput: { deviceId: device.id },
+  },
+  {
+    name: 'an emulator',
+    page: <EmulatorPage emulator={emulatorRecord} firstPage={firstEmulator} />,
+    withoutRows: <EmulatorPage emulator={emulatorRecord} firstPage={Promise.resolve(null)} />,
+    data: emulatorResults,
+    text: '50 of 60 reports',
+    row: 'strong',
+    savedInput: { emulatorId: emulator.id, deviceId: device.id },
   },
 ]
 
@@ -122,6 +194,8 @@ describe.each(lists)('the rows of $name that come with the page', (list) => {
     const answers = {
       'reportBrowse.games': query,
       'reportBrowse.reports': query,
+      'hardwareResults.emulators': query,
+      'hardwareResults.emulator': query,
       'reportBrowse.summary': () => ({
         ratings: [65, 0, 0, 0, 0, 0, 0, 0],
         otherType: [0, 0, 0, 0, 0, 0, 0, 0],
@@ -151,7 +225,7 @@ describe.each(lists)('the rows of $name that come with the page', (list) => {
     const { prelude } = await prerender(wrap(page))
     container.innerHTML = await new Response(prelude).text()
     const html = container.textContent
-    const row = container.querySelector('[data-item]')
+    const row = container.querySelector(list.row)
     await act(async () => {
       root = hydrateRoot(container, wrap(page), { onRecoverableError })
     })
@@ -163,7 +237,7 @@ describe.each(lists)('the rows of $name that come with the page', (list) => {
 
     expect(html).toContain(list.text)
     expect(row).not.toBeNull()
-    expect(container.querySelector('[data-item]')).toBe(row)
+    expect(container.querySelector(list.row)).toBe(row)
     expect(container).toHaveTextContent(list.text)
     expect(query).not.toHaveBeenCalled()
     expect(onRecoverableError).not.toHaveBeenCalled()
@@ -176,9 +250,7 @@ describe.each(lists)('the rows of $name that come with the page', (list) => {
 
     expect(container).not.toHaveTextContent(list.text)
     await vi.waitFor(() => expect(query).toHaveBeenCalled())
-    expect(query.mock.calls).toEqual([
-      [expect.objectContaining({ filters: expect.objectContaining({ deviceIds: [device.id] }) })],
-    ])
+    expect(query.mock.calls).toEqual([[expect.objectContaining(list.savedInput)]])
     expect(container).not.toHaveTextContent(list.text)
   })
 

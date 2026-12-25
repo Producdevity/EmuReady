@@ -79,7 +79,9 @@ export function SegmentedControl<T extends string>(props: Props<T>) {
             {Icon && <Icon aria-hidden className="size-4" />}
             {option.label}
             {option.count !== undefined && (
-              <span className="font-medium text-soft tabular-nums">{option.count}</span>
+              <span className="font-medium text-soft tabular-nums">
+                {option.count.toLocaleString('en')}
+              </span>
             )}
           </label>
         )

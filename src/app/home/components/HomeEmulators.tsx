@@ -1,13 +1,11 @@
 'use client'
 
 import Link from 'next/link'
-import { EmulatorLogo } from '@/components/icons'
+import { EmulatorTile } from '@/components/catalog/EmulatorTile'
 import { EmptyState, LoadError, Section, Skeleton } from '@/components/ui'
-import { keySurfaceClassName, pressMotionClassName } from '@/components/ui/key-surface'
 import { trackEvent } from '@/lib/analytics'
 import { api } from '@/lib/api'
-import { cn } from '@/lib/utils'
-import { getSystemsLabel } from '@/utils/systems-label'
+import { emulatorHref } from '@/utils/catalog-address'
 
 const gridClassName = 'grid grid-cols-1 gap-3 sm:grid-cols-2 desk:grid-cols-4 desk:gap-4'
 
@@ -45,8 +43,11 @@ export function HomeEmulators() {
         <ul className={gridClassName}>
           {emulators.map((emulator) => (
             <li key={emulator.id}>
-              <Link
-                href={`/emulators?emulatorId=${emulator.id}`}
+              <EmulatorTile
+                emulator={emulator}
+                href={emulatorHref(emulator)}
+                systems={emulator.systems}
+                reportCount={emulator.listingCount}
                 onClick={() =>
                   trackEvent('select_content', {
                     content_type: 'emulator',
@@ -54,23 +55,7 @@ export function HomeEmulators() {
                     content_source: 'home_popular_emulators',
                   })
                 }
-                className={cn(
-                  keySurfaceClassName,
-                  pressMotionClassName,
-                  'flex min-h-19 items-center gap-3.5 rounded-list px-4 py-3',
-                )}
-              >
-                <EmulatorLogo name={emulator.name} logo={emulator.logo} />
-                <span className="min-w-0 flex-1">
-                  <span className="block font-semibold wrap-anywhere">{emulator.name}</span>
-                  <span className="line-clamp-2 text-sm text-soft">
-                    {getSystemsLabel(emulator.systems)}
-                  </span>
-                </span>
-                <span className="text-soft tabular-nums">
-                  {emulator.listingCount.toLocaleString('en')}
-                </span>
-              </Link>
+              />
             </li>
           ))}
         </ul>

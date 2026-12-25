@@ -7,11 +7,11 @@ import {
   type PrismaRepositoryClient,
 } from '@/server/persistence/prisma.repository'
 import { Prisma } from '@orm/client'
-import { GOOD_RATING_WHERE } from './persistence/report-ratings.prisma'
 
 interface GameCandidates {
   where: Prisma.ListingWhereInput
-  minGoodReports: number
+  rating: Prisma.ListingWhereInput
+  minReports: number
   limit: number
 }
 
@@ -24,12 +24,16 @@ export class WellRatedGamesRepository extends PrismaRepository {
     return this.prisma.device.findUnique({ where: { id }, select: REPORT_DEVICE_SELECT })
   }
 
-  /** The games with the most good reports. */
+  chip(id: string) {
+    return this.prisma.soC.findUnique({ where: { id }, select: { id: true, name: true } })
+  }
+
+  /** The games with the most reports of the rating. */
   async candidateIds(candidates: GameCandidates): Promise<string[]> {
     const groups = await this.prisma.listing.groupBy({
       by: ['gameId'],
-      where: { AND: [candidates.where, GOOD_RATING_WHERE] },
-      having: { gameId: { _count: { gte: candidates.minGoodReports } } },
+      where: { AND: [candidates.where, candidates.rating] },
+      having: { gameId: { _count: { gte: candidates.minReports } } },
       orderBy: [{ _count: { gameId: Prisma.SortOrder.desc } }, { gameId: Prisma.SortOrder.asc }],
       take: candidates.limit,
     })

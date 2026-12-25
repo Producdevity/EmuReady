@@ -1,6 +1,8 @@
+import Link from 'next/link'
 import { EmulatorLogo } from '@/components/icons'
 import { Button } from '@/components/ui'
 import { type GameAnswer } from '@/features/reports/game-reports/shared/game-answer.schemas'
+import { emulatorHref } from '@/utils/catalog-address'
 import { formatCountLabel } from '@/utils/text'
 
 interface Props {
@@ -19,15 +21,20 @@ export function BestEmulator(props: Props) {
   return (
     <section className="flex min-w-0 flex-col items-start">
       <h2 className="text-sm text-soft">{isWider && place ? `${title} on ${place}` : title}</h2>
-      <div className="mt-2 flex items-center gap-3">
+      <Link
+        href={emulatorHref(emulator)}
+        className="mt-2 flex items-center gap-3 hover:text-accent"
+      >
         <EmulatorLogo name={emulator.name} logo={emulator.logo} />
-        <div className="min-w-0">
-          <p className="text-lg leading-6 font-semibold wrap-anywhere">{emulator.name}</p>
-          <p className="text-sm text-soft tabular-nums">
+        <span className="min-w-0">
+          <span className="block text-lg leading-6 font-semibold wrap-anywhere">
+            {emulator.name}
+          </span>
+          <span className="block text-sm text-soft tabular-nums">
             {`${emulator.good.toLocaleString('en')} of ${formatCountLabel('report', emulator.total)} Great or better`}
-          </p>
-        </div>
-      </div>
+          </span>
+        </span>
+      </Link>
       <p className="mt-auto pt-3">
         <Button variant="link" className="h-auto p-0" onClick={props.onToggle}>
           {props.isShownOnly ? 'Show all emulators' : `Show only ${emulator.name}`}

@@ -23,6 +23,7 @@ import {
 import { GAME_SEARCH_MAX_LENGTH } from '@/features/games/search/shared/game-search.schemas'
 import { trackSearch } from '@/lib/analytics'
 import { cn } from '@/lib/utils'
+import { deviceHref, emulatorHref } from '@/utils/catalog-address'
 import { brandedName } from '@/utils/hardware-label'
 import { getSystemsLabel } from '@/utils/systems-label'
 import { GameSearchRow } from './GameSearchRow'
@@ -80,7 +81,7 @@ export function SiteSearchField(props: Props) {
     {
       title: 'Devices',
       rows: devices.map((device) => ({
-        href: `/devices?deviceId=${device.id}`,
+        href: deviceHref(device),
         content: (
           <SearchNameRow
             name={brandedName(device)}
@@ -93,7 +94,7 @@ export function SiteSearchField(props: Props) {
     {
       title: 'Emulators',
       rows: emulators.map((emulator) => ({
-        href: `/emulators?emulatorId=${emulator.id}`,
+        href: emulatorHref(emulator),
         content: (
           <SearchNameRow
             picture={<EmulatorLogo name={emulator.name} logo={emulator.logo} />}

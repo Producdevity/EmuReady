@@ -1,6 +1,12 @@
 import { LRUCache } from 'lru-cache'
 import { CACHE_DURATIONS } from '@/data/constants'
 import type { GameAnswer } from '@/features/reports/game-reports/shared/game-answer.schemas'
+import type { DeviceCatalog } from '@/features/reports/hardware-results/server/device-catalog.types'
+import type {
+  DeviceResults,
+  EmulatorList,
+  EmulatorResults,
+} from '@/features/reports/hardware-results/shared/hardware-results.schemas'
 import type {
   DeviceSystems,
   EmulatorSettings,
@@ -111,6 +117,35 @@ export const emulatorSettingsCache = new LRUCache<string, EmulatorSettings>({
   max: 200,
 })
 
+export const emulatorListCache = new LRUCache<string, EmulatorList>({
+  ttl: CACHE_DURATIONS.MEDIUM,
+  max: 200,
+})
+
+export const emulatorResultsCache = new LRUCache<string, EmulatorResults>({
+  ttl: CACHE_DURATIONS.MEDIUM,
+  max: 500,
+})
+
+/** One entry with adult games and one without them. */
+export const deviceCatalogCache = new LRUCache<string, DeviceCatalog>({
+  ttl: CACHE_DURATIONS.MEDIUM,
+  max: 2,
+})
+
+export const deviceResultsCache = new LRUCache<string, DeviceResults>({
+  ttl: CACHE_DURATIONS.MEDIUM,
+  max: 500,
+})
+
+/** For new, renamed or deleted emulators, devices, brands and chips. */
+export function clearHardwareResultCaches(): void {
+  emulatorListCache.clear()
+  emulatorResultsCache.clear()
+  deviceCatalogCache.clear()
+  deviceResultsCache.clear()
+}
+
 export const gameAnswerCache = new LRUCache<string, { answer: GameAnswer | null }>({
   ttl: CACHE_DURATIONS.MEDIUM,
   max: 5_000,
@@ -122,6 +157,7 @@ export function clearRatingCaches(): void {
   deviceSystemsCache.clear()
   emulatorSettingsCache.clear()
   gameAnswerCache.clear()
+  clearHardwareResultCaches()
 }
 
 export const reportVerdictCache = new LRUCache<string, ReportVerdict>({

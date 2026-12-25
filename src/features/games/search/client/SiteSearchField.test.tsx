@@ -74,8 +74,8 @@ it('finds games, devices and emulators, and links to all games that match', () =
   const options = screen.getAllByRole('option')
   expect(options.map((option) => option.getAttribute('href'))).toEqual([
     '/games/zelda',
-    '/devices?deviceId=odin',
-    '/emulators?emulatorId=eden',
+    '/devices/ayn-odin-2',
+    '/emulators/eden',
     '/games?search=zel&listingFilter=all',
   ])
   expect(options[0]).toHaveTextContent('Nintendo Switch')
@@ -110,7 +110,7 @@ it('opens the marked row on Enter, and marks another one with the arrow keys', (
   expect(field).toHaveAttribute('aria-activedescendant', device.id)
 
   fireEvent.submit(field)
-  expect(mocks.push).toHaveBeenCalledExactlyOnceWith('/devices?deviceId=odin')
+  expect(mocks.push).toHaveBeenCalledExactlyOnceWith('/devices/ayn-odin-2')
   expect(mocks.trackSearch).toHaveBeenCalledExactlyOnceWith('zel', 'home')
   expect(onNavigate).toHaveBeenCalledOnce()
 })

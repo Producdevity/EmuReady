@@ -1,7 +1,7 @@
 import { type ReactNode } from 'react'
 import { Checkbox } from '@/components/ui'
 import { countReports } from '@/features/reports/browse/client/filters/rating-totals'
-import { type RatingCounts } from '@/features/reports/browse/shared/report-browse.schemas'
+import { type RatingCounts } from '@/features/reports/shared/rating-counts.schemas'
 import { cn } from '@/lib/utils'
 import { type ShownRatings } from '@/utils/shown-ratings'
 import { optionGridClassName, pictureOptionGridClassName } from './panel-classes'

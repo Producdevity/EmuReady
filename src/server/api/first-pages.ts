@@ -15,16 +15,28 @@ import {
   getReportsInput,
 } from '@/features/reports/browse/shared/list-inputs'
 import { REPORTS_PER_PAGE_OPTIONS } from '@/features/reports/browse/shared/report-browse.schemas'
+import {
+  getDeviceListInput,
+  readDeviceList,
+} from '@/features/reports/hardware-results/shared/device-list-address'
 import { logger } from '@/lib/logger'
 import { readSentSession } from '@/lib/sent-session'
 import { type ListingType } from '@/schemas/common'
 import { appRouter } from '@/server/api/root'
 import { prisma } from '@/server/db'
+import {
+  type FirstDevicePage,
+  type FirstDevicesPage,
+  type FirstEmulatorPage,
+  type FirstEmulatorsPage,
+} from '@/types/first-pages'
 
 type SearchParams = Promise<Record<string, string | string[] | undefined>>
 
 /** The page holds its filters back for the rows, so a slow answer is left to the browser. */
 const LONGEST_WAIT_MS = 500
+
+const NO_SEARCH_PARAMS: SearchParams = Promise.resolve({})
 
 /** The API without a session, as a visitor calls it. */
 function visitorApi() {
@@ -56,6 +68,55 @@ export function getFirstReports(
       readReportList(params, REPORTS_PER_PAGE_OPTIONS[0]),
     )
     return { input, data: await visitorApi().reportBrowse.reports(input) }
+  })
+}
+
+/** The ranking of the emulators over all devices, or `null`. */
+export function getFirstEmulators(searchParams: SearchParams): Promise<FirstEmulatorsPage | null> {
+  return getFirstPage(searchParams, async () => {
+    const input = {}
+    return { input, data: await visitorApi().hardwareResults.emulators(input) }
+  })
+}
+
+/** What the page of an emulator shows a visitor without a device, or `null`. */
+export function getFirstEmulator(emulatorId: string): Promise<FirstEmulatorPage | null> {
+  return getFirstPage(NO_SEARCH_PARAMS, async () => {
+    const api = visitorApi()
+    const input = { emulatorId }
+    const [results, scales] = await Promise.all([
+      api.hardwareResults.emulator(input),
+      api.performanceScales.get(),
+    ])
+    return { input, results, scales }
+  })
+}
+
+/** The first devices and the list of brands or chips beside them, or `null`. */
+export function getFirstDevices(searchParams: SearchParams): Promise<FirstDevicesPage | null> {
+  return getFirstPage(searchParams, async (params) => {
+    const api = visitorApi()
+    const address = readDeviceList(params)
+    const input = getDeviceListInput(address)
+    const [data, groups, scales] = await Promise.all([
+      api.hardwareResults.devices(input),
+      api.hardwareResults.deviceGroups({ by: address.grouping }),
+      api.performanceScales.get(),
+    ])
+    return { input, data, grouping: address.grouping, groups, scales }
+  })
+}
+
+/** What the page of a device shows a visitor, or `null`. */
+export function getFirstDevice(device: string): Promise<FirstDevicePage | null> {
+  return getFirstPage(NO_SEARCH_PARAMS, async () => {
+    const api = visitorApi()
+    const input = { device }
+    const [results, scales] = await Promise.all([
+      api.hardwareResults.device(input),
+      api.performanceScales.get(),
+    ])
+    return { input, results, scales }
   })
 }
 

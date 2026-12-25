@@ -62,6 +62,39 @@ export function gamePageData(page: { path: string; description: string; game: Ga
   }
 }
 
+interface CatalogPage {
+  path: string
+  description: string
+  name: string
+}
+
+export function emulatorPageData(page: CatalogPage & { officialUrl: string | null }) {
+  return {
+    ...catalogPageData(page),
+    mainEntity: {
+      '@type': 'SoftwareApplication',
+      name: page.name,
+      applicationCategory: 'GameApplication',
+      url: page.officialUrl ?? undefined,
+    },
+  }
+}
+
+export function devicePageData(page: CatalogPage) {
+  return { ...catalogPageData(page), about: { '@type': 'Thing', name: page.name } }
+}
+
+function catalogPageData(page: CatalogPage) {
+  return {
+    '@context': CONTEXT,
+    '@type': 'WebPage',
+    name: page.name,
+    description: page.description,
+    url: `${siteConfig.url}${page.path}`,
+    isPartOf: WEB_SITE,
+  }
+}
+
 interface ReportReview {
   path: string
   game: Game

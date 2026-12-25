@@ -6,7 +6,10 @@ import { ReportCountsRepository } from '@/features/reports/server/report-counts.
 import { findVerdict } from '@/features/reports/shared/find-verdict'
 import {
   MIN_REPORTS_TO_JUDGE,
+  type RatingShare,
+  RUNS_POORLY_SHARE,
   RUNS_WELL_SHARE,
+  runsPoorly,
   runsWell,
   WORST_GOOD_RANK,
 } from '@/features/reports/shared/good-ratings'
@@ -15,12 +18,31 @@ import { ResourceError } from '@/lib/errors'
 import { wellRatedGamesCache } from '@/server/utils/cache/instances'
 import { brandedName } from '@/utils/hardware-label'
 import { type Prisma, type PrismaClient } from '@orm/client'
-import { ratedReportsWhere } from './persistence/report-ratings.prisma'
+import { GOOD_RATING_WHERE, ratedReportsWhere } from './persistence/report-ratings.prisma'
 import { WellRatedGamesRepository } from './well-rated-games.repository'
 
 /** Some candidates also have many bad reports, so more are read than are shown. */
 const CANDIDATES_PER_GAME = 4
-const MIN_GOOD_REPORTS = Math.ceil(MIN_REPORTS_TO_JUDGE * RUNS_WELL_SHARE)
+
+const OUTCOMES = {
+  well: {
+    rating: GOOD_RATING_WHERE,
+    minReports: Math.ceil(MIN_REPORTS_TO_JUDGE * RUNS_WELL_SHARE),
+    applies: runsWell,
+  },
+  problems: {
+    rating: { NOT: GOOD_RATING_WHERE },
+    minReports: Math.ceil(MIN_REPORTS_TO_JUDGE * (1 - RUNS_POORLY_SHARE)),
+    applies: runsPoorly,
+  },
+} satisfies Record<
+  WellRatedGamesInput['outcome'],
+  {
+    rating: Prisma.ListingWhereInput
+    minReports: number
+    applies: (share: RatingShare) => boolean
+  }
+>
 
 interface RatedScope {
   scope: HardwareScope
@@ -33,14 +55,22 @@ class WellRatedGamesService {
   constructor(
     private readonly repository: Pick<
       WellRatedGamesRepository,
-      'device' | 'candidateIds' | 'countByGameAndRating' | 'games'
+      'device' | 'chip' | 'candidateIds' | 'countByGameAndRating' | 'games'
     >,
     private readonly counts: Pick<ReportCountsRepository, 'ratingScale'>,
   ) {}
 
-  /** Falls back from the device to its chip, then to all devices, until games run well. */
+  /** Games that run well fall back from the device to its chip, then to all devices. */
   async list(input: WellRatedGamesInput, showNsfw: boolean): Promise<WellRatedGames> {
-    const key = [input.deviceId, input.emulatorId, input.systemId, input.limit, showNsfw].join(':')
+    const key = [
+      input.outcome,
+      input.deviceId,
+      input.socId,
+      input.emulatorId,
+      input.systemId,
+      input.limit,
+      showNsfw,
+    ].join(':')
     const cached = wellRatedGamesCache.get(key)
     if (cached) return cached
 
@@ -53,7 +83,7 @@ class WellRatedGamesService {
     input: WellRatedGamesInput,
     showNsfw: boolean,
   ): Promise<WellRatedGames> {
-    for (const { scope, hardwareName, ...hardware } of await this.scopes(input.deviceId)) {
+    for (const { scope, hardwareName, ...hardware } of await this.scopes(input)) {
       const where = ratedReportsWhere(
         {
           ...hardware,
@@ -62,33 +92,43 @@ class WellRatedGamesService {
         },
         showNsfw,
       )
-      const games = await this.gamesThatRunWell(where, input.limit)
+      const games = await this.gamesWithOutcome(where, input)
       if (games.length > 0) return { scope, hardwareName, games }
     }
     return { scope: 'all', hardwareName: null, games: [] }
   }
 
-  private async scopes(deviceId: string | undefined): Promise<RatedScope[]> {
+  private async scopes(input: WellRatedGamesInput): Promise<RatedScope[]> {
     const everyDevice: RatedScope = { scope: 'all', hardwareName: null }
-    if (!deviceId) return [everyDevice]
-    const device = await this.repository.device(deviceId)
-    if (!device) return ResourceError.device.notFound()
-    return [
-      { scope: 'device', hardwareName: brandedName(device), deviceIds: [device.id] },
-      ...(device.soc
-        ? [{ scope: 'chip' as const, hardwareName: device.soc.name, socIds: [device.soc.id] }]
-        : []),
-      everyDevice,
-    ]
+    const hardware = await this.hardwareScopes(input)
+    return input.outcome === 'problems' && hardware.length > 0
+      ? hardware.slice(0, 1)
+      : [...hardware, everyDevice]
   }
 
-  private async gamesThatRunWell(
+  private async hardwareScopes({ deviceId, socId }: WellRatedGamesInput): Promise<RatedScope[]> {
+    if (deviceId) {
+      const device = await this.repository.device(deviceId)
+      if (!device) return ResourceError.device.notFound()
+      return [
+        { scope: 'device', hardwareName: brandedName(device), deviceIds: [device.id] },
+        ...(device.soc ? [chipScope(device.soc)] : []),
+      ]
+    }
+    if (!socId) return []
+    const chip = await this.repository.chip(socId)
+    return chip ? [chipScope(chip)] : ResourceError.soc.notFound()
+  }
+
+  private async gamesWithOutcome(
     where: Prisma.ListingWhereInput,
-    limit: number,
+    { outcome, limit }: WellRatedGamesInput,
   ): Promise<WellRatedGames['games']> {
+    const { rating, minReports, applies } = OUTCOMES[outcome]
     const candidateIds = await this.repository.candidateIds({
       where,
-      minGoodReports: MIN_GOOD_REPORTS,
+      rating,
+      minReports,
       limit: limit * CANDIDATES_PER_GAME,
     })
     if (candidateIds.length === 0) return []
@@ -110,7 +150,7 @@ class WellRatedGamesService {
       const verdict = findVerdict(tallies, scales)
       const total = countReports(tallies)
       const good = countReports(tallies.filter((tally) => goodIds.has(tally.performanceId)))
-      if (!verdict || !runsWell({ good, total })) return []
+      if (!verdict || !applies({ good, total })) return []
       return [{ gameId, rating: { rank: verdict.rank, label: verdict.label }, reportCount: total }]
     })
 
@@ -122,6 +162,10 @@ class WellRatedGamesService {
       return game ? [{ game, ...entry }] : []
     })
   }
+}
+
+function chipScope(chip: { id: string; name: string }): RatedScope {
+  return { scope: 'chip', hardwareName: chip.name, socIds: [chip.id] }
 }
 
 function countReports(tallies: { count: number }[]): number {

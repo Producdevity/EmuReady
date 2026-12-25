@@ -9,6 +9,7 @@ import {
   YOUTUBE_FIELD_NAME,
 } from '@/constants/customFields'
 import { REPORT_KINDS } from '@/data/report-kinds'
+import { emulatorHref } from '@/utils/catalog-address'
 import { isCustomFieldValueEmpty } from '@/utils/custom-fields'
 import { formatCustomFieldValue } from '@/utils/format-custom-field-value'
 import { type ReportPart } from './report'
@@ -32,10 +33,7 @@ export function ReportFacts(props: ReportPart) {
   return (
     <DetailList>
       <DetailRow label="Emulator">
-        <Link
-          href={`/emulators?emulatorId=${emulator.id}`}
-          className="relative touch-area hover:text-accent"
-        >
+        <Link href={emulatorHref(emulator)} className="relative touch-area hover:text-accent">
           {version ? `${emulator.name} ${version}` : emulator.name}
         </Link>
       </DetailRow>

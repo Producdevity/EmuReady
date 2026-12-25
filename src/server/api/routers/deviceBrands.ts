@@ -20,6 +20,7 @@ import {
   manageDevicesProcedure,
   viewStatisticsProcedure,
 } from '@/server/api/trpc'
+import { refreshHardwareCatalog } from '@/server/cache/invalidation'
 import { DeviceBrandsRepository } from '@/server/repositories/device-brands.repository'
 
 export const deviceBrandsRouter = createTRPCRouter({
@@ -45,7 +46,9 @@ export const deviceBrandsRouter = createTRPCRouter({
     .output(EntityIdOutputSchema)
     .mutation(async ({ ctx, input }) => {
       const repository = new DeviceBrandsRepository(ctx.prisma)
-      return repository.create(input)
+      const created = await repository.create(input)
+      refreshHardwareCatalog()
+      return created
     }),
 
   update: manageDevicesProcedure
@@ -55,6 +58,7 @@ export const deviceBrandsRouter = createTRPCRouter({
       const repository = new DeviceBrandsRepository(ctx.prisma)
       const { id, ...data } = input
       await repository.update(id, data)
+      refreshHardwareCatalog()
       return createMutationSuccess()
     }),
 
@@ -64,6 +68,7 @@ export const deviceBrandsRouter = createTRPCRouter({
     .mutation(async ({ ctx, input }) => {
       const repository = new DeviceBrandsRepository(ctx.prisma)
       await repository.delete(input.id)
+      refreshHardwareCatalog()
       return createMutationSuccess()
     }),
 

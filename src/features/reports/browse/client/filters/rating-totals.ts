@@ -1,4 +1,4 @@
-import { type RatingCounts } from '@/features/reports/browse/shared/report-browse.schemas'
+import { type RatingCounts } from '@/features/reports/shared/rating-counts.schemas'
 import { isRatingShown, type ShownRatings } from '@/utils/shown-ratings'
 
 /** The number of reports with one of the shown ratings. */

@@ -11,6 +11,7 @@ import { adminEditReportHref, reportHref } from '@/data/report-kinds'
 import { type GameReportRow } from '@/features/reports/game-reports/shared/game-report-list.schemas'
 import { cn } from '@/lib/utils'
 import { type ListingType } from '@/schemas/common'
+import { emulatorHref } from '@/utils/catalog-address'
 import { getReportRowClassName } from './game-report-columns'
 
 export interface Hardware {
@@ -43,9 +44,12 @@ export function GameReportListRow(props: Props) {
         {hardware.details && <p className="text-sm text-soft">{hardware.details}</p>}
       </div>
 
-      <div className="relative min-w-0 justify-self-start @max-[50rem]:row-start-2">
+      <Link
+        href={emulatorHref(report.emulator)}
+        className="relative touch-area min-w-0 justify-self-start hover:text-accent @max-[50rem]:row-start-2"
+      >
         <EmulatorName emulator={report.emulator} />
-      </div>
+      </Link>
 
       <div className="col-start-2 row-start-1 @min-[50rem]:col-start-3">
         <p className="font-semibold">

@@ -26,6 +26,8 @@ interface Props {
   summary?: ReactNode
   /** A control under the dots that names every rating, so the matrix does not. */
   children?: ReactNode
+  /** Only the dots, for a card that states the numbers itself. */
+  isBare?: boolean
   className?: string
 }
 
@@ -70,7 +72,7 @@ export function RatingMatrix(props: Props) {
             </span>
             <span
               className={cn(
-                props.children
+                props.children || props.isBare
                   ? 'sr-only'
                   : 'mt-2 block text-[0.78rem] leading-4 tracking-tight wrap-normal @max-[27rem]:text-[0.6875rem] @max-[27rem]:group-even:pt-4',
                 rating.count > 0 ? 'font-semibold' : 'text-soft',
@@ -83,14 +85,16 @@ export function RatingMatrix(props: Props) {
         ))}
       </ol>
       {props.children}
-      <figcaption className="mt-2.5 flex flex-wrap justify-between gap-x-3 text-sm text-soft">
-        {props.summary}
-        <span>
-          {highest > 0
-            ? `1 dot = ${reportsPerDot.toLocaleString('en')} ${reportsPerDot === 1 ? 'report' : 'reports'}`
-            : '\u00a0'}
-        </span>
-      </figcaption>
+      {!props.isBare && (
+        <figcaption className="mt-2.5 flex flex-wrap justify-between gap-x-3 text-sm text-soft">
+          {props.summary}
+          <span>
+            {highest > 0
+              ? `1 dot = ${reportsPerDot.toLocaleString('en')} ${reportsPerDot === 1 ? 'report' : 'reports'}`
+              : '\u00a0'}
+          </span>
+        </figcaption>
+      )}
     </figure>
   )
 }
