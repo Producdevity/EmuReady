@@ -2,8 +2,8 @@ import { getRatingColors } from '@/data/ratings'
 import { type RatingCounts } from '@/features/reports/browse/shared/report-browse.schemas'
 import { cn } from '@/lib/utils'
 
-const SMALLEST_DOT = 5
-const DOT_GROWTH = 13
+const SMALLEST_DOT = 4
+const DOT_GROWTH = 9
 /** Below this many reports for one rating the dots stay smaller, so few reports look like few. */
 const FULL_SIZE_FROM = 15
 
@@ -21,7 +21,7 @@ export function RatingDots(props: Props) {
   return (
     <span
       aria-hidden
-      className="grid h-6 grid-cols-8 place-items-center rounded-full bg-well shadow-sunken"
+      className="grid h-5 grid-cols-8 place-items-center rounded-full bg-well shadow-sunken"
     >
       {props.ratings
         .map((count, index) => {

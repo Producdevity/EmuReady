@@ -16,7 +16,7 @@ export function SettingFieldRow(props: Props) {
       <button
         type="button"
         onClick={props.onOpen}
-        className="flex min-h-12.5 w-full cursor-pointer items-center gap-3 px-4 py-2 text-left hover:bg-accent/5 desk:px-5"
+        className="flex min-h-12.5 w-full cursor-pointer items-center gap-3 px-4 py-2 text-left hover:bg-accent/5"
       >
         <span className="min-w-0 flex-1 text-[0.9375rem] font-medium wrap-anywhere">
           {field.label}

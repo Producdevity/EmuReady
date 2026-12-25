@@ -1,13 +1,12 @@
-import { Search } from 'lucide-react'
-import { type ReactNode, useState } from 'react'
-import { Input, SegmentedTabs } from '@/components/ui'
+import { type ReactNode, useRef, useState } from 'react'
+import { SegmentedTabs } from '@/components/ui'
 import { getActiveGroups } from '@/features/reports/browse/client/filters/active-filters'
 import { type FilterSummary } from '@/features/reports/browse/client/filters/useFilterSummary'
 import { type ReportFilterControls } from '@/features/reports/browse/client/filters/useReportFilters'
 import { MyDevicesDialog } from '@/features/reports/browse/client/my-devices/MyDevicesDialog'
 import { type FilterPanels } from '@/features/reports/browse/client/panels/useFilterPanels'
 import { withoutOptions } from '@/features/reports/browse/shared/filter-edits'
-import { MAX_SEARCH_LENGTH } from '@/features/reports/browse/shared/report-filters.schemas'
+import { useArrowFocus } from '@/hooks/useArrowFocus'
 import { FilterSwitch } from './FilterSwitch'
 import { HandheldRows } from './HandheldRows'
 import { OptionFilterRow } from './OptionFilterRow'
@@ -19,7 +18,8 @@ export interface FilterColumnProps {
   controls: ReportFilterControls
   summary: FilterSummary
   panels: FilterPanels
-  searchLabel: string
+  /** On a phone. A wide screen has it beside the results. */
+  search?: ReactNode
   /** Leaves out filters that have one answer on the page, such as the system of one game. */
   hidesSystem?: boolean
   /** Switches of one list, above "Only my reports". */
@@ -29,6 +29,8 @@ export interface FilterColumnProps {
 export function FilterColumn(props: FilterColumnProps) {
   const { controls, summary, panels } = props
   const { filters, type } = controls
+  const rowsRef = useRef<HTMLElement>(null)
+  useArrowFocus(rowsRef, 'button')
   const [isChoosingDevice, setIsChoosingDevice] = useState(false)
   const groups = getActiveGroups(filters, controls.names.selected)
   const rowProps = { controls, summary, panels, groups }
@@ -54,22 +56,13 @@ export function FilterColumn(props: FilterColumnProps) {
         }}
         className="grid w-full auto-cols-fr"
       />
-      <Input
-        type="search"
-        aria-label={props.searchLabel}
-        placeholder={props.searchLabel}
-        value={filters.search}
-        maxLength={MAX_SEARCH_LENGTH}
-        onChange={(event) => controls.changeGradually({ ...filters, search: event.target.value })}
-        onBlur={controls.finishChange}
-        onKeyDown={(event) => {
-          if (event.key === 'Enter') controls.finishChange()
-        }}
-        leftIcon={<Search className="size-5" />}
-        autoComplete="off"
-      />
+      {props.search}
       <RatingFilter controls={controls} summary={summary} />
-      <section aria-label="Filters" className="inset-lines rounded-card bg-card-face shadow-raised">
+      <section
+        ref={rowsRef}
+        aria-label="Filters"
+        className="inset-lines rounded-card bg-card-face shadow-raised"
+      >
         {type === 'handheld' ? (
           <HandheldRows {...rowProps} onChooseMyDevice={() => setIsChoosingDevice(true)} />
         ) : (

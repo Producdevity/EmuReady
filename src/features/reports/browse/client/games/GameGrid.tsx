@@ -1,21 +1,21 @@
-import { type PropsWithChildren } from 'react'
-import { cn } from '@/lib/utils'
+import { type ReactNode } from 'react'
+import { useArrowFocus } from '@/hooks/useArrowFocus'
+import { useListMotion } from '@/hooks/useListMotion'
+import { useReturnToOpened } from '@/hooks/useReturnToOpened'
+import { gameGridClassName } from './game-grid'
 
-interface Props extends PropsWithChildren {
-  /** A filter panel stands beside the grid. */
-  isNarrow: boolean
+interface Props {
+  gameIds: string[]
+  children: ReactNode
 }
 
 export function GameGrid(props: Props) {
+  const listRef = useReturnToOpened<HTMLUListElement>(props.gameIds.length > 0, 10)
+  useListMotion(listRef, props.gameIds, 'grid')
+  useArrowFocus(listRef, '[data-item] > a')
+
   return (
-    <ul
-      className={cn(
-        'grid grid-cols-2 gap-x-4 gap-y-6 sm:grid-cols-3',
-        props.isNarrow
-          ? 'desk:grid-cols-2 xl:grid-cols-3'
-          : 'desk:grid-cols-4 desk:gap-x-5.5 desk:gap-y-7 xl:grid-cols-6',
-      )}
-    >
+    <ul ref={listRef} className={gameGridClassName}>
       {props.children}
     </ul>
   )

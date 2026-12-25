@@ -29,7 +29,9 @@ interface Props {
 
 export function ColumnsMenu(props: Props) {
   const { columns, visibility } = props
-  const shownCount = columns.filter((column) => visibility.isColumnVisible(column.key)).length
+  const choices = columns.filter((column) => !column.alwaysVisible)
+  const shownCount = choices.filter((column) => visibility.isColumnVisible(column.key)).length
+  const maxCount = MAX_COLUMNS - (columns.length - choices.length)
 
   return (
     <Popover>
@@ -39,24 +41,22 @@ export function ColumnsMenu(props: Props) {
         </Button>
       </PopoverTrigger>
       <PopoverContent align="end" aria-label="Columns">
-        <h2 className="mb-1.5 font-semibold">{`Columns, ${shownCount} of ${MAX_COLUMNS}`}</h2>
+        <h2 className="mb-1.5 font-semibold">{`Columns, ${shownCount} of ${maxCount}`}</h2>
         <ul>
-          {columns
-            .filter((column) => !column.alwaysVisible)
-            .map((column) => {
-              const isShown = visibility.isColumnVisible(column.key)
-              return (
-                <li key={column.key}>
-                  <Checkbox
-                    className="flex min-h-9.5 w-full gap-3 font-medium has-disabled:text-soft"
-                    label={column.label}
-                    checked={isShown}
-                    disabled={!isShown && shownCount >= MAX_COLUMNS}
-                    onChange={() => visibility.toggleColumn(column.key)}
-                  />
-                </li>
-              )
-            })}
+          {choices.map((column) => {
+            const isShown = visibility.isColumnVisible(column.key)
+            return (
+              <li key={column.key}>
+                <Checkbox
+                  className="flex min-h-9.5 w-full gap-3 font-medium has-disabled:text-soft"
+                  label={column.label}
+                  checked={isShown}
+                  disabled={!isShown && shownCount >= maxCount}
+                  onChange={() => visibility.toggleColumn(column.key)}
+                />
+              </li>
+            )
+          })}
         </ul>
         <h2 className="mt-3.5 mb-2 font-semibold">Reports per page</h2>
         <SegmentedControl

@@ -1,5 +1,6 @@
 import { describe, expect, it } from 'vitest'
-import { fitColumns, MAX_COLUMNS, REPORT_COLUMNS } from './report-columns'
+import { ReportFiltersSchema } from '@/features/reports/browse/shared/report-filters.schemas'
+import { fitColumns, getSameColumns, MAX_COLUMNS, REPORT_COLUMNS } from './report-columns'
 
 const defaults = REPORT_COLUMNS.handheld.signedIn.filter(
   (column) => column.defaultVisible !== false,
@@ -44,5 +45,23 @@ describe('fitColumns', () => {
       .toSorted((a, b) => b.minWidth - a.minWidth)
       .slice(0, MAX_COLUMNS)
     expect(fitColumns(widest, 872)).toHaveLength(MAX_COLUMNS)
+  })
+})
+
+describe('getSameColumns', () => {
+  const id = '00000000-0000-4000-a000-000000000001'
+  const otherId = '00000000-0000-4000-a000-000000000002'
+  const getKeys = (filters: object) => [...getSameColumns(ReportFiltersSchema.parse(filters))]
+
+  it('names the hardware columns that say the same in every row', () => {
+    expect(getKeys({ type: 'handheld', deviceIds: [id] })).toEqual(['device', 'soc'])
+    expect(getKeys({ type: 'pc', gpuIds: [id] })).toEqual(['gpu'])
+  })
+
+  it('keeps the device when reports of other devices are in the list too', () => {
+    expect(getKeys({ type: 'handheld' })).toEqual([])
+    expect(getKeys({ type: 'handheld', deviceIds: [id, otherId] })).toEqual([])
+    expect(getKeys({ type: 'handheld', deviceIds: [id], socIds: [id] })).toEqual([])
+    expect(getKeys({ type: 'handheld', deviceIds: [id], sameChip: true })).toEqual([])
   })
 })

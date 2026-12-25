@@ -29,7 +29,7 @@ export function FilterRow(props: Props) {
         type="button"
         aria-expanded={isOpen ?? false}
         onClick={props.onOpen}
-        className="flex min-w-0 flex-1 cursor-pointer items-center py-2.5 pl-5 text-left focus-visible:-outline-offset-3"
+        className="flex min-w-0 flex-1 cursor-pointer items-center py-2 pl-5 text-left focus-visible:-outline-offset-3"
       >
         <span className="min-w-0 flex-1">
           <span className="block text-sm leading-5 text-soft">{name}</span>

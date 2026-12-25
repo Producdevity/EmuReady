@@ -4,7 +4,7 @@ const ROWS = 9
 
 export function PanelSkeleton() {
   return (
-    <div aria-busy className="px-4 desk:px-5">
+    <div aria-busy className="px-4">
       <span className="sr-only">Loading</span>
       {Array.from({ length: ROWS }, (_, index) => (
         <div key={index} className="flex min-h-13 items-center gap-3">

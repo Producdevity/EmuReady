@@ -11,7 +11,7 @@ export function OptionGroupList(props: Props) {
   return (
     <section>
       <h3 className={panelHeadingClassName}>{`${props.title}, ${props.groups.length}`}</h3>
-      <ul className="grid grid-cols-2 gap-x-2 px-2 pb-2 desk:px-3">
+      <ul className="grid grid-cols-2 gap-x-2 px-2 pb-2">
         {props.groups.map((group) => (
           <li key={group.name}>
             <button

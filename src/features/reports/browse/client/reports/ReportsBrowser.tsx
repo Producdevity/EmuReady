@@ -4,6 +4,7 @@ import { SortSelect } from '@/components/ui'
 import { REPORT_KINDS } from '@/data/report-kinds'
 import { BrowseLayout } from '@/features/reports/browse/client/BrowseLayout'
 import { countText } from '@/features/reports/browse/client/filters/filter-text'
+import { MoreReports } from '@/features/reports/browse/client/results/MoreReports'
 import { NoResults } from '@/features/reports/browse/client/results/NoResults'
 import { ResultPages } from '@/features/reports/browse/client/results/ResultPages'
 import { ResultsArea } from '@/features/reports/browse/client/results/ResultsArea'
@@ -75,9 +76,11 @@ export function ReportsBrowser(props: Props) {
             pages={pagination.pages}
             total={pagination.total}
             itemsPerPage={pagination.limit}
-            noun="report"
             onPageChange={browser.setPage}
           />
+        )}
+        {pagination && (
+          <MoreReports controls={controls} summary={summary} total={pagination.total} />
         )}
         {props.footer}
       </ResultsArea>
@@ -93,6 +96,7 @@ export function ReportsBrowser(props: Props) {
         type={reportsQuery.data?.type ?? type}
         reports={rows}
         columns={browser.shownColumns}
+        sameColumns={browser.sameColumns}
         sort={list.sort}
         sortDirection={list.sortDirection}
         onSort={browser.sortBy}

@@ -1,15 +1,11 @@
 import { Skeleton } from '@/components/ui'
-import { GameGrid } from './GameGrid'
+import { gameGridClassName } from './game-grid'
 
 const COVERS = 12
 
-interface Props {
-  isNarrow: boolean
-}
-
-export function GameSkeletons(props: Props) {
+export function GameSkeletons() {
   return (
-    <GameGrid isNarrow={props.isNarrow}>
+    <ul className={gameGridClassName}>
       {Array.from({ length: COVERS }, (_, index) => (
         <li key={index}>
           <Skeleton className="aspect-3/4 rounded-cover" />
@@ -17,6 +13,6 @@ export function GameSkeletons(props: Props) {
           <Skeleton className="mt-2.5 h-3.5 w-3/5" />
         </li>
       ))}
-    </GameGrid>
+    </ul>
   )
 }

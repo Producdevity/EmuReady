@@ -155,6 +155,7 @@ export function useReportFilters(options: Options) {
     myDevices,
     myGraphics,
     isMineOn: isMyHardwareOn(filters, mine),
+    ownHardwareIds: type === 'handheld' ? mine.deviceIds : mine.gpuIds,
     change,
     changeGradually: state.changeGradually,
     finishChange: state.finishChange,

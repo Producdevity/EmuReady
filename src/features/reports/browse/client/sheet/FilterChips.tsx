@@ -7,6 +7,7 @@ import {
 } from '@/features/reports/browse/client/filters/active-filters'
 import { useRatingLabels } from '@/features/reports/browse/client/filters/useRatingLabels'
 import { type ReportFilterControls } from '@/features/reports/browse/client/filters/useReportFilters'
+import { cn } from '@/lib/utils'
 
 interface Props {
   controls: ReportFilterControls
@@ -65,22 +66,33 @@ export function FilterChips(props: Props) {
   }
 
   return (
-    <ul aria-label="Active filters" className="flex flex-wrap items-center gap-2.5">
-      {groups.map((group, groupIndex) => (
-        <li key={group.id} className="contents">
-          {groupIndex > 0 && <span className="text-sm text-soft">and</span>}
+    <ul
+      aria-label="Active filters"
+      className="-mx-(--page-side) flex scrollbar-hide items-center gap-2.5 overflow-x-auto px-(--page-side) py-1.5"
+    >
+      {groups.map((group) => (
+        <li
+          key={group.id}
+          className={cn(
+            'flex shrink-0 items-center',
+            group.values.length > 1 && 'rounded-xl bg-well p-1 shadow-sunken',
+          )}
+        >
           {group.values.map((value, valueIndex) => {
             const label = group.name ? `${group.name}: ${value.label}` : value.label
             return (
               <span key={value.id} className="contents">
-                {valueIndex > 0 && <span className="text-sm text-soft">or</span>}
+                {valueIndex > 0 && <span className="px-1.75 text-sm text-soft">or</span>}
                 <button
                   type="button"
                   aria-label={`Remove ${label}`}
                   onClick={() => controls.change(value.filtersWithout, value.eventWithout)}
-                  className="inline-flex min-h-11 max-w-full cursor-pointer items-center gap-2 rounded-lg bg-card-face pr-2.5 pl-3.5 text-left text-[0.9375rem] leading-5 font-medium shadow-low"
+                  className={cn(
+                    'inline-flex cursor-pointer items-center gap-2 rounded-lg bg-card-face pr-2.5 pl-3.5 text-[0.9375rem] font-medium whitespace-nowrap shadow-low',
+                    group.values.length > 1 ? 'h-9' : 'h-11',
+                  )}
                 >
-                  <span className="min-w-0 wrap-anywhere">{label}</span>
+                  {label}
                   <X aria-hidden className="size-4 shrink-0 text-soft" />
                 </button>
               </span>
@@ -89,7 +101,7 @@ export function FilterChips(props: Props) {
         </li>
       ))}
       {controls.activeCount > 1 && (
-        <li>
+        <li className="shrink-0">
           <Button variant="link" size="sm" onClick={props.onClear} className="h-11 px-2">
             Clear all
           </Button>

@@ -10,7 +10,9 @@ import { useFilterSummary } from '@/features/reports/browse/client/filters/useFi
 import { useRatingLabels } from '@/features/reports/browse/client/filters/useRatingLabels'
 import { useReportFilters } from '@/features/reports/browse/client/filters/useReportFilters'
 import { useFilterPanels } from '@/features/reports/browse/client/panels/useFilterPanels'
+import { MoreReports } from '@/features/reports/browse/client/results/MoreReports'
 import { NoResults } from '@/features/reports/browse/client/results/NoResults'
+import { showResultTitle } from '@/features/reports/browse/client/results/result-title'
 import { ResultPages } from '@/features/reports/browse/client/results/ResultPages'
 import { ResultsArea } from '@/features/reports/browse/client/results/ResultsArea'
 import { TitleSkeleton } from '@/features/reports/browse/client/results/TitleSkeleton'
@@ -20,7 +22,10 @@ import {
   readGameList,
   writeGameList,
 } from '@/features/reports/browse/shared/address/list-address'
-import { hidesGamesWithoutReports } from '@/features/reports/browse/shared/filter-edits'
+import {
+  hasHardware,
+  hidesGamesWithoutReports,
+} from '@/features/reports/browse/shared/filter-edits'
 import {
   type GameSort,
   GAMES_PER_PAGE,
@@ -66,6 +71,7 @@ export function GamesPage() {
       ...list,
       scope: hidesGamesWithoutReports(controls.applied) ? 'withReports' : list.scope,
       limit: GAMES_PER_PAGE,
+      ownHardwareIds: hasHardware(controls.applied) ? [] : controls.ownHardwareIds,
     },
     { enabled: controls.isReady, placeholderData: keepPreviousData },
   )
@@ -120,17 +126,18 @@ export function GamesPage() {
         query={gamesQuery}
         subject="Games"
         hasData={games !== undefined}
-        skeleton={<GameSkeletons isNarrow={panels.panel !== null} />}
+        skeleton={<GameSkeletons />}
       >
         {games?.length === 0 ? (
           <NoResults controls={controls} onClear={clear} />
         ) : (
-          <GameGrid isNarrow={panels.panel !== null}>
+          <GameGrid gameIds={(games ?? []).map((game) => game.id)}>
             {games?.map((game, index) => (
-              <li key={game.id}>
+              <li key={game.id} data-item={game.id} className="rounded-cover">
                 <GameCard
                   game={game}
                   ratingLabels={ratingLabels}
+                  type={type}
                   preload={index < COVERS_IN_FIRST_ROW}
                 />
               </li>
@@ -143,12 +150,14 @@ export function GamesPage() {
             pages={pagination.pages}
             total={pagination.total}
             itemsPerPage={pagination.limit}
-            noun="game"
             onPageChange={(page) => {
               changeList({ page })
-              window.scrollTo({ top: 0 })
+              showResultTitle()
             }}
           />
+        )}
+        {pagination && (
+          <MoreReports controls={controls} summary={summary} total={pagination.total} />
         )}
         <AddGameLink />
       </ResultsArea>

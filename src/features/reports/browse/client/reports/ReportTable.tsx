@@ -1,9 +1,12 @@
 import { type ReactNode, useCallback, useState } from 'react'
 import { REPORT_KINDS, reportHref } from '@/data/report-kinds'
 import { type ReportSort } from '@/features/reports/browse/shared/report-browse.schemas'
+import { useArrowFocus } from '@/hooks/useArrowFocus'
+import { useListMotion } from '@/hooks/useListMotion'
+import { useReturnToOpened } from '@/hooks/useReturnToOpened'
 import { type ListingType } from '@/schemas/common'
 import { type SortDirection } from '@/types/api'
-import { COLUMN_GAP, fitColumns, type ReportColumn } from './report-columns'
+import { COLUMN_GAP, fitColumns, type ReportColumn, type ReportColumnKey } from './report-columns'
 import { type ReportRow } from './report-row'
 import { ReportCell } from './ReportCell'
 import { ReportColumnHeader } from './ReportColumnHeader'
@@ -14,6 +17,8 @@ interface Props {
   type: ListingType
   reports: ReportRow[]
   columns: ReportColumn[]
+  /** Columns that are left out because the filters give them one answer. */
+  sameColumns: ReportColumnKey[]
   sort: ReportSort
   sortDirection: SortDirection
   onSort: (sort: ReportSort) => void
@@ -23,7 +28,14 @@ interface Props {
 export function ReportTable(props: Props) {
   const [width, setWidth] = useState(0)
   const columns = width === 0 ? props.columns : fitColumns(props.columns, width - ROW_PADDING * 2)
-  const shown = new Set(columns.map((column) => column.key))
+  const shown = new Set([...columns.map((column) => column.key), ...props.sameColumns])
+  const listRef = useReturnToOpened<HTMLTableSectionElement>(true)
+  useListMotion(
+    listRef,
+    props.reports.map((report) => report.id),
+    'rows',
+  )
+  useArrowFocus(listRef, '[data-report-link]')
   const row = {
     gridTemplateColumns: columns.map(getTrack).join(' '),
     columnGap: COLUMN_GAP,
@@ -53,10 +65,11 @@ export function ReportTable(props: Props) {
           ))}
         </tr>
       </thead>
-      <tbody className="block inset-lines rounded-list bg-surface">
+      <tbody ref={listRef} className="block inset-lines rounded-list bg-surface">
         {props.reports.map((report) => (
           <tr
             key={report.id}
+            data-item={report.id}
             className="relative grid min-h-16.5 items-center  py-2.5 first:rounded-t-[inherit] last:rounded-b-[inherit] hover:bg-accent/5"
             style={row}
           >

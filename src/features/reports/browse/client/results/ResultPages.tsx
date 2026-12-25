@@ -1,6 +1,5 @@
 import { ChevronLeft, ChevronRight } from 'lucide-react'
 import { Fragment } from 'react'
-import { countText } from '@/features/reports/browse/client/filters/filter-text'
 import { PageButton } from './PageButton'
 import { getShownPages } from './shown-pages'
 
@@ -9,17 +8,12 @@ interface Props {
   pages: number
   total: number
   itemsPerPage: number
-  /** For one page of results, such as "12 games". */
-  noun: string
   onPageChange: (page: number) => void
 }
 
 export function ResultPages(props: Props) {
   const { page, pages, total, itemsPerPage, onPageChange } = props
-  if (total === 0) return null
-  if (pages <= 1) {
-    return <p className="mt-6 text-center text-soft tabular-nums">{countText(props.noun, total)}</p>
-  }
+  if (pages <= 1) return null
 
   const first = (page - 1) * itemsPerPage + 1
   const last = Math.min(page * itemsPerPage, total)

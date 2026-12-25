@@ -1,6 +1,8 @@
 import Link from 'next/link'
 import { Cover, List, RatingRail } from '@/components/ui'
 import { reportHref } from '@/data/report-kinds'
+import { useArrowFocus } from '@/hooks/useArrowFocus'
+import { useReturnToOpened } from '@/hooks/useReturnToOpened'
 import { type ListingType } from '@/schemas/common'
 import getGameImageUrl from '@/utils/images/getGameImageUrl'
 import { getHardware, type ReportRow } from './report-row'
@@ -13,10 +15,17 @@ interface Props {
 
 /** The reports on a phone. */
 export function ReportCards(props: Props) {
+  const listRef = useReturnToOpened<HTMLUListElement>(true)
+  useArrowFocus(listRef, '[data-item] > a')
+
   return (
-    <List surface="flat">
+    <List ref={listRef} surface="flat">
       {props.reports.map((report) => (
-        <li key={report.id} className="first:rounded-t-[inherit] last:rounded-b-[inherit]">
+        <li
+          key={report.id}
+          data-item={report.id}
+          className="first:rounded-t-[inherit] last:rounded-b-[inherit]"
+        >
           <Link
             href={reportHref(props.type, report.id)}
             className="flex min-h-16 items-center gap-3 rounded-[inherit] px-3.5 py-3"

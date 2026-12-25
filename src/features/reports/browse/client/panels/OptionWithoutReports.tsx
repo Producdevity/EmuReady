@@ -8,7 +8,7 @@ interface Props {
 
 export function OptionWithoutReports(props: Props) {
   return (
-    <li className="flex min-h-13 items-center gap-3 px-4 py-1.5 desk:px-5">
+    <li className="flex min-h-13 items-center gap-3 px-4 py-1.5">
       <span className="min-w-0 flex-1">
         <span className="block text-[0.9375rem] leading-5 font-medium text-soft wrap-anywhere">
           {props.name}

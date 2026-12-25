@@ -12,7 +12,7 @@ import { TwoLines } from './TwoLines'
 interface Props {
   report: ReportRow
   column: ReportColumnKey
-  /** Columns on screen, so no fact stands in a row twice. */
+  /** Columns that are on screen or need not be, so no fact stands in a row twice. */
   shown: ReadonlySet<ReportColumnKey>
   href: string
   saveButton: ReactNode
@@ -36,6 +36,7 @@ export function ReportCell(props: Props) {
             name={
               <Link
                 href={props.href}
+                data-report-link
                 className="outline-none after:absolute after:inset-0 after:rounded-[inherit] focus-visible:after:outline-3 focus-visible:after:-outline-offset-3 focus-visible:after:outline-accent"
               >
                 {report.game.title}

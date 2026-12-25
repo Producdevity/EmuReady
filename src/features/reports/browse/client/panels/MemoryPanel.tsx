@@ -45,7 +45,7 @@ export function MemoryPanel(props: Props) {
     return (
       <section aria-label={title}>
         <h3 className={panelHeadingClassName}>{title}</h3>
-        <div className="grid grid-cols-[repeat(auto-fill,minmax(5.5rem,1fr))] gap-3 px-4 pt-1 pb-3 desk:px-5">
+        <div className="grid grid-cols-[repeat(auto-fill,minmax(5.5rem,1fr))] gap-3 px-4 pt-1 pb-3">
           {summary.memorySizes?.map((size) => (
             <Button
               key={size}

@@ -58,7 +58,7 @@ export function SettingValuesPanel(props: Props) {
     if (!valuesQuery.data) return <PanelSkeleton />
     if (found.length === 0) {
       return (
-        <p className="px-4 py-2 text-soft desk:px-5">
+        <p className="px-4 py-2 text-soft">
           {values.length === 0
             ? 'No reports with these filters have a value.'
             : `No values found for “${search.trim()}”.`}

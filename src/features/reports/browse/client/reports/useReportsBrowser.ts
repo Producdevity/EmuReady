@@ -8,6 +8,7 @@ import { useAddress } from '@/features/reports/browse/client/address/useAddress'
 import { useFilterSummary } from '@/features/reports/browse/client/filters/useFilterSummary'
 import { useReportFilters } from '@/features/reports/browse/client/filters/useReportFilters'
 import { useFilterPanels } from '@/features/reports/browse/client/panels/useFilterPanels'
+import { showResultTitle } from '@/features/reports/browse/client/results/result-title'
 import { addressQuery } from '@/features/reports/browse/shared/address/address-params'
 import { writeFilters } from '@/features/reports/browse/shared/address/filter-address'
 import {
@@ -27,7 +28,7 @@ import { useSearchTracking } from '@/hooks/useSearchTracking'
 import { api } from '@/lib/api'
 import { type ListingType } from '@/schemas/common'
 import { Prisma } from '@orm'
-import { REPORT_COLUMNS } from './report-columns'
+import { getSameColumns, REPORT_COLUMNS } from './report-columns'
 
 const ReportsPerPageSchema = z.literal(REPORTS_PER_PAGE_OPTIONS)
 
@@ -62,7 +63,10 @@ export function useReportsBrowser(type: ListingType) {
     { filters: controls.applied, ...list },
     { enabled: controls.isReady, placeholderData: keepPreviousData },
   )
-  const columns = REPORT_COLUMNS[type][controls.myDevices.isSignedIn ? 'signedIn' : 'signedOut']
+  const sameColumns = getSameColumns(controls.filters)
+  const columns = REPORT_COLUMNS[type][
+    controls.myDevices.isSignedIn ? 'signedIn' : 'signedOut'
+  ].filter((column) => !sameColumns.includes(column.key))
   const visibility = useColumnVisibility(columns, { storageKey: storageKeys.reportColumns[type] })
 
   const trackSearch = useSearchTracking(type === 'handheld' ? 'handheld_reports' : 'pc_reports')
@@ -83,12 +87,13 @@ export function useReportsBrowser(type: ListingType) {
     reports: reportsQuery.data?.reports,
     pagination: reportsQuery.data?.pagination,
     columns,
+    sameColumns,
     visibility,
     shownColumns: columns.filter((column) => visibility.isColumnVisible(column.key)),
     clear: () => controls.clear(),
     setPage: (page: number) => {
       changeList({ page })
-      window.scrollTo({ top: 0 })
+      showResultTitle()
     },
     setLimit: (limit: ReportsPerPage) => {
       setSavedLimit(limit)

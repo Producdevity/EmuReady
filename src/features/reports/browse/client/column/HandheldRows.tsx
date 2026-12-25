@@ -22,6 +22,8 @@ export function HandheldRows(props: Props) {
   if (filters.type !== 'handheld') return null
 
   const { sameChip } = summary
+  const hasOtherDevices =
+    filters.deviceIds.length > myDevices.devices.length || filters.socIds.length > 0
   const hasSameChipRow =
     filters.deviceIds.length > 0 && (filters.sameChip || (sameChip?.more ?? 0) > 0)
 
@@ -55,7 +57,7 @@ export function HandheldRows(props: Props) {
       )}
       {myDevices.devices.length > 0 && (
         <FilterSwitch
-          label={myDevices.devices.length === 1 ? 'My device' : 'My devices'}
+          label={getMyDeviceLabel(myDevices.devices.length, isMineOn, hasOtherDevices)}
           detail={isMineOn ? null : getDeviceNames(myDevices.devices)}
           checked={isMineOn}
           onChange={controls.toggleMine}
@@ -76,6 +78,11 @@ export function HandheldRows(props: Props) {
       )}
     </>
   )
+}
+
+function getMyDeviceLabel(owned: number, isOn: boolean, hasOthers: boolean) {
+  const label = owned === 1 ? 'My device' : 'My devices'
+  return hasOthers && !isOn ? `Only ${label.toLowerCase()}` : label
 }
 
 function getSameChipDetail(sameChip: { chips: string[]; more: number }) {

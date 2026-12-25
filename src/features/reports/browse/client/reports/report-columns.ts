@@ -1,4 +1,5 @@
 import { type ReportSort } from '@/features/reports/browse/shared/report-browse.schemas'
+import { type ReportFilters } from '@/features/reports/browse/shared/report-filters.schemas'
 import { type ColumnDefinition } from '@/hooks/useColumnVisibility'
 import { type ListingType } from '@/schemas/common'
 
@@ -92,6 +93,14 @@ function getColumns(type: ListingType, isSignedIn: boolean): ReportColumn[] {
 export const REPORT_COLUMNS = {
   handheld: { signedIn: getColumns('handheld', true), signedOut: getColumns('handheld', false) },
   pc: { signedIn: getColumns('pc', true), signedOut: getColumns('pc', false) },
+}
+
+/** The columns that would say the same in every row, because one device or card is chosen. */
+export function getSameColumns(filters: ReportFilters): ReportColumnKey[] {
+  if (filters.type === 'pc') return filters.gpuIds.length === 1 ? ['gpu'] : []
+  const isOneDevice =
+    filters.deviceIds.length === 1 && filters.socIds.length === 0 && !filters.sameChip
+  return isOneDevice ? ['device', 'soc'] : []
 }
 
 /** The columns that make place last come first. One that someone added stays before the others. */

@@ -121,7 +121,7 @@ export function OptionPanel(props: Props) {
   function renderFound() {
     if (found.withReports.length + found.withoutReportsCount === 0) {
       return (
-        <p className="px-4 py-4 text-soft desk:px-5">{`No ${text.noun}s found for “${search.trim()}”.`}</p>
+        <p className="px-4 py-4 text-soft">{`No ${text.noun}s found for “${search.trim()}”.`}</p>
       )
     }
     return (

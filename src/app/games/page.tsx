@@ -16,7 +16,7 @@ export default function Page() {
     <Suspense
       fallback={
         <BrowseSkeleton title="Games">
-          <GameSkeletons isNarrow={false} />
+          <GameSkeletons />
         </BrowseSkeleton>
       }
     >

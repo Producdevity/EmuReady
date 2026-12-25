@@ -5,12 +5,17 @@ import { Button } from '@/components/ui'
 import { useMediaQuery } from '@/hooks/useMediaQuery'
 import { cn } from '@/lib/utils'
 import { FilterColumn, type FilterColumnProps } from './column/FilterColumn'
+import { ResultSearch } from './column/ResultSearch'
 import { FilterPanel } from './panels/FilterPanel'
+import { PanelOverColumn } from './panels/PanelOverColumn'
+import { RESULT_TITLE_ID } from './results/result-title'
 import { FilterChips } from './sheet/FilterChips'
 import { FilterSheet } from './sheet/FilterSheet'
 
-interface Props extends Omit<FilterColumnProps, 'children'> {
+interface Props extends Omit<FilterColumnProps, 'children' | 'search'> {
   title: ReactNode
+  /** Names the search field, such as "Search in these games". */
+  searchLabel: string
   /** Switches of one list in the filter column. */
   filterSwitches?: ReactNode
   /** Controls of the results: beside the title on a wide screen, beside "Filters" on a phone. */
@@ -28,17 +33,22 @@ export function BrowseLayout(props: Props) {
   const isWide = useMediaQuery(WIDE_QUERY)
   const hasPanel = isWide && panels.panel !== null
 
-  const column = (
-    <FilterColumn
-      controls={controls}
-      summary={summary}
-      panels={panels}
-      searchLabel={props.searchLabel}
-      hidesSystem={props.hidesSystem}
-    >
-      {props.filterSwitches}
-    </FilterColumn>
-  )
+  const search = <ResultSearch controls={controls} label={props.searchLabel} />
+
+  function renderColumn(columnSearch?: ReactNode) {
+    return (
+      <FilterColumn
+        controls={controls}
+        summary={summary}
+        panels={panels}
+        search={columnSearch}
+        hidesSystem={props.hidesSystem}
+      >
+        {props.filterSwitches}
+      </FilterColumn>
+    )
+  }
+
   const panel = panels.panel && (
     <FilterPanel
       panel={panels.panel}
@@ -49,16 +59,32 @@ export function BrowseLayout(props: Props) {
   )
 
   return (
-    <div className="page-width grid items-start gap-6.5 pt-6 pb-8 desk:grid-cols-[20rem_minmax(0,1fr)] desk:pt-5.5 xl:grid-cols-[20.75rem_minmax(0,1fr)] xl:gap-9">
-      <aside
-        aria-label="Filters"
-        className="sticky top-(--header-height) -mx-1.5 max-h-[calc(100dvh-var(--header-height))] scrollbar-hide overflow-y-auto px-1.5 pt-1.5 pb-6 max-desk:hidden"
+    <div className="page-width flex flex-col pt-6 max-desk:min-h-[calc(100dvh-var(--header-height))] desk:grid desk:grid-cols-[20rem_minmax(0,1fr)] desk:items-start desk:gap-6.5 desk:pt-5.5 desk:pb-8 xl:grid-cols-[20.75rem_minmax(0,1fr)] xl:gap-9">
+      <div
+        className={cn(
+          'sticky top-(--header-height) -mx-1.5 max-desk:hidden',
+          hasPanel && 'h-[calc(100dvh-var(--header-height))]',
+        )}
       >
-        {column}
-      </aside>
-      <div className="min-w-0">
+        <aside
+          aria-label="Filters"
+          className={cn(
+            'max-h-[calc(100dvh-var(--header-height))] scrollbar-hide overflow-y-auto mask-b-from-[calc(100%-1.5rem)] px-1.5 pt-1.5 pb-6 transition-opacity duration-140',
+            hasPanel && 'invisible opacity-0',
+          )}
+        >
+          {renderColumn()}
+        </aside>
+        {hasPanel && <PanelOverColumn openedAt={panels.openedAt}>{panel}</PanelOverColumn>}
+      </div>
+      <div className="flex min-w-0 flex-1 flex-col">
         <div className="flex flex-wrap items-center gap-x-4 gap-y-3 desk:min-h-12.5">
-          <h1 aria-live="polite" className="text-title max-desk:basis-full desk:mr-auto">
+          <h1
+            id={RESULT_TITLE_ID}
+            tabIndex={-1}
+            aria-live="polite"
+            className="text-title outline-none max-xl:basis-full desk:mr-auto max-[83rem]:xl:text-[1.75rem]"
+          >
             {props.title}
           </h1>
           {controls.activeCount > 1 && (
@@ -66,36 +92,27 @@ export function BrowseLayout(props: Props) {
               Clear all
             </Button>
           )}
-          <div className="max-desk:hidden">{props.wideControls}</div>
-          <div className="grid w-full grid-cols-2 gap-3 desk:hidden">
-            <Button
-              variant="secondary"
-              icon={SlidersHorizontal}
-              onClick={() => panels.setSheet(true)}
-            >
-              Filters
-              {controls.activeCount > 0 && (
-                <span className="rounded-tag bg-fill px-1.75 text-[0.8125rem] leading-5 text-on-fill tabular-nums">
-                  {controls.activeCount}
-                  <span className="sr-only"> active</span>
-                </span>
-              )}
-            </Button>
-            {props.phoneControls}
+          <div className="max-w-62.5 min-w-35 flex-1 max-xl:max-w-none max-desk:hidden">
+            {search}
           </div>
+          <div className="max-desk:hidden">{props.wideControls}</div>
           <div className="w-full empty:hidden desk:hidden">
             <FilterChips controls={controls} onClear={props.onClear} />
           </div>
         </div>
-        <div
-          className={cn(
-            'mt-4.5 grid items-start gap-6 desk:mt-5.5',
-            hasPanel && 'xl:grid-cols-[30rem_minmax(0,1fr)]',
+        <div className="mt-4.5 min-w-0 desk:mt-5.5">{props.children}</div>
+      </div>
+      <div className="pointer-events-none sticky bottom-0 z-20 -mx-(--page-side) grid grid-cols-2 gap-3 bg-linear-to-t from-ground from-60% px-(--page-side) pt-6 pb-[max(1rem,env(safe-area-inset-bottom))] *:pointer-events-auto *:h-12.5 *:shadow-floating desk:hidden">
+        <Button variant="secondary" icon={SlidersHorizontal} onClick={() => panels.setSheet(true)}>
+          Filters
+          {controls.activeCount > 0 && (
+            <span className="rounded-tag bg-fill px-1.75 text-[0.8125rem] leading-5 text-on-fill tabular-nums">
+              {controls.activeCount}
+              <span className="sr-only"> active</span>
+            </span>
           )}
-        >
-          {hasPanel && panel}
-          <div className={cn('min-w-0', hasPanel && 'max-xl:hidden')}>{props.children}</div>
-        </div>
+        </Button>
+        {props.phoneControls}
       </div>
       {!isWide && (
         <FilterSheet
@@ -103,7 +120,7 @@ export function BrowseLayout(props: Props) {
           controls={controls}
           onClear={props.onClear}
           showLabel={props.showLabel}
-          column={column}
+          column={renderColumn(search)}
           panel={panel}
         />
       )}

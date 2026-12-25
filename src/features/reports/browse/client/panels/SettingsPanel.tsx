@@ -51,13 +51,11 @@ export function SettingsPanel(props: Props) {
     if (!fieldsQuery.data) return <PanelSkeleton />
     if (fields.length === 0) {
       return (
-        <p className="px-4 py-2 text-soft desk:px-5">{`No reports for ${emulator.name} have settings.`}</p>
+        <p className="px-4 py-2 text-soft">{`No reports for ${emulator.name} have settings.`}</p>
       )
     }
     if (found.length === 0) {
-      return (
-        <p className="px-4 py-2 text-soft desk:px-5">{`No settings found for “${search.trim()}”.`}</p>
-      )
+      return <p className="px-4 py-2 text-soft">{`No settings found for “${search.trim()}”.`}</p>
     }
     return [...Map.groupBy(found, (field) => field.category)].map(([category, categoryFields]) => (
       <section key={category} aria-label={category}>

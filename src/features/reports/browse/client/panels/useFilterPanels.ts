@@ -7,12 +7,17 @@ export type FilterPanelId =
 /** Which panel is open, and whether the phone shows the sheet with all filters. */
 export function useFilterPanels() {
   const [panel, setPanel] = useState<FilterPanelId | null>(null)
+  const [openedAt, setOpenedAt] = useState<number | null>(null)
   const [isSheetOpen, setIsSheetOpen] = useState(false)
   const openerRef = useRef<HTMLElement | null>(null)
 
   const openPanel = useCallback((next: FilterPanelId) => {
     const focused = document.activeElement
-    if (focused instanceof HTMLElement) openerRef.current = focused
+    if (focused instanceof HTMLElement) {
+      openerRef.current = focused
+      const { top, height } = focused.getBoundingClientRect()
+      setOpenedAt(top + height / 2)
+    }
     setPanel(next)
   }, [])
 
@@ -49,6 +54,8 @@ export function useFilterPanels() {
 
   return {
     panel,
+    /** Where in the window the row stands that opened the panel. */
+    openedAt,
     openPanel,
     closePanel,
     togglePanel: (id: FilterPanelId) => (panel === id ? closePanel() : openPanel(id)),
