@@ -1,4 +1,4 @@
-import { startOfMinute, startOfWeek, startOfMonth, subHours } from 'date-fns'
+import { startOfMinute, startOfWeek, startOfMonth, subDays, subHours } from 'date-fns'
 import { API_KEY_LIMITS } from '@/data/constants'
 import { AppError, ResourceError } from '@/lib/errors'
 import { logger } from '@/lib/logger'
@@ -18,6 +18,9 @@ const USAGE_WINDOW_FACTORY: Record<ApiUsagePeriod, (now: Date) => Date> = {
   [ApiUsagePeriod.WEEK]: (now) => startOfWeek(now, { weekStartsOn: 1 }),
   [ApiUsagePeriod.MONTH]: (now) => startOfMonth(now),
 }
+
+/** The longest look back at minutes is the total of the last 24 hours. */
+const MINUTE_RETENTION_DAYS = 7
 
 export type ApiKeyWithUser = Prisma.ApiKeyGetPayload<{
   include: typeof ApiKeysRepository.includes.base
@@ -373,6 +376,17 @@ export class ApiKeyUsageRepository extends BaseRepository {
         select: ApiKeyUsageRepository.selectors.series,
         orderBy: { windowStart: Prisma.SortOrder.desc },
         take: limit,
+      }),
+    )
+  }
+
+  async deleteExpiredMinutes(now: Date): Promise<void> {
+    await this.handleDatabaseOperation(() =>
+      this.prisma.apiKeyUsage.deleteMany({
+        where: {
+          period: ApiUsagePeriod.MINUTE,
+          windowStart: { lt: subDays(now, MINUTE_RETENTION_DAYS) },
+        },
       }),
     )
   }
