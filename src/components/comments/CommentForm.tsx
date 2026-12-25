@@ -8,8 +8,8 @@ import { useSubmitWithHumanVerification } from '@/features/human-verification/cl
 import { MarkdownEditor } from '@/lib/dynamic-imports'
 import { logger } from '@/lib/logger'
 import toast from '@/lib/toast'
+import { focusElement } from '@/utils/focusElement'
 import { validateMarkdown } from '@/utils/markdown'
-import { focusElement } from './focusElement'
 
 interface Props {
   parentId?: string

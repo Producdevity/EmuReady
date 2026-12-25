@@ -7,6 +7,7 @@ import { trackEvent } from '@/lib/analytics'
 import { api } from '@/lib/api'
 import { logger } from '@/lib/logger'
 import toast from '@/lib/toast'
+import { focusElement } from '@/utils/focusElement'
 import getErrorMessage from '@/utils/getErrorMessage'
 
 interface Props {
@@ -48,7 +49,7 @@ export function NotificationReply(props: Props) {
 
   if (state === 'posted') {
     return (
-      <output className="mt-2 block text-soft" ref={(element) => element?.focus()} tabIndex={-1}>
+      <output className="mt-2 block text-soft" ref={focusElement} tabIndex={-1}>
         Your reply was posted.
       </output>
     )
@@ -68,7 +69,7 @@ export function NotificationReply(props: Props) {
       {state === 'open' && (
         <form id={id} onSubmit={post} className="mt-2.5">
           <TextArea
-            ref={(element) => element?.focus()}
+            ref={focusElement}
             aria-label={`Reply to ${name}`}
             placeholder={`Reply to ${name}`}
             value={content}
