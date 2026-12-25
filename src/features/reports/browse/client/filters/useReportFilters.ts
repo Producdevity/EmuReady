@@ -1,6 +1,5 @@
 import { useCallback, useEffect, useRef } from 'react'
 import { isDeepEqual } from 'remeda'
-import storageKeys from '@/data/storageKeys'
 import { type Address } from '@/features/reports/browse/client/address/useAddress'
 import { useFilterState } from '@/features/reports/browse/client/address/useFilterState'
 import {
@@ -19,10 +18,8 @@ import {
   type ReportFilters,
   ReportFiltersSchema,
 } from '@/features/reports/browse/shared/report-filters.schemas'
-import { useLocalStorage } from '@/hooks/useLocalStorage'
 import { type MyDevice, useMyDevices } from '@/hooks/useMyDevices'
 import { filterAnalytics, type SelectableFilter } from '@/lib/analytics/filterAnalytics'
-import { BooleanPreferenceSchema } from '@/schemas/preferences'
 import { recallHardware, rememberHardware } from './other-type-memory'
 import { useOldRatings } from './useOldRatings'
 import { useSelectedOptions } from './useSelectedOptions'
@@ -58,25 +55,21 @@ export function useReportFilters(options: Options) {
     deviceIds: myDevices.devices.map((device) => device.id),
     gpuIds: myGraphics.map((card) => card.id),
   }
-  const [usesMyDevice, setUsesMyDevice] = useLocalStorage(
-    storageKeys.reportFilters.usesMyDevice,
-    true,
-    BooleanPreferenceSchema,
-  )
+  const start = {
+    deviceIds: myDevices.isStart ? mine.deviceIds : [],
+    socIds: myDevices.startChipIds,
+  }
   const isOverTime = useTimeLimit(SAVED_DEVICES_LIMIT_MS)
   const oldRatings = useOldRatings(address.params)
 
-  // An address without filters gets My device, unless it became empty by a choice on this page.
+  // An address without filters gets the own hardware, unless it became empty by a choice on this page.
   const isOpenedEmpty =
-    type === 'handheld' &&
-    !gameId &&
-    usesMyDevice &&
-    !address.isChosen &&
-    !hasFilterParams(address.params)
-  const isWaitingForDevices = isOpenedEmpty && myDevices.isPending && !isOverTime
-  const addsMyDevice = isOpenedEmpty && !myDevices.isPending && mine.deviceIds.length > 0
+    type === 'handheld' && !gameId && !address.isChosen && !hasFilterParams(address.params)
+  const isWaitingForHardware = isOpenedEmpty && myDevices.isPending && !isOverTime
+  const addsHardware =
+    isOpenedEmpty && !myDevices.isPending && start.deviceIds.length + start.socIds.length > 0
 
-  const isReady = !isWaitingForDevices && !addsMyDevice && !oldRatings.isPending
+  const isReady = !isWaitingForHardware && !addsHardware && !oldRatings.isPending
   const applied: ReportFilters = {
     ...state.applied,
     gameId,
@@ -91,7 +84,7 @@ export function useReportFilters(options: Options) {
   )
 
   useEffect(() => {
-    if (addsMyDevice) replaceFilters(toggleMyHardware(filters, mine))
+    if (addsHardware && filters.type === 'handheld') replaceFilters({ ...filters, ...start })
   })
 
   // My devices can also be changed in the header. A list that shows them then follows.
@@ -124,7 +117,7 @@ export function useReportFilters(options: Options) {
   function keepMyDeviceChoice(next: ReportFilters) {
     if (type !== 'handheld' || mine.deviceIds.length === 0) return
     const isOn = isMyHardwareOn(next, mine)
-    if (isOn !== isMyHardwareOn(filters, mine)) setUsesMyDevice(isOn, { notifyOnError: false })
+    if (isOn !== isMyHardwareOn(filters, mine)) myDevices.setIsStart(isOn)
   }
 
   function clear(writeMore?: (params: URLSearchParams) => void) {
@@ -138,10 +131,8 @@ export function useReportFilters(options: Options) {
     rememberHardware(filters)
     const hardware = recallHardware(type === 'handheld' ? 'pc' : 'handheld')
     const next = withOtherType(filters, hardware ?? '')
-    const isFirstVisit = hardware === null && usesMyDevice && !gameId
-    options.onTypeChange(
-      isFirstVisit && next.type === 'handheld' ? toggleMyHardware(next, mine) : next,
-    )
+    const isFirstVisit = hardware === null && !gameId
+    options.onTypeChange(isFirstVisit && next.type === 'handheld' ? { ...next, ...start } : next)
   }
 
   return {
@@ -170,7 +161,7 @@ export function useReportFilters(options: Options) {
     showMyDevices: (devices: MyDevice[]) => {
       const deviceIds = devices.map((device) => device.id)
       if (filters.type !== 'handheld' || deviceIds.length === 0) return
-      setUsesMyDevice(true, { notifyOnError: false })
+      myDevices.setIsStart(true)
       change({ ...filters, deviceIds, socIds: [], sameChip: false })
     },
     clear,

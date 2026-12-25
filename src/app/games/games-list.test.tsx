@@ -34,12 +34,16 @@ const game = {
 
 describe('games list', () => {
   const list = vi.fn<(input: unknown) => unknown>()
+  const saveSettings = vi.fn<(input: unknown) => unknown>()
   let currentUser: () => unknown
+  let preferences: unknown
 
   beforeEach(() => {
     window.localStorage.clear()
     session.isSignedIn = true
     currentUser = () => ({ role: Role.USER, permissions: [] })
+    preferences = { devicePreferences: [], socPreferences: [] }
+    saveSettings.mockReset().mockReturnValue({})
     list.mockReset().mockReturnValue(answer([game]))
   })
 
@@ -69,7 +73,11 @@ describe('games list', () => {
       }),
       'reportBrowse.optionTotals': () => ({ options: {}, memorySizes: [] }),
       'reportBrowse.selected': () => ({
-        options: { systemIds: [{ id: id(6), name: 'Nintendo Switch', detail: null }] },
+        options: {
+          systemIds: [{ id: id(6), name: 'Nintendo Switch', detail: null }],
+          deviceIds: [{ id: id(7), name: 'AYN Odin 2', detail: null }],
+          socIds: [{ id: id(8), name: 'Snapdragon 8 Gen 2', detail: null }],
+        },
         settings: [],
       }),
       'performanceScales.get': () => [
@@ -77,7 +85,8 @@ describe('games list', () => {
         { id: 3, rank: 3, label: 'Playable', description: null },
       ],
       'pcListings.presets.get': () => [],
-      'userPreferences.get': () => ({ devicePreferences: [], socPreferences: [] }),
+      'userPreferences.get': () => preferences,
+      'userPreferences.update': saveSettings,
       'users.me': () => currentUser(),
     })
     render(<GamesPage />, {
@@ -100,6 +109,43 @@ describe('games list', () => {
     expect(game).toHaveAttribute('href', `/games/${id(1)}`)
     expect(screen.getByRole('heading', { level: 1 })).toHaveTextContent('1 game')
     await waitFor(() => expect(game).toHaveTextContent('Perfect, 65 reports'))
+  })
+
+  describe('with saved hardware', () => {
+    const device = { id: id(7), modelName: 'Odin 2', brand: { name: 'AYN' } }
+    const save = (settings: object) => {
+      preferences = {
+        devicePreferences: [{ deviceId: device.id, device }],
+        socPreferences: [{ socId: id(8) }],
+        defaultToUserDevices: false,
+        defaultToUserSocs: false,
+        ...settings,
+      }
+    }
+
+    it.each([
+      { settings: {}, deviceIds: [], socIds: [] },
+      { settings: { defaultToUserDevices: true }, deviceIds: [id(7)], socIds: [] },
+      { settings: { defaultToUserSocs: true }, deviceIds: [], socIds: [id(8)] },
+    ])('starts as the profile says: $settings', async ({ settings, deviceIds, socIds }) => {
+      save(settings)
+      openPage()
+      await screen.findByText('Test Game')
+      expect(lastInput().filters).toMatchObject({ deviceIds, socIds })
+    })
+
+    it('saves the My device switch in the profile', async () => {
+      const user = userEvent.setup()
+      save({ defaultToUserDevices: true })
+      openPage()
+
+      await user.click(await screen.findByRole('switch', { name: /My device/ }))
+
+      await waitFor(() =>
+        expect(saveSettings).toHaveBeenCalledWith({ defaultToUserDevices: false }),
+      )
+      await waitFor(() => expect(lastInput().filters).toMatchObject({ deviceIds: [] }))
+    })
   })
 
   it.each([
