@@ -151,7 +151,6 @@
   --color-indigo-900: #1b2a7d;
   --color-indigo-950: #131c4f;
 
-  --animate-fade-in-up: fade-in-up 0.6s ease-out both;
   --animate-loading-line: loading-line 1.1s ease-in-out infinite alternate;
 
   @keyframes loading-line {
@@ -163,20 +162,9 @@
   --animate-row-leave: row-leave 0.2s cubic-bezier(0.4, 0, 1, 1) forwards;
 
   @keyframes row-leave {
-    from {
-      max-height: 8rem;
-    }
     to {
-      max-height: 0;
-      min-height: 0;
       opacity: 0;
-    }
-  }
-
-  @keyframes fade-in-up {
-    from {
-      opacity: 0;
-      transform: translateY(20px);
+      transform: translateX(-0.75rem);
     }
   }
 }

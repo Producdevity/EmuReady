@@ -88,7 +88,6 @@ const nextConfig: NextConfig = {
       '@clerk/nextjs',
       '@tanstack/react-query',
       'date-fns',
-      'framer-motion',
       'lucide-react',
       '@radix-ui/react-dialog',
       '@radix-ui/react-popover',

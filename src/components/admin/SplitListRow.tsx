@@ -29,7 +29,7 @@ export function SplitListRow(props: Props) {
       className={cn(
         'flex min-h-16 items-center pr-4 first:rounded-t-[inherit] last:rounded-b-[inherit] desk:pr-5',
         props.isOpen ? 'desk:bg-accent/10' : 'hover:bg-accent/5',
-        props.isLeaving && 'overflow-hidden motion-safe:animate-row-leave',
+        props.isLeaving && 'motion-safe:animate-row-leave',
       )}
     >
       {onSelect && (
