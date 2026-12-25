@@ -141,6 +141,8 @@ describe('private report history', () => {
     expect(screen.getAllByRole('link', { name: 'Edit report' })).toHaveLength(1)
     expect(await screen.findByRole('tab', { name: /Handheld.*21/ })).toBeInTheDocument()
     expect(screen.getByRole('button', { name: 'Waiting for review 2' })).toBeInTheDocument()
+    fireEvent.click(screen.getByRole('button', { name: 'Approved 18' }))
+    await waitFor(() => expect(requests.at(-1)?.status).toBe(ApprovalStatus.APPROVED))
     expect(requests.at(-1)).toMatchObject({ kind: 'handheld', page: 1 })
     expect(rawRequests.at(-1)).not.toHaveProperty('userId')
   })

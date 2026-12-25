@@ -23,7 +23,7 @@ export function UserHeading(props: Props) {
         <div className="min-w-0">
           <h1 className="text-title wrap-anywhere">{user.name ?? 'Anonymous'}</h1>
           <p className="text-soft">
-            Joined <LocalizedDate date={user.createdAt} format="monthYear" />
+            Joined <LocalizedDate date={user.createdAt} format="date" />
           </p>
         </div>
       </div>

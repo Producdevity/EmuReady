@@ -27,7 +27,15 @@ export function ReportRow(props: Props) {
           <ApprovalStatusBadge status={report.status} showText />
         )
       }
-      meta={<LocalizedDate date={report.createdAt} format="shortDate" />}
+      hasMetaOnPhones
+      meta={
+        <>
+          <p>
+            <LocalizedDate date={report.createdAt} format="shortDate" />
+          </p>
+          {report.voteCount > 0 && <p>{`${report.upvoteCount} of ${report.voteCount} helpful`}</p>}
+        </>
+      }
     />
   )
 }

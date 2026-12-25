@@ -1,16 +1,12 @@
 import { type ReactNode, useId } from 'react'
 import { cn } from '@/lib/utils'
-import { MixedToggle } from './MixedToggle'
 import { Toggle } from './Toggle'
 
 interface Props {
   label: string
   /** What the switch changes. */
   hint?: ReactNode
-  /** Mixed when the switch stands for several settings that differ. */
-  checked: boolean | 'mixed'
-  /** Whether the switch stands for several settings. */
-  isGroup?: boolean
+  checked: boolean
   onChange: (checked: boolean) => void
   disabled?: boolean
   className?: string
@@ -20,11 +16,6 @@ interface Props {
 export function SwitchField(props: Props) {
   const id = useId()
   const hintId = `${id}-hint`
-  const shared = {
-    onChange: props.onChange,
-    'aria-labelledby': id,
-    'aria-describedby': props.hint ? hintId : undefined,
-  }
 
   return (
     <div className={cn('flex min-h-14 items-center gap-4 py-2 font-medium', props.className)}>
@@ -36,11 +27,13 @@ export function SwitchField(props: Props) {
           </p>
         )}
       </div>
-      {props.isGroup ? (
-        <MixedToggle checked={props.checked} {...shared} />
-      ) : (
-        <Toggle checked={props.checked === true} disabled={props.disabled} {...shared} />
-      )}
+      <Toggle
+        checked={props.checked}
+        onChange={props.onChange}
+        disabled={props.disabled}
+        aria-labelledby={id}
+        aria-describedby={props.hint ? hintId : undefined}
+      />
     </div>
   )
 }

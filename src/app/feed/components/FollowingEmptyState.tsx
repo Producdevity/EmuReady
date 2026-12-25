@@ -50,7 +50,10 @@ export function FollowingEmptyState() {
                     {user.name ?? 'Anonymous'}
                   </Link>
                   <p className="text-sm text-soft tabular-nums">
-                    {formatCountLabel('report', user.contributions.total)}
+                    {formatCountLabel(
+                      'report',
+                      user.contributions.listings + user.contributions.pcListings,
+                    )}
                   </p>
                 </div>
                 {statuses && (

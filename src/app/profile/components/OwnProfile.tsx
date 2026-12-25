@@ -1,16 +1,24 @@
 import { ChevronLeft } from 'lucide-react'
 import Link from 'next/link'
-import { useSearchParams } from 'next/navigation'
+import { redirect, useSearchParams } from 'next/navigation'
 import { findProfilePart } from '@/app/profile/profile-parts'
 import { Button, ListSkeleton, LoadError } from '@/components/ui'
 import { api } from '@/lib/api'
 import { cn } from '@/lib/utils'
+import { roleIncludesRole } from '@/utils/permission-system'
+import { Role } from '@orm'
 import { ProfileMenu } from './ProfileMenu'
 import { ProfilePart } from './ProfilePart'
 
 export function OwnProfile() {
-  const part = findProfilePart(useSearchParams().get('tab'))
+  const tab = useSearchParams().get('tab')
+  const part = findProfilePart(tab)
   const profileQuery = api.users.getProfile.useQuery()
+
+  // The old profile had a tab with links to the admin area.
+  if (tab === 'admin' && roleIncludesRole(profileQuery.data?.role, Role.MODERATOR)) {
+    redirect('/admin')
+  }
 
   return (
     <div className="page-width pt-5 pb-16 desk:pt-7">

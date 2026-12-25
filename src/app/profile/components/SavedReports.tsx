@@ -23,7 +23,7 @@ export function SavedReports(props: Props) {
         <p className="mt-4 text-sm text-soft">
           {preferences.bookmarksVisible
             ? 'Others can see your saved reports.'
-            : 'Only you can see your saved reports.'}{' '}
+            : 'Only you and moderators can see your saved reports.'}{' '}
           <Link
             href="/profile?tab=privacy"
             className="text-accent underline-offset-4 hover:underline"

@@ -35,6 +35,7 @@ const report = z.object({
   status: z.enum(ApprovalStatus),
   successRate: z.number(),
   voteCount: z.number(),
+  upvoteCount: z.number(),
   game,
   emulator,
   performance,

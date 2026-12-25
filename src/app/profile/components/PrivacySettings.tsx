@@ -3,37 +3,55 @@ import Link from 'next/link'
 import { type Settings, usePreferences } from '@/app/profile/usePreferences'
 import { Button, List, ListRow, ListSkeleton, LoadError, Section, SwitchRow } from '@/components/ui'
 import { api } from '@/lib/api'
-import { CombinedSwitchRow } from './CombinedSwitchRow'
-
-type SettingKey = keyof Settings
 
 interface Switch {
+  setting: keyof Settings
   label: string
-  settings: { id: SettingKey; name: string }[]
-}
-
-function single(label: string, id: SettingKey): Switch {
-  return { label, settings: [{ id, name: label }] }
+  /** Who still sees something when the switch is off. */
+  detail?: string
 }
 
 const SHOWN_ON_PAGE: Switch[] = [
   {
-    label: 'Followers and followed users',
-    settings: [
-      { id: 'followersVisible', name: 'followers' },
-      { id: 'followingVisible', name: 'followed users' },
-    ],
+    setting: 'followersVisible',
+    label: 'My followers',
+    detail: 'When off, only you and moderators can see the list. The number stays visible.',
   },
-  single('Games I follow', 'followedGamesVisible'),
-  single('Votes', 'showVotingActivity'),
-  single('Saved reports', 'bookmarksVisible'),
+  {
+    setting: 'followingVisible',
+    label: 'Who I follow',
+    detail: 'When off, only you and moderators can see the list. The number stays visible.',
+  },
+  {
+    setting: 'followedGamesVisible',
+    label: 'Games I follow',
+    detail: 'When off, only you and moderators can see them.',
+  },
+  {
+    setting: 'showVotingActivity',
+    label: 'Votes',
+    detail: 'When off, only you and moderators can see your votes.',
+  },
+  {
+    setting: 'bookmarksVisible',
+    label: 'Saved reports',
+    detail: 'When off, only you and moderators can see them.',
+  },
 ]
 
-const ACTIVITY = single('My new reports appear in the activity of others', 'showActivityInFeed')
+const ACTIVITY: Switch = {
+  setting: 'showActivityInFeed',
+  label: 'My new reports appear in the activity of others',
+  detail: 'When off, your reports stay in the report lists and on your page.',
+}
 
 const CONTACT: Switch[] = [
-  single('Others can follow me', 'allowFollows'),
-  single('Others can send friend requests', 'allowFriendRequests'),
+  {
+    setting: 'allowFollows',
+    label: 'Others can follow me',
+    detail: 'When off, your current followers stay.',
+  },
+  { setting: 'allowFriendRequests', label: 'Others can send friend requests' },
 ]
 
 interface Props {
@@ -56,16 +74,14 @@ export function PrivacySettings(props: Props) {
     )
   }
 
-  function renderSwitch({ label, settings }: Switch) {
+  function renderSwitch({ setting, label, detail }: Switch) {
     return (
-      <CombinedSwitchRow
-        key={label}
+      <SwitchRow
+        key={setting}
         label={label}
-        settings={settings.map((setting) => ({
-          ...setting,
-          isOn: preferences?.[setting.id] ?? false,
-        }))}
-        onChange={(ids, isOn) => change(Object.fromEntries(ids.map((id) => [id, isOn])))}
+        detail={detail}
+        checked={preferences?.[setting] ?? false}
+        onChange={(isOn) => change({ [setting]: isOn })}
       />
     )
   }
@@ -76,7 +92,9 @@ export function PrivacySettings(props: Props) {
         <SwitchRow
           label="Public profile"
           detail={
-            preferences.profilePublic ? 'Everybody can open your page' : 'Others only see your name'
+            preferences.profilePublic
+              ? 'Everybody can open your page.'
+              : 'Others only see your name, picture and join date. Moderators still see your page.'
           }
           checked={preferences.profilePublic}
           onChange={(profilePublic) => change({ profilePublic })}

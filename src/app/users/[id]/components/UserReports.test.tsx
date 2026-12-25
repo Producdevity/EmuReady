@@ -28,6 +28,7 @@ function createReport(id: string, createdAt: string): Props['user']['listings'][
     status: ApprovalStatus.APPROVED,
     successRate: 0,
     voteCount: 0,
+    upvoteCount: 0,
     device: { brand: { id: 'ayn', name: 'AYN' }, modelName: 'Odin 2' },
     game: {
       title: `Game ${id}`,
@@ -53,7 +54,10 @@ const pagination = {
 
 const user: Props['user'] = {
   listings: {
-    items: [createReport('a', '2020-03-14T12:00:00Z'), createReport('b', '2020-02-10T12:00:00Z')],
+    items: [
+      { ...createReport('a', '2020-03-14T12:00:00Z'), voteCount: 12, upvoteCount: 9 },
+      createReport('b', '2020-02-10T12:00:00Z'),
+    ],
     pagination: { ...pagination, total: 2, pages: 1 },
   },
   pcListings: { items: [], pagination },
@@ -86,7 +90,8 @@ it('groups the reports by month', () => {
 
   const march = screen.getByRole('region', { name: 'March 2020' })
   expect(within(march).getAllByRole('link')).toHaveLength(1)
-  expect(screen.getByRole('region', { name: 'February 2020' })).toBeInTheDocument()
+  expect(march).toHaveTextContent('9 of 12 helpful')
+  expect(screen.getByRole('region', { name: 'February 2020' })).not.toHaveTextContent('helpful')
   expect(screen.getAllByText('Switch, Eden, AYN Odin 2')).toHaveLength(2)
 })
 
@@ -94,7 +99,7 @@ it('shows search results as one list with full dates', () => {
   show({ search: 'game', searchText: 'game' })
 
   expect(screen.queryByRole('region')).not.toBeInTheDocument()
-  expect(screen.getByText('Mar 14, 2020')).toBeInTheDocument()
+  expect(screen.getAllByRole('listitem')[0]).toHaveTextContent('Mar 14, 2020')
 })
 
 it('narrows the reports to a device', () => {
