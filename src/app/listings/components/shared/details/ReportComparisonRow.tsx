@@ -1,7 +1,7 @@
 'use client'
 
 import { ChevronRight } from 'lucide-react'
-import { ListRow, RatingRail } from '@/components/ui'
+import { ListRow, RatingRail, Skeleton } from '@/components/ui'
 import { api } from '@/lib/api'
 import { describeMostChosen, getMostChosen } from './most-chosen'
 
@@ -14,7 +14,15 @@ interface Props {
 
 export function ReportComparisonRow(props: Props) {
   const { gameId, deviceId } = props
-  const { data: ratings } = api.reportRatings.counts.useQuery({ gameId, deviceId })
+  const { data: ratings, isPending } = api.reportRatings.counts.useQuery({ gameId, deviceId })
+  if (isPending) {
+    return (
+      <ListRow
+        title={<Skeleton className="my-1 h-4 w-44" />}
+        detail={<Skeleton className="my-0.5 h-4 w-28" />}
+      />
+    )
+  }
   if (!ratings) return null
 
   const mostChosen = getMostChosen(ratings)

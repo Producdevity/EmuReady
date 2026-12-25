@@ -3,6 +3,7 @@ import { FollowUserButton } from '@/components/social/FollowUserButton'
 import { SearchableList } from '@/components/social/SearchableList'
 import { UserListRow } from '@/components/social/UserListRow'
 import { useSearchableList } from '@/components/social/useSearchableList'
+import { useIsVisitor } from '@/hooks/useIsVisitor'
 import { api } from '@/lib/api'
 
 interface Props {
@@ -27,7 +28,8 @@ export function FollowList(props: Props) {
       ? query.data.items.map((item) => ('follower' in item ? item.follower : item.following))
       : []
 
-  const viewerId = api.users.me.useQuery().data?.id
+  const isVisitor = useIsVisitor()
+  const viewerId = api.users.me.useQuery(undefined, { enabled: !isVisitor }).data?.id
   const otherIds = users.map((user) => user.id).filter((id) => id !== viewerId)
   const statusesQuery = api.social.getBulkFollowStatuses.useQuery(
     { userIds: otherIds },

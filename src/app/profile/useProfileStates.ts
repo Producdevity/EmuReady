@@ -5,6 +5,9 @@ import { ApprovalStatus } from '@orm'
 import { type ProfilePartId } from './profile-parts'
 import { useNotificationPreferences } from './useNotificationPreferences'
 
+/** Keeps the line of a detail that is still loading. */
+const LOADING_DETAIL = '\u00a0'
+
 interface PartState {
   detail?: string
   count?: number
@@ -33,7 +36,7 @@ export function useProfileStates(
   }
 
   return {
-    profile: { detail: profile?.name ?? undefined },
+    profile: { detail: profile ? (profile.name ?? undefined) : LOADING_DETAIL },
     reports: {
       count: kinds?.reduce((sum, kind) => sum + kind.total, 0),
       detail: joinDetails([
@@ -49,20 +52,26 @@ export function useProfileStates(
     },
     connections: {
       openCount: requestCount,
-      detail: joinDetails([
-        follows && formatCountLabel('follower', follows.followersCount),
-        requestCount ? formatCountLabel('friend request', requestCount) : undefined,
-      ]),
+      detail:
+        joinDetails([
+          follows && formatCountLabel('follower', follows.followersCount),
+          requestCount ? formatCountLabel('friend request', requestCount) : undefined,
+        ]) ?? LOADING_DETAIL,
     },
     devices: {
-      detail: joinDetails([
-        preferences && formatCountLabel('device', preferences.devicePreferences.length),
-        presets && formatCountLabel('PC preset', presets.length),
-      ]),
+      detail:
+        joinDetails([
+          preferences && formatCountLabel('device', preferences.devicePreferences.length),
+          presets && formatCountLabel('PC preset', presets.length),
+        ]) ?? LOADING_DETAIL,
     },
-    notifications: { detail: types && (types.some(isEnabled) ? 'On' : 'Off') },
+    notifications: { detail: types ? (types.some(isEnabled) ? 'On' : 'Off') : LOADING_DETAIL },
     privacy: {
-      detail: preferences && (preferences.profilePublic ? 'Public profile' : 'Private profile'),
+      detail: preferences
+        ? preferences.profilePublic
+          ? 'Public profile'
+          : 'Private profile'
+        : LOADING_DETAIL,
     },
     account: { detail: 'Sign-in, sessions, data' },
   }

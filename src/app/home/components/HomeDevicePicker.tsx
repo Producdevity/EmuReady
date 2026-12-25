@@ -1,6 +1,7 @@
 import { useId } from 'react'
 import { type HomeDevice } from '@/app/home/useHomeDevice'
 import { Autocomplete, Button, Skeleton } from '@/components/ui'
+import { HOME_PAGE_LIMITS } from '@/data/constants'
 import { useDeviceOptions } from '@/features/hardware/device/client/hooks/useDeviceOptions'
 import { type MyDevices } from '@/hooks/useMyDevices'
 import { api } from '@/lib/api'
@@ -21,8 +22,10 @@ export function HomeDevicePicker(props: Props) {
   const titleId = useId()
   const deviceOptions = useDeviceOptions()
   const statisticsQuery = api.listings.statistics.useQuery()
-  const devicesQuery = api.devices.trendingSummary.useQuery({ limit: TILE_COUNT })
-  const devices = devicesQuery.data?.allTime
+  const devicesQuery = api.devices.trendingSummary.useQuery({
+    limit: HOME_PAGE_LIMITS.TRENDING_DEVICES,
+  })
+  const devices = devicesQuery.data?.allTime.slice(0, TILE_COUNT)
   const deviceCount = statisticsQuery.data?.devices.toLocaleString('en')
   const isListed = devices?.some((entry) => entry.id === device?.id)
 
@@ -82,7 +85,7 @@ export function HomeDevicePicker(props: Props) {
         })}
         {devicesQuery.isPending &&
           Array.from({ length: TILE_COUNT }, (_, index) => (
-            <Skeleton key={index} className="h-19 rounded-list" />
+            <Skeleton key={index} className="h-20.5 rounded-list sm:h-19" />
           ))}
         <li className="flex items-center">
           <Autocomplete

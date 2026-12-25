@@ -10,6 +10,7 @@ import { ReportCommentThread } from '@/features/reports/comments/client/ReportCo
 import { DeletedReportBanner } from '@/features/reports/delete/client/DeletedReportBanner'
 import { canEraseDeletedReports } from '@/features/reports/delete/shared/report-delete.rules'
 import { useUserBlockActions } from '@/features/user-blocks/client/hooks/useUserBlockActions'
+import { useIsVisitor } from '@/hooks/useIsVisitor'
 import { trackEvent } from '@/lib/analytics'
 import { api } from '@/lib/api'
 import { logger } from '@/lib/logger'
@@ -39,7 +40,8 @@ export function ReportDetails(props: Props) {
   const { reportType, report, deviceName } = props
   const navigation = useRouter()
   const utils = api.useUtils()
-  const viewer = api.users.me.useQuery().data
+  const isVisitor = useIsVisitor()
+  const viewer = api.users.me.useQuery(undefined, { enabled: !isVisitor }).data
   const blockActions = useUserBlockActions()
   const isOwnReport = viewer?.id !== undefined && viewer.id === report.authorId
   const isHandheld = reportType === 'handheld'
