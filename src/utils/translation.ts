@@ -1,9 +1,5 @@
-import http from '@/rest/http'
-import type {
-  MyMemoryTranslationResponse,
-  LanguageDetectionResult,
-  TranslationResult,
-} from '@/utils/translation.types'
+import * as z from 'zod'
+import type { LanguageDetectionResult, TranslationResult } from '@/utils/translation.types'
 import type { Options as FrancOptions, TrigramTuple } from 'franc-min'
 
 interface FrancMinModule {
@@ -86,6 +82,11 @@ function sanitizeForDetection(value: string): string {
   return withoutStandaloneUrls.replace(/\s+/g, ' ').trim()
 }
 
+const TranslationSchema = z.object({
+  responseStatus: z.literal(200),
+  responseData: z.object({ translatedText: z.string() }),
+})
+
 interface TranslationRequest {
   text: string
   source: string
@@ -108,16 +109,9 @@ async function requestTranslation({ text, source, target }: TranslationRequest) 
   const url = `https://api.mymemory.translated.net/get?q=${encodeURIComponent(text)}&langpair=${source}|${target}`
 
   try {
-    const { data } = await http.get<MyMemoryTranslationResponse>(url, {
-      timeout: 10_000,
-      headers: {
-        Accept: 'application/json',
-      },
-    })
-
-    if (data.responseStatus === 200 && data.responseData) {
-      return data.responseData.translatedText
-    }
+    const response = await fetch(url, { signal: AbortSignal.timeout(10_000) })
+    const answer = TranslationSchema.safeParse(await response.json())
+    if (answer.success) return answer.data.responseData.translatedText
   } catch (err) {
     console.error('Translation request failed:', err)
   }

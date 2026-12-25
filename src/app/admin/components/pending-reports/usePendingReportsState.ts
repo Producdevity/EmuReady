@@ -3,7 +3,7 @@ import { useAdminTable, useSelection } from '@/hooks/admin'
 import { api } from '@/lib/api'
 import { REVIEW_RISK_FILTERS } from '@/schemas/submissionRisk'
 import { roleIncludesRole } from '@/utils/permission-system'
-import { Prisma, Role } from '@orm'
+import { Role } from '@orm'
 
 export function usePendingReportsState<THardwareSortField extends string>(
   hardwareSortFields: readonly THardwareSortField[],
@@ -12,7 +12,7 @@ export function usePendingReportsState<THardwareSortField extends string>(
   const table = useAdminTable({
     sortFields,
     defaultSortField: 'createdAt',
-    defaultSortDirection: Prisma.SortOrder.asc,
+    defaultSortDirection: 'asc',
   })
   const currentUserQuery = api.users.me.useQuery()
   const isRiskOnly = table.additionalParams.risk === REVIEW_RISK_FILTERS.RISKY

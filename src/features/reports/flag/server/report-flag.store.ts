@@ -12,7 +12,7 @@ import {
   Prisma,
   type PrismaClient,
   type ReportReason,
-  type ReportStatus,
+  ReportStatus,
 } from '@orm/client'
 
 export interface FlagModerationRecord {
@@ -52,10 +52,13 @@ type FlagOperation<Flag, ModerationFlag, T> = (
 
 const mode = Prisma.QueryMode.insensitive
 
+const OPEN_STATUSES = [ReportStatus.PENDING, ReportStatus.UNDER_REVIEW]
+
 export function flagPageWhere(query: FlagPageQuery) {
   const search = query.search?.trim()
   return {
     filters: {
+      ...(query.isOpen ? { status: { in: OPEN_STATUSES } } : {}),
       ...(query.status ? { status: query.status } : {}),
       ...(query.reason ? { reason: query.reason } : {}),
     },

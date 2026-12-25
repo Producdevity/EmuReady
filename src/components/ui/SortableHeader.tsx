@@ -1,7 +1,6 @@
 'use client'
 
 import { ChevronUp, ChevronDown } from 'lucide-react'
-import { Prisma } from '@orm'
 import type { SortDirection } from '@/types/api'
 
 interface Props<TField extends string> {
@@ -28,9 +27,9 @@ export function SortableHeader<TField extends string>(props: Props<TField>) {
       >
         {props.label}
         <div className="flex flex-col opacity-70">
-          {isActive && props.currentSortDirection === Prisma.SortOrder.asc ? (
+          {isActive && props.currentSortDirection === 'asc' ? (
             <ChevronUp className="w-4 h-4 text-blue-500" />
-          ) : isActive && props.currentSortDirection === Prisma.SortOrder.desc ? (
+          ) : isActive && props.currentSortDirection === 'desc' ? (
             <ChevronDown className="w-4 h-4 text-blue-500" />
           ) : (
             <div className="opacity-0 group-hover:opacity-50 transition-opacity">
@@ -44,7 +43,7 @@ export function SortableHeader<TField extends string>(props: Props<TField>) {
 }
 
 function getAriaSort(direction: SortDirection | null) {
-  if (direction === Prisma.SortOrder.asc) return 'ascending'
-  if (direction === Prisma.SortOrder.desc) return 'descending'
+  if (direction === 'asc') return 'ascending'
+  if (direction === 'desc') return 'descending'
   return undefined
 }

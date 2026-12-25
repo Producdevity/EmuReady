@@ -1,6 +1,6 @@
 import { Code2, Copy, Gauge, RefreshCw, X } from 'lucide-react'
 import { useState } from 'react'
-import { z } from 'zod'
+import * as z from 'zod'
 import {
   type AdminApiKey,
   formatLimit,
@@ -10,24 +10,32 @@ import {
   type NewKey,
 } from '@/app/admin/api-access/api-key'
 import { useKeyActions } from '@/app/admin/api-access/useKeyActions'
+import { type AdminColumn, AdminTableView, type AdminTitleColumn } from '@/components/admin'
 import {
-  type AdminColumn,
-  AdminTableView,
-  type AdminTitleColumn,
+  ActionMenuItem,
+  Badge,
+  FilterSelect,
   IconTile,
-} from '@/components/admin'
-import { ActionMenuItem, Badge, LocalizedDate, Toggle } from '@/components/ui'
+  LocalizedDate,
+  Toggle,
+} from '@/components/ui'
 import storageKeys from '@/data/storageKeys'
 import { useAdminFilters, useAdminTable } from '@/hooks/admin'
 import { api } from '@/lib/api'
 import { ApiKeySortFieldSchema } from '@/schemas/apiAccess'
 import { copyToClipboard } from '@/utils/copyToClipboard'
-import { Prisma } from '@orm'
 import { LimitsDialog } from './LimitsDialog'
 
 const FiltersSchema = z.object({
   includeRevoked: z.enum(['true']).nullable().catch(null),
+  kind: z.enum(['system', 'user']).nullable().catch(null),
 })
+
+const KINDS = [
+  { value: '', label: 'All' },
+  { value: 'system', label: 'System keys' },
+  { value: 'user', label: 'User keys' },
+] as const
 
 const getOwner = (key: AdminApiKey) => key.user.name ?? key.user.email
 
@@ -39,7 +47,7 @@ const TITLE_COLUMN: AdminTitleColumn<AdminApiKey> = {
   sortField: 'name',
   getTitle: (key) => ({
     title: getKeyName(key),
-    detail: getOwner(key),
+    detail: key.isSystemKey ? `System key, ${getOwner(key)}` : getOwner(key),
     leading: <IconTile icon={Code2} />,
   }),
 }
@@ -134,16 +142,18 @@ export function KeysTable(props: Props) {
   const table = useAdminTable({
     sortFields: ApiKeySortFieldSchema.options,
     defaultSortField: 'createdAt',
-    defaultSortDirection: Prisma.SortOrder.desc,
+    defaultSortDirection: 'desc',
   })
   const { filters, setFilter, clearAll } = useAdminFilters(table, FiltersSchema)
   const { replace, revoke } = useKeyActions(props.onNewKey)
   const [keyToLimit, setKeyToLimit] = useState<AdminApiKey | null>(null)
   const includeRevoked = filters.includeRevoked === 'true'
+  const isFiltered = Boolean(table.debouncedSearch || filters.kind)
   const query = api.apiKeys.adminList.useQuery(
     {
       search: table.debouncedSearch || undefined,
       includeRevoked,
+      isSystemKey: filters.kind ? filters.kind === 'system' : undefined,
       sortField: table.sortField ?? undefined,
       sortDirection: table.sortDirection ?? undefined,
       page: table.page,
@@ -162,14 +172,22 @@ export function KeysTable(props: Props) {
         columnsStorageKey={storageKeys.columnVisibility.adminApiKeys}
         searchLabel="Search name, email or start of the key"
         filters={
-          <Toggle
-            label="Show revoked and expired"
-            checked={includeRevoked}
-            onChange={(isOn) => setFilter('includeRevoked', isOn ? 'true' : null)}
-          />
+          <>
+            <FilterSelect
+              label="Kind"
+              options={KINDS}
+              value={filters.kind ?? ''}
+              onChange={(kind) => setFilter('kind', kind || null)}
+            />
+            <Toggle
+              label="Show revoked and expired"
+              checked={includeRevoked}
+              onChange={(isOn) => setFilter('includeRevoked', isOn ? 'true' : null)}
+            />
+          </>
         }
         clear={{
-          isActive: Boolean(table.debouncedSearch) || includeRevoked,
+          isActive: isFiltered || includeRevoked,
           onClear: () => {
             table.resetFilters()
             clearAll()
@@ -180,8 +198,8 @@ export function KeysTable(props: Props) {
         query={query}
         pagination={query.data?.pagination}
         empty={
-          table.debouncedSearch
-            ? { title: 'No keys found', detail: 'Try another name or email.' }
+          isFiltered
+            ? { title: 'No keys found', detail: 'Try another search or filter.' }
             : { title: 'No keys yet' }
         }
         getMenuLabel={(key) => `Actions for ${getKeyName(key)}`}

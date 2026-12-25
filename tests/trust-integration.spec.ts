@@ -7,6 +7,7 @@ import {
   resetUserTrustScore,
   withContext,
 } from './helpers/data-factory'
+import { openReportToVoteOn } from './helpers/votes'
 import type { Locator, Page } from '@playwright/test'
 
 const ACTOR_EMAIL = 'user@emuready.com'
@@ -27,16 +28,6 @@ async function expectLatestTrustActions(page: Page, actions: string[]) {
       return actions.every((action) => latest.some((entry) => entry.includes(action)))
     })
     .toBe(true)
-}
-
-async function openFirstHandheldListing(page: Page) {
-  await page.goto('/listings')
-  const rows = page.locator('table tbody tr')
-  await expect(rows.first()).toBeVisible()
-
-  const link = rows.first().locator('a[href*="/listings/"]').first()
-  await link.click()
-  await page.waitForLoadState('domcontentloaded')
 }
 
 /** The button changes at once, so wait until the server has the vote. */
@@ -154,7 +145,7 @@ test.describe('Trust Effects E2E — Self-Contained', () => {
 
   test('voting on a handheld listing records UPVOTE trust action', async ({ browser }) => {
     await withContext(browser, 'tests/.auth/user.json', async (page) => {
-      await openFirstHandheldListing(page)
+      await openReportToVoteOn(page, '/listings')
 
       const yesButton = page.getByRole('button', { name: 'Yes', exact: true })
       await expect(yesButton).toBeVisible()
@@ -172,7 +163,7 @@ test.describe('Trust Effects E2E — Self-Contained', () => {
     browser,
   }) => {
     await withContext(browser, 'tests/.auth/user.json', async (page) => {
-      await openFirstHandheldListing(page)
+      await openReportToVoteOn(page, '/listings')
 
       const yesButton = page.getByRole('button', { name: 'Yes', exact: true })
       const noButton = page.getByRole('button', { name: 'No', exact: true })
@@ -196,7 +187,7 @@ test.describe('Trust Effects E2E — Self-Contained', () => {
 
   test('toggling off an upvote reverses the trust award', async ({ browser }) => {
     await withContext(browser, 'tests/.auth/user.json', async (page) => {
-      await openFirstHandheldListing(page)
+      await openReportToVoteOn(page, '/listings')
 
       const yesButton = page.getByRole('button', { name: 'Yes', exact: true })
       await expect(yesButton).toBeVisible()

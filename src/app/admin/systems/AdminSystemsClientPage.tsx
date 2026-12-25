@@ -5,7 +5,6 @@ import { useAdminTable } from '@/hooks/admin'
 import { api } from '@/lib/api'
 import { SystemSortField } from '@/schemas/system'
 import { formatCountLabel, pluralize } from '@/utils/text'
-import { Prisma } from '@orm'
 import { SystemForm } from './components/SystemForm'
 
 const SORTS = [
@@ -19,7 +18,7 @@ export default function AdminSystemsClientPage() {
   const table = useAdminTable({
     sortFields: SystemSortField.options,
     defaultSortField: 'name',
-    defaultSortDirection: Prisma.SortOrder.asc,
+    defaultSortDirection: 'asc',
   })
   const utils = api.useUtils()
   const query = api.systems.get.useQuery(

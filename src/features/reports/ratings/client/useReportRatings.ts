@@ -1,5 +1,9 @@
 import { keepPreviousData } from '@tanstack/react-query'
-import { type ReportRatingFilters } from '@/features/reports/ratings/shared/report-ratings.schemas'
+import {
+  type PcReportRatingFilters,
+  type ReportRatingFilters,
+  type ReportRatings,
+} from '@/features/reports/ratings/shared/report-ratings.schemas'
 import { WORST_GOOD_RANK } from '@/features/reports/shared/good-ratings'
 import { api } from '@/lib/api'
 
@@ -9,8 +13,17 @@ export function useReportRatings(filters: ReportRatingFilters, enabled = true) {
     enabled,
     placeholderData: keepPreviousData,
   })
-  const good = counts?.filter((rating) => rating.rank <= WORST_GOOD_RANK)
+  return summarize(counts, isError)
+}
 
+/** Approved PC Reports with this graphics card or processor per rating. */
+export function usePcReportRatings(filters: PcReportRatingFilters) {
+  const { data: counts, isError } = api.reportRatings.pcCounts.useQuery(filters)
+  return summarize(counts, isError)
+}
+
+function summarize(counts: ReportRatings | undefined, isError: boolean) {
+  const good = counts?.filter((rating) => rating.rank <= WORST_GOOD_RANK)
   return { counts, total: sumCounts(counts), good: sumCounts(good), isError }
 }
 

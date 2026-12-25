@@ -47,7 +47,7 @@ export function VotesByUser(props: Props) {
         ]}
       />
       {analysis && <VoteWarning flags={analysis.flags} />}
-      <div className="grid grid-cols-1 items-start gap-x-7 gap-y-11 desk:grid-cols-2">
+      <div className="grid grid-cols-1 items-start gap-x-7 gap-y-11 xl:grid-cols-2">
         <Section title="Votes went to">
           <p className="-mt-2 mb-3 text-sm text-soft">Users with the most No votes come first.</p>
           {!analysis ? (
@@ -63,6 +63,7 @@ export function VotesByUser(props: Props) {
                   votes={author.totalVotes}
                   yesVotes={author.totalVotes - author.downvotes}
                   mostVotes={mostVotes}
+                  percentage={author.concentration}
                   href={`${ADMIN_ROUTES.USERS}/${author.authorId}`}
                 />
               ))}

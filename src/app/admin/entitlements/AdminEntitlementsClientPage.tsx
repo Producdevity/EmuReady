@@ -2,7 +2,7 @@
 
 import { Copy, Eye, FileDown, Plus, RotateCcw, X } from 'lucide-react'
 import { useState } from 'react'
-import { z } from 'zod'
+import * as z from 'zod'
 import { ADMIN_ROUTES } from '@/app/admin/config/routes'
 import { getUserName } from '@/app/admin/utils/user-name'
 import {
@@ -25,7 +25,7 @@ import { useAdminFilters, useAdminTable } from '@/hooks/admin'
 import { api } from '@/lib/api'
 import { EntitlementSortField } from '@/schemas/entitlementsAdmin'
 import { copyToClipboard } from '@/utils/copyToClipboard'
-import { EntitlementSource, EntitlementStatus, Prisma } from '@orm'
+import { EntitlementSource, EntitlementStatus } from '@orm'
 import { AddEntitlementDialog } from './components/AddEntitlementDialog'
 import { EntitlementDialog } from './components/EntitlementDialog'
 import { type Entitlement, SOURCE_NAMES, STATUSES } from './entitlement'
@@ -116,7 +116,7 @@ export default function AdminEntitlementsClientPage() {
   const table = useAdminTable({
     sortFields: EntitlementSortField.options,
     defaultSortField: 'grantedAt',
-    defaultSortDirection: Prisma.SortOrder.desc,
+    defaultSortDirection: 'desc',
   })
   const { filters, setFilter, clearAll } = useAdminFilters(table, FiltersSchema)
   const { revoke, restore } = useEntitlementActions()

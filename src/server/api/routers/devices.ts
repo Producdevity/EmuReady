@@ -97,7 +97,7 @@ export const devicesRouter = createTRPCRouter({
 
   trending: publicProcedure.output(TrendingDevicesOutputSchema).query(async ({ ctx }) => {
     const repository = new DevicesRepository(ctx.prisma)
-    return repository.getTrendingDevices()
+    return repository.getTrendingDevices(undefined, { showNsfw: ctx.session?.user?.showNsfw })
   }),
 
   trendingSummary: publicProcedure
@@ -105,6 +105,6 @@ export const devicesRouter = createTRPCRouter({
     .output(TrendingDevicesSummaryOutputSchema)
     .query(async ({ ctx, input }) => {
       const repository = new DevicesRepository(ctx.prisma)
-      return repository.getTrendingDevicesSummary(input.limit)
+      return repository.getTrendingDevicesSummary(input.limit, ctx.session?.user?.showNsfw)
     }),
 })

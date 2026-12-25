@@ -11,6 +11,8 @@ interface Props {
     type: ListingType
     listingId: string
     nullifiedAt?: Date | null
+    hardware: string
+    emulator: string
     game: Parameters<typeof GameCover>[0]['game']
   }
   /** Stands in front of the date, such as whose report it is. */
@@ -27,6 +29,7 @@ export function VoteRow(props: Props) {
       leading={<GameCover game={vote.game} />}
       detail={
         <>
+          <span className="block">{`${vote.hardware}, ${vote.emulator}`}</span>
           {props.context && <span>{props.context}, </span>}
           <LocalizedDate date={vote.createdAt} format="dateTime" />
         </>

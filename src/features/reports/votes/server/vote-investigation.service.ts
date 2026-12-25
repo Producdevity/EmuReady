@@ -6,22 +6,69 @@ import {
 } from '@/schemas/voteInvestigation'
 import { paginationResult, resolvePagination } from '@/server/utils/pagination'
 import { buildSearchFilter } from '@/server/utils/query-builders'
+import { brandedName, graphicsLabel } from '@/utils/hardware-label'
 import { Prisma, type PrismaClient } from '@orm/client'
 
 const VOTED_GAME_SELECT = {
   select: { title: true, boxartUrl: true, imageUrl: true, bannerUrl: true },
 } satisfies Prisma.GameDefaultArgs
 
+const HARDWARE_SELECT = {
+  select: { modelName: true, brand: { select: { name: true } } },
+} as const
+
+const VOTED_HANDHELD_REPORT_FIELDS = {
+  id: true,
+  game: VOTED_GAME_SELECT,
+  emulator: { select: { name: true } },
+  device: HARDWARE_SELECT,
+} satisfies Prisma.ListingSelect
+
+const VOTED_PC_REPORT_FIELDS = {
+  id: true,
+  game: VOTED_GAME_SELECT,
+  emulator: { select: { name: true } },
+  cpu: HARDWARE_SELECT,
+  gpu: HARDWARE_SELECT,
+} satisfies Prisma.PcListingSelect
+
+type VotedHandheldReport = Prisma.ListingGetPayload<{ select: typeof VOTED_HANDHELD_REPORT_FIELDS }>
+type VotedPcReport = Prisma.PcListingGetPayload<{ select: typeof VOTED_PC_REPORT_FIELDS }>
 type VotedGame = Prisma.GameGetPayload<typeof VOTED_GAME_SELECT>
 
-interface UnifiedVote {
+interface VotedReport {
+  type: ListingType
+  listingId: string
+  game: VotedGame
+  hardware: string
+  emulator: string
+}
+
+function toVotedHandheldReport(report: VotedHandheldReport): VotedReport {
+  return {
+    type: 'handheld',
+    listingId: report.id,
+    game: report.game,
+    hardware: brandedName(report.device),
+    emulator: report.emulator.name,
+  }
+}
+
+function toVotedPcReport(report: VotedPcReport): VotedReport {
+  return {
+    type: 'pc',
+    listingId: report.id,
+    game: report.game,
+    hardware: `${brandedName(report.cpu)} / ${graphicsLabel(report.gpu)}`,
+    emulator: report.emulator.name,
+  }
+}
+
+interface UnifiedVote extends VotedReport {
   id: string
   value: boolean
   createdAt: Date
   nullifiedAt: Date | null
-  type: ListingType
-  listingId: string
-  game: VotedGame
   authorId: string | null
   authorName: string | null
 }
@@ -98,9 +145,8 @@ export async function getUserVotes(prisma: PrismaClient, params: GetUserVotesInp
         include: {
           listing: {
             select: {
-              id: true,
+              ...VOTED_HANDHELD_REPORT_FIELDS,
               authorId: true,
-              game: VOTED_GAME_SELECT,
               author: { select: { name: true } },
             },
           },
@@ -123,9 +169,7 @@ export async function getUserVotes(prisma: PrismaClient, params: GetUserVotesInp
         value: v.value,
         createdAt: v.createdAt,
         nullifiedAt: v.nullifiedAt,
-        type: 'handheld',
-        listingId: v.listingId,
-        game: v.listing.game,
+        ...toVotedHandheldReport(v.listing),
         authorId: v.listing.authorId,
         authorName: v.listing.author?.name ?? null,
       })
@@ -152,9 +196,8 @@ export async function getUserVotes(prisma: PrismaClient, params: GetUserVotesInp
         include: {
           pcListing: {
             select: {
-              id: true,
+              ...VOTED_PC_REPORT_FIELDS,
               authorId: true,
-              game: VOTED_GAME_SELECT,
               author: { select: { name: true } },
             },
           },
@@ -177,9 +220,7 @@ export async function getUserVotes(prisma: PrismaClient, params: GetUserVotesInp
         value: v.value,
         createdAt: v.createdAt,
         nullifiedAt: v.nullifiedAt,
-        type: 'pc',
-        listingId: v.pcListingId,
-        game: v.pcListing.game,
+        ...toVotedPcReport(v.pcListing),
         authorId: v.pcListing.authorId,
         authorName: v.pcListing.author?.name ?? null,
       })
@@ -234,10 +275,7 @@ export async function getVotesOnAuthorListings(
       include: {
         user: { select: { id: true, name: true } },
         listing: {
-          select: {
-            id: true,
-            game: VOTED_GAME_SELECT,
-          },
+          select: VOTED_HANDHELD_REPORT_FIELDS,
         },
       },
       orderBy: { createdAt: Prisma.SortOrder.desc },
@@ -251,10 +289,7 @@ export async function getVotesOnAuthorListings(
       include: {
         user: { select: { id: true, name: true } },
         pcListing: {
-          select: {
-            id: true,
-            game: VOTED_GAME_SELECT,
-          },
+          select: VOTED_PC_REPORT_FIELDS,
         },
       },
       orderBy: { createdAt: Prisma.SortOrder.desc },
@@ -269,14 +304,7 @@ export async function getVotesOnAuthorListings(
       totalVotes: number
       upvotes: number
       downvotes: number
-      votes: {
-        id: string
-        value: boolean
-        createdAt: Date
-        type: ListingType
-        listingId: string
-        game: VotedGame
-      }[]
+      votes: Omit<UnifiedVote, 'nullifiedAt' | 'authorId' | 'authorName'>[]
     }
   >()
 
@@ -296,9 +324,7 @@ export async function getVotesOnAuthorListings(
       id: v.id,
       value: v.value,
       createdAt: v.createdAt,
-      type: 'handheld',
-      listingId: v.listingId,
-      game: v.listing.game,
+      ...toVotedHandheldReport(v.listing),
     })
     voterMap.set(v.userId, existing)
   }
@@ -319,9 +345,7 @@ export async function getVotesOnAuthorListings(
       id: v.id,
       value: v.value,
       createdAt: v.createdAt,
-      type: 'pc',
-      listingId: v.pcListingId,
-      game: v.pcListing.game,
+      ...toVotedPcReport(v.pcListing),
     })
     voterMap.set(v.userId, existing)
   }

@@ -38,7 +38,7 @@ export function GameAnswer(props: Props) {
     return <UntestedGame gameId={gameId} type={type} facets={facets} onTypeChange={state.setType} />
   }
   if (facetsQuery.isError || answerQuery.isError || answerQuery.data === null) return null
-  if (!answerQuery.data) return <Skeleton className="h-41 rounded-card" />
+  if (!answerQuery.data) return <Skeleton className="h-119 rounded-card desk:h-52.5" />
 
   return (
     <div

@@ -10,7 +10,7 @@ interface Hardware {
 }
 
 interface HandheldReport {
-  device: Hardware
+  device: Hardware & { soc?: { name: string } | null }
 }
 
 interface PcReport {
@@ -29,7 +29,12 @@ export const HANDHELD_COLUMNS: AdminColumn<HandheldReport>[] = [
     grow: 1.1,
     sortField: 'device',
     inRow: 'detail',
-    render: (report) => brandedName(report.device),
+    render: ({ device }) => (
+      <>
+        {brandedName(device)}
+        {device.soc && <span className="block text-sm text-soft">{device.soc.name}</span>}
+      </>
+    ),
   },
 ]
 

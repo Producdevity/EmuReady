@@ -16,13 +16,13 @@ export function HeaderMyDevice() {
     <>
       <Button
         variant="secondary"
-        aria-label={names ? `My devices: ${names}` : 'Choose my device'}
+        aria-label={names ? `My devices: ${names}` : 'Choose your device'}
         onClick={() => setIsOpen(true)}
         className="shrink-0 max-desk:hidden"
       >
         <Gamepad2 aria-hidden />
         <span className="max-w-40 truncate max-xl:hidden">
-          {names ?? (myDevices.isPending ? 'My device' : 'Choose my device')}
+          {names ?? (myDevices.isPending ? 'My device' : 'Choose your device')}
         </span>
       </Button>
       <MyDevicesDialog myDevices={myDevices} open={isOpen} onClose={() => setIsOpen(false)} />

@@ -1,4 +1,5 @@
-import { ListSkeleton, Skeleton } from '@/components/ui'
+import { ListSkeleton } from '@/components/ui/ListSkeleton'
+import { Skeleton } from '@/components/ui/Skeleton'
 
 export function GameDetailsPageSkeleton() {
   return (
@@ -10,7 +11,7 @@ export function GameDetailsPageSkeleton() {
           <Skeleton className="h-8 w-56" />
           <Skeleton className="h-4 w-32" />
         </div>
-        <Skeleton className="h-41 rounded-card max-desk:col-span-2" />
+        <Skeleton className="h-119 rounded-card max-desk:col-span-2 desk:h-52.5" />
       </div>
       <div className="grid gap-x-9 gap-y-6 desk:grid-cols-[20.75rem_minmax(0,1fr)]">
         <div className="space-y-4">

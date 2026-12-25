@@ -106,6 +106,34 @@ describe('listing a user’s votes', () => {
     expect(result.pagination.total).toBe(3)
   })
 
+  it('names the hardware and emulator of both kinds', async () => {
+    const voter = await fixtures.createUser()
+    const handheld = await castTitled(voter.id, null, 'Mario', { value: true })
+    const pc = await castPcTitled(voter.id, null, 'Doom', { value: true })
+    const [listing, pcListing] = await Promise.all([
+      db.listing.findUniqueOrThrow({
+        where: { id: handheld.listingId },
+        select: { emulator: true, device: { include: { brand: true } } },
+      }),
+      db.pcListing.findUniqueOrThrow({
+        where: { id: pc.pcListingId },
+        select: { emulator: true, cpu: { include: { brand: true } } },
+      }),
+    ])
+
+    const { items } = await listVotes(voter.id)
+    const vote = (id: string) => items.find((item) => item.id === id)
+
+    expect(vote(handheld.id)).toMatchObject({
+      hardware: `${listing.device.brand.name} ${listing.device.modelName}`,
+      emulator: listing.emulator.name,
+    })
+    expect(vote(pc.id)).toMatchObject({
+      hardware: `${pcListing.cpu.brand.name} ${pcListing.cpu.modelName} / Integrated Graphics`,
+      emulator: pcListing.emulator.name,
+    })
+  })
+
   it('filters by vote direction', async () => {
     const voter = await fixtures.createUser()
     await castTitled(voter.id, null, 'Mario', { value: true })
@@ -200,6 +228,8 @@ describe('listing a user’s votes', () => {
         type: 'handheld',
         listingId: vote.listingId,
         game: { title: title('Mario'), boxartUrl: null, imageUrl: null, bannerUrl: null },
+        hardware: expect.any(String),
+        emulator: expect.any(String),
         authorId: author.id,
         authorName: 'Alice',
       },

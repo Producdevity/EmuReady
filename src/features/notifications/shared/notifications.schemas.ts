@@ -1,4 +1,4 @@
-import { z } from 'zod'
+import * as z from 'zod'
 import { ListingType, PublicAuthorSchema } from '@/schemas/common'
 import { PaginationResultSchema } from '@/schemas/pagination'
 import { NotificationCategory, NotificationType } from '@orm'

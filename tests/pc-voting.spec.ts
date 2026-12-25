@@ -1,4 +1,5 @@
 import { test, expect } from './fixtures'
+import { openReportToVoteOn } from './helpers/votes'
 import type { Page } from '@playwright/test'
 
 async function navigateToFirstPcListing(page: Page) {
@@ -39,7 +40,7 @@ test.describe('PC Listing Vote — Toggle and Change Flows (Authenticated)', () 
   test('toggling the same vote twice returns the button to its unpressed state', async ({
     page,
   }) => {
-    await navigateToFirstPcListing(page)
+    await openReportToVoteOn(page, '/pc-listings')
 
     const yesButton = page.getByRole('button', { name: 'Yes', exact: true })
     await expect(yesButton).toBeVisible()
@@ -54,7 +55,7 @@ test.describe('PC Listing Vote — Toggle and Change Flows (Authenticated)', () 
   })
 
   test('changing from upvote to downvote flips aria-pressed on both buttons', async ({ page }) => {
-    await navigateToFirstPcListing(page)
+    await openReportToVoteOn(page, '/pc-listings')
 
     const yesButton = page.getByRole('button', { name: 'Yes', exact: true })
     const noButton = page.getByRole('button', { name: 'No', exact: true })

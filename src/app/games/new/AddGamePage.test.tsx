@@ -2,7 +2,7 @@ import { act, fireEvent, render, screen, waitFor, within } from '@testing-librar
 import userEvent from '@testing-library/user-event'
 import { TRPCClientError } from '@trpc/client'
 import { beforeEach, describe, expect, it, vi } from 'vitest'
-import { z } from 'zod'
+import * as z from 'zod'
 import { APP_ERROR_CODES } from '@/lib/errors'
 import toast from '@/lib/toast'
 import { type ApiAnswers, createApiWrapper } from '@/test/api'
@@ -128,14 +128,14 @@ describe('account', () => {
     clerk.useUser.mockReturnValue({ isLoaded: true, user: null })
     renderPage('manual')
 
-    expect(screen.getByRole('heading', { name: 'Sign in to add a game' })).toBeInTheDocument()
+    expect(screen.getByText('Sign in to add a game')).toBeInTheDocument()
     expect(requestedPaths).not.toContain('users.me')
   })
 
   it('does not ask signed-in users to sign in while their account loads', () => {
     renderPage('manual', { answers: { 'users.me': () => new Promise(() => {}) } })
 
-    expect(screen.queryByRole('heading', { name: 'Sign in to add a game' })).not.toBeInTheDocument()
+    expect(screen.queryByText('Sign in to add a game')).not.toBeInTheDocument()
   })
 
   it('sends users who may not fill in a game themselves to the search', async () => {

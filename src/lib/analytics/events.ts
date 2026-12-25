@@ -1,4 +1,4 @@
-import { z } from 'zod'
+import * as z from 'zod'
 import { ReportReason } from '@orm'
 
 const reportType = z.enum(['handheld', 'pc'])

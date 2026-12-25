@@ -11,6 +11,12 @@ export interface SplitListRowContent {
   problem?: string
 }
 
+/** Next to a narrow list the end of a row goes below its title. */
+function getNarrowIndent(hasLeading: boolean, hasCheckbox: boolean) {
+  if (hasLeading) return hasCheckbox ? 'desk:max-xl:pl-28' : 'desk:max-xl:pl-19'
+  return hasCheckbox ? 'desk:max-xl:pl-14' : 'desk:max-xl:pl-5'
+}
+
 interface Props extends SplitListRowContent {
   isOpen: boolean
   onOpen: () => void
@@ -27,9 +33,11 @@ export function SplitListRow(props: Props) {
     <li
       inert={props.isLeaving}
       className={cn(
-        'flex min-h-16 items-center pr-4 first:rounded-t-[inherit] last:rounded-b-[inherit] desk:pr-5',
+        'flex min-h-16 items-center pr-4 desk:max-xl:flex-wrap first:rounded-t-[inherit] last:rounded-b-[inherit] desk:pr-5',
         props.isOpen ? 'desk:bg-accent/10' : 'hover:bg-accent/5',
-        props.isLeaving && 'overflow-hidden motion-safe:animate-row-leave',
+        props.isLeaving && 'motion-safe:animate-row-leave',
+        props.problem &&
+          'duration-220 motion-safe:animate-in motion-safe:fade-in motion-safe:slide-in-from-top-2',
       )}
     >
       {onSelect && (
@@ -48,6 +56,7 @@ export function SplitListRow(props: Props) {
         className={cn(
           'flex min-h-16 min-w-0 flex-1 cursor-pointer items-center gap-3 py-2.5 pr-3 text-left',
           onSelect ? 'pl-3' : 'rounded-[inherit] pl-4 desk:pl-5',
+          props.trailing && 'desk:max-xl:min-h-0 desk:max-xl:pb-1.5',
         )}
       >
         {props.leading}
@@ -65,7 +74,16 @@ export function SplitListRow(props: Props) {
           )}
         </span>
       </button>
-      {props.trailing && <span className="flex shrink-0 items-center gap-2">{props.trailing}</span>}
+      {props.trailing && (
+        <span
+          className={cn(
+            'flex shrink-0 items-center gap-2 desk:max-xl:basis-full desk:max-xl:pb-3',
+            getNarrowIndent(Boolean(props.leading), Boolean(onSelect)),
+          )}
+        >
+          {props.trailing}
+        </span>
+      )}
     </li>
   )
 }

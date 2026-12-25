@@ -2,7 +2,7 @@
 
 import { Archive, Ban, Check, Eye, User } from 'lucide-react'
 import { useState } from 'react'
-import { z } from 'zod'
+import * as z from 'zod'
 import { ADMIN_ROUTES } from '@/app/admin/config/routes'
 import { getUserName } from '@/app/admin/utils/user-name'
 import {
@@ -26,7 +26,7 @@ import { useUrlParams } from '@/hooks/useUrlParams'
 import { api } from '@/lib/api'
 import { UserBanSortField, UserBanStatus } from '@/schemas/userBan'
 import { canBanUser, hasPermission, PERMISSIONS, roleIncludesRole } from '@/utils/permission-system'
-import { Prisma, Role } from '@orm'
+import { Role } from '@orm'
 import { BAN_STATES, type UserBan } from './ban'
 import { ArchiveBanDialog } from './components/ArchiveBanDialog'
 import { BanDetailsDialog } from './components/BanDetailsDialog'
@@ -101,7 +101,7 @@ export default function AdminUserBansClientPage() {
   const table = useAdminTable({
     sortFields: UserBanSortField.options,
     defaultSortField: 'bannedAt',
-    defaultSortDirection: Prisma.SortOrder.desc,
+    defaultSortDirection: 'desc',
   })
   const { filters, setFilter, clearAll } = useAdminFilters(table, FiltersSchema)
   const [dialog, setDialog] = useState<{

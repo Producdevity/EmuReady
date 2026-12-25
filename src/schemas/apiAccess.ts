@@ -1,4 +1,4 @@
-import { z } from 'zod'
+import * as z from 'zod'
 import { PAGINATION } from '@/data/constants'
 import { SortDirectionSchema } from '@/schemas/common'
 import { refinePaginationOffset } from '@/schemas/pagination'
@@ -49,6 +49,7 @@ const listApiKeysSchema = z.object({
   search: z.string().trim().max(200).optional(),
   userId: z.uuid().optional(),
   includeRevoked: z.boolean().optional(),
+  isSystemKey: z.boolean().optional(),
   limit: z.number().int().positive().max(PAGINATION.MAX_LIMIT).default(PAGINATION.DEFAULT_LIMIT),
   page: z.number().int().positive().default(1),
   sortField: ApiKeySortFieldSchema.optional(),

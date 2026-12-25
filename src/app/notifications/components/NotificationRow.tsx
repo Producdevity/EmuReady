@@ -1,4 +1,3 @@
-import { motion } from 'framer-motion'
 import { Trash2 } from 'lucide-react'
 import Link from 'next/link'
 import { type NotificationItem } from '@/app/notifications/notification'
@@ -30,18 +29,15 @@ export function NotificationRow(props: Props) {
   const targetClassName = 'block text-left after:absolute after:inset-0'
 
   return (
-    <motion.li
+    <li
       inert={props.isLeaving}
-      initial={false}
-      animate={props.isLeaving ? { opacity: 0, height: 0 } : { opacity: 1, height: 'auto' }}
-      onAnimationComplete={() => {
+      onAnimationEnd={() => {
         if (props.isLeaving) props.onGone()
       }}
-      transition={{ duration: 0.2, ease: [0.4, 0, 1, 1] }}
       className={cn(
         'relative first:rounded-t-[inherit] last:rounded-b-[inherit]',
         !notification.isRead && 'bg-accent/5',
-        props.isLeaving && 'overflow-hidden',
+        props.isLeaving && 'animate-row-leave',
         isSelected ? 'bg-accent/10' : 'has-[a]:hover:bg-accent/8',
       )}
     >
@@ -126,6 +122,6 @@ export function NotificationRow(props: Props) {
           />
         )}
       </div>
-    </motion.li>
+    </li>
   )
 }

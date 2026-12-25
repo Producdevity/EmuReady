@@ -1,11 +1,14 @@
-import { publicHandheldReportsWhere } from '@/features/reports/server/report-list-where'
+import {
+  publicHandheldReportsWhere,
+  publicPcReportsWhere,
+} from '@/features/reports/server/report-list-where'
 import { ResourceError } from '@/lib/errors'
 import { NOT_DELETED } from '@/server/persistence/soft-delete.prisma'
 import { USER_PUBLIC_IDENTITY_SELECT } from '@/server/persistence/user.prisma'
 import { paginationResult, resolvePagination } from '@/server/utils/pagination'
 import { buildSearchFilter } from '@/server/utils/query-builders'
 import { idsByReportCount, inIdOrder } from '@/server/utils/report-count-order'
-import { ApprovalStatus, Prisma } from '@orm/client'
+import { Prisma } from '@orm/client'
 import { BaseRepository } from './base.repository'
 import type { PaginationResult } from '@/schemas/pagination'
 
@@ -28,7 +31,7 @@ type DetailedEmulatorListItem = Prisma.EmulatorGetPayload<{
 }>
 
 type MinimalEmulatorListItem = Prisma.EmulatorGetPayload<{
-  include: typeof EmulatorsRepository.includes.minimal
+  include: ReturnType<typeof forMobile>
 }>
 
 type EmulatorListResponse<TEmulator> = Promise<{
@@ -41,13 +44,15 @@ type DetailedEmulatorDetail = Prisma.EmulatorGetPayload<{
 }>
 
 type MinimalEmulatorDetail = Prisma.EmulatorGetPayload<{
-  include: typeof EmulatorsRepository.includes.minimal
+  include: ReturnType<typeof forMobile>
 }>
 
-const APPROVED_REPORTS = {
-  status: ApprovalStatus.APPROVED,
-  ...NOT_DELETED,
-} satisfies Prisma.ListingWhereInput
+function forMobile(showNsfw?: boolean) {
+  return {
+    ...EmulatorsRepository.includes.default,
+    _count: { select: { listings: { where: publicHandheldReportsWhere(showNsfw) } } },
+  } satisfies Prisma.EmulatorInclude
+}
 
 function withDevelopersAndCounts(showNsfw?: boolean) {
   return {
@@ -104,15 +109,6 @@ export class EmulatorsRepository extends BaseRepository {
       verifiedDevelopers: EmulatorsRepository.VERIFIED_DEVELOPER_SELECTION,
     } satisfies Prisma.EmulatorInclude,
 
-    minimal: {
-      systems: EmulatorsRepository.SYSTEM_SELECTION,
-      _count: {
-        select: {
-          listings: { where: APPROVED_REPORTS },
-        },
-      },
-    } satisfies Prisma.EmulatorInclude,
-
     forDeletion: {
       _count: { select: { listings: true, pcListings: true } },
     } satisfies Prisma.EmulatorInclude,
@@ -151,7 +147,7 @@ export class EmulatorsRepository extends BaseRepository {
       where.verifiedDevelopers = { some: { userId: filters.verifiedDeveloperId } }
     }
     if (filters.hasPcReports) {
-      where.pcListings = { some: APPROVED_REPORTS }
+      where.pcListings = { some: publicPcReportsWhere({ showNsfw: filters.showNsfw }) }
     }
     const resolved = resolvePagination(filters)
     const { skip, take } = resolved
@@ -159,7 +155,7 @@ export class EmulatorsRepository extends BaseRepository {
       sortField === 'listingCount' &&
       (await this.idsByReportCount(
         where,
-        options?.minimal ? APPROVED_REPORTS : publicHandheldReportsWhere(filters.showNsfw),
+        publicHandheldReportsWhere(filters.showNsfw),
         sortDirection,
       ))
     const pageIds = rankedIds && rankedIds.slice(skip, skip + take)
@@ -172,7 +168,7 @@ export class EmulatorsRepository extends BaseRepository {
       options?.minimal
         ? this.prisma.emulator.findMany({
             ...page,
-            include: EmulatorsRepository.includes.minimal,
+            include: forMobile(filters.showNsfw),
           })
         : this.prisma.emulator.findMany({
             ...page,
@@ -187,12 +183,15 @@ export class EmulatorsRepository extends BaseRepository {
   }
 
   byId(id: string, options?: { showNsfw?: boolean }): Promise<DetailedEmulatorDetail | null>
-  byId(id: string, options: { minimal: true }): Promise<MinimalEmulatorDetail | null>
+  byId(
+    id: string,
+    options: { minimal: true; showNsfw?: boolean },
+  ): Promise<MinimalEmulatorDetail | null>
   async byId(id: string, options?: { minimal?: boolean; showNsfw?: boolean }) {
     if (options?.minimal) {
       return this.prisma.emulator.findUnique({
         where: { id },
-        include: EmulatorsRepository.includes.minimal,
+        include: forMobile(options.showNsfw),
       })
     }
 

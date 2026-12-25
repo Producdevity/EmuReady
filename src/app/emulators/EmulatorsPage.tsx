@@ -7,6 +7,7 @@ import { CatalogGroups } from '@/components/catalog/CatalogGroups'
 import { CatalogLayout } from '@/components/catalog/CatalogLayout'
 import { getFirstLetter } from '@/components/catalog/first-letter'
 import { ReportCount } from '@/components/catalog/ReportCount'
+import { useCatalogSections } from '@/components/catalog/useCatalogSections'
 import { useCatalogUrl } from '@/components/catalog/useCatalogUrl'
 import { EmulatorLogo } from '@/components/icons'
 import { EmptyState, ListRow, ListSkeleton, LoadError, Pagination } from '@/components/ui'
@@ -44,6 +45,14 @@ export function EmulatorsPage() {
   const [firstEmulator] = hasShortcuts ? [...mostReported, ...emulators] : emulators
   const isFirstKnown = !hasShortcuts || !mostReportedQuery.isPending
   const shownId = catalog.openId ?? (isWide && isFirstKnown ? (firstEmulator?.id ?? null) : null)
+  const { getRowProps } = useCatalogSections({
+    sections: [
+      { name: 'mostReported', entries: hasShortcuts ? mostReported : [] },
+      { name: 'all', entries: emulators },
+    ],
+    shownId,
+    getHref: catalog.getDetailHref,
+  })
 
   function getHeading(emulator: (typeof emulators)[number]) {
     return catalog.order === 'reports' ? 'Most reports first' : getFirstLetter(emulator.name)
@@ -86,9 +95,7 @@ export function EmulatorsPage() {
                     {mostReported.map((emulator) => (
                       <ListRow
                         key={emulator.id}
-                        href={catalog.getDetailHref(emulator.id)}
-                        scroll={false}
-                        isSelected={emulator.id === shownId}
+                        {...getRowProps('mostReported', emulator.id)}
                         leading={<EmulatorLogo name={emulator.name} logo={emulator.logo} />}
                         title={emulator.name}
                         detail={getSystemsLabel(emulator.systems)}
@@ -102,9 +109,7 @@ export function EmulatorsPage() {
               {(emulator) => (
                 <ListRow
                   key={emulator.id}
-                  href={catalog.getDetailHref(emulator.id)}
-                  scroll={false}
-                  isSelected={emulator.id === shownId}
+                  {...getRowProps('all', emulator.id)}
                   leading={<EmulatorLogo name={emulator.name} logo={emulator.logo} />}
                   title={emulator.name}
                   detail={getSystemsLabel(emulator.systems.map((system) => system.name))}

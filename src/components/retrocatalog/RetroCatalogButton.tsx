@@ -47,7 +47,7 @@ export function RetroCatalogButton(props: Props) {
       aria-label={`View ${props.brandName} ${props.modelName} specifications on RetroCatalog`}
       className={cn(variants[props.variant ?? 'link'], props.className)}
     >
-      <RetroCatalogIconAnimated size="sm" showAccent={isHovered} />
+      <RetroCatalogIconAnimated showAccent={isHovered} />
       Device specs
       <ExternalLink aria-hidden className="size-3" />
     </a>

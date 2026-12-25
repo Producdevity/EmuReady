@@ -39,7 +39,10 @@ export function AppHero(props: Props) {
         </p>
         <div className="mt-6.5 flex flex-wrap items-center gap-x-5 gap-y-3">
           {query.isPending ? (
-            <Skeleton className="h-13.5 w-54 rounded-[1.25rem] max-desk:w-full" />
+            <>
+              <Skeleton className="h-13.5 w-54 rounded-[1.25rem] max-desk:w-full" />
+              <Skeleton className="my-1 h-10 w-44" />
+            </>
           ) : query.isError ? (
             <LoadError
               title="The version could not be loaded"
@@ -71,7 +74,9 @@ export function AppHero(props: Props) {
             </Button>
           )}
         </div>
-        {release && <p className="mt-4.5 text-[15px] text-soft">Free, no account needed.</p>}
+        {(release || query.isPending) && (
+          <p className="mt-4.5 text-[15px] text-soft">Free, no account needed.</p>
+        )}
       </div>
       <div className="rounded-[1.25rem] bg-gray-800 p-1.5 shadow-floating desk:rounded-[1.875rem] desk:p-2.5">
         {PICTURES.map((picture) => (

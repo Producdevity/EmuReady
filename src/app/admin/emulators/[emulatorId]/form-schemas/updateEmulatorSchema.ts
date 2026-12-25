@@ -1,4 +1,4 @@
-import { z } from 'zod'
+import * as z from 'zod'
 import { isValidImageFilename } from '@/utils/imageValidation'
 
 const updateEmulatorSchema = z.object({

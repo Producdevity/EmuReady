@@ -69,7 +69,7 @@ export const coreRouter = createTRPCRouter({
 
   statistics: publicProcedure
     .output(CatalogStatisticsSchema)
-    .query(({ ctx }) => reportLists(ctx.prisma).catalogCounts()),
+    .query(({ ctx }) => reportLists(ctx.prisma).catalogCounts(ctx.session?.user?.showNsfw)),
 
   featured: publicProcedure
     .output(FeaturedHandheldReportsSchema)

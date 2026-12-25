@@ -6,7 +6,7 @@ type PerformanceFacets = GameReportFacets['handheld']['performance']
 
 /** All ratings with the number of reports, best first. */
 export function useGameRatings(performance: PerformanceFacets) {
-  const { data: scales } = api.performanceScales.get.useQuery({}, { staleTime: Infinity })
+  const { data: scales } = api.performanceScales.get.useQuery(undefined, { staleTime: Infinity })
 
   return useMemo(() => {
     const counts = new Map(performance.map((facet) => [facet.rank, facet.count]))

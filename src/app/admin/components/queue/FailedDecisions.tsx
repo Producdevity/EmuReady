@@ -1,44 +1,56 @@
-import { TriangleAlert, X } from 'lucide-react'
+import { TriangleAlert } from 'lucide-react'
 import { Button, Card } from '@/components/ui'
+import { cn } from '@/lib/utils'
 import { formatCountLabel } from '@/utils/text'
-import { getDecisionName } from './review-decision'
-import { type FailedDecision } from './useDelayedDecisions'
+import { type ApprovalStatus } from '@orm'
+import { type FailedDecision } from './DecisionQueue'
+import { getNotSentText, getStatusWord } from './review-decision'
 
 interface Props<TEntry> {
   failed: readonly FailedDecision<TEntry>[]
+  /** The part of the same group that did arrive. */
+  reached: { count: number; status: ApprovalStatus } | null
+  noun: string
   getTitle: (entry: TEntry) => string
   onSendAgain: () => void
-  onDismiss: () => void
+  className?: string
 }
 
-export function FailedDecisions<TEntry extends { id: string }>(props: Props<TEntry>) {
-  const [first, ...others] = props.failed
+/** Stays until the entries are sent or decided again. */
+export function FailedDecisions<TEntry>(props: Props<TEntry>) {
+  const { failed, reached, noun } = props
+  const [first, ...others] = failed
   if (!first) return null
 
-  const titles = props.failed.map((item) => props.getTitle(item.entry)).join(', ')
+  const isOne = others.length === 0
+  const sentences = [
+    isOne
+      ? `${props.getTitle(first.entry)} is back in the list.`
+      : `The ${failed.length} ${noun}s are back in the list.`,
+    first.message,
+    reached &&
+      `${formatCountLabel(`other ${noun}`, reached.count)} ${reached.count === 1 ? 'was' : 'were'} ${getStatusWord(reached.status)}.`,
+  ]
 
   return (
-    <Card className="mb-4 flex flex-wrap items-center gap-3">
+    <Card
+      className={cn(
+        'mb-4 flex flex-wrap items-center gap-3 duration-220 motion-safe:animate-in motion-safe:fade-in motion-safe:slide-in-from-top-2',
+        props.className,
+      )}
+    >
       <div role="alert" className="min-w-0 flex-[1_1_12rem]">
         <p className="flex items-center gap-2 font-semibold text-danger">
           <TriangleAlert aria-hidden className="size-5 shrink-0" />
-          {others.length === 0
-            ? `${getDecisionName(first.decision)} not sent`
-            : `${formatCountLabel('decision', props.failed.length)} not sent`}
+          {getNotSentText(failed.map((item) => item.decision))}
         </p>
-        <p className="mt-1 text-sm wrap-anywhere text-soft">{`${titles}. ${first.message}`}</p>
+        <p className="mt-1 text-sm wrap-anywhere text-soft">
+          {sentences.filter(Boolean).join(' ')}
+        </p>
       </div>
-      <Button variant="secondary" size="sm" onClick={props.onSendAgain}>
-        Send again
+      <Button variant="secondary" size="sm" onClick={props.onSendAgain} className="max-sm:w-full">
+        {isOne ? 'Send again' : `Send ${failed.length} again`}
       </Button>
-      <Button
-        variant="ghost"
-        size="sm"
-        icon={X}
-        aria-label="Close this message"
-        title="Close this message"
-        onClick={props.onDismiss}
-      />
     </Card>
   )
 }

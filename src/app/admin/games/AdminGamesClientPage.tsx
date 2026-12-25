@@ -1,9 +1,9 @@
 'use client'
 
-import { Check, Copy, ExternalLink, Pencil, Plus, Trash2, X } from 'lucide-react'
+import { Check, Copy, ExternalLink, ImageIcon, Pencil, Plus, Trash2, X } from 'lucide-react'
 import Link from 'next/link'
 import { useState } from 'react'
-import { z } from 'zod'
+import * as z from 'zod'
 import { ADMIN_ROUTES } from '@/app/admin/config/routes'
 import { AdminPage, AdminTableView, CannotDeleteDialog } from '@/components/admin'
 import {
@@ -11,6 +11,7 @@ import {
   ActionMenuLink,
   Button,
   FilterSelect,
+  Modal,
   useConfirmDialog,
 } from '@/components/ui'
 import storageKeys from '@/data/storageKeys'
@@ -22,6 +23,8 @@ import { hasPermission, PERMISSIONS } from '@/utils/permission-system'
 import { runWithToast } from '@/utils/runWithToast'
 import { formatCountLabel, pluralize } from '@/utils/text'
 import { ApprovalStatus } from '@orm'
+import { getGameImages } from './components/game-images'
+import { GameImageViewer } from './components/GameImageViewer'
 import { GAME_COLUMNS, getGameTitleColumn, type ListedGame } from './game-columns'
 import { useGameReview } from './useGameReview'
 
@@ -65,6 +68,7 @@ export default function AdminGamesClientPage() {
   const deleteGame = api.games.delete.useMutation()
   const review = useGameReview()
   const [gameInUse, setGameInUse] = useState<ListedGame | null>(null)
+  const [gameWithImages, setGameWithImages] = useState<ListedGame | null>(null)
   const isFiltered = Boolean(table.search || filters.systemId || filters.status)
 
   async function remove(game: ListedGame) {
@@ -161,6 +165,13 @@ export default function AdminGamesClientPage() {
           <>
             <ActionMenuLink icon={Pencil} label="Edit" href={editHref(game)} />
             <ActionMenuLink icon={ExternalLink} label="View game" href={`/games/${game.id}`} />
+            {getGameImages(game).length > 0 && (
+              <ActionMenuItem
+                icon={ImageIcon}
+                label="View images"
+                onSelect={() => setGameWithImages(game)}
+              />
+            )}
             <ActionMenuItem
               icon={Copy}
               label="Copy ID"
@@ -194,6 +205,11 @@ export default function AdminGamesClientPage() {
           </>
         )}
       />
+      {gameWithImages && (
+        <Modal isOpen title={gameWithImages.title} onClose={() => setGameWithImages(null)}>
+          <GameImageViewer game={gameWithImages} />
+        </Modal>
+      )}
       {gameInUse && (
         <CannotDeleteDialog name={gameInUse.title} onClose={() => setGameInUse(null)}>
           {`${formatCountLabel('Handheld Report', gameInUse._count.listings)} and ${formatCountLabel('PC Report', gameInUse._count.pcListings)} are about this game. You can reject the game to hide it.`}

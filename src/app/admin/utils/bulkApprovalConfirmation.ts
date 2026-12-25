@@ -1,50 +1,40 @@
+import { getReviewRiskGroups, type ReviewSource } from '@/components/compatibility/review'
 import { type useConfirmDialog } from '@/components/ui'
-import { type Severity } from '@/schemas/common'
 import { formatCountLabel } from '@/utils/text'
 
-interface RiskProfileSummary {
-  highestSeverity: Severity | null
+type ReportWithRisk = Pick<
+  ReviewSource,
+  'author' | 'authorRiskProfile' | 'submissionRiskProfile'
+> & {
+  game: { title: string }
 }
 
-interface ReportWithRisk {
-  id: string
-  author?: { name: string | null } | null
-  authorRiskProfile?: RiskProfileSummary | null
-  submissionRiskProfile?: RiskProfileSummary | null
-}
-
-function hasRisk(report: ReportWithRisk) {
-  return Boolean(
-    report.submissionRiskProfile?.highestSeverity ?? report.authorRiskProfile?.highestSeverity,
-  )
-}
-
+/** Asks before a group of reports is approved, and names every report with a warning. */
 export function confirmBulkApproval(
   reports: readonly ReportWithRisk[],
-  selectedIds: readonly string[],
   confirm: ReturnType<typeof useConfirmDialog>,
   noun: string,
 ): Promise<boolean> {
-  const label = formatCountLabel(noun, selectedIds.length)
-  const riskyReports = reports.filter(
-    (report) => selectedIds.includes(report.id) && hasRisk(report),
-  )
-  const authors = [...new Set(riskyReports.map((report) => report.author?.name ?? 'Unnamed user'))]
+  const label = formatCountLabel(noun, reports.length)
+  const warnings = reports.flatMap((report) => {
+    const signals = getReviewRiskGroups(report).flatMap((group) => group.signals)
+    if (signals.length === 0) return []
+    return {
+      label: report.author?.name ?? 'Deleted user',
+      value: `${report.game.title}: ${signals.map((signal) => signal.label).join(', ')}`,
+    }
+  })
 
   return confirm({
     title: `Approve ${label}?`,
-    description: 'Reports of banned users are rejected instead.',
-    details:
-      riskyReports.length > 0
-        ? [
-            {
-              label: 'With a risk warning',
-              value: String(riskyReports.length),
-              tone: 'danger',
-            },
-            { label: 'Sent by', value: authors.join(', ') },
-          ]
-        : undefined,
+    description: [
+      warnings.length > 0 &&
+        `${formatCountLabel(noun, warnings.length)} ${warnings.length === 1 ? 'has' : 'have'} a warning.`,
+      'Reports of banned users are rejected instead.',
+    ]
+      .filter(Boolean)
+      .join(' '),
+    details: warnings,
     confirmText: `Approve ${label}`,
   })
 }

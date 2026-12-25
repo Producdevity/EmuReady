@@ -1,4 +1,4 @@
-import { z } from 'zod'
+import * as z from 'zod'
 import { ReportTargetSchema } from '@/features/reports/shared/report.schemas'
 import { ApprovalStatus } from '@orm'
 

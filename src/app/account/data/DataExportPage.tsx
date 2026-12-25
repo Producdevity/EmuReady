@@ -6,7 +6,6 @@ import { Download } from 'lucide-react'
 import { SignedOutPage } from '@/components/auth/SignedOutPage'
 import { Button, Card, PageSkeletonLoading } from '@/components/ui'
 import toast from '@/lib/toast'
-import http from '@/rest/http'
 
 export function DataExportPage() {
   const { isLoaded, isSignedIn } = useUser()
@@ -47,9 +46,10 @@ export function DataExportPage() {
 }
 
 async function downloadExport() {
-  const response = await http.get<Blob>('/api/account/export', { responseType: 'blob' })
-  const disposition = String(response.headers['content-disposition'] ?? '')
-  const url = URL.createObjectURL(response.data)
+  const response = await fetch('/api/account/export')
+  if (!response.ok) throw new Error(`The data export answered ${response.status}`)
+  const disposition = response.headers.get('content-disposition') ?? ''
+  const url = URL.createObjectURL(await response.blob())
   const link = document.createElement('a')
   link.href = url
   link.download = /filename="(.+)"/.exec(disposition)?.[1] ?? 'emuready-data-export.json'

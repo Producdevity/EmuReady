@@ -7,7 +7,6 @@ interface Props {
   count: number
   /** The word for one entry, for example "game". */
   noun: string
-  isSaving: boolean
   onClose: () => void
   onReject: (notes: string | undefined) => void
 }
@@ -21,7 +20,6 @@ export function BulkRejectDialog(props: Props) {
       title={`${label}?`}
       submitLabel={label}
       submitVariant="danger"
-      isSaving={props.isSaving}
       onClose={props.onClose}
       onSubmit={() => props.onReject(notes.trim() || undefined)}
     >

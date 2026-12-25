@@ -1,7 +1,7 @@
 import { type RefObject, useLayoutEffect, useRef } from 'react'
 import { animate } from '@/utils/animate'
 
-const SLIDE = { duration: 320, easing: 'cubic-bezier(0.3, 0, 0.1, 1)' }
+const SLIDE = { duration: 250, easing: 'cubic-bezier(0.3, 0, 0.1, 1)' }
 const ARRIVE = { duration: 220, easing: 'ease-out', fill: 'backwards' } as const
 
 const NEW_ITEMS = {

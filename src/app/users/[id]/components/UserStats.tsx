@@ -53,7 +53,7 @@ export function UserStats(props: Props) {
           onClick={() => setOpenList('followers')}
         />
         <StatButton label="Following" count={following} onClick={() => setOpenList('following')} />
-        {games !== null && (
+        {(games !== null || followedGamesQuery.isPending) && (
           <StatButton
             label={games === 1 ? 'Game' : 'Games'}
             count={games}

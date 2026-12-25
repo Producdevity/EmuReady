@@ -1,5 +1,5 @@
 import { keepPreviousData } from '@tanstack/react-query'
-import { useState } from 'react'
+import { useEffect, useEffectEvent, useState } from 'react'
 import { type z } from 'zod'
 import { type CommentSortSchema } from '@/features/reports/comments/shared/report-comment.schemas'
 import { api } from '@/lib/api'
@@ -16,17 +16,28 @@ export interface NewReportComment {
   humanVerificationToken?: string
 }
 
+const FIRST_COMMENTS = { sortBy: 'newest', limit: COMMENT_PAGE_SIZE, offset: 0 } as const
+
+/** Asks for the first comments together with the report, instead of after it. */
+export function usePrefetchReportComments(reportType: ListingType, reportId: string) {
+  const utils = api.useUtils()
+  const thread =
+    reportType === 'handheld' ? utils.listings.getComments : utils.pcListings.getComments
+  const prefetch = useEffectEvent(() => void thread.prefetch({ reportId, ...FIRST_COMMENTS }))
+  useEffect(() => prefetch(), [reportId])
+}
+
 export function useReportComments(reportType: ListingType, reportId: string) {
   const utils = api.useUtils()
   const router = reportType === 'handheld' ? api.listings : api.pcListings
   const threadCache =
     reportType === 'handheld' ? utils.listings.getComments : utils.pcListings.getComments
-  const [sortBy, setSort] = useState<CommentSort>('newest')
+  const [sortBy, setSort] = useState<CommentSort>(FIRST_COMMENTS.sortBy)
   const [pages, setPages] = useState(1)
   const [postedCommentId, setPostedCommentId] = useState<string>()
 
   const threadQuery = router.getComments.useQuery(
-    { reportId, sortBy, limit: pages * COMMENT_PAGE_SIZE, offset: 0 },
+    { reportId, ...FIRST_COMMENTS, sortBy, limit: pages * COMMENT_PAGE_SIZE },
     { placeholderData: keepPreviousData },
   )
   const refresh = () => {

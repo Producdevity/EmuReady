@@ -52,7 +52,7 @@ export function AdminFrame(props: Props) {
       : ((getActiveMenuItem(pathname, groups) ?? page)?.label ?? 'Overview')
 
   return (
-    <div className="group/admin page-width gap-10 pt-4.5 max-desk:flex max-desk:min-h-[calc(100dvh-var(--header-height))] max-desk:flex-col max-desk:gap-0 desk:grid desk:grid-cols-[15.5rem_minmax(0,1fr)] desk:items-start desk:pt-7 desk:pb-16">
+    <div className="group/admin page-width gap-7 xl:gap-10 pt-4.5 max-desk:flex max-desk:min-h-[calc(100dvh-var(--header-height))] max-desk:flex-col max-desk:gap-0 desk:grid desk:grid-cols-[15.5rem_minmax(0,1fr)] desk:items-start desk:pt-7 desk:pb-16">
       <nav
         aria-label="Admin"
         data-testid="admin-nav"

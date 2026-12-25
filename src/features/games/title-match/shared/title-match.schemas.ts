@@ -1,4 +1,4 @@
-import { z } from 'zod'
+import * as z from 'zod'
 
 export const MAX_MATCH_TITLES = 100
 export const MAX_MATCH_TITLE_LENGTH = 200

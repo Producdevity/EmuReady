@@ -187,7 +187,12 @@ it('brings a deleted notification back without telling the server', async () => 
   const page = renderPage()
 
   fireEvent.click(screen.getByRole('button', { name: 'Delete "Your report was approved"' }))
-  await waitFor(() => expect(screen.queryByText('Your report was approved')).toBeNull())
+  // React listens for the prefixed name in jsdom, which has no AnimationEvent.
+  fireEvent(
+    screen.getByText('Your report was approved'),
+    new Event('webkitAnimationEnd', { bubbles: true }),
+  )
+  expect(screen.queryByText('Your report was approved')).toBeNull()
   fireEvent.click(await screen.findByRole('button', { name: 'Undo' }))
 
   expect(await screen.findByText('Your report was approved')).toBeInTheDocument()

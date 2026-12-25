@@ -4,7 +4,7 @@ import { endOfDay } from 'date-fns'
 import { beforeEach, describe, expect, it, vi } from 'vitest'
 import { createAdminUser, createViewer, onePage, TEST_USER_ID } from '@/test/admin-users'
 import { createApiWrapper } from '@/test/api'
-import { Role } from '@orm'
+import { ReportReason, ReportStatus, Role } from '@orm'
 import AdminUserBansClientPage from './AdminUserBansClientPage'
 
 vi.mock('@/lib/toast', () => ({ default: { error: vi.fn(), success: vi.fn() } }))
@@ -25,6 +25,19 @@ const BAN = {
   bannedBy: { id: 'osei', name: 'Osei', email: 'osei@emuready.test' },
   unbannedBy: null,
   user: createAdminUser({ name: 'pixelmoss' }),
+}
+const FLAG = {
+  id: 'flag',
+  listingType: 'handheld',
+  listingId: 'report',
+  gameTitle: 'Cuphead',
+  reason: ReportReason.SPAM,
+  description: null,
+  status: ReportStatus.PENDING,
+  reportedBy: { name: 'tarn' },
+  reviewedBy: null,
+  reviewNotes: null,
+  createdAt: new Date('2026-12-20'),
 }
 const list = vi.fn<(input: unknown) => unknown>()
 const create = vi.fn<(input: unknown) => unknown>()
@@ -55,7 +68,7 @@ function renderPage({
         expired: 44,
         temporary: 52,
       }),
-      'userBans.getUserReports': () => ({ listingReports: [{}, {}], pcListingReports: [] }),
+      'listingReports.getUserReports': () => ({ reports: [FLAG], pagination: onePage(7) }),
       'userBans.create': create,
       'userBans.lift': lift,
       'userBans.delete': archive,
@@ -131,7 +144,12 @@ it('shows the details of a ban', async () => {
   const dialog = within(await screen.findByRole('dialog', { name: 'Ban of pixelmoss' }))
 
   expect(dialog.getByText('31 votes in one hour')).toBeInTheDocument()
-  expect(await dialog.findByText('2 Handheld, 0 PC')).toBeInTheDocument()
+  expect(await dialog.findByRole('heading', { name: 'Flags on reports, 7' })).toBeInTheDocument()
+  expect(dialog.getByRole('link', { name: /Cuphead/ })).toHaveTextContent(
+    'Handheld Report, Spam, flagged by tarn',
+  )
+  expect(dialog.getByRole('link', { name: 'View all flags' })).toBeInTheDocument()
+  expect(dialog.getByText(/@.*, User$/)).toBeInTheDocument()
 })
 
 describe('banning from a link', () => {

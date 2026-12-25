@@ -1,6 +1,5 @@
 'use client'
 
-import { motion } from 'framer-motion'
 import { X, Settings, Shield, BarChart3, Target, Check } from 'lucide-react'
 import { useEffect, useState } from 'react'
 import { entries } from 'remeda'
@@ -130,18 +129,16 @@ function CookieConsent(props: Props) {
       data-testid="cookie-consent"
       className="fixed inset-0 z-[70] flex items-end justify-center p-4"
     >
-      <motion.div
-        initial={{ opacity: 0 }}
-        animate={{ opacity: 1 }}
-        className="absolute inset-0 bg-overlay"
+      <button
+        type="button"
+        aria-hidden
+        tabIndex={-1}
+        className="absolute inset-0 bg-overlay transition-opacity duration-220 starting:opacity-0"
         onClick={close}
       />
-      <motion.section
-        initial={{ opacity: 0, y: 40 }}
-        animate={{ opacity: 1, y: 0 }}
-        transition={{ type: 'spring', damping: 30, stiffness: 400 }}
+      <section
         aria-labelledby="cookie-preferences-title"
-        className="relative max-h-full w-full max-w-3xl overflow-y-auto rounded-card bg-card-face p-5 shadow-modal desk:p-6"
+        className="relative max-h-full w-full max-w-3xl overflow-y-auto rounded-card bg-card-face p-5 shadow-modal transition-[opacity,translate] duration-220 ease-out starting:translate-y-10 starting:opacity-0 desk:p-6"
       >
         <div className="flex items-start gap-3">
           <div className="flex-1">
@@ -225,7 +222,7 @@ function CookieConsent(props: Props) {
             </div>
           </>
         )}
-      </motion.section>
+      </section>
     </div>
   )
 }

@@ -4,12 +4,14 @@ import {
   PendingReportsAdminPage,
   usePendingReportsState,
 } from '@/app/admin/components/pending-reports'
+import { useDecisionQueues } from '@/app/admin/components/queue'
 import { POLLING_INTERVALS } from '@/data/constants'
 import { api } from '@/lib/api'
+import { SENT_WHEN_PAGE_CLOSES } from '@/lib/request-context'
 import { REVIEW_RISK_FILTERS } from '@/schemas/submissionRisk'
 import { brandedName } from '@/utils/hardware-label'
 import { hasPermission, PERMISSIONS } from '@/utils/permission-system'
-import { DeviceRatings } from './DeviceRatings'
+import { ChipRatings } from './ChipRatings'
 
 export default function AdminApprovalsClientPage() {
   const state = usePendingReportsState(['device'])
@@ -29,36 +31,41 @@ export default function AdminApprovalsClientPage() {
   const previewQuery = api.listings.autoRejectRiskyPreview.useQuery(undefined, {
     enabled: state.canAutoReject && state.isRiskOnly,
   })
-  const approve = api.listings.approve.useMutation()
-  const reject = api.listings.reject.useMutation()
-  const bulkApprove = api.listings.bulkApprove.useMutation()
-  const bulkReject = api.listings.bulkReject.useMutation()
+  const decisions = useDecisionQueues().handheld
+  const server = utils.client.listings
   const autoReject = api.listings.autoRejectRisky.useMutation()
 
   return (
     <PendingReportsAdminPage
       reportType="handheld"
+      decisions={decisions}
       state={state}
       hardwareSorts={[{ field: 'device', label: 'Device' }]}
       getHardware={(report) => [{ label: 'Device', value: brandedName(report.device) }]}
-      renderContext={(report) => <DeviceRatings deviceId={report.deviceId} />}
+      renderContext={(report) => <ChipRatings device={report.device} />}
       queue={{
         reports: pendingQuery.data?.listings,
         pagination: pendingQuery.data?.pagination,
         query: pendingQuery,
       }}
-      stats={statsQuery.data}
-      riskCount={riskyQuery.data?.pagination.total}
+      stats={statsQuery}
+      risky={{
+        count: riskyQuery.data?.pagination.total,
+        dataUpdatedAt: riskyQuery.dataUpdatedAt,
+      }}
       autoRejectPreview={{
         eligibleCount: previewQuery.data?.eligibleCount,
         reviewRiskQueueCount: previewQuery.data?.reviewRiskQueueCount,
         isPending: previewQuery.isPending,
         isError: previewQuery.isError,
       }}
-      approve={(reportId) => approve.mutateAsync({ reportId })}
-      reject={(reportId, notes) => reject.mutateAsync({ reportId, notes })}
-      bulkApprove={(reportIds) => bulkApprove.mutateAsync({ reportIds })}
-      bulkReject={(reportIds, notes) => bulkReject.mutateAsync({ reportIds, notes })}
+      approve={(reportId) => server.approve.mutate({ reportId }, SENT_WHEN_PAGE_CLOSES)}
+      reject={(reportId, notes) => server.reject.mutate({ reportId, notes }, SENT_WHEN_PAGE_CLOSES)}
+      bulkApprove={(reportIds) => server.bulkApprove.mutate({ reportIds }, SENT_WHEN_PAGE_CLOSES)}
+      bulkReject={(reportIds, notes) =>
+        server.bulkReject.mutate({ reportIds, notes }, SENT_WHEN_PAGE_CLOSES)
+      }
+      getStatus={async (id) => (await server.byId.query({ id })).status}
       autoReject={() => autoReject.mutateAsync()}
       isAutoRejecting={autoReject.isPending}
       refresh={() =>

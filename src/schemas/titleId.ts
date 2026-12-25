@@ -1,4 +1,4 @@
-import { z } from 'zod'
+import * as z from 'zod'
 
 const TITLE_ID_PLATFORM_IDS = ['nintendo_switch', 'nintendo_3ds', 'steam'] as const
 

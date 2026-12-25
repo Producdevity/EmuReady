@@ -1,4 +1,4 @@
-import { z } from 'zod'
+import * as z from 'zod'
 
 function validEntries<TEntry>(entry: z.ZodType<TEntry>) {
   return z

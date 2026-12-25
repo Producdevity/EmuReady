@@ -3,7 +3,7 @@
 import { useUser } from '@clerk/nextjs'
 import { AddReportSkeleton } from '@/app/listings/components/shared/create/AddReportSkeleton'
 import { ReportLoadError } from '@/app/listings/components/shared/ReportLoadError'
-import { SignInPrompt } from '@/components/auth/SignInPrompt'
+import { SignedOutPage } from '@/components/auth/SignedOutPage'
 import { api } from '@/lib/api'
 import { type ListingType } from '@/schemas/common'
 import { EditHandheldReport } from './EditHandheldReport'
@@ -23,12 +23,7 @@ export function EditReport(props: Props) {
   )
 
   if (clerkUser.isLoaded && !clerkUser.user) {
-    return (
-      <SignInPrompt
-        title="Sign in to edit a report"
-        detail="You can edit the reports you added yourself."
-      />
-    )
+    return <SignedOutPage title="Edit report" detail="Sign in to edit a report" />
   }
 
   if (accessQuery.data) {

@@ -1,4 +1,4 @@
-import { z } from 'zod'
+import * as z from 'zod'
 import { RatingSchema, ReportCountSchema } from '@/features/reports/shared/rated-hardware.schemas'
 
 export const GetFollowedGamesNewsSchema = z

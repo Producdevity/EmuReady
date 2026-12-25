@@ -1,13 +1,12 @@
 'use client'
 
-import { z } from 'zod'
+import * as z from 'zod'
 import { CatalogPage } from '@/app/admin/components/catalog'
 import { FilterSelect } from '@/components/ui'
 import { useAdminFilters, useAdminTable } from '@/hooks/admin'
 import { api } from '@/lib/api'
 import { BadgeSortField } from '@/schemas/badge'
 import { formatCountLabel, pluralize } from '@/utils/text'
-import { Prisma } from '@orm'
 import { BadgeDot } from './components/BadgeDot'
 import { BadgeForm } from './components/BadgeForm'
 
@@ -29,7 +28,7 @@ export default function AdminBadgesClientPage() {
   const table = useAdminTable({
     sortFields: BadgeSortField.options,
     defaultSortField: 'createdAt',
-    defaultSortDirection: Prisma.SortOrder.desc,
+    defaultSortDirection: 'desc',
   })
   const { filters, setFilter } = useAdminFilters(table, FiltersSchema)
   const utils = api.useUtils()

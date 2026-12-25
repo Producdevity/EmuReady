@@ -1,4 +1,5 @@
-import { ListSkeleton, Skeleton } from '@/components/ui'
+import { ListSkeleton } from '@/components/ui/ListSkeleton'
+import { Skeleton } from '@/components/ui/Skeleton'
 
 export function FeedLoading() {
   return (

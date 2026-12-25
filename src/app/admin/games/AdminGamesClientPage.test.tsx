@@ -52,7 +52,10 @@ function show(permissions: string[] = STAFF) {
         'games.get': () => ({
           games: [
             game('used', 'Eternal Darkness', ApprovalStatus.APPROVED, 2),
-            game('unused', 'Pikmin', ApprovalStatus.APPROVED),
+            {
+              ...game('unused', 'Pikmin', ApprovalStatus.APPROVED),
+              boxartUrl: 'https://cdn.example/pikmin.png',
+            },
             game('waiting', 'Chibi-Robo', ApprovalStatus.PENDING),
           ],
           pagination: { total: 3, pages: 1, page: 1, limit: 20 },
@@ -80,6 +83,14 @@ describe('admin games', () => {
     expect(dialog).toHaveTextContent('2 Handheld Reports and 2 PC Reports')
     await userEvent.click(within(dialog).getByRole('button', { name: 'Close' }))
     expect(remove).not.toHaveBeenCalled()
+  })
+
+  it('opens the images of a game', async () => {
+    show()
+    await chooseAction('Pikmin', 'View images')
+
+    const dialog = await screen.findByRole('dialog', { name: 'Pikmin' })
+    expect(within(dialog).getByRole('img', { name: 'Pikmin, box art' })).toBeInTheDocument()
   })
 
   it('deletes a game without reports after a question', async () => {

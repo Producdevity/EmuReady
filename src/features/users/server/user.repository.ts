@@ -236,10 +236,10 @@ export class UserRepository extends PrismaWriteRepository<WriteContext> {
   async profileFilterOptions(userId: string, visibility: ProfileVisibility) {
     const where = profileActivityWhere({ userId }, visibility).listings
     const [emulators, systems] = await Promise.all([
-      this.prisma.listing.findMany({
-        where,
-        select: selects.USER_PROFILE_EMULATOR_SELECT,
-        distinct: ['emulatorId'],
+      this.prisma.emulator.findMany({
+        where: { listings: { some: where } },
+        select: { name: true },
+        orderBy: { name: Prisma.SortOrder.asc },
       }),
       this.prisma.system.findMany({
         where: { games: { some: { listings: { some: where } } } },

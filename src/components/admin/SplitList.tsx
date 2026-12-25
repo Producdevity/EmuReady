@@ -1,5 +1,5 @@
 import { type ReactNode } from 'react'
-import { EmptyState, List, ListSkeleton, Pagination } from '@/components/ui'
+import { Button, EmptyState, List, ListSkeleton, Pagination } from '@/components/ui'
 import { cn } from '@/lib/utils'
 import getErrorMessage from '@/utils/getErrorMessage'
 import { type AdminListQuery, type AdminPagination } from './admin-list.types'
@@ -15,7 +15,7 @@ interface Props<TEntry extends { id: string }> {
   entries: readonly TEntry[] | undefined
   renderRow: (entry: TEntry) => SplitListRowContent
   query: AdminListQuery
-  empty: { title: string; detail?: string }
+  empty: { title: string; detail?: string; action?: { label: string; onClick: () => void } }
   pagination?: AdminPagination
   onPageChange?: (page: number) => void
   /** Entries can be selected for an action on all of them. */
@@ -49,7 +49,13 @@ export function SplitList<TEntry extends { id: string }>(props: Props<TEntry>) {
     ) : !entries ? (
       <ListSkeleton rows={8} />
     ) : entries.length === 0 ? (
-      <EmptyState title={props.empty.title} detail={props.empty.detail} />
+      <EmptyState title={props.empty.title} detail={props.empty.detail}>
+        {props.empty.action && (
+          <Button variant="secondary" onClick={props.empty.action.onClick}>
+            {props.empty.action.label}
+          </Button>
+        )}
+      </EmptyState>
     ) : (
       <List
         surface="flat"
@@ -80,6 +86,7 @@ export function SplitList<TEntry extends { id: string }>(props: Props<TEntry>) {
       backLabel={props.backLabel}
       steps={props.steps}
       detail={props.detail}
+      detailId={openEntry.current?.id}
       list={
         <>
           {props.toolbar}

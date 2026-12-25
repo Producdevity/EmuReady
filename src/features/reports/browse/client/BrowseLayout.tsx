@@ -5,6 +5,7 @@ import { WIDE_QUERY } from '@/data/breakpoints'
 import { useMediaQuery } from '@/hooks/useMediaQuery'
 import { cn } from '@/lib/utils'
 import { FilterColumn, type FilterColumnProps } from './column/FilterColumn'
+import { ReportTypeTabs } from './column/ReportTypeTabs'
 import { ResultSearch } from './column/ResultSearch'
 import { FilterPanel } from './panels/FilterPanel'
 import { PanelOverColumn } from './panels/PanelOverColumn'
@@ -78,6 +79,11 @@ export function BrowseLayout(props: Props) {
         {hasPanel && <PanelOverColumn openedAt={panels.openedAt}>{panel}</PanelOverColumn>}
       </div>
       <div className="flex min-w-0 flex-1 flex-col desk:pt-1.5">
+        {!isWide && (
+          <div className="mb-4.5 desk:hidden">
+            <ReportTypeTabs controls={controls} summary={summary} />
+          </div>
+        )}
         <div className="flex flex-wrap items-center gap-x-4 gap-y-3 desk:min-h-12.5">
           <h1
             id={RESULT_TITLE_ID}

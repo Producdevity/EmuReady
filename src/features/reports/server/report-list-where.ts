@@ -127,13 +127,11 @@ export function handheldReportListWhere(
   }
 }
 
+const PUBLIC_REPORTS = { approvalStatus: ApprovalStatus.APPROVED, viewer: ANONYMOUS_VIEWER }
+
 /** The reports a visitor finds on the public Handheld Reports list. */
 export function publicHandheldReportsWhere(showNsfw?: boolean): Prisma.ListingWhereInput {
-  return handheldReportListWhere({
-    approvalStatus: ApprovalStatus.APPROVED,
-    viewer: ANONYMOUS_VIEWER,
-    showNsfw,
-  })
+  return handheldReportListWhere({ ...PUBLIC_REPORTS, showNsfw })
 }
 
 function gpuWhere(filters: PcReportFilters): Prisma.PcListingWhereInput {
@@ -165,4 +163,11 @@ export function pcReportListWhere(
       : {}),
     AND: [...sharedConditions(filters, hiddenUserIds), ...(search ? [search] : [])],
   }
+}
+
+/** The reports a visitor finds on the public PC Reports list, which leaves out Windows games. */
+export function publicPcReportsWhere(
+  options: Pick<PcReportFilters, 'showNsfw' | 'includeWindowsGames'> = {},
+): Prisma.PcListingWhereInput {
+  return pcReportListWhere({ ...PUBLIC_REPORTS, ...options })
 }

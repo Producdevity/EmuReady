@@ -20,6 +20,7 @@ export const mobileEmulatorsRouter = createMobileTRPCRouter({
           limit: input.limit,
           sortField: 'listingCount',
           sortDirection: Prisma.SortOrder.desc,
+          showNsfw: ctx.session?.user?.showNsfw,
         },
         { minimal: true },
       )
@@ -35,6 +36,9 @@ export const mobileEmulatorsRouter = createMobileTRPCRouter({
     .output(MobileEmulatorOutputSchema)
     .query(async ({ ctx, input }) => {
       const repository = new EmulatorsRepository(ctx.prisma)
-      return repository.byId(input.id, { minimal: true })
+      return repository.byId(input.id, {
+        minimal: true,
+        showNsfw: ctx.session?.user?.showNsfw,
+      })
     }),
 })

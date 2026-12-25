@@ -6,8 +6,7 @@ import {
   type MatrixPermission,
   type PermissionChanges,
 } from '@/app/admin/permissions/permission-changes'
-import { SwitchRow } from '@/components/admin'
-import { Card, FilterSelect, Section } from '@/components/ui'
+import { Card, FilterSelect, Section, SwitchField } from '@/components/ui'
 import { formatUserRole } from '@/utils/format'
 import { ROLE_HIERARCHY } from '@/utils/permission-system'
 import { Role } from '@orm'
@@ -38,7 +37,7 @@ export function PermissionSwitches(props: Props) {
         <Section key={group.name} title={group.name}>
           <Card className="divide-y divide-line py-1">
             {group.permissions.map((permission) => (
-              <SwitchRow
+              <SwitchField
                 key={permission.id}
                 label={permission.label}
                 hint={permission.description ?? undefined}

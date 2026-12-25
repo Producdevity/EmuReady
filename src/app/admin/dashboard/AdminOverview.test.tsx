@@ -25,7 +25,10 @@ function show(permissions: string[]) {
       'users.me': () => ({ id: 'viewer', role: Role.MODERATOR, permissions }),
       'activity.dashboard': dashboard,
       'activity.reportsPerDay': () => [],
-      'listings.getPending': () => ({ listings: [], pagination: { ...page, total: 4 } }),
+      'listings.getPending': () => ({
+        listings: [{ createdAt: new Date(), author: { id: 'author', name: 'LunaPad' } }],
+        pagination: { ...page, total: 4 },
+      }),
       'pcListings.getPending': () => ({ pcListings: [], pagination: page }),
       'games.getPendingGames': () => ({ games: [], pagination: page }),
       'listingReports.get': () => ({ reports: [], pagination: page }),
@@ -61,7 +64,9 @@ describe('AdminOverview', () => {
   it('shows only the queues and totals the viewer may open', async () => {
     show([])
 
-    expect(await screen.findByRole('link', { name: /Handheld approvals/ })).toBeInTheDocument()
+    expect(await screen.findByRole('link', { name: /Oldest: .*, by LunaPad\./ })).toHaveTextContent(
+      'Handheld approvals',
+    )
     expect(screen.queryByRole('link', { name: /Game approvals/ })).not.toBeInTheDocument()
     expect(screen.queryByRole('link', { name: /Flagged reports/ })).not.toBeInTheDocument()
     expect(screen.queryByRole('heading', { name: 'Totals' })).not.toBeInTheDocument()

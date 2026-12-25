@@ -50,8 +50,11 @@ const kinds = [
     listKey: 'listings',
     statsPath: 'listings.stats',
     router: 'listings',
-    report: { ...managedReport(), device: { brand, modelName: 'Odin 2', soc: null } },
-    hardware: ['Brand Odin 2'],
+    report: {
+      ...managedReport(),
+      device: { brand, modelName: 'Odin 2', soc: { name: 'Snapdragon 8 Gen 2' } },
+    },
+    hardware: ['Brand Odin 2', 'Snapdragon 8 Gen 2'],
     editHref: `/admin/listings/${reportId}/edit`,
     viewHref: `/listings/${reportId}`,
   },

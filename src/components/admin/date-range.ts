@@ -1,5 +1,5 @@
 import { endOfDay, parseISO, startOfDay } from 'date-fns'
-import { z } from 'zod'
+import * as z from 'zod'
 
 /** Days such as `2026-12-24`. Null leaves that side open. */
 export interface DateRange {

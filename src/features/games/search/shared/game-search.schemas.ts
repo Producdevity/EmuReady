@@ -1,4 +1,4 @@
-import { z } from 'zod'
+import * as z from 'zod'
 
 export const GAME_SEARCH_MIN_LENGTH = 2
 export const GAME_SEARCH_MAX_LENGTH = 100

@@ -1,21 +1,24 @@
-import { act, renderHook } from '@testing-library/react'
+import { act, renderHook, waitFor } from '@testing-library/react'
+import { enUS, nl } from 'date-fns/locale'
 import { afterEach, beforeEach, describe, it, expect, vi } from 'vitest'
-import { formatters, localeMap, useLocalizedDate } from '@/utils/date'
+import { formatters, useLocalizedDate } from '@/utils/date'
 
 afterEach(() => vi.restoreAllMocks())
 
 describe('date utilities', () => {
-  it('updates localized formatting when the browser language changes', () => {
+  it('updates localized formatting when the browser language changes', async () => {
     const language = vi.spyOn(navigator, 'language', 'get').mockReturnValue('en-US')
     const date = new Date('2025-05-10T12:00:00Z')
     const view = renderHook(() => useLocalizedDate())
-    expect(view.result.current.formatDate(date)).toBe(formatters.date(date, localeMap.en))
+    expect(view.result.current.formatDate(date)).toBe(formatters.date(date, enUS))
 
     act(() => {
       language.mockReturnValue('nl-NL')
       window.dispatchEvent(new Event('languagechange'))
     })
-    expect(view.result.current.formatDate(date)).toBe(formatters.date(date, localeMap.nl))
+    await waitFor(() =>
+      expect(view.result.current.formatDate(date)).toBe(formatters.date(date, nl)),
+    )
   })
 
   describe('days and times of a timeline', () => {
@@ -29,7 +32,7 @@ describe('date utilities', () => {
       [new Date(2026, 4, 9, 23, 55), 'Yesterday'],
       [new Date(2026, 4, 8, 12, 0), 'May 8th, 2026'],
     ])('names the day of %s', (date, label) => {
-      expect(formatters.day(date, localeMap.en)).toBe(label)
+      expect(formatters.day(date, enUS)).toBe(label)
     })
 
     it.each([
@@ -38,7 +41,7 @@ describe('date utilities', () => {
       [new Date(2026, 4, 10, 12, 0), '3 hr'],
       [new Date(2026, 4, 9, 21, 40), '9:40 PM'],
     ])('shows the time of %s', (date, label) => {
-      expect(formatters.timeOfDay(date, localeMap.en)).toBe(label)
+      expect(formatters.timeOfDay(date, enUS)).toBe(label)
     })
   })
 })
