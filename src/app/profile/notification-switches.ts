@@ -1,6 +1,6 @@
 import { NotificationType } from '@orm'
 
-export interface NotificationSwitch {
+interface NotificationSwitch {
   type: NotificationType
   label: string
   /** When the notification is sent, where the label does not say it. */
