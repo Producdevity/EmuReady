@@ -1,6 +1,13 @@
+import { ReportDailyCountsRepository } from '@/features/reports/daily-counts/server/daily-counts.repository'
+import { ReportDailyCountsSchema } from '@/features/reports/daily-counts/shared/daily-counts.schemas'
 import { reportViewer } from '@/features/reports/server/report-visibility.policy'
 import { ActivityQuerySchema, DashboardQuerySchema } from '@/schemas/activity'
-import { createTRPCRouter, moderatorProcedure, protectedProcedure } from '@/server/api/trpc'
+import {
+  createTRPCRouter,
+  moderatorProcedure,
+  protectedProcedure,
+  viewStatisticsProcedure,
+} from '@/server/api/trpc'
 import { getServiceStatus } from '@/server/init'
 import { createActivityService } from '@/server/services/activity.service'
 import { roleIncludesRole } from '@/utils/permission-system'
@@ -47,6 +54,10 @@ export const activityRouter = createTRPCRouter({
       const service = createActivityService(ctx.prisma)
       return service.getPlatformStats(input.timeRange)
     }),
+
+  reportsPerDay: viewStatisticsProcedure
+    .output(ReportDailyCountsSchema)
+    .query(({ ctx }) => new ReportDailyCountsRepository(ctx.prisma).lastDays(new Date())),
 
   dashboard: protectedProcedure.input(DashboardQuerySchema).query(async ({ ctx, input }) => {
     const service = createActivityService(ctx.prisma)

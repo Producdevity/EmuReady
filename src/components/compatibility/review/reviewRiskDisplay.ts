@@ -14,8 +14,8 @@ export interface ReviewRiskGroupForDisplay {
 }
 
 interface ReviewRiskProfilesForDisplay {
-  authorRiskProfile: AuthorRiskProfile | null | undefined
-  submissionRiskProfile: SubmissionRiskProfile | null | undefined
+  authorRiskProfile?: AuthorRiskProfile | null
+  submissionRiskProfile?: SubmissionRiskProfile | null
 }
 
 const SEVERITY_ORDER: Record<Severity, number> = {

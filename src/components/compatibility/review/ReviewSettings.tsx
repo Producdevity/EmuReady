@@ -14,6 +14,7 @@ const COLLAPSED_COUNT = 3
 
 interface Props {
   fieldValues: readonly CompatibilityCustomFieldValue[]
+  listClassName?: string
 }
 
 export function ReviewSettings(props: Props) {
@@ -36,7 +37,7 @@ export function ReviewSettings(props: Props) {
           </Button>
         )}
       </div>
-      <DetailList>
+      <DetailList className={props.listClassName}>
         {(isExpanded ? settings : settings.slice(0, COLLAPSED_COUNT)).map((fieldValue, index) => (
           <DetailRow
             key={fieldValue.id ?? fieldValue.customFieldDefinition.id ?? index}

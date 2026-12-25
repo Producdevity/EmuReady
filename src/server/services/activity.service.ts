@@ -15,7 +15,14 @@ import { NOT_DELETED } from '@/server/persistence/soft-delete.prisma'
 import { VerifiedDeveloperRepository } from '@/server/repositories/verified-developers.repository'
 import { brandedName, graphicsLabel } from '@/utils/hardware-label'
 import { roleIncludesRole } from '@/utils/permission-system'
-import { Role, ReportStatus, ApprovalStatus, type PrismaClient, Prisma } from '@orm/client'
+import {
+  ApprovalStatus,
+  Prisma,
+  type PrismaClient,
+  type ReportReason,
+  ReportStatus,
+  Role,
+} from '@orm/client'
 
 const PREVIEW_ITEMS_COUNT = 3
 const CRITICAL_ACTIONS_COUNT = 5
@@ -64,7 +71,7 @@ export namespace ActivityTypes {
     id: string
     type: 'listing' | 'pcListing'
     targetId: string
-    reason: string
+    reason: ReportReason
     description: string | null
     reporterName: string | null
     reporterId: string

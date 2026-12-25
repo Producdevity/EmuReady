@@ -16,3 +16,13 @@ export const FLAG_REASON_OPTIONS = [
 ] as const
 
 export type FlagReason = (typeof FLAG_REASON_OPTIONS)[number]['value']
+
+/** Short names for lists and record pages. */
+export const FLAG_REASON_NAMES: Record<ReportReason, string> = {
+  [ReportReason.SPAM]: 'Spam',
+  [ReportReason.INAPPROPRIATE_CONTENT]: 'Offensive content',
+  [ReportReason.MISLEADING_INFORMATION]: 'Wrong information',
+  [ReportReason.FAKE_LISTING]: 'Fake report',
+  [ReportReason.COPYRIGHT_VIOLATION]: 'Copyright violation',
+  [ReportReason.OTHER]: 'Other',
+}
