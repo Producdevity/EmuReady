@@ -4,24 +4,15 @@ import { ArrowDownWideNarrow, ArrowUpNarrowWide, Search } from 'lucide-react'
 import Link from 'next/link'
 import { type ReactNode } from 'react'
 import { type z } from 'zod'
-import { WIDE_QUERY } from '@/components/catalog/CatalogLayout'
-import {
-  Button,
-  EmptyState,
-  Input,
-  SegmentedTabs,
-  Select,
-  type SelectChoice,
-} from '@/components/ui'
+import { Button, EmptyState, Input, SegmentedTabs, SortSelect } from '@/components/ui'
 import { REPORT_KINDS } from '@/data/report-kinds'
 import { type useBookmarkBrowser } from '@/features/bookmarks/client/hooks/useBookmarkBrowser'
 import { type BookmarkSortFieldSchema } from '@/features/bookmarks/shared/bookmark-filters.schemas'
-import { useMediaQuery } from '@/hooks/useMediaQuery'
 import { Prisma } from '@orm'
 import { BookmarkFilters } from './BookmarkFilters'
 import { BookmarkList } from './BookmarkList'
 
-const SORT_OPTIONS: SelectChoice<z.output<typeof BookmarkSortFieldSchema>>[] = [
+const SORT_OPTIONS: { value: z.output<typeof BookmarkSortFieldSchema>; label: string }[] = [
   { value: 'savedAt', label: 'Date saved' },
   { value: 'title', label: 'Title' },
   { value: 'performance', label: 'Rating' },
@@ -40,7 +31,6 @@ interface Props {
 export function BookmarkBrowser(props: Props) {
   const { browser } = props
   const { filters, changeFilters, variant } = browser
-  const isWide = useMediaQuery(WIDE_QUERY)
   const isDescending = filters.sortDirection === Prisma.SortOrder.desc
   const directionLabel = isDescending ? 'Sort ascending' : 'Sort descending'
   const kind = REPORT_KINDS[variant]
@@ -70,19 +60,15 @@ export function BookmarkBrowser(props: Props) {
         browser={browser}
         sort={
           <div className="flex items-end gap-3">
-            <div className="min-w-0 flex-1">
-              <Select
-                label="Sort by"
-                hideLabel={!isWide}
-                options={SORT_OPTIONS}
-                value={filters.sortField}
-                onChange={(sortField) => changeFilters({ ...filters, sortField })}
-              />
-            </div>
+            <SortSelect
+              className="min-w-0 flex-1 justify-between"
+              options={SORT_OPTIONS}
+              value={filters.sortField}
+              onChange={(sortField) => changeFilters({ ...filters, sortField })}
+            />
             <Button
               variant="secondary"
               size="icon"
-              className="size-12"
               aria-label={directionLabel}
               title={directionLabel}
               onClick={() =>

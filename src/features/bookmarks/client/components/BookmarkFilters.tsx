@@ -1,7 +1,15 @@
 import { SlidersHorizontal } from 'lucide-react'
 import { type ReactNode, useState } from 'react'
 import { WIDE_QUERY } from '@/components/catalog/CatalogLayout'
-import { Button, Dialog, FullScreenDialog, Input, MultiSelect } from '@/components/ui'
+import {
+  Button,
+  Dialog,
+  Field,
+  FullScreenDialog,
+  getFieldControlProps,
+  Input,
+  MultiSelect,
+} from '@/components/ui'
 import { type useBookmarkBrowser } from '@/features/bookmarks/client/hooks/useBookmarkBrowser'
 import { useMediaQuery } from '@/hooks/useMediaQuery'
 import { api } from '@/lib/api'
@@ -62,30 +70,19 @@ export function BookmarkFilters(props: Props) {
   )
 
   function renderMemoryField(field: 'memoryMin' | 'memoryMax', label: string) {
-    const id = `saved-${field}`
-    const error = browser.memoryErrors[field]
+    const memoryField = { id: `saved-${field}`, error: browser.memoryErrors[field] ?? undefined }
     return (
-      <div>
-        <label htmlFor={id} className="mb-2 block font-medium">
-          {label}
-        </label>
+      <Field {...memoryField} label={label}>
         <Input
-          id={id}
+          {...getFieldControlProps(memoryField)}
           type="number"
           min={1}
           step={1}
           placeholder="Any"
           value={browser.memoryDrafts[field]}
           onChange={(event) => browser.changeMemory(field, event.target.value)}
-          aria-invalid={Boolean(error) || undefined}
-          aria-describedby={error ? `${id}-error` : undefined}
         />
-        {error && (
-          <p id={`${id}-error`} className="mt-2 px-1 text-sm text-danger">
-            {error}
-          </p>
-        )}
-      </div>
+      </Field>
     )
   }
 
@@ -109,12 +106,7 @@ export function BookmarkFilters(props: Props) {
 
   return (
     <div className="my-4 flex gap-3">
-      <Button
-        variant="secondary"
-        icon={SlidersHorizontal}
-        className="h-12"
-        onClick={() => setIsOpen(true)}
-      >
+      <Button variant="secondary" icon={SlidersHorizontal} onClick={() => setIsOpen(true)}>
         Filters
       </Button>
       <div className="min-w-0 flex-1">{props.sort}</div>

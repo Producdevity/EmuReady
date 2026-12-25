@@ -1,7 +1,16 @@
 import { ExternalLink } from 'lucide-react'
 import Link from 'next/link'
 import { type SubmitEvent, useId, useState } from 'react'
-import { Badge, Button, Card, Input, LocalizedDate, TextArea } from '@/components/ui'
+import {
+  Badge,
+  Button,
+  Card,
+  Field,
+  getFieldControlProps,
+  Input,
+  LocalizedDate,
+  TextArea,
+} from '@/components/ui'
 import { CHAR_LIMITS } from '@/data/constants'
 import { api } from '@/lib/api'
 import toast from '@/lib/toast'
@@ -37,6 +46,11 @@ export function ProfileForm(props: Props) {
     },
   })
 
+  const bioField = {
+    id: `${id}-bio`,
+    hint: `${values.bio.length} of ${CHAR_LIMITS.DESCRIPTION}`,
+  }
+
   function save(event: SubmitEvent) {
     event.preventDefault()
     setDraft(values)
@@ -62,31 +76,25 @@ export function ProfileForm(props: Props) {
       </div>
 
       <form onSubmit={save} className="mt-5">
-        <label htmlFor={`${id}-name`} className="mb-2 block font-medium">
-          Name
-        </label>
-        <Input
-          id={`${id}-name`}
-          required
-          autoComplete="nickname"
-          value={values.name}
-          onChange={(event) => setDraft({ ...values, name: event.target.value })}
-        />
-        <label htmlFor={`${id}-bio`} className="mt-5 mb-2 block font-medium">
-          Bio
-        </label>
-        <TextArea
-          id={`${id}-bio`}
-          rows={3}
-          maxLength={CHAR_LIMITS.DESCRIPTION}
-          placeholder="Write a short bio"
-          aria-describedby={`${id}-bio-length`}
-          value={values.bio}
-          onChange={(event) => setDraft({ ...values, bio: event.target.value })}
-        />
-        <p id={`${id}-bio-length`} className="mt-2 px-1 text-sm text-soft tabular-nums">
-          {`${values.bio.length} of ${CHAR_LIMITS.DESCRIPTION}`}
-        </p>
+        <Field id={`${id}-name`} label="Name">
+          <Input
+            id={`${id}-name`}
+            required
+            autoComplete="nickname"
+            value={values.name}
+            onChange={(event) => setDraft({ ...values, name: event.target.value })}
+          />
+        </Field>
+        <Field {...bioField} label="Bio" className="mt-5">
+          <TextArea
+            {...getFieldControlProps(bioField)}
+            rows={3}
+            maxLength={CHAR_LIMITS.DESCRIPTION}
+            placeholder="Write a short bio"
+            value={values.bio}
+            onChange={(event) => setDraft({ ...values, bio: event.target.value })}
+          />
+        </Field>
         <div className="mt-5 flex flex-wrap gap-3">
           <Button type="submit" isLoading={update.isPending} className="max-sm:w-full">
             Save changes
