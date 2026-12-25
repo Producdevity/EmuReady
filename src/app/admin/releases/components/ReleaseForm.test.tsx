@@ -12,12 +12,17 @@ vi.mock('@/app/admin/releases/utils/digestSha256', () => ({
 const upload = vi.hoisted(() => vi.fn())
 vi.mock('@/app/admin/releases/utils/uploadApk', () => ({ uploadApk: upload }))
 
+const getUploadUrl = vi.fn<(input: unknown) => unknown>()
 const create = vi.fn<(input: unknown) => unknown>()
 const publish = vi.fn<(input: unknown) => unknown>()
 
 beforeEach(() => {
   vi.clearAllMocks()
   upload.mockResolvedValue(undefined)
+  getUploadUrl.mockResolvedValue({
+    url: 'https://r2.test/upload',
+    key: 'android/stable/emuready.apk',
+  })
   create.mockResolvedValue({ id: 'release-1' })
   publish.mockResolvedValue({ latestUrl: 'https://cdn.test/latest.json' })
 })
@@ -27,10 +32,7 @@ const apk = () => new File(['apk'], 'emuready.apk')
 function showForm(file = apk()) {
   render(<ReleaseForm />, {
     wrapper: createApiWrapper({
-      'adminReleases.getUploadUrl': () => ({
-        url: 'https://r2.test/upload',
-        key: 'android/stable/emuready.apk',
-      }),
+      'adminReleases.getUploadUrl': getUploadUrl,
       'adminReleases.create': create,
       'adminReleases.publishLatest': publish,
     }),
@@ -48,6 +50,11 @@ describe('ReleaseForm', () => {
     await submit()
 
     await waitFor(() => expect(publish).toHaveBeenCalledWith({ id: 'release-1' }))
+    expect(getUploadUrl).toHaveBeenCalledWith({
+      channel: 'stable',
+      versionName: '1.15.0',
+      versionCode: 11500,
+    })
     expect(upload).toHaveBeenCalledWith('https://r2.test/upload', expect.any(File), {
       signal: expect.any(AbortSignal),
       onProgress: expect.any(Function),
@@ -75,16 +82,20 @@ describe('ReleaseForm', () => {
   })
 
   it('does not upload the file again when only the release was refused', async () => {
-    create.mockRejectedValueOnce(new Error('Version code already exists'))
+    create.mockRejectedValue(new Error('The server is busy'))
     showForm()
     await submit()
-    expect(await screen.findByRole('alert')).toHaveTextContent('Version code already exists')
+    expect(await screen.findByRole('alert')).toHaveTextContent('The server is busy')
     expect(publish).not.toHaveBeenCalled()
 
-    fireEvent.change(screen.getByLabelText('Build number'), { target: { value: '11501' } })
     await submit()
     await waitFor(() => expect(create).toHaveBeenCalledTimes(2))
     expect(upload).toHaveBeenCalledOnce()
+
+    fireEvent.change(screen.getByLabelText('Build number'), { target: { value: '11501' } })
+    await submit()
+    await waitFor(() => expect(create).toHaveBeenCalledTimes(3))
+    expect(upload).toHaveBeenCalledTimes(2)
   })
 
   it('says when the release was added but is not offered', async () => {

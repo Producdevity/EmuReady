@@ -23,8 +23,7 @@ export type AdminCreateReleaseInput = z.infer<typeof AdminCreateReleaseSchema>
 export const AdminGetUploadUrlSchema = AdminCreateReleaseSchema.pick({
   channel: true,
   versionName: true,
-}).extend({
-  fileName: z.string().optional(),
+  versionCode: true,
 })
 
 export const AdminPublishLatestSchema = z.object({ id: z.uuid() })
