@@ -97,6 +97,7 @@ export function useReportCreate(params: Params) {
       await Promise.all([
         (reportType === 'handheld' ? utils.listings : utils.pcListings).get.invalidate(),
         utils.games.byId.invalidate({ id: data.gameId }),
+        utils.reportHistory.invalidate(),
       ])
       toast.success(`${label} submitted for review.`)
       router.push(reportHref(reportType, report.id))
