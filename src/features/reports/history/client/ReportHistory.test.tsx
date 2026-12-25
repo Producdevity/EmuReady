@@ -219,7 +219,11 @@ describe('private report history', () => {
   it('shows an empty archive without a loading or error state', async () => {
     emptyResult = true
     renderHistory()
-    await screen.findByText('No reports yet')
+    await screen.findByText('No Handheld Reports yet')
+    expect(screen.getByRole('link', { name: 'Add a Handheld Report' })).toHaveAttribute(
+      'href',
+      '/listings/new',
+    )
     expect(screen.queryByRole('alert')).not.toBeInTheDocument()
     fireEvent.click(screen.getByRole('button', { name: /^Rejected/ }))
     await screen.findByText('No reports found')

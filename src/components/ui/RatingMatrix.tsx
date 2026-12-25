@@ -72,7 +72,7 @@ export function RatingMatrix(props: Props) {
               className={cn(
                 props.children
                   ? 'sr-only'
-                  : 'mt-2 block text-[0.78rem] leading-4 tracking-tight @max-[27rem]:text-[0.6875rem] @max-[27rem]:group-even:pt-4',
+                  : 'mt-2 block text-[0.78rem] leading-4 tracking-tight wrap-normal @max-[27rem]:text-[0.6875rem] @max-[27rem]:group-even:pt-4',
                 rating.count > 0 ? 'font-semibold' : 'text-soft',
               )}
             >

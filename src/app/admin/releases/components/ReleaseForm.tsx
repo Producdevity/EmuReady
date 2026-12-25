@@ -119,14 +119,13 @@ export function ReleaseForm() {
           error={errors.file}
         />
         <fieldset disabled={isSaving} className="min-w-0 space-y-5">
-          <FormField label="Changes" note="optional">
+          <FormField label="Internal notes" note="optional" hint="Shown only in the admin area.">
             {(field) => (
               <TextArea
                 {...field}
                 rows={4}
                 value={draft.notes}
                 onChange={(event) => change({ notes: event.target.value })}
-                placeholder="One change per line"
                 maxLength={5000}
               />
             )}

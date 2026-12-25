@@ -30,7 +30,10 @@ export function FriendRequests() {
   if (!query.data?.items.length) return null
 
   return (
-    <Section title={`Friend requests, ${query.data.pagination.total}`} className="mb-6">
+    <Section
+      title={`Friend requests, ${query.data.pagination.total.toLocaleString('en')}`}
+      className="mb-6"
+    >
       <List>
         {query.data.items.map((request) => (
           <UserListRow

@@ -1,4 +1,5 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
+import { releasesRouter } from '@/server/api/routers/releases'
 import { prisma } from '@/server/db'
 import { createReleaseService } from './release.service'
 
@@ -40,7 +41,7 @@ const RELEASE = {
   fileSha256: 'sha',
   sizeBytes: BigInt(42),
   createdAt: new Date('2026-12-01T00:00:00Z'),
-  notes: 'Emulator updates open from their notification.',
+  notes: 'Key rotated, see the wiki before the next upload.',
 }
 const service = createReleaseService(prisma)
 
@@ -104,8 +105,16 @@ describe('release downloads', () => {
       sha256: 'sha',
       sizeBytes: 42,
       createdAt: RELEASE.createdAt,
-      notes: RELEASE.notes,
     })
     await expect(service.latest('stable')).resolves.toBeNull()
+  })
+
+  it('keeps the internal notes of a release out of the public answer', async () => {
+    mocks.latest.mockResolvedValue(RELEASE)
+
+    await expect(service.latest()).resolves.not.toHaveProperty('notes')
+    await expect(
+      releasesRouter.createCaller({ prisma, headers: new Headers(), session: null }).latest({}),
+    ).resolves.not.toHaveProperty('notes')
   })
 })
