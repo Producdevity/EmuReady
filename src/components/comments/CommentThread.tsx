@@ -8,6 +8,9 @@ import { PinnedComment } from './PinnedComment'
 import { type CommentContext, type CommentWithReplies, type PinnedCommentData } from './types'
 import { useLinkedCommentId } from './useLinkedCommentId'
 
+/** How many comments are loaded at most to find the one that the address names. */
+const LINKED_SEARCH_LIMIT = 200
+
 interface Props<TSort extends string> extends Omit<
   CommentContext,
   'pinnedCommentId' | 'linkedCommentId'
@@ -22,6 +25,7 @@ interface Props<TSort extends string> extends Omit<
   isLoading: boolean
   hasMore: boolean
   isLoadingMore: boolean
+  hasMoreFailed: boolean
   onLoadMore: () => void
 }
 
@@ -39,7 +43,12 @@ export function CommentThread<TSort extends string>(props: Props<TSort>) {
       (comment) => comment?.id === linkedCommentId,
     )
 
-  const canFindLinked = linkedCommentId !== undefined && !isLinkedLoaded && props.hasMore
+  const canFindLinked =
+    linkedCommentId !== undefined &&
+    !isLinkedLoaded &&
+    props.hasMore &&
+    !props.hasMoreFailed &&
+    comments.length < LINKED_SEARCH_LIMIT
   const loadMore = useEffectEvent(props.onLoadMore)
   useEffect(() => {
     if (canFindLinked && !props.isLoadingMore) loadMore()
@@ -100,7 +109,12 @@ export function CommentThread<TSort extends string>(props: Props<TSort>) {
       )}
 
       {props.hasMore && (
-        <div className="mt-4 flex justify-center">
+        <div className="mt-4 flex flex-col items-center gap-2">
+          {props.hasMoreFailed && (
+            <p role="alert" className="text-soft">
+              More comments could not be loaded.
+            </p>
+          )}
           <Button
             variant="secondary"
             size="sm"

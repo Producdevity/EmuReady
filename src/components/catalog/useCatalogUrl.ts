@@ -1,8 +1,6 @@
-import { useSearchParams } from 'next/navigation'
-import { useState } from 'react'
 import { type SelectChoice } from '@/components/ui'
-import { UI_CONSTANTS } from '@/data/constants'
-import useDebouncedValue from '@/hooks/useDebouncedValue'
+import { useUrlParams } from '@/hooks/useUrlParams'
+import { useUrlSearch } from '@/hooks/useUrlSearch'
 
 interface Options<TOrder extends string> {
   path: string
@@ -22,21 +20,22 @@ export interface CatalogControl<TOrder extends string> {
 
 /** Search, order, filters, page and the open entry of a catalog, kept in the address. */
 export function useCatalogUrl<TOrder extends string>(options: Options<TOrder>) {
-  const params = useSearchParams()
-  const [search, setSearchText] = useState(params.get('search') ?? '')
+  const urlParams = useUrlParams()
+  const { params, changeParams } = urlParams
+  const [search, setSearch, searchedText] = useUrlSearch(urlParams)
 
-  function getHref(changes: Record<string, string | null>) {
+  function getDetailHref(id: string | null) {
     const next = new URLSearchParams(params)
-    for (const [name, value] of Object.entries(changes)) {
-      if (value) next.set(name, value)
-      else next.delete(name)
-    }
+    setParam(next, options.detailParam, id)
     const query = next.toString()
     return query ? `${options.path}?${query}` : options.path
   }
 
-  function replace(changes: Record<string, string | null>) {
-    window.history.replaceState(null, '', getHref(changes))
+  function setFilter(name: string, value: string | null) {
+    changeParams((next) => {
+      setParam(next, name, value)
+      next.delete('page')
+    })
   }
 
   const [defaultOrder] = options.orders
@@ -45,20 +44,22 @@ export function useCatalogUrl<TOrder extends string>(options: Options<TOrder>) {
 
   return {
     openId: params.get(options.detailParam),
-    getDetailHref: (id: string | null) => getHref({ [options.detailParam]: id }),
+    getDetailHref,
     search,
-    searchedText: useDebouncedValue(search.trim(), UI_CONSTANTS.DEBOUNCE_DELAY),
-    setSearch: (text: string) => {
-      setSearchText(text)
-      replace({ search: text.trim(), page: null })
-    },
+    searchedText,
+    setSearch,
     orders: options.orders,
     order,
-    setOrder: (value: TOrder) =>
-      replace({ order: value === defaultOrder.value ? null : value, page: null }),
+    setOrder: (value: TOrder) => setFilter('order', value === defaultOrder.value ? null : value),
     page: Math.max(1, Math.trunc(Number(params.get('page'))) || 1),
-    setPage: (page: number) => replace({ page: page > 1 ? String(page) : null }),
+    setPage: (page: number) =>
+      changeParams((next) => setParam(next, 'page', page > 1 ? String(page) : null)),
     getFilter: (name: string) => params.get(name),
-    setFilter: (name: string, value: string | null) => replace({ [name]: value, page: null }),
+    setFilter,
   }
+}
+
+function setParam(params: URLSearchParams, name: string, value: string | null) {
+  if (value) params.set(name, value)
+  else params.delete(name)
 }

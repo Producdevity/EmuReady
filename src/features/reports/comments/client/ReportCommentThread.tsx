@@ -46,12 +46,12 @@ export function ReportCommentThread(props: Props) {
     })
   }
 
-  if (comments.error && !comments.thread) {
+  if (comments.loadError) {
     return (
       <Section title="Comments">
         <LoadError
           title="The comments could not be loaded"
-          error={comments.error}
+          error={comments.loadError}
           onRetry={comments.retry}
           isRetrying={comments.isRetrying}
         />
@@ -64,11 +64,12 @@ export function ReportCommentThread(props: Props) {
       sortOptions={SORT_OPTIONS}
       sortBy={comments.sortBy}
       onSortChange={comments.setSortBy}
-      comments={comments.thread?.comments ?? []}
-      pinnedComment={comments.thread?.pinnedComment ?? null}
-      totalCount={comments.thread?.total ?? 0}
-      hasMore={comments.thread?.hasMore ?? false}
+      comments={comments.comments}
+      pinnedComment={comments.pinnedComment}
+      totalCount={comments.total}
+      hasMore={comments.hasMore}
       isLoadingMore={comments.isLoadingMore}
+      hasMoreFailed={comments.hasMoreFailed}
       onLoadMore={comments.loadMore}
       isLoading={comments.isLoading}
       viewerId={userQuery.data?.id}

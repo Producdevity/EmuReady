@@ -250,6 +250,10 @@ it('shows the newest comment and replies to it in place', async () => {
   fireEvent.click(screen.getByRole('button', { name: 'Reply' }))
   const field = screen.getByRole('textbox', { name: 'Reply to LunaPad' })
   expect(field).toHaveFocus()
+  const search = screen.getByRole('searchbox', { name: 'Search notifications' })
+  search.focus()
+  fireEvent.change(search, { target: { value: 'Mario' } })
+  expect(search).toHaveFocus()
   fireEvent.change(field, { target: { value: ' Yes ' } })
   fireEvent.click(screen.getByRole('button', { name: 'Post reply' }))
 

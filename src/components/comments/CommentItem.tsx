@@ -12,9 +12,9 @@ import {
   TranslatableMarkdown,
 } from '@/components/ui'
 import { cn } from '@/lib/utils'
+import { focusElement } from '@/utils/focusElement'
 import { CommentMenu } from './CommentMenu'
 import { CommentVotes } from './CommentVotes'
-import { focusElement } from './focusElement'
 import { type AnyComment, type CommentContext } from './types'
 
 const SHOWN_REPLIES = 3

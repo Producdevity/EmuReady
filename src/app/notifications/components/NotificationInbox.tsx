@@ -22,6 +22,7 @@ import {
 import useDebouncedValue from '@/hooks/useDebouncedValue'
 import { api } from '@/lib/api'
 import { useLocalizedDate } from '@/utils/date'
+import { focusElement } from '@/utils/focusElement'
 import toggleInSet from '@/utils/toggleInSet'
 import { type NotificationKind, NotificationKinds } from './NotificationKinds'
 import { NotificationRow } from './NotificationRow'
@@ -32,10 +33,6 @@ const SEARCH_DELAY_MS = 300
 const SETTINGS_HREF = '/profile?tab=notifications'
 
 type ReadFilter = 'all' | 'unread'
-
-function focusOnMount(element: HTMLElement | null) {
-  element?.focus()
-}
 
 export function NotificationInbox() {
   const router = useRouter()
@@ -104,7 +101,7 @@ export function NotificationInbox() {
         {selectedIds ? (
           <Button
             variant="secondary"
-            ref={focusOnMount}
+            ref={focusElement}
             onClick={() => {
               setSelectedIds(null)
               focusResults()
