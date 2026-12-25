@@ -32,7 +32,11 @@ export function CommentItem(props: Props) {
   const replies = 'replies' in comment ? comment.replies : []
   const [isEditing, setIsEditing] = useState(false)
   const [isReplying, setIsReplying] = useState(false)
-  const [areAllRepliesShown, setAreAllRepliesShown] = useState(false)
+  const hidesLinkedReply = replies
+    .slice(SHOWN_REPLIES)
+    .some((reply) => reply.id === context.linkedCommentId)
+  const [repliesChoice, setRepliesChoice] = useState<'all' | 'first' | null>(null)
+  const areAllRepliesShown = (repliesChoice ?? (hidesLinkedReply ? 'all' : 'first')) === 'all'
   const shownReplies = areAllRepliesShown ? replies : replies.slice(0, SHOWN_REPLIES)
   const hiddenReplyCount = replies.length - shownReplies.length
 
@@ -138,7 +142,7 @@ export function CommentItem(props: Props) {
             parentId: comment.id,
             onSuccess: () => {
               setIsReplying(false)
-              setAreAllRepliesShown(true)
+              setRepliesChoice('all')
               context.onRefresh()
             },
             onCancel: () => setIsReplying(false),
@@ -153,10 +157,17 @@ export function CommentItem(props: Props) {
               <CommentItem comment={reply} context={context} isReply />
             </li>
           ))}
-          {hiddenReplyCount > 0 && (
+          {replies.length > SHOWN_REPLIES && (
             <li>
-              <Button variant="link" size="sm" onClick={() => setAreAllRepliesShown(true)}>
-                {`Show ${hiddenReplyCount} more ${hiddenReplyCount === 1 ? 'reply' : 'replies'}`}
+              <Button
+                variant="link"
+                size="sm"
+                aria-expanded={areAllRepliesShown}
+                onClick={() => setRepliesChoice(areAllRepliesShown ? 'first' : 'all')}
+              >
+                {areAllRepliesShown
+                  ? 'Show fewer replies'
+                  : `Show ${hiddenReplyCount} more ${hiddenReplyCount === 1 ? 'reply' : 'replies'}`}
               </Button>
             </li>
           )}

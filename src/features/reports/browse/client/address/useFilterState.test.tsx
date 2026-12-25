@@ -41,13 +41,13 @@ describe('filters and the browser history', () => {
   it('adds a step for a choice, returns to the first page and undoes it with Back', async () => {
     const { page, stepsAdded } = openPage(`?systemIds=${id}&page=4&sort=rating`)
 
-    act(() => page.current.change({ ...page.current.filters, minRating: 2 }))
+    act(() => page.current.change({ ...page.current.filters, ratings: [1, 2] }))
     expect(window.location.search).toBe(`?sort=rating&systemIds=${id}&minRating=2`)
     expect(page.current.address.isChosen).toBe(true)
     expect(stepsAdded()).toBe(1)
 
     await goBack()
-    expect(page.current.filters.minRating).toBe(8)
+    expect(page.current.filters.ratings).toEqual([])
     expect(window.location.search).toBe(`?systemIds=${id}&page=4&sort=rating`)
     expect(page.current.address.isChosen).toBe(false)
   })
@@ -61,18 +61,18 @@ describe('filters and the browser history', () => {
   it('makes one step of a whole move of the slider', async () => {
     const { page, stepsAdded } = openPage('')
 
-    for (const minRating of [7, 6, 5]) {
-      act(() => page.current.changeGradually({ ...anyRating, minRating }))
-      expect(page.current.filters.minRating).toBe(minRating)
+    for (const ratings of [[1, 2, 3], [1, 2], [2]]) {
+      act(() => page.current.changeGradually({ ...anyRating, ratings }))
+      expect(page.current.filters.ratings).toEqual(ratings)
     }
-    expect(page.current.applied.minRating).toBe(8)
+    expect(page.current.applied.ratings).toEqual([])
     expect(stepsAdded()).toBe(0)
-    await waitFor(() => expect(page.current.applied.minRating).toBe(5))
+    await waitFor(() => expect(page.current.applied.ratings).toEqual([2]))
     expect(window.location.search).toBe('')
 
     act(() => page.current.finishChange())
-    expect(window.location.search).toBe('?minRating=5')
-    expect(page.current.applied.minRating).toBe(5)
+    expect(window.location.search).toBe('?minRating=2&maxRating=2')
+    expect(page.current.applied.ratings).toEqual([2])
     expect(stepsAdded()).toBe(1)
   })
 

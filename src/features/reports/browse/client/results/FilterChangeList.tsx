@@ -3,14 +3,13 @@ import {
   type ActiveGroup,
   getActiveGroups,
 } from '@/features/reports/browse/client/filters/active-filters'
-import { joinNames } from '@/features/reports/browse/client/filters/filter-text'
 import {
   type FilterEvent,
   type ReportFilterControls,
 } from '@/features/reports/browse/client/filters/useReportFilters'
 import { applyFilterChange } from '@/features/reports/browse/shared/filter-edits'
 import { type FilterChange } from '@/features/reports/browse/shared/report-browse.schemas'
-import { formatCountLabel } from '@/utils/text'
+import { formatCountLabel, joinNames } from '@/utils/text'
 
 const CHANGE_EVENTS: Record<FilterChange['change'], FilterEvent['name'] | null> = {
   deviceIds: 'device',
@@ -22,7 +21,7 @@ const CHANGE_EVENTS: Record<FilterChange['change'], FilterEvent['name'] | null> 
   emulatorIds: 'emulator',
   sameChip: 'same_chip',
   memory: 'memory',
-  minRating: 'performance',
+  ratings: 'performance',
   search: null,
   settings: 'emulator_settings',
   onlyMine: 'my_reports',
@@ -76,7 +75,7 @@ function getChangeLabel(
   switch (change) {
     case 'sameChip':
       return 'Include the same chip'
-    case 'minRating':
+    case 'ratings':
       return 'Show every rating'
     case 'onlyMine':
       return 'Show reports of all users'

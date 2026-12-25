@@ -1,13 +1,18 @@
 import Link from 'next/link'
 import { type ReactNode } from 'react'
-import { BannedUserBadge, Cover, RatingRail, VerifiedDeveloperBadge } from '@/components/ui'
+import { RowTooltip } from '@/components/listings/RowTooltip'
+import { Cover, EditButton, LocalizedDate, RatingRail } from '@/components/ui'
 import { PC_OS_LABELS } from '@/data/pc-os'
+import { adminEditReportHref } from '@/data/report-kinds'
 import getGameImageUrl from '@/utils/images/getGameImageUrl'
-import { OwnVote } from './OwnVote'
+import { HelpfulVotes } from './HelpfulVotes'
+import { RatingName } from './RatingName'
 import { type ReportColumnKey } from './report-columns'
 import { getEmulatorVersion, getHardware, type ReportRow } from './report-row'
 import { ReportDate } from './ReportDate'
+import { RowAuthor } from './RowAuthor'
 import { TwoLines } from './TwoLines'
+import { VerifiedMark } from './VerifiedMark'
 
 interface Props {
   report: ReportRow
@@ -71,46 +76,39 @@ export function ReportCell(props: Props) {
     case 'rating':
       return (
         <span className="block">
-          <span className="mb-1 block font-medium">{report.performance.label}</span>
+          <span className="mb-1 flex items-center gap-1.5 font-medium">
+            <RatingName report={report} href={props.href} />
+            <VerifiedMark report={report} href={props.href} />
+          </span>
           <RatingRail rank={report.performance.rank} />
         </span>
       )
     case 'helpful':
-      return report.totalVotes === 0 ? (
-        <span className="whitespace-nowrap text-soft">No votes</span>
-      ) : (
-        <span className="flex items-center gap-1.5 whitespace-nowrap tabular-nums">
-          {`${report.upVotes} of ${report.totalVotes}`}
-          <OwnVote vote={report.userVote} />
-        </span>
-      )
+      return <HelpfulVotes report={report} />
     case 'user':
-      return report.author ? (
-        <span className="flex min-w-0 items-center gap-1.5">
-          <Link
-            href={`/users/${report.author.id}`}
-            className="relative z-1 truncate hover:text-accent hover:underline"
-          >
-            {report.author.name ?? 'Anonymous'}
-          </Link>
-          {report.isVerifiedDeveloper && <VerifiedDeveloperBadge size="sm" />}
-          <BannedUserBadge
-            isBanned={report.author.isBanned}
-            label="BANNED"
-            tooltip="This user has been banned"
-          />
-        </span>
-      ) : (
-        <span className="text-soft">Anonymous</span>
-      )
+      return <RowAuthor report={report} />
     case 'date':
       return (
-        <span className="text-soft">
-          <ReportDate date={report.createdAt} />
-        </span>
+        <RowTooltip
+          href={props.href}
+          text={<LocalizedDate date={report.createdAt} format="dateTime" />}
+        >
+          <span className="text-soft">
+            <ReportDate date={report.createdAt} />
+          </span>
+        </RowTooltip>
       )
     case 'save':
       return <span className="relative z-1">{props.saveButton}</span>
+    case 'edit':
+      return (
+        <span className="relative z-1">
+          <EditButton
+            href={adminEditReportHref('device' in report ? 'handheld' : 'pc', report.id)}
+            title="Edit report"
+          />
+        </span>
+      )
   }
 
   /** The device and the emulator matter most, so they stand here when their column is not shown. */

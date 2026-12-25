@@ -1,13 +1,5 @@
 import { expect, it } from 'vitest'
-import { joinNames, memoryText } from './filter-text'
-
-it.each([
-  { names: ['A'], text: 'A' },
-  { names: ['A', 'B'], text: 'A or B' },
-  { names: ['A', 'B', 'C', 'D'], text: 'A, B or 2 more' },
-])('joins $names', ({ names, text }) => {
-  expect(joinNames(names)).toBe(text)
-})
+import { memoryText } from './filter-text'
 
 it.each([
   { minMemory: null, maxMemory: null, text: null },

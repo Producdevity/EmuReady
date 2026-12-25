@@ -2,6 +2,7 @@ import { type ReactNode } from 'react'
 import { getRatingColors } from '@/data/ratings'
 import { cn } from '@/lib/utils'
 import { type PerformanceRank } from '@/types/api'
+import { isRatingShown, type ShownRatings } from '@/utils/shown-ratings'
 import { formatCountLabel } from '@/utils/text'
 
 const REPORTS_PER_DOT = [1, 2, 5, 10, 20, 50, 100, 200, 500, 1000, 2000, 5000]
@@ -17,8 +18,8 @@ interface RatingTotal {
 
 interface Props {
   ratings: readonly RatingTotal[]
-  /** Fades the ratings that are worse than this one. */
-  minimumRank?: PerformanceRank
+  /** The others fade. */
+  shownRatings?: ShownRatings
   rows?: number
   dotsPerRow?: number
   /** Stands on the left of what one dot counts. */
@@ -46,7 +47,7 @@ export function RatingMatrix(props: Props) {
               aria-hidden
               className={cn(
                 'flex flex-wrap-reverse content-start bg-[radial-gradient(circle,var(--dot)_0_20%,transparent_24%)] transition-opacity',
-                props.minimumRank !== undefined && rating.rank > props.minimumRank && 'opacity-20',
+                !isRatingShown(props.shownRatings ?? [], rating.rank) && 'opacity-20',
                 getRatingColors(rating.rank).fill,
               )}
               style={{

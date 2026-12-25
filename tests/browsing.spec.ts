@@ -129,7 +129,7 @@ test.describe('Content Display Tests', () => {
 
     await page.goBack()
 
-    await expect(page.locator(`tbody a[href="${href}"]`)).toBeFocused()
+    await expect(page.locator(`tbody a[data-report-link][href="${href}"]`)).toBeFocused()
   })
 
   test('moves between games with the arrow keys', async ({ page }) => {

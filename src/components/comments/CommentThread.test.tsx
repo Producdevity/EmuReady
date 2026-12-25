@@ -67,6 +67,10 @@ function renderThread(
   return { onVote, onBlockUser }
 }
 
+function replies(count: number) {
+  return Array.from({ length: count }, (_, index) => comment(`reply-${index + 1}`, 'someone'))
+}
+
 function card(id: string) {
   const element = document.getElementById(`comment-${id}`)
   if (!element) throw new Error(`No comment ${id}`)
@@ -176,5 +180,29 @@ describe('CommentThread', () => {
 
     expect(card('deleted').getByText(/^Deleted comment,/)).toBeInTheDocument()
     expect(card('reply').getByText('Text of reply')).toBeInTheDocument()
+  })
+
+  it('hides the opened replies again', async () => {
+    renderThread([comment('first', 'someone', { replies: replies(5) })], null)
+
+    await userEvent.click(screen.getByRole('button', { name: 'Show 2 more replies' }))
+    expect(screen.getByText('Text of reply-5')).toBeVisible()
+
+    await userEvent.click(screen.getByRole('button', { name: 'Show fewer replies' }))
+    expect(screen.queryByText('Text of reply-5')).toBeNull()
+  })
+
+  it('opens and scrolls to the reply in the address', () => {
+    window.location.hash = '#comment-reply-5'
+    const scrolled: string[] = []
+    Element.prototype.scrollIntoView = vi.fn(function (this: Element) {
+      scrolled.push(this.id)
+    })
+
+    renderThread([comment('first', 'someone', { replies: replies(5) })], null)
+
+    expect(screen.getByText('Text of reply-5')).toBeVisible()
+    expect(scrolled).toEqual(['comment-reply-5'])
+    window.location.hash = ''
   })
 })

@@ -4,7 +4,7 @@ import {
   Avatar,
   BannedUserBadge,
   Cover,
-  LocalizedDate,
+  ExactDate,
   VerifiedDeveloperBadge,
 } from '@/components/ui'
 import { REPORT_KINDS } from '@/data/report-kinds'
@@ -25,7 +25,7 @@ export function ReportHeading(props: Props) {
       <Cover title={game.title} src={getGameImageUrl(game)} size="md" preload />
       <div className="min-w-0">
         <p className="text-soft">
-          {REPORT_KINDS[props.reportType].label}, <LocalizedDate date={createdAt} format="date" />
+          {REPORT_KINDS[props.reportType].label}, <ExactDate date={createdAt} format="date" />
         </p>
         <h1 className="mt-0.5 text-[1.625rem] leading-[1.2] font-semibold text-balance wrap-anywhere">
           <Link href={`/games/${game.id}`} className="hover:text-accent">

@@ -99,10 +99,8 @@ export function useReportFilters(options: Options) {
   })
 
   useEffect(() => {
-    if (oldRatings.minRating !== null) {
-      replaceFilters({ ...filters, minRating: oldRatings.minRating })
-    }
-  }, [filters, oldRatings.minRating, replaceFilters])
+    if (oldRatings.ratings) replaceFilters({ ...filters, ratings: oldRatings.ratings })
+  }, [filters, oldRatings.ratings, replaceFilters])
 
   useEffect(() => {
     if (names.known && !isDeepEqual(names.known, state.applied)) replaceFilters(names.known)

@@ -20,8 +20,17 @@ import { EmulatorDetail } from './components/EmulatorDetail'
 
 const MOST_REPORTED_COUNT = 5
 
+const ORDERS = [
+  { value: 'name', label: 'A to Z' },
+  { value: 'reports', label: 'Most reports' },
+] as const
+
 export function EmulatorsPage() {
-  const catalog = useCatalogUrl({ path: '/emulators', detailParam: 'emulatorId' })
+  const catalog = useCatalogUrl({
+    path: '/emulators',
+    detailParam: 'emulatorId',
+    orders: ORDERS,
+  })
   const isWide = useMediaQuery(WIDE_QUERY)
   const statisticsQuery = api.listings.statistics.useQuery()
   const emulatorsQuery = api.emulators.get.useQuery(

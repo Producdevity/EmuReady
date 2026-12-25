@@ -6,3 +6,13 @@ export const sliderInputClassName =
 
 /** An unset slider rests on its first step, so choosing that step fires no change event. */
 export const KEYS_TOWARDS_START = new Set(['Home', 'PageDown', 'ArrowDown', 'ArrowLeft'])
+
+export interface SliderStop {
+  label: string
+  /** Colors the stop and the knob, such as `text-rating-perfect`. */
+  className?: string
+}
+
+export function getStopPosition(index: number, stopCount: number): string {
+  return `${((index + 0.5) / stopCount) * 100}%`
+}

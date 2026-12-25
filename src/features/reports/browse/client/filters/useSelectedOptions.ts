@@ -1,5 +1,4 @@
 import { keepPreviousData } from '@tanstack/react-query'
-import { RATING_COUNT } from '@/data/ratings'
 import {
   type ReportFilters,
   type SettingFilter,
@@ -11,7 +10,7 @@ type SelectedOptions = RouterOutput['reportBrowse']['selected']
 
 /** Leaves out what has no name to look up, so typing or a new rating asks nothing. */
 function namedFilters(filters: ReportFilters): ReportFilters {
-  const plain = { search: '', minRating: RATING_COUNT, onlyMine: false }
+  const plain = { search: '', ratings: [], onlyMine: false }
   return filters.type === 'handheld'
     ? { ...filters, ...plain, sameChip: false }
     : { ...filters, ...plain, minMemory: null, maxMemory: null }
@@ -21,7 +20,7 @@ function hasNamedOptions(filters: ReportFilters): boolean {
   const hardware =
     filters.type === 'handheld'
       ? [filters.deviceIds, filters.socIds]
-      : [filters.gpuIds, filters.cpuIds]
+      : [filters.gpuIds, filters.cpuIds, filters.os]
   return [...hardware, filters.systemIds, filters.emulatorIds].some((ids) => ids.length > 0)
 }
 

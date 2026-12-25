@@ -77,7 +77,18 @@ export function HomeNewestReports() {
               }
               title={report.game.title}
               detail={
-                chosenDevice ? report.emulator.name : `${report.hardware}, ${report.emulator.name}`
+                <>
+                  {[
+                    report.game.system.name,
+                    ...(chosenDevice ? [] : [report.hardware]),
+                    report.emulator.name,
+                  ].join(', ')}
+                  {report.totalVotes > 0 && (
+                    <span className="block tabular-nums">
+                      {`${report.upVotes} of ${report.totalVotes} found it helpful`}
+                    </span>
+                  )}
+                </>
               }
               trailing={
                 <PerformanceBadge

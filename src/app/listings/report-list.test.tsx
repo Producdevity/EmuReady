@@ -2,9 +2,11 @@ import { render, screen, waitFor, within } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
 import { type PropsWithChildren } from 'react'
 import { beforeEach, describe, expect, it, vi } from 'vitest'
+import storageKeys from '@/data/storageKeys'
 import { BrowseReportsInputSchema } from '@/features/reports/browse/shared/report-browse.schemas'
 import { createApiWrapper } from '@/test/api'
 import { UrlProvider } from '@/test/navigation'
+import { PERMISSIONS } from '@/utils/permission-system'
 import { PcOs } from '@orm'
 import { ReportsPage } from './ReportsPage'
 
@@ -20,6 +22,16 @@ vi.mock('@clerk/nextjs', () => ({
 
 const id = (number: number) => `00000000-0000-4000-a000-00000000000${number}`
 const brand = { id: id(9), name: 'Brand' }
+const SCALES = [
+  'Perfect',
+  'Great',
+  'Playable',
+  'Poor',
+  'Ingame',
+  'Intro',
+  'Loadable',
+  'Nothing',
+].map((label, index) => ({ id: index + 11, rank: index + 1, label, description: null }))
 const emptyRatings = [0, 0, 0, 0, 0, 0, 0, 0]
 
 const report = {
@@ -35,12 +47,19 @@ const report = {
   },
   emulator: { id: id(2), name: 'Eden', logo: null },
   emulatorVersion: '0.4.1',
-  performance: { id: 1, rank: 1, label: 'Perfect', description: null },
+  performance: { id: 1, rank: 1, label: 'Perfect', description: 'Runs without problems' },
   author: { id: id(4), name: 'Report Author', isBanned: false },
   upVotes: 3,
   totalVotes: 4,
   userVote: true,
   isVerifiedDeveloper: false,
+  developerVerifications: [
+    {
+      id: id(8),
+      verifiedAt: new Date('2026-12-02T10:00:00Z'),
+      developer: { id: id(8), name: 'Eden Developer' },
+    },
+  ],
 }
 
 const kinds = [
@@ -84,23 +103,29 @@ const kinds = [
   },
 ]
 
+function mockScreen(isWide: boolean) {
+  vi.spyOn(window, 'matchMedia').mockImplementation((query) =>
+    Object.assign(new EventTarget(), {
+      matches: isWide,
+      media: query,
+      onchange: null,
+      addListener: vi.fn(),
+      removeListener: vi.fn(),
+    }),
+  )
+}
+
 describe.each(kinds)('$type report list', (kind) => {
   const list = vi.fn<(input: unknown) => unknown>()
+  let permissions: string[] = []
 
   beforeEach(() => {
     window.localStorage.clear()
     window.sessionStorage.clear()
     vi.spyOn(window, 'scrollTo').mockImplementation(() => {})
-    vi.spyOn(window, 'matchMedia').mockImplementation((query) =>
-      Object.assign(new EventTarget(), {
-        matches: true,
-        media: query,
-        onchange: null,
-        addListener: vi.fn(),
-        removeListener: vi.fn(),
-      }),
-    )
+    mockScreen(true)
     push.mockReset()
+    permissions = []
     list.mockReset().mockReturnValue(answer([kind.report]))
   })
 
@@ -134,13 +159,15 @@ describe.each(kinds)('$type report list', (kind) => {
         options: {
           emulatorIds: [{ id: id(2), name: 'Eden', detail: null }],
           deviceIds: [{ id: id(3), name: 'Brand Odin 2', detail: 'Snapdragon' }],
+          os: [{ id: PcOs.LINUX, name: 'Linux', detail: null }],
         },
         settings: [],
       }),
       'reportBrowse.filterChanges': () => [{ change: 'emulatorIds', reportCount: 12 }],
-      'performanceScales.get': () => [],
+      'performanceScales.get': () => SCALES,
       'pcListings.presets.get': () => [],
       'userPreferences.get': () => ({ devicePreferences: [], socPreferences: [] }),
+      'users.me': () => ({ permissions }),
       'bookmarks.getBulkStatuses': () => ({ statuses: {} }),
     })
     render(<ReportsPage type={kind.type} />, {
@@ -181,6 +208,58 @@ describe.each(kinds)('$type report list', (kind) => {
     )
   })
 
+  it('names the developer who verified a report and explains its rating', async () => {
+    const user = userEvent.setup()
+    openPage()
+    const row = await findRow()
+
+    await user.hover(within(row).getByRole('link', { name: 'Verified by a developer of Eden' }))
+    expect(await screen.findByRole('tooltip')).toHaveTextContent('Eden Developer')
+
+    await user.hover(within(row).getByRole('link', { name: 'Perfect' }))
+    await waitFor(() =>
+      expect(screen.getByRole('tooltip')).toHaveTextContent('Runs without problems'),
+    )
+  })
+
+  it('offers to edit a report only to those who may edit all of them', async () => {
+    permissions = [PERMISSIONS.EDIT_ANY_LISTING]
+    openPage()
+
+    expect(await screen.findByRole('link', { name: 'Edit report' })).toHaveAttribute(
+      'href',
+      `/admin${kind.reportHref}/edit`,
+    )
+  })
+
+  it('hides the filters and remembers it', async () => {
+    const user = userEvent.setup()
+    openPage()
+    await findRow()
+    expect(screen.queryByRole('link', { name: 'Edit report' })).toBeNull()
+
+    await user.click(screen.getByRole('button', { name: 'Hide filters' }))
+
+    expect(window.localStorage.getItem(storageKeys.reportFilters.isColumnHidden)).toBe('true')
+    await user.click(screen.getByRole('button', { name: 'Show filters' }))
+    expect(screen.queryByRole('button', { name: 'Show filters' })).toBeNull()
+  })
+
+  it('shows the votes, the author and every order on a phone', async () => {
+    const user = userEvent.setup()
+    mockScreen(false)
+    openPage()
+    const card = (await screen.findByRole('link', { name: 'Test Game' })).closest('li')
+    if (!card) throw new Error('The report card is missing')
+
+    expect(within(card).getByText('Nintendo Switch, Eden')).toBeVisible()
+    expect(within(card).getByRole('link', { name: 'Report Author' })).toBeVisible()
+    expect(within(card).getByText('You voted helpful')).toBeInTheDocument()
+
+    await user.selectOptions(screen.getByRole('combobox', { name: /^Sort/ }), 'Game, Z to A')
+    await waitFor(() => expect(lastInput()).toMatchObject({ sort: 'game', sortDirection: 'desc' }))
+  })
+
   it('queries the filters in the address and drops unknown values', async () => {
     openPage(`emulatorIds=${id(2)}&${kind.hardwareQuery}&sort=notASort&page=2.5`)
     await findRow()
@@ -190,6 +269,21 @@ describe.each(kinds)('$type report list', (kind) => {
       sort: 'date',
       sortDirection: 'desc',
     })
+  })
+
+  it('shows the ratings of an older address one by one, and removes them', async () => {
+    const user = userEvent.setup()
+    openPage('performanceIds=[11,14]')
+    await waitFor(() => expect(lastInput().filters.ratings).toEqual([1, 4]))
+    expect(
+      await within(screen.getByRole('region', { name: 'Rating' })).findByText('Perfect or Poor'),
+    ).toBeVisible()
+    expect(window.location.search).toBe('?ratings=1,4')
+
+    await user.click(screen.getByRole('button', { name: 'Clear Rating' }))
+
+    await waitFor(() => expect(lastInput().filters.ratings).toEqual([]))
+    expect(window.location.search).toBe('')
   })
 
   it('clears every filter at once', async () => {
@@ -221,15 +315,7 @@ describe.each(kinds)('$type report list', (kind) => {
   })
 
   it('switches the type above the reports on a phone', async () => {
-    vi.spyOn(window, 'matchMedia').mockImplementation((query) =>
-      Object.assign(new EventTarget(), {
-        matches: false,
-        media: query,
-        onchange: null,
-        addListener: vi.fn(),
-        removeListener: vi.fn(),
-      }),
-    )
+    mockScreen(false)
     openPage()
 
     const heading = await screen.findByRole('heading', { level: 1, name: kind.title })
@@ -314,4 +400,15 @@ describe.each(kinds)('$type report list', (kind) => {
 
     expect(await findRow()).toBeInTheDocument()
   })
+
+  it.runIf(kind.type === 'pc')(
+    'names the operating system when it is the only filter',
+    async () => {
+      openPage(`os=${PcOs.LINUX}`)
+      await findRow()
+
+      expect(await screen.findByRole('button', { name: 'Clear Operating system' })).toBeVisible()
+      expect(screen.getByRole('button', { name: /^Operating system.*Linux/ })).toBeVisible()
+    },
+  )
 })

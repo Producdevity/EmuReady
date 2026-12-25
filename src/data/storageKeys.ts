@@ -28,6 +28,7 @@ const storageKeys = {
     usesMyDevice: `${PREFIX}report_filters_uses_my_device`,
     myDevices: `${PREFIX}report_filters_my_devices`,
     otherType: `${PREFIX}report_filters_other_type`,
+    isColumnHidden: `${PREFIX}report_filters_column_hidden`,
   },
   reportColumns: {
     handheld: `${PREFIX}handheld_report_columns`,

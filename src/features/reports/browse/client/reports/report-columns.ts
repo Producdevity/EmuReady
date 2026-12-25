@@ -20,6 +20,7 @@ export type ReportColumnKey =
   | 'user'
   | 'date'
   | 'save'
+  | 'edit'
 
 export interface ReportColumn extends ColumnDefinition {
   key: ReportColumnKey
@@ -59,6 +60,8 @@ const SHARED_COLUMNS: ReportColumn[] = [
 
 const SAVE: ReportColumn = { key: 'save', label: 'Save', minWidth: 46, defaultVisible: false }
 
+const EDIT: ReportColumn = { key: 'edit', label: 'Edit', minWidth: 46 }
+
 const HARDWARE_COLUMNS: Record<ListingType, ReportColumn[]> = {
   handheld: [
     { key: 'device', label: 'Device', sort: 'device', minWidth: 110, share: 1.45 },
@@ -86,13 +89,13 @@ const HARDWARE_COLUMNS: Record<ListingType, ReportColumn[]> = {
   ],
 }
 
-function getColumns(type: ListingType, isSignedIn: boolean): ReportColumn[] {
-  return [GAME, ...HARDWARE_COLUMNS[type], ...SHARED_COLUMNS, ...(isSignedIn ? [SAVE] : [])]
-}
+const VIEWER_COLUMNS = { signedOut: [], signedIn: [SAVE], editor: [SAVE, EDIT] }
 
-export const REPORT_COLUMNS = {
-  handheld: { signedIn: getColumns('handheld', true), signedOut: getColumns('handheld', false) },
-  pc: { signedIn: getColumns('pc', true), signedOut: getColumns('pc', false) },
+/** `editor` may edit the reports of others. */
+export type ReportListViewer = keyof typeof VIEWER_COLUMNS
+
+export function getColumns(type: ListingType, viewer: ReportListViewer): ReportColumn[] {
+  return [GAME, ...HARDWARE_COLUMNS[type], ...SHARED_COLUMNS, ...VIEWER_COLUMNS[viewer]]
 }
 
 /** The columns that would say the same in every row, because one device or card is chosen. */
@@ -117,6 +120,7 @@ const KEEP_ORDER: ReportColumnKey[] = [
   'memory',
   'os',
   'save',
+  'edit',
   'helpful',
   'user',
 ]

@@ -2,6 +2,7 @@ import { Checkbox } from '@/components/ui'
 import { countReports } from '@/features/reports/browse/client/filters/rating-totals'
 import { type RatingCounts } from '@/features/reports/browse/shared/report-browse.schemas'
 import { cn } from '@/lib/utils'
+import { type ShownRatings } from '@/utils/shown-ratings'
 import { optionGridClassName } from './panel-classes'
 import { RatingDots } from './RatingDots'
 
@@ -9,13 +10,13 @@ interface Props {
   name: string
   detail?: string | null
   ratings: RatingCounts
-  minRating: number
+  shownRatings: ShownRatings
   isSelected: boolean
   onToggle: () => void
 }
 
 export function OptionRow(props: Props) {
-  const count = countReports(props.ratings, props.minRating)
+  const count = countReports(props.ratings, props.shownRatings)
 
   return (
     <li className="relative not-first:before:absolute not-first:before:top-0 not-first:before:right-4 not-first:before:left-12.5 not-first:before:h-px not-first:before:bg-line">
@@ -42,7 +43,7 @@ export function OptionRow(props: Props) {
           <span className="truncate text-[0.8125rem] leading-5 text-soft">{props.detail}</span>
         )}
         <span className={props.detail ? 'col-span-2' : 'col-span-3 mt-1'}>
-          <RatingDots ratings={props.ratings} minRating={props.minRating} />
+          <RatingDots ratings={props.ratings} shownRatings={props.shownRatings} />
         </span>
       </label>
     </li>
