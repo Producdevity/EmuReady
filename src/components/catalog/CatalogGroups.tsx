@@ -1,5 +1,5 @@
 import { type ReactNode } from 'react'
-import { List } from '@/components/ui'
+import { CatalogGroup } from './CatalogGroup'
 import { getFirstLetter } from './first-letter'
 
 interface Props<TItem> {
@@ -8,6 +8,8 @@ interface Props<TItem> {
   getHeading: (item: TItem) => string
   /** How many items a heading has in all, also on other pages. */
   totals?: ReadonlyMap<string, number>
+  /** Groups above the others, such as the devices of the viewer. */
+  before?: ReactNode
   children: (item: TItem) => ReactNode
 }
 
@@ -16,18 +18,16 @@ export function CatalogGroups<TItem>(props: Props<TItem>) {
 
   return (
     <div className="space-y-6">
+      {props.before}
       {[...groups].map(([heading, items]) => (
-        <section key={heading} data-letter={getFirstLetter(heading)} aria-label={heading}>
-          <h2 className="mb-2.5 px-1 text-lg font-semibold">
-            {heading}
-            {props.totals?.has(heading) && (
-              <span className="ml-2 font-normal text-soft tabular-nums">
-                {props.totals.get(heading)}
-              </span>
-            )}
-          </h2>
-          <List surface="flat">{items.map((item) => props.children(item))}</List>
-        </section>
+        <CatalogGroup
+          key={heading}
+          title={heading}
+          total={props.totals?.get(heading)}
+          letter={getFirstLetter(heading)}
+        >
+          {items.map((item) => props.children(item))}
+        </CatalogGroup>
       ))}
     </div>
   )

@@ -3,6 +3,7 @@ import { cn } from '@/lib/utils'
 import { type PerformanceRank } from '@/types/api'
 import { formatCountLabel } from '@/utils/text'
 
+const COLUMN_DELAY_MS = 12
 const REPORTS_PER_DOT = [1, 2, 5, 10, 20, 50, 100, 200, 500, 1000, 2000, 5000]
 
 interface RatingTotal {
@@ -17,6 +18,8 @@ interface Props {
   minimumRank?: PerformanceRank
   rows?: number
   dotsPerRow?: number
+  /** Drops the dots into place each time it changes. Without it they stand still. */
+  drop?: number
   className?: string
 }
 
@@ -32,7 +35,7 @@ export function RatingMatrix(props: Props) {
   return (
     <figure className={cn('@container', props.className)}>
       <ol className="flex">
-        {ratings.map((rating) => (
+        {ratings.map((rating, ratingIndex) => (
           <li key={rating.rank} className="group min-w-0 flex-1 text-center">
             <span
               aria-hidden
@@ -48,9 +51,15 @@ export function RatingMatrix(props: Props) {
             >
               {Array.from({ length: getDotCount(rating.count, reportsPerDot) }, (_, index) => (
                 <span
-                  key={index}
-                  className="aspect-square p-[3.5%]"
-                  style={{ width: `${100 / dotsPerRow}%` }}
+                  key={`${props.drop ?? 0}-${index}`}
+                  className={cn(
+                    'aspect-square p-[3.5%]',
+                    Boolean(props.drop) && 'motion-safe:animate-drop',
+                  )}
+                  style={{
+                    width: `${100 / dotsPerRow}%`,
+                    animationDelay: `${(ratingIndex * dotsPerRow + (index % dotsPerRow)) * COLUMN_DELAY_MS}ms`,
+                  }}
                 >
                   <span className="block size-full rounded-full bg-current shadow-[inset_1px_1px_2px_rgb(255_255_255/0.5)]" />
                 </span>

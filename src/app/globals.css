@@ -151,11 +151,23 @@
   --color-indigo-950: #131c4f;
 
   --animate-fade-in-up: fade-in-up 0.6s ease-out both;
+  --animate-drop: drop 320ms var(--ease-spring) backwards;
 
   @keyframes fade-in-up {
     from {
       opacity: 0;
       transform: translateY(20px);
+    }
+  }
+
+  @keyframes drop {
+    from {
+      opacity: 0;
+      transform: translateY(-1.625rem) scale(0.6);
+    }
+
+    60% {
+      opacity: 1;
     }
   }
 }
