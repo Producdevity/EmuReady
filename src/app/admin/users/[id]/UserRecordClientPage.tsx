@@ -132,6 +132,7 @@ export default function UserRecordClientPage(props: Props) {
     >
       {user.isBanned && <ActiveBanNotice userId={user.id} />}
       <AsideLayout
+        from="xl"
         aside={
           <UserSummary
             user={user}
