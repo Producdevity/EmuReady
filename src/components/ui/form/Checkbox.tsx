@@ -20,7 +20,7 @@ export function Checkbox(props: Props) {
       <Check
         aria-hidden
         strokeWidth={3.4}
-        className="pointer-events-none col-start-1 row-start-1 size-4 place-self-center text-on-fill opacity-0 peer-checked:opacity-100"
+        className="pointer-events-none relative col-start-1 row-start-1 size-4 place-self-center text-on-fill opacity-0 peer-checked:opacity-100"
       />
     </span>
   )

@@ -13,24 +13,28 @@ interface Props {
 
 export function AdminNotice(props: Props) {
   const Icon = props.icon ?? TriangleAlert
+  const isWarning = props.tone === 'warning'
 
   return (
     <div
       className={cn(
-        'flex flex-wrap items-center gap-x-4 gap-y-3 rounded-xl bg-well px-5 py-4 shadow-sunken',
+        'flex flex-wrap items-center gap-x-4 gap-y-3 rounded-xl px-5 py-4',
+        isWarning ? 'bg-warning/12' : 'bg-well shadow-sunken',
         props.className,
       )}
     >
       <Icon
         aria-hidden
         className={cn(
-          'size-5 shrink-0 self-start',
-          props.tone === 'warning' ? 'text-warning' : 'text-soft',
+          'mt-0.5 size-5 shrink-0 self-start',
+          isWarning ? 'text-warning' : 'text-soft',
         )}
       />
       <div className="min-w-0 flex-[1_1_12rem]">
-        <p className="font-semibold">{props.title}</p>
-        {props.children && <div className="text-sm text-soft">{props.children}</div>}
+        <p className={cn('font-semibold', isWarning && 'text-warning')}>{props.title}</p>
+        {props.children && (
+          <div className={cn('text-sm', !isWarning && 'text-soft')}>{props.children}</div>
+        )}
       </div>
       {props.action}
     </div>

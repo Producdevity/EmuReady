@@ -41,13 +41,3 @@ export const ADMIN_ROUTES = {
 
   VOTE_INVESTIGATION: '/admin/vote-investigation',
 } as const
-
-const APPROVAL_TYPE_ROUTES = {
-  game: ADMIN_ROUTES.GAME_APPROVALS,
-  listing: ADMIN_ROUTES.LISTING_APPROVALS,
-  pcListing: ADMIN_ROUTES.PC_LISTING_APPROVALS,
-} as const
-
-export function getApprovalRoute(type: keyof typeof APPROVAL_TYPE_ROUTES): string {
-  return APPROVAL_TYPE_ROUTES[type] || ADMIN_ROUTES.DASHBOARD
-}

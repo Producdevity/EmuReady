@@ -21,7 +21,7 @@ export function AdminSortSelect(props: Props) {
   const isDescending = props.sort.sortDirection === Prisma.SortOrder.desc
 
   return (
-    <div className="flex min-w-0 flex-1 gap-2 desk:hidden">
+    <div className="flex min-w-0 flex-[1_1_13rem] gap-2 desk:hidden">
       <FilterSelect
         label="Sort"
         options={[{ value: '', label: 'Default' }, ...options].filter(

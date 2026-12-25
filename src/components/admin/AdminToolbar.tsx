@@ -16,7 +16,9 @@ interface Props {
 
 export function AdminToolbar(props: Props) {
   return (
-    <div className={cn('mb-4.5 flex flex-wrap items-center gap-3.5', props.className)}>
+    <div
+      className={cn('mb-4.5 flex flex-wrap items-center gap-3.5 max-sm:*:grow', props.className)}
+    >
       {props.search && (
         <Input
           type="search"

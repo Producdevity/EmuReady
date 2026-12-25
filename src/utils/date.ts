@@ -33,7 +33,7 @@ export type DateFormat = 'date' | 'monthYear' | 'dateTime' | 'timeAgo' | 'year'
 export const formatters: Record<DateFormat, (date: Date, locale: Locale) => string> = {
   date: (date, locale) => format(date, 'MMM d, yyyy', { locale }),
   monthYear: (date, locale) => format(date, 'MMMM yyyy', { locale }),
-  dateTime: (date, locale) => format(date, 'Pp', { locale }),
+  dateTime: (date, locale) => format(date, 'PPp', { locale }),
   timeAgo: (date, locale) => formatDistanceToNow(date, { addSuffix: true, locale }),
   year: (date, locale) => format(date, 'yyyy', { locale }),
 }
