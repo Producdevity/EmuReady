@@ -7,6 +7,10 @@ import storageKeys from '@/data/storageKeys'
 import { useAddress } from '@/features/reports/browse/client/address/useAddress'
 import { useFilterSummary } from '@/features/reports/browse/client/filters/useFilterSummary'
 import { useReportFilters } from '@/features/reports/browse/client/filters/useReportFilters'
+import {
+  getPageLoadTime,
+  useFirstPage,
+} from '@/features/reports/browse/client/first-page/useFirstPage'
 import { useFilterPanels } from '@/features/reports/browse/client/panels/useFilterPanels'
 import { showResultTitle } from '@/features/reports/browse/client/results/result-title'
 import { writeFilters } from '@/features/reports/browse/shared/address/filter-address'
@@ -17,6 +21,10 @@ import {
   type ReportsPerPage,
   writeReportList,
 } from '@/features/reports/browse/shared/address/list-address'
+import {
+  type FirstReportsPage,
+  getReportsInput,
+} from '@/features/reports/browse/shared/list-inputs'
 import {
   REPORTS_PER_PAGE_OPTIONS,
   type ReportSort,
@@ -39,7 +47,8 @@ const LIMIT_KEYS: Record<ListingType, string> = {
 }
 
 /** The state of the Handheld Reports and the PC Reports list. */
-export function useReportsBrowser(type: ListingType) {
+export function useReportsBrowser(type: ListingType, firstPage: Promise<FirstReportsPage | null>) {
+  const first = useFirstPage(firstPage)
   const router = useRouter()
   const panels = useFilterPanels()
   const address = useAddress(panels.overlay)
@@ -52,6 +61,7 @@ export function useReportsBrowser(type: ListingType) {
   const controls = useReportFilters({
     address,
     type,
+    hasServerRows: first.shownPage !== null,
     onTypeChange: (filters) => {
       const params = new URLSearchParams()
       writeFilters(params, filters)
@@ -60,10 +70,15 @@ export function useReportsBrowser(type: ListingType) {
     },
   })
   const summary = useFilterSummary(controls)
-  const reportsQuery = api.reportBrowse.reports.useQuery(
-    { filters: controls.applied, ...list },
-    { enabled: controls.isReady, placeholderData: keepPreviousData },
-  )
+  const input = getReportsInput(controls.applied, list)
+  const sentData = controls.isReady && first.answers(input) ? first.page?.data : undefined
+  const reportsQuery = api.reportBrowse.reports.useQuery(input, {
+    enabled: controls.isReady,
+    placeholderData: keepPreviousData,
+    initialData: sentData,
+    initialDataUpdatedAt: getPageLoadTime,
+  })
+  const data = reportsQuery.data ?? sentData ?? first.shownPage?.data
   const sameColumns = getSameColumns(controls.filters)
   const viewer = useListViewer(controls.myDevices.isSignedIn)
   const allColumns = getColumns(type, viewer)
@@ -85,8 +100,8 @@ export function useReportsBrowser(type: ListingType) {
     summary,
     list,
     reportsQuery,
-    reports: reportsQuery.data?.reports,
-    pagination: reportsQuery.data?.pagination,
+    reports: data?.reports,
+    pagination: data?.pagination,
     viewer,
     allColumns,
     columns,

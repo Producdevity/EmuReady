@@ -1,9 +1,10 @@
 import { type Metadata } from 'next'
-import { Suspense } from 'react'
 import { ReportsPage } from '@/app/listings/ReportsPage'
 import { BrowseSkeleton } from '@/features/reports/browse/client/BrowseSkeleton'
+import { BrowsePage } from '@/features/reports/browse/client/first-page/BrowsePage'
 import { ReportSkeletons } from '@/features/reports/browse/client/reports/ReportSkeletons'
 import { generatePageMetadata } from '@/lib/seo/metadata'
+import { getFirstReports } from '@/server/api/first-pages'
 
 export const metadata: Metadata = generatePageMetadata(
   'PC Compatibility Reports',
@@ -11,16 +12,20 @@ export const metadata: Metadata = generatePageMetadata(
   '/pc-listings',
 )
 
-export default function Page() {
+interface Props {
+  searchParams: Promise<Record<string, string | string[] | undefined>>
+}
+
+export default function Page(props: Props) {
   return (
-    <Suspense
-      fallback={
+    <BrowsePage
+      skeleton={
         <BrowseSkeleton title="PC Reports">
           <ReportSkeletons />
         </BrowseSkeleton>
       }
     >
-      <ReportsPage type="pc" />
-    </Suspense>
+      <ReportsPage type="pc" firstPage={getFirstReports('pc', props.searchParams)} />
+    </BrowsePage>
   )
 }

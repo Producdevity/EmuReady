@@ -7,6 +7,7 @@ import {
   ReportSortSchema,
 } from '@/features/reports/browse/shared/report-browse.schemas'
 import { readWholeNumber, writeParam } from '@/features/reports/shared/address-params'
+import { type ListingType } from '@/schemas/common'
 import { type SortDirection } from '@/types/api'
 
 export type ReportsPerPage = (typeof REPORTS_PER_PAGE_OPTIONS)[number]
@@ -52,6 +53,10 @@ function readPage(params: URLSearchParams): number {
 
 export function isReportsPerPage(value: number | null): value is ReportsPerPage {
   return REPORTS_PER_PAGE_OPTIONS.some((option) => option === value)
+}
+
+export function readGamesType(params: URLSearchParams): ListingType {
+  return params.get('type') === 'pc' ? 'pc' : 'handheld'
 }
 
 export function readGameList(params: URLSearchParams): GameListAddress {

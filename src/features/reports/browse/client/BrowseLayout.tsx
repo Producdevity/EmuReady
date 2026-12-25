@@ -58,7 +58,7 @@ export function BrowseLayout(props: Props) {
         panels={panels}
         search={columnSearch}
         hidesSystem={props.hidesSystem}
-        onHide={isWide ? hideColumn : undefined}
+        onHide={columnSearch ? undefined : hideColumn}
       >
         {props.filterSwitches}
       </FilterColumn>

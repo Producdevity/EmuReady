@@ -19,6 +19,8 @@ vi.mock('@clerk/nextjs', () => ({
   }),
 }))
 
+const NO_FIRST_PAGE = Promise.resolve(null)
+
 const id = (number: number) => `00000000-0000-4000-a000-00000000000${number}`
 const game = {
   id: id(1),
@@ -89,7 +91,7 @@ describe('games list', () => {
       'userPreferences.update': saveSettings,
       'users.me': () => currentUser(),
     })
-    render(<GamesPage />, {
+    render(<GamesPage firstPage={NO_FIRST_PAGE} />, {
       wrapper: (props: PropsWithChildren) => (
         <ApiWrapper>
           <UrlProvider>{props.children}</UrlProvider>

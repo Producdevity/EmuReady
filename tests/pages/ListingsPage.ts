@@ -15,7 +15,7 @@ export class ListingsPage extends BasePage {
   }
 
   get pageHeading() {
-    return this.page.getByRole('heading', { name: /handheld reports/i }).first()
+    return this.page.getByRole('heading', { name: /handheld reports?/i }).first()
   }
 
   get filters() {

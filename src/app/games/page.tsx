@@ -1,9 +1,10 @@
 import { type Metadata } from 'next'
-import { Suspense } from 'react'
 import { BrowseSkeleton } from '@/features/reports/browse/client/BrowseSkeleton'
+import { BrowsePage } from '@/features/reports/browse/client/first-page/BrowsePage'
 import { GameSkeletons } from '@/features/reports/browse/client/games/GameSkeletons'
 import { GamesPage } from '@/features/reports/browse/client/games/GamesPage'
 import { generatePageMetadata } from '@/lib/seo/metadata'
+import { getFirstGames } from '@/server/api/first-pages'
 
 export const metadata: Metadata = generatePageMetadata(
   'Games',
@@ -11,16 +12,20 @@ export const metadata: Metadata = generatePageMetadata(
   '/games',
 )
 
-export default function Page() {
+interface Props {
+  searchParams: Promise<Record<string, string | string[] | undefined>>
+}
+
+export default function Page(props: Props) {
   return (
-    <Suspense
-      fallback={
+    <BrowsePage
+      skeleton={
         <BrowseSkeleton title="Games">
           <GameSkeletons />
         </BrowseSkeleton>
       }
     >
-      <GamesPage />
-    </Suspense>
+      <GamesPage firstPage={getFirstGames(props.searchParams)} />
+    </BrowsePage>
   )
 }

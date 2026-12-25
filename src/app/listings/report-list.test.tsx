@@ -20,6 +20,8 @@ vi.mock('@clerk/nextjs', () => ({
   useUser: () => ({ user: { id: 'clerk-user' }, isSignedIn: true, isLoaded: true }),
 }))
 
+const NO_FIRST_PAGE = Promise.resolve(null)
+
 const id = (number: number) => `00000000-0000-4000-a000-00000000000${number}`
 const brand = { id: id(9), name: 'Brand' }
 const SCALES = [
@@ -170,7 +172,7 @@ describe.each(kinds)('$type report list', (kind) => {
       'users.me': () => ({ permissions }),
       'bookmarks.getBulkStatuses': () => ({ statuses: {} }),
     })
-    render(<ReportsPage type={kind.type} />, {
+    render(<ReportsPage type={kind.type} firstPage={NO_FIRST_PAGE} />, {
       wrapper: (props: PropsWithChildren) => (
         <ApiWrapper>
           <UrlProvider>{props.children}</UrlProvider>
