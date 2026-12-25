@@ -1,0 +1,38 @@
+.blush {
+  --ground: #f3dcda;
+  --surface: #f9e5e3;
+  --well: #f0d7d5;
+  --ink: #33131a;
+  --soft: #73474d;
+  --line: rgb(150 90 95 / 0.22);
+  --control-edge: #626c86;
+  --accent: #a81c47;
+  --accent-soft: rgb(168 28 71 / 0.08);
+  --fill: #a81c47;
+  --fill-pressed: #8a1036;
+  --dot: #d9b3b1;
+  --success: #066636;
+  --warning: #874800;
+  --danger: #ad1e19;
+  --danger-fill: #ad1e19;
+  --overlay: rgb(51 19 26 / 0.34);
+  --toast: #33131a;
+  --on-toast: #f3dcda;
+  --skeleton: rgb(115 71 77 / 0.14);
+
+  --card-face: linear-gradient(150deg, #fce9e7, #f7e1df);
+  --knob-face: linear-gradient(150deg, #ffffff, #fae6e4);
+
+  --shadow-tone: rgb(170 110 112 / 0.34);
+  --fill-shadow: inset 0 1px 0 rgb(255 255 255 / 0.2), 0 5px 12px -5px rgb(168 28 71 / 0.7);
+
+  --rating-perfect-text: #066636;
+  --rating-great-text: #3a6200;
+  --rating-playable-text: #6d5500;
+  --rating-poor-text: #874800;
+  --rating-ingame-text: #9d360b;
+  --rating-intro-text: #ad1e19;
+  --rating-loadable-text: #a91a55;
+
+  --brand-retrocatalog: #076254;
+}

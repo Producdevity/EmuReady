@@ -2,6 +2,8 @@
 @import 'tw-animate-css';
 @import './themes/porcelain.css';
 @import './themes/graphite.css' screen;
+@import './themes/sky.css' screen;
+@import './themes/blush.css' screen;
 
 @plugin '@tailwindcss/typography';
 

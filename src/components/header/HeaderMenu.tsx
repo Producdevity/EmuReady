@@ -12,7 +12,7 @@ import {
   FullScreenDialog,
   List,
   ListRow,
-  ThemeSelect,
+  ColorSelect,
 } from '@/components/ui'
 import { trackEvent } from '@/lib/analytics'
 import { MenuMyDevice } from './MenuMyDevice'
@@ -63,7 +63,7 @@ export function HeaderMenu() {
               <Button size="lg">Sign up</Button>
             </SignUpButton>
           )}
-          <ThemeSelect className="mt-auto self-center" />
+          <ColorSelect className="mt-auto self-center" />
         </nav>
       </FullScreenDialog>
     </Dialog>

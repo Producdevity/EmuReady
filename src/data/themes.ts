@@ -1,11 +1,9 @@
-import { type LucideIcon, Moon, Sun, SunMoon } from 'lucide-react'
+/** `light` and `dark` are also what "System" follows. The other values are classes of `src/app/themes`. */
+export const COLOR_SETS = [
+  { value: 'light', label: 'Porcelain' },
+  { value: 'dark', label: 'Graphite' },
+  { value: 'sky', label: 'Sky' },
+  { value: 'blush', label: 'Blush' },
+] as const
 
-type ThemeValue = 'system' | 'light' | 'dark'
-
-const themes: { value: ThemeValue; label: string; icon: LucideIcon }[] = [
-  { value: 'system', label: 'System', icon: SunMoon },
-  { value: 'light', label: 'Light', icon: Sun },
-  { value: 'dark', label: 'Dark', icon: Moon },
-]
-
-export default themes
+export const COLOR_CHOICES = [{ value: 'system', label: 'System' }, ...COLOR_SETS] as const
