@@ -9,6 +9,8 @@
 
 @theme inline {
   --font-sans: var(--font-host-grotesk), ui-sans-serif, system-ui, sans-serif;
+  /* Host Grotesk draws the X in 7800X3D as a multiplication sign. */
+  --font-sans--font-feature-settings: 'calt' 0;
 
   --color-ground: var(--ground);
   --color-surface: var(--surface);
