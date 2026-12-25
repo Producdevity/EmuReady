@@ -104,7 +104,7 @@ function imageInput(page: Page, name: ImageName): Locator {
 async function openImage(page: Page, name: ImageName): Promise<Locator> {
   await page
     .getByRole('radiogroup', { name: 'Image to edit' })
-    .getByRole('radio', { name, exact: true })
+    .getByText(name, { exact: true })
     .click()
   return imageInput(page, name)
 }

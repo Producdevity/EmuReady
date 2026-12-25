@@ -59,7 +59,7 @@ test.describe('Flagged reports', () => {
     await expect(save).toBeDisabled()
 
     const status = page.getByRole('radiogroup', { name: 'Status' })
-    await status.getByRole('radio', { checked: false }).first().click()
+    await status.getByRole('radio', { checked: true }).press('ArrowRight')
     await expect(save).toBeEnabled()
   })
 })

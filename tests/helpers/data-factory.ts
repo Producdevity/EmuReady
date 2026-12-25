@@ -120,7 +120,9 @@ export async function createHandheldListing(page: Page): Promise<void> {
   await chooseOption(page, 'Emulator', HANDHELD_LISTING_EMULATOR_SEARCH_TERM)
 
   await expect(
-    page.getByRole('heading', { name: `${HANDHELD_LISTING_EMULATOR_SEARCH_TERM} settings` }),
+    page.getByRole('heading', {
+      name: new RegExp(`^${HANDHELD_LISTING_EMULATOR_SEARCH_TERM}.* settings$`),
+    }),
   ).toBeVisible()
 
   await fillAllRequiredCustomFields(page)
@@ -162,7 +164,9 @@ async function fillPcListingForm(page: Page, candidate: PcListingCandidate): Pro
   await chooseOption(page, 'Emulator', PC_LISTING_EMULATOR_SEARCH_TERM)
 
   await expect(
-    page.getByRole('heading', { name: `${PC_LISTING_EMULATOR_SEARCH_TERM} settings` }),
+    page.getByRole('heading', {
+      name: new RegExp(`^${PC_LISTING_EMULATOR_SEARCH_TERM}.* settings$`),
+    }),
   ).toBeVisible()
 
   await fillAllRequiredCustomFields(page)
@@ -457,7 +461,10 @@ async function findFirstApprovedPcListing(): Promise<string | null> {
     const pcListing = await prisma.pcListing.findFirst({
       where: {
         status: ApprovalStatus.APPROVED,
-        author: { email: { not: REPORT_TARGET_AUTHOR_EMAIL } },
+        author: {
+          email: { not: REPORT_TARGET_AUTHOR_EMAIL },
+          userBans: { none: { isActive: true } },
+        },
       },
       orderBy: { createdAt: 'desc' },
       select: { id: true },
@@ -502,8 +509,8 @@ export async function createCommentFixture(): Promise<{ content: string; reportP
   }
 }
 
-async function submitReportDialog(page: Page, description: string): Promise<Locator> {
-  const dialog = page.locator('[role="dialog"]')
+async function submitFlagDialog(page: Page, description: string): Promise<Locator> {
+  const dialog = page.getByRole('dialog', { name: /^Flag this/ })
   await expect(dialog).toBeVisible()
 
   const reasonSelect = dialog.locator('select')
@@ -514,19 +521,19 @@ async function submitReportDialog(page: Page, description: string): Promise<Loca
   await expect(textarea).toBeVisible()
   await textarea.fill(description)
 
-  const submitBtn = dialog.getByRole('button', { name: /submit report/i })
+  const submitBtn = dialog.getByRole('button', { name: 'Flag report' })
   await submitBtn.click()
 
   return dialog
 }
 
-async function openReportDialog(page: Page, listingPath: string): Promise<void> {
+async function openFlagDialog(page: Page, listingPath: string): Promise<void> {
   await page.goto(listingPath)
   await expect(page.getByRole('heading', { level: 1 })).toBeVisible()
 
-  const reportButton = page.getByRole('button', { name: /^report$/i })
-  await expect(reportButton).toBeVisible()
-  await reportButton.click()
+  const flagButton = page.getByRole('button', { name: 'Flag', exact: true })
+  await expect(flagButton).toBeVisible()
+  await flagButton.click()
 }
 
 export async function createReport(
@@ -535,9 +542,9 @@ export async function createReport(
 ): Promise<void> {
   const target = await createApprovedHandheldListingFixture(REPORT_TARGET_AUTHOR_EMAIL)
 
-  await openReportDialog(page, target.path)
+  await openFlagDialog(page, target.path)
 
-  const dialog = await submitReportDialog(page, description)
+  const dialog = await submitFlagDialog(page, description)
   await expect(dialog).toBeHidden()
 }
 
@@ -547,9 +554,9 @@ export async function createPcReport(
 ): Promise<void> {
   const target = await createApprovedPcListingFixture(REPORT_TARGET_AUTHOR_EMAIL)
 
-  await openReportDialog(page, target.path)
+  await openFlagDialog(page, target.path)
 
-  const dialog = await submitReportDialog(page, description)
+  const dialog = await submitFlagDialog(page, description)
   await expect(dialog).toBeHidden()
 }
 
@@ -587,15 +594,8 @@ async function expectOwnReportBlocked(page: Page, fixture: ListingFixture): Prom
   await page.goto(fixture.path)
   await expect(page.getByRole('heading', { level: 1 })).toBeVisible()
 
-  const reportButton = page.getByRole('button', { name: /^report$/i })
-  if ((await reportButton.count()) === 0) {
-    await expect(reportButton).toHaveCount(0)
-    return
-  }
-
-  await reportButton.click()
-  const dialog = await submitReportDialog(page, 'E2E own-listing report rejection check')
-  await expect(dialog.getByText(/cannot report your own (pc )?compatibility report/i)).toBeVisible()
+  await expect(page.getByRole('button', { name: 'Copy link', exact: true })).toBeVisible()
+  await expect(page.getByRole('button', { name: 'Flag', exact: true })).toHaveCount(0)
 }
 
 export async function expectOwnHandheldReportBlocked(page: Page): Promise<void> {

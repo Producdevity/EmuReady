@@ -76,12 +76,11 @@ test.describe('Admin bans', () => {
     await page.getByRole('button', { name: 'Ban user' }).click()
 
     const dialog = page.getByRole('dialog', { name: 'Ban user' })
-    await expect(getPicker(page, /^User/)).toBeVisible()
+    await expect(getPicker(page, 'User')).toBeVisible()
     await expect(dialog.getByRole('textbox', { name: 'Reason' })).toBeVisible()
-    await expect(dialog.getByRole('radiogroup', { name: 'Length' }).getByRole('radio')).toHaveText([
-      'Until a date',
-      'Permanent',
-    ])
+    const length = dialog.getByRole('radiogroup', { name: 'Length' })
+    await expect(length.getByRole('radio', { name: 'Until a date' })).toBeChecked()
+    await expect(length.getByRole('radio', { name: 'Permanent' })).toBeVisible()
     await expect(dialog.getByRole('button', { name: 'Ban user' })).toBeDisabled()
   })
 
@@ -102,9 +101,9 @@ test.describe('Admin bans', () => {
 
     await page.getByRole('button', { name: 'Ban user' }).click()
     const dialog = page.getByRole('dialog', { name: 'Ban user' })
-    await chooseOption(page, /^User/, USER_BAN_ACTION_TARGET.email)
+    await chooseOption(page, 'User', USER_BAN_ACTION_TARGET.email)
     await dialog.getByRole('textbox', { name: 'Reason' }).fill(reason)
-    await dialog.getByRole('radio', { name: 'Permanent' }).click()
+    await dialog.getByText('Permanent', { exact: true }).click()
     await dialog.getByRole('button', { name: 'Ban user' }).click()
     await expect(dialog).toBeHidden()
 

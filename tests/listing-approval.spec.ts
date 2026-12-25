@@ -14,7 +14,7 @@ async function openReviewDialog(page: Page, path: string, action: 'Approve' | 'R
   await page.getByRole('button', { name: 'More actions' }).click()
   await page.getByRole('button', { name: action, exact: true }).click()
 
-  const dialog = page.locator('[role="dialog"]')
+  const dialog = page.getByRole('dialog', { name: new RegExp(`^${action} `) })
   await expect(dialog).toBeVisible()
 
   return dialog

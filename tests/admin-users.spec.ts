@@ -22,12 +22,11 @@ test.describe('Admin users', () => {
     await expect(getRows(page).first()).toBeVisible()
   })
 
-  test('lists users with email, role and trust', async ({ page }) => {
+  test('lists users with role and trust', async ({ page }) => {
     const table = page.getByRole('table', { name: 'Users' })
-    for (const name of ['Name', 'Role', 'Trust']) {
+    for (const name of ['User', 'Role', 'Trust']) {
       await expect(table.getByRole('columnheader', { name })).toBeVisible()
     }
-    await expect(getRows(page).first()).toContainText(/\S+@\S+\.\S+/)
     await expect(
       page.getByRole('listitem').filter({ hasText: /^[1-9][\d,]* users?$/ }),
     ).toBeVisible()
@@ -40,12 +39,13 @@ test.describe('Admin users', () => {
       .fill(AUTHOR_EMAIL)
 
     await expect(getRows(page)).toHaveCount(1)
-    await expect(getRows(page)).toContainText(AUTHOR_EMAIL)
+    await getRows(page).getByRole('link').click()
+    await expect(page.getByText(AUTHOR_EMAIL)).toBeVisible()
   })
 
   test('keeps the search and sort through a record and a reload', async ({ page }) => {
     const search = page.getByRole('searchbox', { name: /^Search/ }).last()
-    const header = page.getByRole('columnheader', { name: 'Name' })
+    const header = page.getByRole('columnheader', { name: 'User' })
     await search.fill(AUTHOR_EMAIL)
     await expect(page).toHaveURL(/search=author%40emuready\.com/)
     await header.getByRole('button').click()
@@ -98,7 +98,7 @@ test.describe('Admin users', () => {
       'aria-selected',
       'true',
     )
-    await expect(page.getByRole('searchbox', { name: /^Search game/ })).toBeVisible()
+    await expect(page.getByRole('searchbox', { name: /^Search game, device/ })).toBeVisible()
 
     await page.getByRole('tab', { name: 'Votes' }).click()
     await expect(page).toHaveURL(/tab=votes/)

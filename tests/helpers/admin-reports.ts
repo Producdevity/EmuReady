@@ -11,9 +11,9 @@ export async function openFlags(page: Page, kind: FlagKind = 'Handheld') {
   await expect(page.getByRole('heading', { level: 1, name: 'Flagged reports' })).toBeVisible()
   if (kind === 'Handheld') return
 
-  const type = page.getByRole('radiogroup', { name: 'Type' }).getByRole('radio', { name: kind })
-  await type.click()
-  await expect(type).toBeChecked()
+  const type = page.getByRole('radiogroup', { name: 'Type' })
+  await type.getByText(kind).click()
+  await expect(type.getByRole('radio', { name: kind })).toBeChecked()
 }
 
 export function getFlagRows(page: Page, kind: FlagKind = 'Handheld') {

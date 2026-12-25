@@ -62,7 +62,7 @@ test.describe('Admin overview', () => {
       const response = page.waitForResponse(
         (candidate) => candidate.url().includes('activity.dashboard') && candidate.ok(),
       )
-      await period.getByRole('radio', { name }).click()
+      await period.getByText(name, { exact: true }).click()
       await response
       await expect(period.getByRole('radio', { name })).toBeChecked()
       await expect(page.getByRole('heading', { name: /^New users, [\d,]+$/ })).toBeVisible()

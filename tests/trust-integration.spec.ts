@@ -39,11 +39,22 @@ async function openFirstHandheldListing(page: Page) {
   await page.waitForLoadState('domcontentloaded')
 }
 
+/** The button changes at once, so wait until the server has the vote. */
+async function sendVote(button: Locator) {
+  const saved = button
+    .page()
+    .waitForResponse(
+      (response) => response.request().method() === 'POST' && /istings\.vote/.test(response.url()),
+    )
+  await button.click()
+  expect((await saved).ok()).toBe(true)
+}
+
 async function ensureVoteButtonPressed(button: Locator) {
   await expect(button).toBeEnabled()
   if ((await button.getAttribute('aria-pressed')) === 'true') return
 
-  await button.click()
+  await sendVote(button)
   await expect(button).toHaveAttribute('aria-pressed', 'true')
 }
 
@@ -51,7 +62,7 @@ async function ensureVoteButtonReleased(button: Locator) {
   await expect(button).toBeEnabled()
   if ((await button.getAttribute('aria-pressed')) !== 'true') return
 
-  await button.click()
+  await sendVote(button)
   await expect(button).toHaveAttribute('aria-pressed', 'false')
 }
 
@@ -170,7 +181,7 @@ test.describe('Trust Effects E2E — Self-Contained', () => {
 
       await ensureVoteButtonPressed(yesButton)
 
-      await noButton.click()
+      await sendVote(noButton)
       await expect(noButton).toHaveAttribute('aria-pressed', 'true')
       await expect(yesButton).toHaveAttribute('aria-pressed', 'false')
     })
@@ -192,7 +203,7 @@ test.describe('Trust Effects E2E — Self-Contained', () => {
 
       await ensureVoteButtonPressed(yesButton)
 
-      await yesButton.click()
+      await sendVote(yesButton)
       await expect(yesButton).toHaveAttribute('aria-pressed', 'false')
     })
 

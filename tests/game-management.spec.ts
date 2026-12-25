@@ -43,7 +43,7 @@ test.describe('Game Management', () => {
     })
 
     test('finds games by title', async ({ page }) => {
-      await page.getByRole('searchbox', { name: 'Search games' }).fill('mario')
+      await page.getByRole('main').getByRole('searchbox', { name: 'Search games' }).fill('mario')
 
       const rows = page.getByRole('table', { name: 'Games' }).locator('tbody').getByRole('row')
       await expectEveryRowToMatch(rows, /mario/i)
