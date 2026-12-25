@@ -18,7 +18,7 @@ export function ReportSteps(props: Props) {
   const isApproved = props.status === ApprovalStatus.APPROVED
   const steps = [
     {
-      name: 'Sent',
+      name: 'Submitted',
       detail: <LocalizedDate date={props.createdAt} format="timeAgo" />,
       isDone: true,
     },
