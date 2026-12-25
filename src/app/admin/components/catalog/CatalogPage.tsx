@@ -13,10 +13,11 @@ import {
 import { type SplitListRowContent } from '@/components/admin/SplitListRow'
 import { Button, FilterSelect, useConfirmDialog } from '@/components/ui'
 import { type SelectChoice } from '@/components/ui/form/Select'
-import { useOpenEntry, useSortSelect } from '@/hooks/admin'
+import { useOpenEntry, useSelection, useSortSelect } from '@/hooks/admin'
 import { type UseAdminTableReturn } from '@/hooks/admin/useAdminTable'
 import { runWithToast } from '@/utils/runWithToast'
 import { type CatalogFormControl } from './catalog.types'
+import { CatalogBulkDelete } from './CatalogBulkDelete'
 
 interface CatalogRow extends Omit<SplitListRowContent, 'trailing'> {
   /** How often it is used, for example "12 reports". */
@@ -44,6 +45,8 @@ interface Props<TEntry extends { id: string }, TSortField extends string> {
   /** False stops the usual question, because the page asks in its own way. */
   shouldConfirmDelete?: (entry: TEntry) => boolean
   refresh: () => Promise<unknown>
+  /** Adds checkboxes and a way to delete the selected entries. */
+  canSelect?: boolean
   /** False leaves out the button to add an entry. */
   canChange?: boolean
   renderForm: (control: CatalogFormControl<TEntry>) => ReactNode
@@ -59,6 +62,9 @@ export function CatalogPage<TEntry extends { id: string }, TSortField extends st
   const sortSelect = useSortSelect(table, props.sortFields)
   const confirm = useConfirmDialog()
   const { current, isNew } = openEntry
+  const selection = useSelection(
+    JSON.stringify([table.page, table.debouncedSearch, table.additionalParams, sortSelect.value]),
+  )
   const isSearching = Boolean(table.debouncedSearch) || Boolean(props.isFiltered)
 
   async function remove(entry: TEntry) {
@@ -129,6 +135,21 @@ export function CatalogPage<TEntry extends { id: string }, TSortField extends st
           isSearching
             ? { title: 'Nothing found', detail: 'Try another search or filter.' }
             : { title: 'Nothing here yet' }
+        }
+        selection={props.canSelect ? selection : undefined}
+        bulkBar={
+          props.canSelect && (
+            <CatalogBulkDelete
+              noun={noun}
+              entries={props.entries ?? []}
+              selectedIds={selection.ids}
+              onSelect={selection.set}
+              getName={(entry) => props.renderRow(entry).title}
+              isInUse={props.isInUse}
+              remove={props.remove}
+              onDone={props.refresh}
+            />
+          )
         }
         pagination={props.pagination}
         onPageChange={table.setPage}

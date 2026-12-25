@@ -1,5 +1,7 @@
 import { afterAll, beforeAll, describe, expect, it } from 'vitest'
+import { type z } from 'zod'
 import { reviewableReportScope } from '@/features/reports/approval/server/report-approval.policy'
+import { GetVerifiedDevelopersSchema } from '@/schemas/verifiedDeveloper'
 import { VerifiedDeveloperRepository } from '@/server/repositories/verified-developers.repository'
 import { ActivityService } from '@/server/services/activity.service'
 import { createVerifiedDeveloperService } from '@/server/services/verified-developer.service'
@@ -11,6 +13,8 @@ const fixtures = createRepositoryFixtures('verified-developers')
 const { db } = fixtures
 const repository = new VerifiedDeveloperRepository(db)
 const service = createVerifiedDeveloperService(db)
+const list = (input: z.input<typeof GetVerifiedDevelopersSchema>) =>
+  service.list(GetVerifiedDevelopersSchema.parse(input))
 
 type Catalog = Awaited<ReturnType<typeof fixtures.createReportCatalog>>
 
@@ -86,7 +90,7 @@ describe('VerifiedDeveloperRepository', () => {
 
 describe('VerifiedDeveloperService', () => {
   it('lists verified developers newest first, filtered by emulator', async () => {
-    const result = await service.list({ emulatorFilter: verified.emulator.id, page: 1, limit: 10 })
+    const result = await list({ emulatorFilter: verified.emulator.id, page: 1, limit: 10 })
 
     expect(result.verifiedDevelopers.map((row) => row.userId)).toEqual([
       developer.id,
@@ -101,8 +105,8 @@ describe('VerifiedDeveloperService', () => {
   })
 
   it('finds verified developers by user name, emulator name or notes', async () => {
-    const byName = await service.list({ search: 'searchable', page: 1, limit: 10 })
-    const byNotes = await service.list({
+    const byName = await list({ search: 'searchable', page: 1, limit: 10 })
+    const byNotes = await list({
       emulatorId: verified.emulator.id,
       search: 'FIRST',
       page: 1,
@@ -113,8 +117,23 @@ describe('VerifiedDeveloperService', () => {
     expect(byNotes.verifiedDevelopers.map((row) => row.userId)).toEqual([otherDeveloper.id])
   })
 
+  it('orders by the name of the developer or the emulator', async () => {
+    const byName = async (sortDirection: 'asc' | 'desc') => {
+      const { verifiedDevelopers } = await list({
+        emulatorId: verified.emulator.id,
+        sortField: 'user.name',
+        sortDirection,
+      })
+      return verifiedDevelopers.map((row) => row.userId)
+    }
+
+    const ascending = await byName('asc')
+    expect(ascending).toHaveLength(2)
+    expect(await byName('desc')).toEqual(ascending.toReversed())
+  })
+
   it('pages the list', async () => {
-    const second = await service.list({ emulatorId: verified.emulator.id, page: 2, limit: 1 })
+    const second = await list({ emulatorId: verified.emulator.id, page: 2, limit: 1 })
 
     expect(second.verifiedDevelopers.map((row) => row.userId)).toEqual([otherDeveloper.id])
     expect(second.pagination).toMatchObject({ total: 2, pages: 2 })

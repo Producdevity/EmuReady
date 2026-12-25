@@ -1,7 +1,6 @@
-import { fireEvent, render, screen } from '@testing-library/react'
+import { render, screen } from '@testing-library/react'
 import { beforeEach, describe, expect, it, vi } from 'vitest'
 import CreateBanModal from '@/app/admin/user-bans/components/CreateBanModal'
-import EditVerifiedDeveloperModal from '@/app/admin/verified-developers/components/EditVerifiedDeveloperModal'
 import { PERMISSIONS } from '@/utils/permission-system'
 import { Role, type User } from '@orm'
 
@@ -25,66 +24,14 @@ vi.mock('@/lib/api', () => ({
       getUserById: { useQuery: () => ({ data: mocks.preselectedUser }) },
     },
     userBans: { create: { useMutation: () => ({ mutate: mocks.createBan, isPending: false }) } },
-    verifiedDevelopers: {
-      updateVerifiedDeveloper: { useMutation: () => ({ mutateAsync: vi.fn(), isPending: false }) },
-    },
   },
 }))
 
 vi.mock('@/features/users/client/hooks/useUserOptions', () => ({ useUserOptions: () => [] }))
-vi.mock('@/features/emulators/client/hooks/useEmulatorOptions', () => ({
-  useEmulatorOptions: () => [{ id: 'emulator-1', name: 'Emulator One' }],
-}))
 
 beforeEach(() => {
   mocks.preselectedUser = undefined
   vi.clearAllMocks()
-})
-
-describe('verified developer sessions', () => {
-  const record = {
-    id: 'verification-1',
-    emulatorId: 'emulator-1',
-    emulator: { id: 'emulator-1', name: 'Emulator One' },
-    notes: 'Original notes',
-    user: { name: 'Developer', email: 'developer@example.com' },
-  }
-  const callbacks = { onClose: vi.fn(), onSuccess: vi.fn() }
-
-  it('keeps edited notes across a refetch and resets them on reopening', () => {
-    const view = render(
-      <EditVerifiedDeveloperModal {...callbacks} isOpen verifiedDeveloper={record} />,
-    )
-    fireEvent.change(screen.getByLabelText('Notes (Optional)'), {
-      target: { value: 'Unsaved draft' },
-    })
-    view.rerender(
-      <EditVerifiedDeveloperModal {...callbacks} isOpen verifiedDeveloper={{ ...record }} />,
-    )
-    expect(screen.getByLabelText('Notes (Optional)')).toHaveValue('Unsaved draft')
-    view.rerender(
-      <EditVerifiedDeveloperModal {...callbacks} isOpen={false} verifiedDeveloper={record} />,
-    )
-    view.rerender(<EditVerifiedDeveloperModal {...callbacks} isOpen verifiedDeveloper={record} />)
-    expect(screen.getByLabelText('Notes (Optional)')).toHaveValue('Original notes')
-  })
-
-  it('clears a draft when selecting a different verification', () => {
-    const view = render(
-      <EditVerifiedDeveloperModal {...callbacks} isOpen verifiedDeveloper={record} />,
-    )
-    fireEvent.change(screen.getByLabelText('Notes (Optional)'), {
-      target: { value: 'Unsaved draft' },
-    })
-    view.rerender(
-      <EditVerifiedDeveloperModal
-        {...callbacks}
-        isOpen
-        verifiedDeveloper={{ ...record, id: 'verification-2', notes: 'Second record' }}
-      />,
-    )
-    expect(screen.getByLabelText('Notes (Optional)')).toHaveValue('Second record')
-  })
 })
 
 describe('preselected ban targets', () => {

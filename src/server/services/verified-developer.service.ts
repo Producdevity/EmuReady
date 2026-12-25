@@ -1,17 +1,10 @@
+import { type z } from 'zod'
 import { AppError, ResourceError } from '@/lib/errors'
+import { type GetVerifiedDevelopersSchema } from '@/schemas/verifiedDeveloper'
 import { VerifiedDeveloperRepository } from '@/server/repositories/verified-developers.repository'
 import { paginationResult, resolvePagination } from '@/server/utils/pagination'
 import { roleIncludesRole } from '@/utils/permission-system'
 import { Role, type PrismaClient } from '@orm/client'
-
-interface ListInput {
-  emulatorId?: string | null
-  userId?: string | null
-  emulatorFilter?: string | null
-  search?: string | null
-  page: number
-  limit: number
-}
 
 interface VerifyInput {
   userId: string
@@ -33,7 +26,7 @@ function displayName(user: { name: string | null; email: string }): string {
 export class VerifiedDeveloperService {
   constructor(private readonly repository: VerifiedDeveloperRepository) {}
 
-  async list(input: ListInput) {
+  async list(input: z.output<typeof GetVerifiedDevelopersSchema>) {
     const pagination = resolvePagination(input)
     const { records, total } = await this.repository.page(
       {
@@ -41,6 +34,7 @@ export class VerifiedDeveloperService {
         userId: input.userId,
         search: input.search,
       },
+      input,
       { skip: pagination.skip, take: pagination.take },
     )
     return {
