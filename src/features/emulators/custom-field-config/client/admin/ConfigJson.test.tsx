@@ -1,13 +1,13 @@
 import { render, screen } from '@testing-library/react'
 import { describe, expect, it, vi } from 'vitest'
 import { TARGET_ID } from '@/features/emulators/custom-field-config/tests/fixtures'
-import { CustomFieldConfigEditor } from './CustomFieldConfigEditor'
-import { CustomFieldConfigModal } from './CustomFieldConfigModal'
+import { ConfigJson } from './ConfigJson'
+import { ConfigJsonEditor } from './ConfigJsonEditor'
 
 const query = vi.hoisted(() => ({ useQuery: vi.fn() }))
 vi.mock('@/lib/api', () => ({ api: { customFieldConfigs: { get: { useQuery: query.useQuery } } } }))
-vi.mock('./CustomFieldConfigEditor', () => ({
-  CustomFieldConfigEditor: vi.fn(() => <div>Configuration editor</div>),
+vi.mock('./ConfigJsonEditor', () => ({
+  ConfigJsonEditor: vi.fn(() => <div>Configuration editor</div>),
 }))
 
 describe('configuration loading', () => {
@@ -19,7 +19,7 @@ describe('configuration loading', () => {
     const current = { ...cached, revision: '1'.repeat(64) }
     const props = {
       emulator: { id: TARGET_ID, name: 'DroidDeck' },
-      onClose: vi.fn(),
+      onDraftChange: vi.fn(),
       onSaved: vi.fn(),
     }
     query.useQuery.mockReturnValue({
@@ -28,18 +28,17 @@ describe('configuration loading', () => {
       isFetchedAfterMount: false,
       isError: false,
     })
-    const view = render(<CustomFieldConfigModal {...props} />)
-    expect(screen.getByText('Loading configuration...')).toBeInTheDocument()
-    expect(CustomFieldConfigEditor).not.toHaveBeenCalled()
+    const view = render(<ConfigJson {...props} />)
+    expect(ConfigJsonEditor).not.toHaveBeenCalled()
     query.useQuery.mockReturnValue({
       data: current,
       isPending: false,
       isFetchedAfterMount: true,
       isError: false,
     })
-    view.rerender(<CustomFieldConfigModal {...props} />)
+    view.rerender(<ConfigJson {...props} />)
     expect(screen.getByText('Configuration editor')).toBeInTheDocument()
-    expect(CustomFieldConfigEditor).toHaveBeenCalledWith(
+    expect(ConfigJsonEditor).toHaveBeenCalledWith(
       expect.objectContaining({ snapshot: current }),
       undefined,
     )

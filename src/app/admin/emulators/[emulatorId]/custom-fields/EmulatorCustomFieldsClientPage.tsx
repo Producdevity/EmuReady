@@ -1,219 +1,200 @@
 'use client'
 
-import { PlusCircle, Copy, FileJson, ShieldAlert } from 'lucide-react'
-import Link from 'next/link'
+import { Plus } from 'lucide-react'
 import { useState } from 'react'
-import UnauthenticatedPage from '@/components/auth/UnauthenticatedPage'
-import { Button, LoadingSpinner } from '@/components/ui'
-import { CustomFieldConfigModal } from '@/features/emulators/custom-field-config/client/admin/CustomFieldConfigModal'
-import { CustomFieldFormModal } from '@/features/emulators/custom-field-definitions/client/admin/CustomFieldFormModal'
+import { ADMIN_ROUTES } from '@/app/admin/config/routes'
+import { ManagedEmulatorState } from '@/app/admin/emulators/[emulatorId]/components/ManagedEmulatorState'
+import { useManagedEmulator } from '@/app/admin/emulators/[emulatorId]/useManagedEmulator'
+import { AdminErrorState, AdminPage, SplitView } from '@/components/admin'
+import { Button, ListSkeleton, SegmentedControl, useConfirmDialog } from '@/components/ui'
+import { ConfigJson } from '@/features/emulators/custom-field-config/client/admin/ConfigJson'
 import { type CustomFieldOutput } from '@/features/emulators/custom-field-definitions/shared/definition.schemas'
+import { useOpenEntry } from '@/hooks/admin'
 import { api } from '@/lib/api'
-import { isTRPCNotFoundError } from '@/lib/trpc-client-errors'
-import { hasPermission, PERMISSIONS, roleIncludesRole } from '@/utils/permission-system'
+import { roleIncludesRole } from '@/utils/permission-system'
+import { runWithToast } from '@/utils/runWithToast'
+import { formatCountLabel } from '@/utils/text'
 import { Role } from '@orm'
-import ApplyTemplatesModal from './components/ApplyTemplatesModal'
-import CustomFieldsDragAndDrop from './components/CustomFieldsDragAndDrop'
-import FeedbackCard from './components/FeedbackCard'
+import { SettingForm } from './components/SettingForm'
+import { SettingsBoard } from './components/SettingsBoard'
+import { UseTemplatesDialog } from './components/UseTemplatesDialog'
+
+const VIEWS = [
+  { value: 'list', label: 'List' },
+  { value: 'json', label: 'JSON' },
+] as const
 
 interface Props {
   emulatorId: string
 }
 
 export default function EmulatorCustomFieldsClientPage(props: Props) {
-  const [isFormModalOpen, setIsFormModalOpen] = useState(false)
-  const [isApplyTemplatesModalOpen, setIsApplyTemplatesModalOpen] = useState(false)
-  const [isJsonModalOpen, setIsJsonModalOpen] = useState(false)
-  const [editingField, setEditingField] = useState<CustomFieldOutput | null>(null)
+  const query = { emulatorId: props.emulatorId }
+  const { query: emulatorQuery, viewer, canManage } = useManagedEmulator(props.emulatorId)
+  const emulator = emulatorQuery.data
+  const settingsQuery = api.customFieldDefinitions.getByEmulator.useQuery(query, {
+    enabled: canManage,
+  })
+  const groupsQuery = api.customFieldCategories.getByEmulator.useQuery(query, {
+    enabled: canManage,
+  })
+  const utils = api.useUtils()
+  const confirm = useConfirmDialog()
+  const openEntry = useOpenEntry(settingsQuery.data)
+  const deleteSetting = api.customFieldDefinitions.delete.useMutation()
+  const [view, setView] = useState<(typeof VIEWS)[number]['value']>('list')
+  const [hasJsonDraft, setHasJsonDraft] = useState(false)
+  const [newGroupId, setNewGroupId] = useState<string | null>(null)
+  const [isUsingTemplates, setIsUsingTemplates] = useState(false)
 
-  const userQuery = api.users.me.useQuery()
-  const emulatorQuery = api.emulators.byId.useQuery(
-    { id: props.emulatorId },
-    { enabled: !!props.emulatorId },
-  )
+  const settings = settingsQuery.data
+  const groups = groupsQuery.data
+  const { current, isNew } = openEntry
+  const error = settingsQuery.error ?? groupsQuery.error
 
-  const customFieldDefinitionsQuery = api.customFieldDefinitions.getByEmulator.useQuery(
-    { emulatorId: props.emulatorId },
-    { enabled: !!props.emulatorId },
-  )
+  async function refresh() {
+    await Promise.all([
+      utils.customFieldDefinitions.getByEmulator.invalidate(query),
+      utils.customFieldCategories.getByEmulator.invalidate(query),
+      utils.emulators.byId.invalidate({ id: props.emulatorId }),
+    ])
+  }
 
-  const categoriesQuery = api.customFieldCategories.getByEmulator.useQuery(
-    { emulatorId: props.emulatorId },
-    { enabled: !!props.emulatorId },
-  )
-
-  const user = userQuery.data
-  const isLoading = userQuery.isPending && !userQuery.isError
-  const isEmulatorLoading = emulatorQuery.isLoading
-  const hasManagePermission = hasPermission(user?.permissions, PERMISSIONS.MANAGE_CUSTOM_FIELDS)
-  const isDeveloper = user?.role === Role.DEVELOPER
-  const isVerifiedDeveloper = Boolean(
-    emulatorQuery.data?.verifiedDevelopers?.some((developer) => developer.userId === user?.id),
-  )
-  const canAccess = Boolean(user && hasManagePermission && (!isDeveloper || isVerifiedDeveloper))
-
-  const backToEmulatorsAction = (
-    <Link href="/admin/emulators" className="inline-flex">
-      <Button variant="secondary">Back to Emulators</Button>
-    </Link>
-  )
-
-  if (isLoading || isEmulatorLoading) {
-    return (
-      <div className="flex justify-center py-12">
-        <LoadingSpinner text="Loading custom fields..." />
-      </div>
+  async function changeView(next: typeof view) {
+    if (
+      hasJsonDraft &&
+      !(await confirm({
+        title: 'Discard your changes to the JSON?',
+        description: 'They are not saved.',
+        confirmText: 'Discard changes',
+        cancelText: 'Keep editing',
+        confirmVariant: 'danger',
+      }))
     )
+      return
+    setHasJsonDraft(false)
+    setView(next)
   }
 
-  if (userQuery.isError || !user) {
+  async function remove(setting: CustomFieldOutput) {
+    const confirmed = await confirm({
+      title: `Delete ${setting.label}?`,
+      description: 'You cannot undo this. A setting used in reports is not deleted.',
+      confirmText: 'Delete setting',
+      cancelText: 'Keep setting',
+      confirmVariant: 'danger',
+    })
+    if (!confirmed) return
+    const succeeded = await runWithToast(async () => {
+      await deleteSetting.mutateAsync({ id: setting.id })
+      return `${setting.label} deleted`
+    }, 'Failed to delete the setting')
+    if (succeeded) openEntry.openNextAfter(setting.id)
+    await refresh()
+  }
+
+  if (!emulator || !canManage) {
     return (
-      <UnauthenticatedPage
-        icon={ShieldAlert}
-        title="Admin Access Required"
-        subtitle="Sign in to access the admin panel"
-        description="This area is restricted to administrators. Please sign in with your admin account to manage custom fields."
-        showSignUp={false}
-      />
-    )
-  }
-
-  const canApplyTemplates = roleIncludesRole(user.role, Role.SUPER_ADMIN)
-
-  function handleOpenForm(field: CustomFieldOutput | null) {
-    setEditingField(field)
-    setIsFormModalOpen(true)
-  }
-
-  function handleRefresh() {
-    void customFieldDefinitionsQuery.refetch()
-    void categoriesQuery.refetch()
-  }
-
-  if (customFieldDefinitionsQuery.isLoading || categoriesQuery.isLoading) {
-    return (
-      <div className="flex justify-center py-12">
-        <LoadingSpinner text="Loading custom fields..." />
-      </div>
-    )
-  }
-
-  if (emulatorQuery.error) {
-    if (isTRPCNotFoundError(emulatorQuery.error)) {
-      return (
-        <FeedbackCard
-          title="Emulator not found"
-          description="The emulator you are trying to manage was not found or you no longer have access to it."
-          actions={backToEmulatorsAction}
-        />
-      )
-    }
-
-    return (
-      <FeedbackCard
-        title="Failed to load emulator"
-        description="Couldn't load the emulator data. Please try again later."
-        actions={backToEmulatorsAction}
-      />
-    )
-  }
-
-  if (customFieldDefinitionsQuery.error) {
-    return (
-      <FeedbackCard
-        title="Failed to load custom fields"
-        description="Couldn't load the custom fields. Please try again later."
-        actions={backToEmulatorsAction}
-      />
-    )
-  }
-
-  if (categoriesQuery.error) {
-    return (
-      <FeedbackCard
-        title="Failed to load custom field categories"
-        description="Couldn't load the custom field categories. Please try again later."
-        actions={backToEmulatorsAction}
-      />
-    )
-  }
-
-  if (!emulatorQuery.data) {
-    return (
-      <FeedbackCard
-        title="Emulator not found"
-        description="The emulator you are trying to manage was not found or you no longer have access to it."
-        actions={backToEmulatorsAction}
-      />
-    )
-  }
-
-  if (!canAccess) {
-    return (
-      <FeedbackCard
-        title="Access Denied"
-        description="You do not have permission to manage custom fields for this emulator."
-        actions={backToEmulatorsAction}
-      />
+      <AdminPage
+        title="Emulator settings"
+        back={{ href: ADMIN_ROUTES.EMULATORS, label: 'Emulators' }}
+      >
+        <ManagedEmulatorState query={emulatorQuery} canManage={canManage} />
+      </AdminPage>
     )
   }
 
   return (
-    <div className="container mx-auto py-8">
-      <div className="flex flex-wrap gap-4 justify-between items-center mb-6">
-        <h1 className="text-3xl font-bold">Custom Fields for {emulatorQuery.data.name}</h1>
-        <div className="flex flex-wrap gap-3">
-          <Button variant="secondary" icon={FileJson} onClick={() => setIsJsonModalOpen(true)}>
-            Edit JSON
-          </Button>
-          {canApplyTemplates && (
-            <Button
-              variant="secondary"
-              icon={Copy}
-              onClick={() => setIsApplyTemplatesModalOpen(true)}
-            >
-              Apply Templates
+    <AdminPage
+      title={`${emulator.name} settings`}
+      subtitle={
+        settings && groups
+          ? `${formatCountLabel('setting', settings.length)} in ${formatCountLabel('group', groups.length)}`
+          : undefined
+      }
+      back={{ href: `${ADMIN_ROUTES.EMULATORS}/${emulator.id}`, label: emulator.name }}
+      isHeaderHiddenOnPhone={view === 'list' && openEntry.openId !== null}
+      actions={
+        <>
+          <SegmentedControl
+            label="View"
+            options={VIEWS}
+            value={view}
+            onChange={(next) => void changeView(next)}
+          />
+          {roleIncludesRole(viewer?.role, Role.SUPER_ADMIN) && view === 'list' && (
+            <Button variant="secondary" icon={Plus} onClick={() => setIsUsingTemplates(true)}>
+              Use templates
             </Button>
           )}
-          <Button icon={PlusCircle} onClick={() => handleOpenForm(null)}>
-            Add Custom Field
-          </Button>
-        </div>
-      </div>
-
-      <CustomFieldsDragAndDrop
-        emulatorId={props.emulatorId}
-        fields={customFieldDefinitionsQuery.data ?? []}
-        categories={categoriesQuery.data ?? []}
-        onFieldEdit={handleOpenForm}
-        onRefresh={handleRefresh}
-      />
-
-      {isFormModalOpen && (
-        <CustomFieldFormModal
-          emulatorId={props.emulatorId}
-          field={editingField}
-          categories={categoriesQuery.data ?? []}
-          onClose={() => setIsFormModalOpen(false)}
+        </>
+      }
+    >
+      {view === 'json' ? (
+        <ConfigJson
+          emulator={{ id: emulator.id, name: emulator.name }}
+          onDraftChange={setHasJsonDraft}
+          onSaved={() => void refresh()}
+        />
+      ) : settings && groups ? (
+        <SplitView
+          openId={openEntry.openId}
+          onBack={openEntry.close}
+          backLabel={`${emulator.name} settings`}
+          list={
+            <SettingsBoard
+              emulatorId={emulator.id}
+              settings={settings}
+              groups={groups}
+              openId={isNew ? undefined : current?.id}
+              onOpen={openEntry.open}
+              onAdd={(groupId) => {
+                setNewGroupId(groupId)
+                openEntry.openNew()
+              }}
+            />
+          }
+          detail={
+            (current ?? isNew) && (
+              <SettingForm
+                key={current?.id ?? `new-${newGroupId}`}
+                emulatorId={emulator.id}
+                groups={groups}
+                newGroupId={newGroupId}
+                control={{
+                  entry: current,
+                  isInUse: false,
+                  onCancel: openEntry.close,
+                  onDelete: () => {
+                    if (current) void remove(current)
+                  },
+                  onSaved: async (id) => {
+                    await refresh()
+                    if (isNew) openEntry.open(id)
+                  },
+                }}
+              />
+            )
+          }
+        />
+      ) : error ? (
+        <AdminErrorState
+          message={error.message}
+          onRetry={() => {
+            void settingsQuery.refetch()
+            void groupsQuery.refetch()
+          }}
+        />
+      ) : (
+        <ListSkeleton rows={8} />
+      )}
+      {isUsingTemplates && settings && (
+        <UseTemplatesDialog
+          emulatorId={emulator.id}
+          usedNames={new Set(settings.map((setting) => setting.name))}
+          onClose={() => setIsUsingTemplates(false)}
         />
       )}
-
-      {isApplyTemplatesModalOpen && (
-        <ApplyTemplatesModal
-          emulatorId={props.emulatorId}
-          isOpen={isApplyTemplatesModalOpen}
-          onClose={() => setIsApplyTemplatesModalOpen(false)}
-          onSuccess={() => customFieldDefinitionsQuery.refetch()}
-        />
-      )}
-
-      {isJsonModalOpen && (
-        <CustomFieldConfigModal
-          onClose={() => setIsJsonModalOpen(false)}
-          emulator={{ id: emulatorQuery.data.id, name: emulatorQuery.data.name }}
-          onSaved={handleRefresh}
-        />
-      )}
-    </div>
+    </AdminPage>
   )
 }

@@ -1,17 +1,19 @@
 import { describe, expect, it } from 'vitest'
 import { z } from 'zod'
+import { CustomFieldInputSchema } from '@/features/emulators/custom-field-definitions/shared/definition.schemas'
 import {
   customField,
   customFieldInput,
 } from '@/features/emulators/custom-field-definitions/tests/fixtures'
 import { CustomFieldType } from '@orm'
-import { FieldFormSchema, type FieldFormValues, toFieldFormValues } from './field-form'
+import { createSettingDraft, readSettingDraft, type SettingDraft } from './setting-draft'
 
-function parse(overrides: Partial<FieldFormValues> = {}) {
-  return FieldFormSchema.safeParse({ ...toFieldFormValues(customField()), ...overrides })
+function parse(overrides: Partial<SettingDraft> = {}) {
+  const draft = { ...createSettingDraft(customField()), ...overrides }
+  return CustomFieldInputSchema.safeParse({ ...readSettingDraft(draft), categoryId: null })
 }
 
-describe('custom field form values', () => {
+describe('setting draft', () => {
   it('saves an unchanged field as it was', () => {
     expect(parse().data).toEqual(customFieldInput())
   })
@@ -39,7 +41,7 @@ describe('custom field form values', () => {
     expect(
       parse({
         type: CustomFieldType.BOOLEAN,
-        options: [{ value: '', label: '' }],
+        options: [{ key: 'a', value: '', label: '' }],
         placeholder: 'left over',
         defaultValue: 'false',
       }).data,
@@ -54,10 +56,14 @@ describe('custom field form values', () => {
     })
   })
 
+  it('reads a range default stored as text', () => {
+    expect(createSettingDraft(customField({ defaultValue: '1.50' })).defaultValue).toBe('1.5')
+  })
+
   it('rejects a default that is not an option', () => {
     const result = parse({
       type: CustomFieldType.SELECT,
-      options: [{ value: 'vulkan', label: 'Vulkan' }],
+      options: [{ key: 'a', value: 'vulkan', label: 'Vulkan' }],
       defaultValue: 'opengl',
     })
     expect(result.error && z.flattenError(result.error).fieldErrors.defaultValue).toEqual([

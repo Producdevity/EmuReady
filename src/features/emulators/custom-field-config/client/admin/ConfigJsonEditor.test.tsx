@@ -3,14 +3,14 @@ import { beforeEach, describe, expect, it, vi } from 'vitest'
 import { CustomFieldConfigSchema } from '@/features/emulators/custom-field-config/shared/config.schemas'
 import { TARGET_ID } from '@/features/emulators/custom-field-config/tests/fixtures'
 import { CustomFieldType } from '@orm'
-import { CustomFieldConfigEditor } from './CustomFieldConfigEditor'
+import { ConfigJsonEditor } from './ConfigJsonEditor'
 import type * as UI from '@/components/ui'
 
 const mocks = vi.hoisted(() => ({
   apply: vi.fn(),
   confirm: vi.fn(),
   onSaved: vi.fn(),
-  onClose: vi.fn(),
+  onDraftChange: vi.fn(),
 }))
 vi.mock('@/lib/api', () => ({
   api: {
@@ -49,20 +49,20 @@ const target = {
 
 function showEditor() {
   return render(
-    <CustomFieldConfigEditor
+    <ConfigJsonEditor
       emulator={{ id: TARGET_ID, name: 'DroidDeck' }}
       snapshot={{
         ...target,
         configuration: { ...target.configuration, categories: [], fields: [] },
       }}
       onSaved={mocks.onSaved}
-      onClose={mocks.onClose}
+      onDraftChange={mocks.onDraftChange}
     />,
   )
 }
 
 function pasteJson() {
-  fireEvent.change(screen.getByLabelText('Configuration JSON'), {
+  fireEvent.change(screen.getByLabelText('Settings as JSON'), {
     target: { value: JSON.stringify(pastedSnapshot.configuration, null, 2) },
   })
 }
@@ -88,13 +88,20 @@ describe('configuration editor', () => {
       configuration: pastedSnapshot.configuration,
     })
     expect(mocks.confirm).toHaveBeenCalledWith(
-      expect.objectContaining({ title: 'Save JSON for DroidDeck?' }),
+      expect.objectContaining({
+        title: 'Save JSON for DroidDeck?',
+        details: [
+          { label: 'Added, 3', value: 'Renderer, group Graphics, group Advanced' },
+          { label: 'Changed, 0', value: 'Nothing' },
+          { label: 'Deleted, 0', value: 'Nothing', tone: 'default' },
+        ],
+      }),
     )
   })
 
   it('blocks invalid JSON and displays a useful error', () => {
     showEditor()
-    fireEvent.change(screen.getByLabelText('Configuration JSON'), { target: { value: '{' } })
+    fireEvent.change(screen.getByLabelText('Settings as JSON'), { target: { value: '{' } })
     expect(screen.getByRole('alert')).toHaveTextContent('Enter valid JSON.')
     expect(screen.getByRole('button', { name: 'Save JSON' })).toBeDisabled()
     expect(mocks.apply).not.toHaveBeenCalled()
@@ -113,7 +120,7 @@ describe('configuration editor', () => {
       })),
     })
     const json = JSON.stringify(configuration)
-    const editor = screen.getByLabelText('Configuration JSON')
+    const editor = screen.getByLabelText('Settings as JSON')
     expect(json.length).toBeGreaterThan(1_000_000)
     expect(editor).not.toHaveAttribute('maxlength')
     fireEvent.change(editor, { target: { value: json } })
@@ -136,7 +143,7 @@ describe('configuration editor', () => {
     await waitFor(() =>
       expect(screen.getByRole('alert')).toHaveTextContent('The configuration has changed.'),
     )
-    expect(screen.getByLabelText('Configuration JSON')).toHaveValue(
+    expect(screen.getByLabelText('Settings as JSON')).toHaveValue(
       JSON.stringify(pastedSnapshot.configuration, null, 2),
     )
     expect(mocks.onSaved).not.toHaveBeenCalled()
@@ -151,14 +158,13 @@ describe('configuration editor', () => {
     expect(mocks.apply).not.toHaveBeenCalled()
   })
 
-  it('protects unsaved drafts when closing', async () => {
+  it('says while there are changes and undoes them', () => {
     showEditor()
+    expect(mocks.onDraftChange).toHaveBeenLastCalledWith(false)
     pasteJson()
-    mocks.confirm.mockResolvedValueOnce(false)
-    fireEvent.click(screen.getByRole('button', { name: 'Close modal' }))
-    await waitFor(() => expect(mocks.confirm).toHaveBeenCalledOnce())
-    expect(mocks.onClose).not.toHaveBeenCalled()
-    fireEvent.click(screen.getByRole('button', { name: 'Close modal' }))
-    await waitFor(() => expect(mocks.onClose).toHaveBeenCalledOnce())
+    expect(mocks.onDraftChange).toHaveBeenLastCalledWith(true)
+    fireEvent.click(screen.getByRole('button', { name: 'Undo changes' }))
+    expect(mocks.onDraftChange).toHaveBeenLastCalledWith(false)
+    expect(screen.getByRole('button', { name: 'Save JSON' })).toBeDisabled()
   })
 })

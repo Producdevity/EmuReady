@@ -1,5 +1,6 @@
 export * from './Autocomplete'
 export * from './Checkbox'
+export * from './CodeArea'
 export * from './FilterSelect'
 export * from './FormField'
 export * from './Input'

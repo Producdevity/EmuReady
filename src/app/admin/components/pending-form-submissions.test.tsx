@@ -1,7 +1,6 @@
 import { act, fireEvent, render, screen, waitFor } from '@testing-library/react'
 import { useState } from 'react'
 import { beforeEach, expect, it, vi } from 'vitest'
-import CategoryFormModal from '@/app/admin/emulators/[emulatorId]/custom-fields/components/CategoryFormModal'
 import CreateBanModal from '@/app/admin/user-bans/components/CreateBanModal'
 import EditVerifiedDeveloperModal from '@/app/admin/verified-developers/components/EditVerifiedDeveloperModal'
 import VerifyDeveloperModal from '@/app/admin/verified-developers/components/VerifyDeveloperModal'
@@ -26,11 +25,7 @@ vi.mock('@clerk/nextjs', () => ({ useUser: () => ({ user: { id: 'clerk-user' } }
 vi.mock('@/lib/toast', () => ({ default: { success: vi.fn(), error: vi.fn() } }))
 vi.mock('@/lib/api', () => ({
   api: {
-    useUtils: () => ({
-      customFieldCategories: {
-        getByEmulator: { invalidate: vi.fn().mockResolvedValue(undefined) },
-      },
-    }),
+    useUtils: () => ({}),
     users: {
       me: {
         useQuery: () => ({
@@ -49,10 +44,6 @@ vi.mock('@/lib/api', () => ({
           },
         }),
       },
-    },
-    customFieldCategories: {
-      create: { useMutation: useDeferredMutation },
-      update: { useMutation: useDeferredMutation },
     },
     userBans: { create: { useMutation: useDeferredMutation } },
     emulators: {
@@ -77,7 +68,7 @@ beforeEach(() => {
   mocks.completion = Promise.withResolvers<void>()
 })
 
-const cases = ['developer', 'category', 'ban', 'editDeveloper'] as const
+const cases = ['developer', 'ban', 'editDeveloper'] as const
 it.each(
   cases.flatMap((kind) => [
     { kind, reopen: false },
@@ -91,8 +82,6 @@ it.each(
     switch (kind) {
       case 'developer':
         return <VerifyDeveloperModal {...callbacks} />
-      case 'category':
-        return <CategoryFormModal {...callbacks} emulatorId="emulator-1" />
       case 'ban':
         return <CreateBanModal {...callbacks} userId="user-1" />
       case 'editDeveloper':
@@ -120,8 +109,6 @@ it.each(
       fireEvent.click(screen.getByRole('option', { name: option }))
     }
   }
-  if (kind === 'category')
-    fireEvent.change(screen.getByLabelText('Category Name'), { target: { value: 'Graphics' } })
   if (kind === 'ban')
     fireEvent.change(
       screen.getByPlaceholderText('Provide a clear reason for banning this user...'),
@@ -129,7 +116,6 @@ it.each(
     )
   const submitLabel = {
     developer: 'Verify Developer',
-    category: 'Create',
     ban: 'Ban User Permanently',
     editDeveloper: 'Update',
   }[kind]
