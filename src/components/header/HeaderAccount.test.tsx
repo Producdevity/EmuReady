@@ -1,4 +1,4 @@
-import { render, screen } from '@testing-library/react'
+import { fireEvent, render, screen } from '@testing-library/react'
 import { type ReactNode } from 'react'
 import { beforeEach, describe, expect, it, vi } from 'vitest'
 import { Role } from '@orm'
@@ -6,6 +6,7 @@ import { HeaderAccount } from './HeaderAccount'
 
 const clerk = vi.hoisted(() => ({ useUser: vi.fn() }))
 const me = vi.hoisted(() => ({ useQuery: vi.fn() }))
+const theme = vi.hoisted(() => ({ resolvedTheme: 'dark', setTheme: vi.fn() }))
 
 vi.mock('@clerk/nextjs', () => ({
   useUser: clerk.useUser,
@@ -14,8 +15,12 @@ vi.mock('@clerk/nextjs', () => ({
   UserButton: Object.assign((props: { children: ReactNode }) => props.children, {
     MenuItems: (props: { children: ReactNode }) => props.children,
     Link: (props: { href: string; label: string }) => <a href={props.href}>{props.label}</a>,
+    Action: (props: { label: string; onClick: () => void }) => (
+      <button onClick={props.onClick}>{props.label}</button>
+    ),
   }),
 }))
+vi.mock('next-themes', () => ({ useTheme: () => theme }))
 vi.mock('@/lib/api', () => ({ api: { users: { me } } }))
 vi.mock('@/components/notifications/NotificationCenter', () => ({ default: () => null }))
 
@@ -27,6 +32,7 @@ describe('HeaderAccount', () => {
   beforeEach(() => {
     clerk.useUser.mockReset()
     me.useQuery.mockReset()
+    theme.setTheme.mockReset()
     me.useQuery.mockReturnValue({ data: undefined })
   })
 
@@ -59,5 +65,14 @@ describe('HeaderAccount', () => {
 
     expect(me.useQuery).toHaveBeenCalledWith(undefined, { enabled: false })
     expect(adminLink()).not.toBeInTheDocument()
+  })
+
+  it.each([null, { publicMetadata: {} }])('switches the theme, signed in or not', (user) => {
+    clerk.useUser.mockReturnValue({ isLoaded: true, user })
+
+    render(<HeaderAccount />)
+    fireEvent.click(screen.getByRole('button', { name: 'Switch to light' }))
+
+    expect(theme.setTheme).toHaveBeenCalledExactlyOnceWith('light')
   })
 })
