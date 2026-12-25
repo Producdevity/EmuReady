@@ -1,8 +1,10 @@
 'use client'
 
+import { useUser } from '@clerk/nextjs'
 import { keepPreviousData } from '@tanstack/react-query'
 import { useEffect, useRef } from 'react'
 import { CatalogControls } from '@/components/catalog/CatalogControls'
+import { CatalogGroup } from '@/components/catalog/CatalogGroup'
 import { CatalogGroups } from '@/components/catalog/CatalogGroups'
 import { CatalogLayout, WIDE_QUERY } from '@/components/catalog/CatalogLayout'
 import { ReportCount } from '@/components/catalog/ReportCount'
@@ -12,12 +14,14 @@ import { LOOKUP_PAGINATION } from '@/data/constants'
 import { toSocOption, useSocOptions } from '@/features/hardware/soc/client/hooks/useSocOptions'
 import { useMediaQuery } from '@/hooks'
 import { api } from '@/lib/api'
+import { brandedName } from '@/utils/hardware-label'
 import { formatCountLabel } from '@/utils/text'
 import { type BrandLetter, getBrandLetters } from './brand-letters'
 import { BrandLetters } from './components/BrandLetters'
 import { DeviceDetail } from './components/DeviceDetail'
 
 const PAGE_SIZE = 60
+const MOST_REPORTED_COUNT = 5
 
 function showLetter(letter: string) {
   document.querySelector(`[data-letter="${CSS.escape(letter)}"]`)?.scrollIntoView()
@@ -53,7 +57,21 @@ export function DevicesPage() {
   const devicesPerBrand = new Map(brands.map((brand) => [brand.name, brand._count.devices]))
   const deviceCount = brands.reduce((sum, brand) => sum + brand._count.devices, 0)
   const isInBrandOrder = catalog.order === 'name' && !catalog.search && !socId
-  const shownId = catalog.openId ?? (isWide ? (devices[0]?.id ?? null) : null)
+  const hasShortcuts = isInBrandOrder && catalog.page === 1
+
+  const { isSignedIn } = useUser()
+  const preferencesQuery = api.userPreferences.get.useQuery(undefined, {
+    enabled: isSignedIn === true,
+  })
+  const mostReportedQuery = api.devices.trendingSummary.useQuery({ limit: MOST_REPORTED_COUNT })
+  const ownDevices = preferencesQuery.data?.devicePreferences.map(({ device }) => device) ?? []
+  const mostReported = mostReportedQuery.data?.allTime ?? []
+  const isShortcutPending =
+    mostReportedQuery.isPending || (isSignedIn === true && preferencesQuery.isPending)
+
+  const [firstDevice] = hasShortcuts ? [...ownDevices, ...mostReported, ...devices] : devices
+  const isFirstKnown = !hasShortcuts || !isShortcutPending
+  const shownId = catalog.openId ?? (isWide && isFirstKnown ? (firstDevice?.id ?? null) : null)
 
   useEffect(() => {
     if (!letterToShow.current) return
@@ -116,6 +134,41 @@ export function DevicesPage() {
               items={devices}
               getHeading={getHeading}
               totals={isInBrandOrder ? devicesPerBrand : undefined}
+              before={
+                hasShortcuts && (
+                  <>
+                    {ownDevices.length > 0 && (
+                      <CatalogGroup title="My devices">
+                        {ownDevices.map((device) => (
+                          <ListRow
+                            key={device.id}
+                            href={catalog.getDetailHref(device.id)}
+                            scroll={false}
+                            isSelected={device.id === shownId}
+                            title={brandedName(device)}
+                            detail={device.soc?.name}
+                          />
+                        ))}
+                      </CatalogGroup>
+                    )}
+                    {mostReported.length > 0 && (
+                      <CatalogGroup title="Most reported">
+                        {mostReported.map((device) => (
+                          <ListRow
+                            key={device.id}
+                            href={catalog.getDetailHref(device.id)}
+                            scroll={false}
+                            isSelected={device.id === shownId}
+                            title={`${device.brandName} ${device.modelName}`}
+                            detail={device.socName}
+                            trailing={<ReportCount count={device.recentListingCount} />}
+                          />
+                        ))}
+                      </CatalogGroup>
+                    )}
+                  </>
+                )
+              }
             >
               {(device) => (
                 <ListRow
@@ -123,11 +176,7 @@ export function DevicesPage() {
                   href={catalog.getDetailHref(device.id)}
                   scroll={false}
                   isSelected={device.id === shownId}
-                  title={
-                    catalog.order === 'reports'
-                      ? `${device.brand.name} ${device.modelName}`
-                      : device.modelName
-                  }
+                  title={catalog.order === 'reports' ? brandedName(device) : device.modelName}
                   detail={device.soc?.name}
                   trailing={<ReportCount count={device._count.listings} />}
                 />
@@ -148,7 +197,7 @@ export function DevicesPage() {
           </>
         )
       }
-      detail={shownId && <DeviceDetail key={shownId} deviceId={shownId} />}
+      detail={shownId && <DeviceDetail deviceId={shownId} />}
     />
   )
 }

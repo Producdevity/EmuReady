@@ -1,20 +1,19 @@
 'use client'
 
 import Link from 'next/link'
-import { GameSearchField } from '@/features/games/search/client/GameSearchField'
 import { trackEvent } from '@/lib/analytics'
 import { api } from '@/lib/api'
 
 const linkClassName = 'text-ink underline decoration-edge underline-offset-4 hover:text-accent'
 
-export function HomeHero() {
+export function HomeIntro() {
   const { data } = api.listings.statistics.useQuery()
   const reports = data && (data.listings + data.pcListings).toLocaleString('en')
 
   return (
     <div>
       <h1 className="text-hero text-balance">Check if a game runs on your device</h1>
-      <p className="mt-3 mb-5 max-w-xl text-[1.0625rem] leading-relaxed text-soft desk:mt-4.5 desk:mb-6.5 desk:text-lg">
+      <p className="mt-3 max-w-xl text-[1.0625rem] leading-relaxed text-soft desk:mt-4.5 desk:text-lg">
         {reports ? `${reports} Compatibility Reports` : 'Compatibility Reports'} from players, for{' '}
         <Link
           href="/listings"
@@ -45,11 +44,6 @@ export function HomeHero() {
         </Link>
         .
       </p>
-      <GameSearchField
-        location="home"
-        results="floating"
-        inputClassName="h-13.5 rounded-[1.25rem] text-base desk:h-15 desk:text-lg"
-      />
     </div>
   )
 }

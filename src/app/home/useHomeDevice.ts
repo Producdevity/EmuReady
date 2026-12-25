@@ -9,22 +9,28 @@ export function useHomeDevice() {
   const router = useRouter()
   const requested = useSearchParams().get('deviceId')
   const { isLoaded, isSignedIn } = useUser()
-  const needsProfile = !requested && isSignedIn === true
 
-  const preferencesQuery = api.userPreferences.get.useQuery(undefined, { enabled: needsProfile })
+  const preferencesQuery = api.userPreferences.get.useQuery(undefined, {
+    enabled: isSignedIn === true,
+  })
+  const ownDevices =
+    preferencesQuery.data?.devicePreferences.map((preference) => preference.device) ?? []
+
   const requestedId = requested === ALL_DEVICES ? null : requested
+  const requestedOwn = ownDevices.find((device) => device.id === requestedId)
   const deviceQuery = api.devices.byId.useQuery(
     { id: requestedId ?? '' },
-    { enabled: Boolean(requestedId) },
+    { enabled: Boolean(requestedId) && !requestedOwn },
   )
 
-  const ownDevice = needsProfile ? preferencesQuery.data?.devicePreferences[0]?.device : undefined
+  const ownDevice = requested ? requestedOwn : ownDevices[0]
   const isPending = requested
-    ? Boolean(requestedId) && deviceQuery.isPending
-    : !isLoaded || (needsProfile && preferencesQuery.isPending)
+    ? Boolean(requestedId) && !requestedOwn && deviceQuery.isPending
+    : !isLoaded || (isSignedIn === true && preferencesQuery.isPending)
 
   return {
-    device: (requestedId ? deviceQuery.data : ownDevice) ?? null,
+    device: ownDevice ?? (requestedId ? deviceQuery.data : null) ?? null,
+    ownDevices,
     isOwnDevice: Boolean(ownDevice),
     isPending,
     choose: (deviceId: string | null) =>

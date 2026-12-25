@@ -1,17 +1,18 @@
 'use client'
 
+import { keepPreviousData } from '@tanstack/react-query'
 import Link from 'next/link'
-import { GameTile } from '@/components/games/GameTile'
 import { EmulatorLogo } from '@/components/icons'
 import { Avatar, Badge, Button, Card, EmptyState, Skeleton } from '@/components/ui'
 import { RatingAnswer } from '@/features/reports/ratings/client/RatingAnswer'
 import { RatingOverview } from '@/features/reports/ratings/client/RatingOverview'
 import { useReportRatings } from '@/features/reports/ratings/client/useReportRatings'
-import { useWellRatedGames } from '@/features/reports/ratings/client/useWellRatedGames'
+import { WellRatedGames } from '@/features/reports/ratings/client/WellRatedGames'
 import { api } from '@/lib/api'
 import { TranslatableMarkdown } from '@/lib/dynamic-imports'
 import { formatCountLabel } from '@/utils/text'
 import { EmulatorLinks } from './EmulatorLinks'
+import { EmulatorSettings } from './EmulatorSettings'
 
 const GAME_COUNT = 5
 
@@ -20,9 +21,19 @@ interface Props {
 }
 
 export function EmulatorDetail(props: Props) {
-  const { data: emulator, isError } = api.emulators.byId.useQuery({ id: props.emulatorId })
+  const { data: emulator, isError } = api.emulators.byId.useQuery(
+    { id: props.emulatorId },
+    { placeholderData: keepPreviousData },
+  )
   const ratings = useReportRatings({ emulatorId: props.emulatorId })
-  const { games } = useWellRatedGames({ emulatorId: props.emulatorId })
+  const { data: wellRated } = api.reportRatings.wellRatedGames.useQuery(
+    { emulatorId: props.emulatorId, limit: GAME_COUNT },
+    { placeholderData: keepPreviousData },
+  )
+  const { data: mostUsed } = api.reportRatings.emulatorSettings.useQuery(
+    { emulatorId: props.emulatorId },
+    { placeholderData: keepPreviousData },
+  )
   const pcReportsQuery = api.pcListings.get.useQuery({
     emulatorIds: [props.emulatorId],
     limit: 1,
@@ -58,9 +69,14 @@ export function EmulatorDetail(props: Props) {
 
       <div className="mt-4.5 flex flex-wrap gap-3">
         {hasHandheldReports && (
-          <Button asChild>
-            <Link href={`/listings?emulatorIds=${emulator.id}`}>Handheld Reports</Link>
-          </Button>
+          <>
+            <Button asChild>
+              <Link href={`/games?emulatorIds=${emulator.id}`}>View games</Link>
+            </Button>
+            <Button asChild variant="secondary">
+              <Link href={`/listings?emulatorIds=${emulator.id}`}>Handheld Reports</Link>
+            </Button>
+          </>
         )}
         {pcReportCount > 0 && (
           <Button asChild variant="secondary">
@@ -78,18 +94,18 @@ export function EmulatorDetail(props: Props) {
 
       <EmulatorLinks emulator={emulator} />
 
-      {games.length > 0 && (
+      {wellRated && wellRated.games.length > 0 && (
         <section className="mt-7">
           <h3 className="mb-3.5 text-lg font-semibold">Games that run well</h3>
-          <ul className="grid grid-cols-3 gap-x-3.5 gap-y-5 desk:grid-cols-5">
-            {games.slice(0, GAME_COUNT).map((report) => (
-              <li key={report.game.id} className="min-w-0">
-                <GameTile game={report.game} rating={report.performance} />
-              </li>
-            ))}
-          </ul>
+          <WellRatedGames
+            games={wellRated.games}
+            hasSystems
+            className="grid-cols-3 desk:grid-cols-5"
+          />
         </section>
       )}
+
+      {mostUsed && <EmulatorSettings settings={mostUsed.settings} />}
 
       {emulator.description && (
         <section className="mt-7">

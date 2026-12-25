@@ -1,14 +1,18 @@
 'use client'
 
+import { keepPreviousData } from '@tanstack/react-query'
 import Link from 'next/link'
-import { GameTile } from '@/components/games/GameTile'
 import { RetroCatalogButton } from '@/components/retrocatalog'
 import { Button, Card, DetailList, DetailRow, EmptyState, Skeleton } from '@/components/ui'
 import { RatingAnswer } from '@/features/reports/ratings/client/RatingAnswer'
 import { RatingOverview } from '@/features/reports/ratings/client/RatingOverview'
 import { useReportRatings } from '@/features/reports/ratings/client/useReportRatings'
-import { useWellRatedGames } from '@/features/reports/ratings/client/useWellRatedGames'
+import { wellRatedTitle } from '@/features/reports/ratings/client/well-rated-title'
+import { WellRatedGames } from '@/features/reports/ratings/client/WellRatedGames'
+import { runsPoorly, runsWell } from '@/features/reports/shared/good-ratings'
 import { api } from '@/lib/api'
+import { brandedName } from '@/utils/hardware-label'
+import { DeviceSystems } from './DeviceSystems'
 import { OwnDeviceButton } from './OwnDeviceButton'
 
 const GAME_COUNT = 5
@@ -18,21 +22,30 @@ interface Props {
 }
 
 export function DeviceDetail(props: Props) {
-  const { data: device, isError } = api.devices.byId.useQuery({ id: props.deviceId })
+  const { data: device, isError } = api.devices.byId.useQuery(
+    { id: props.deviceId },
+    { placeholderData: keepPreviousData },
+  )
   const ratings = useReportRatings({ deviceId: props.deviceId })
-  const { games } = useWellRatedGames({ deviceId: props.deviceId })
+  const { data: wellRated } = api.reportRatings.wellRatedGames.useQuery(
+    { deviceId: props.deviceId, limit: GAME_COUNT },
+    { placeholderData: keepPreviousData },
+  )
+  const { data: systems = [] } = api.reportRatings.deviceSystems.useQuery(
+    { deviceId: props.deviceId },
+    { placeholderData: keepPreviousData },
+  )
 
   if (isError) return <EmptyState title="This device could not be found" />
   if (!device) return <Skeleton className="h-120 rounded-card" />
 
-  const name = `${device.brand.name} ${device.modelName}`
   const hasReports = ratings.total !== 0
 
   return (
     <Card>
       <div className="flex flex-wrap items-start gap-x-4 gap-y-3">
         <div className="min-w-0 flex-1">
-          <h2 className="text-section wrap-anywhere">{name}</h2>
+          <h2 className="text-section wrap-anywhere">{brandedName(device)}</h2>
           <p className="text-soft">{device.soc?.name ?? 'Chip not known'}</p>
         </div>
         <OwnDeviceButton deviceId={device.id} />
@@ -52,9 +65,14 @@ export function DeviceDetail(props: Props) {
 
       <div className="mt-4.5 flex flex-wrap gap-3">
         {hasReports ? (
-          <Button asChild>
-            <Link href={`/listings?deviceIds=${device.id}`}>View reports</Link>
-          </Button>
+          <>
+            <Button asChild>
+              <Link href={`/games?deviceIds=${device.id}`}>View games</Link>
+            </Button>
+            <Button asChild variant="secondary">
+              <Link href={`/listings?deviceIds=${device.id}`}>View reports</Link>
+            </Button>
+          </>
         ) : (
           device.soc && (
             <Button asChild>
@@ -74,18 +92,25 @@ export function DeviceDetail(props: Props) {
         />
       </div>
 
-      {games.length > 0 && (
+      {wellRated && wellRated.games.length > 0 && (
         <section className="mt-7">
-          <h3 className="mb-3.5 text-lg font-semibold">Games that run well</h3>
-          <ul className="grid grid-cols-3 gap-x-3.5 gap-y-5 desk:grid-cols-5">
-            {games.slice(0, GAME_COUNT).map((report) => (
-              <li key={report.game.id} className="min-w-0">
-                <GameTile game={report.game} rating={report.performance} />
-              </li>
-            ))}
-          </ul>
+          <h3 className="mb-3.5 text-lg font-semibold">
+            {wellRated.scope === 'device' ? 'Games that run well' : wellRatedTitle(wellRated)}
+          </h3>
+          <WellRatedGames games={wellRated.games} className="grid-cols-3 desk:grid-cols-5" />
         </section>
       )}
+
+      <DeviceSystems
+        title="Systems that run well"
+        systems={systems.filter(runsWell)}
+        deviceId={device.id}
+      />
+      <DeviceSystems
+        title="Systems that run poorly"
+        systems={systems.filter(runsPoorly)}
+        deviceId={device.id}
+      />
 
       {device.soc && (
         <section className="mt-7">

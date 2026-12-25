@@ -2,43 +2,42 @@
 
 import Link from 'next/link'
 import { useHomeDevice } from '@/app/home/useHomeDevice'
-import { GameTile } from '@/components/games/GameTile'
 import { EmptyState, Section } from '@/components/ui'
-import { useWellRatedGames } from '@/features/reports/ratings/client/useWellRatedGames'
+import { wellRatedTitle } from '@/features/reports/ratings/client/well-rated-title'
+import { WellRatedGames } from '@/features/reports/ratings/client/WellRatedGames'
+import { api } from '@/lib/api'
 import { HomeGamesSkeleton } from './HomeGamesSkeleton'
-
-const GAME_COUNT = 7
 
 export function HomeGames() {
   const { device, isPending } = useHomeDevice()
-  const wellRated = useWellRatedGames({ deviceId: device?.id }, !isPending)
-  const deviceName = device && `${device.brand.name} ${device.modelName}`
+  const { data, isError } = api.reportRatings.wellRatedGames.useQuery(
+    { deviceId: device?.id },
+    { enabled: !isPending, placeholderData: (previous) => previous },
+  )
 
-  if (wellRated.isError) return null
-  if (wellRated.isPending) return <HomeGamesSkeleton />
+  if (isError) return null
+  if (!data) return <HomeGamesSkeleton />
 
   return (
     <Section
-      title={deviceName ? `Run well on ${deviceName}` : 'Games that run well'}
+      title={wellRatedTitle(data)}
       actions={
-        <Link href="/games" className="font-semibold text-accent hover:underline">
+        <Link
+          href={device ? `/games?deviceIds=${device.id}` : '/games'}
+          className="font-semibold text-accent hover:underline"
+        >
           View all games
         </Link>
       }
     >
-      {wellRated.games.length > 0 ? (
-        <ul className="grid grid-cols-3 gap-x-3.5 gap-y-6 sm:grid-cols-6 desk:grid-cols-7 desk:gap-x-5.5">
-          {wellRated.games.slice(0, GAME_COUNT).map((report) => (
-            <li key={report.game.id} className="min-w-0 max-desk:nth-7:hidden">
-              <GameTile game={report.game} rating={report.performance} />
-            </li>
-          ))}
-        </ul>
-      ) : (
-        <EmptyState
-          title="No game has a Great or Perfect report on this device yet"
-          className="py-8"
+      {data.games.length > 0 ? (
+        <WellRatedGames
+          games={data.games}
+          hasSystems
+          className="grid-cols-3 max-desk:[&>li:nth-child(7)]:hidden sm:grid-cols-6 desk:grid-cols-7 desk:gap-x-5.5"
         />
+      ) : (
+        <EmptyState title="No game has enough good reports yet" className="py-8" />
       )}
     </Section>
   )
