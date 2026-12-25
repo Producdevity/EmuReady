@@ -16,3 +16,7 @@ export const REPORT_KINDS: Record<ListingType, ReportKind> = {
 export function reportHref(reportType: ListingType, reportId: string): string {
   return `${REPORT_KINDS[reportType].path}/${reportId}`
 }
+
+export function editReportHref(reportType: ListingType, reportId: string): string {
+  return `${reportHref(reportType, reportId)}/edit`
+}

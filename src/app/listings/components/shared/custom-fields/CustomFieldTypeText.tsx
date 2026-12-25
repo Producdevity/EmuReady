@@ -1,5 +1,6 @@
 import { Controller, type FieldValues } from 'react-hook-form'
 import { Input } from '@/components/ui'
+import { CustomFieldType } from '@orm'
 import {
   CustomFieldLayout,
   type CustomFieldTypeProps,
@@ -9,6 +10,8 @@ import {
 export function CustomFieldTypeText<TFieldValues extends FieldValues>(
   props: CustomFieldTypeProps<TFieldValues>,
 ) {
+  const isLink = props.fieldDef.type === CustomFieldType.URL
+
   return (
     <CustomFieldLayout
       fieldDef={props.fieldDef}
@@ -23,13 +26,11 @@ export function CustomFieldTypeText<TFieldValues extends FieldValues>(
           <Input
             {...getCustomFieldControlProps(props)}
             ref={field.ref}
-            leftIcon={props.icon}
             value={String(field.value ?? '')}
             onChange={field.onChange}
             onBlur={field.onBlur}
-            placeholder={
-              props.fieldDef.placeholder || `Enter ${props.fieldDef.label.toLowerCase()}`
-            }
+            type={isLink ? 'url' : 'text'}
+            placeholder={props.fieldDef.placeholder ?? (isLink ? 'https://' : undefined)}
           />
         )}
       />

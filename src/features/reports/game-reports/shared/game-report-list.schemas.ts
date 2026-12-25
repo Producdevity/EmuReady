@@ -68,6 +68,7 @@ const GameReportRowSchema = z.object({
   isVerifiedDeveloper: z.boolean(),
   successRate: z.number().min(0).max(1),
   voteCount: z.number().int().min(0),
+  upVotes: z.number().int().min(0),
   commentCount: z.number().int().min(0),
 })
 

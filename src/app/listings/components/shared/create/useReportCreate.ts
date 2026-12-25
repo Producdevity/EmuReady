@@ -1,124 +1,105 @@
 'use client'
 
 import { useRouter, useSearchParams } from 'next/navigation'
-import { useEffect, useEffectEvent, useRef } from 'react'
-import { useEmulatorCustomFields } from '@/app/listings/hooks/useEmulatorCustomFields'
+import { useRef } from 'react'
+import { useForm } from 'react-hook-form'
+import { reportFormResolver } from '@/app/listings/components/shared/reportFormResolver'
 import { useReportTarget } from '@/app/listings/hooks/useReportTarget'
 import { REPORT_KINDS, reportHref } from '@/data/report-kinds'
 import { useSubmitWithHumanVerification } from '@/features/human-verification/client'
-import { useLastEmulatorSettings } from '@/features/reports/last-settings/client/useLastEmulatorSettings'
+import {
+  handheldReportFormSchema,
+  type NewHandheldReport,
+  type NewPcReport,
+  pcReportFormSchema,
+  type ReportFormValues,
+} from '@/features/reports/create/shared/report-create-form.schemas'
 import { useReportFormAnalytics } from '@/hooks/useReportFormAnalytics'
-import { type ReportType } from '@/lib/analytics'
 import { api } from '@/lib/api'
 import toast from '@/lib/toast'
+import { type ListingType } from '@/schemas/common'
 import { type CustomFieldDefinitionWithOptions } from '@/utils/custom-field-validation'
-import { getCustomFieldFormValues, hasAnswerPerField } from '@/utils/custom-fields'
 import getErrorMessage from '@/utils/getErrorMessage'
-import { type CustomFieldAnswers } from './report-create.types'
-import { useConfigImport } from './useConfigImport'
-
-interface FormAccess {
-  setTargetField: (name: 'gameId' | 'emulatorId', value: string) => void
-  getAnswers: () => CustomFieldAnswers
-  setAnswers: (answers: CustomFieldAnswers, byReporter: boolean) => void
-  clearAnswers: () => void
-  keepCurrentValues: () => void
-  areAnswersDirty: () => boolean
-}
+import { DEFAULT_PC_HARDWARE } from './pc-hardware'
+import { useEmulatorSettings } from './useEmulatorSettings'
 
 interface Params {
-  reportType: ReportType
-  emulatorId: string
-  answers: CustomFieldAnswers | undefined
-  answersDirty: boolean
-  form: FormAccess
-  onFieldsChange: (fields: CustomFieldDefinitionWithOptions[]) => void
-}
-
-export interface CreatedReport {
-  id: string
-  authorId: string | null
-  emulatorId: string
+  reportType: ListingType
+  userId: string
 }
 
 export function useReportCreate(params: Params) {
+  const { reportType } = params
+  const { label } = REPORT_KINDS[reportType]
   const router = useRouter()
   const searchParams = useSearchParams()
   const utils = api.useUtils()
-  const currentUserQuery = api.users.me.useQuery()
   const submitWithHumanVerification = useSubmitWithHumanVerification()
-  const analytics = useReportFormAnalytics(params.reportType)
-  const customFields = useEmulatorCustomFields(params.emulatorId)
-  const fields = customFields.fields
-  const { label } = REPORT_KINDS[params.reportType]
+  const analytics = useReportFormAnalytics(reportType)
+  const createHandheld = api.listings.create.useMutation()
+  const createPc = api.pcListings.create.useMutation()
 
-  const target = useReportTarget({
-    gameIdFromUrl: searchParams.get('gameId'),
-    onGameChange: (gameId) => params.form.setTargetField('gameId', gameId),
-    onEmulatorChange: (emulatorId) => {
-      configImport.reset()
-      params.form.setTargetField('emulatorId', emulatorId)
-      params.form.clearAnswers()
+  const settingFields = useRef<CustomFieldDefinitionWithOptions[]>([])
+  const form = useForm<ReportFormValues, unknown, NewHandheldReport | NewPcReport>({
+    resolver: (values, context, options) => {
+      const schema =
+        reportType === 'handheld'
+          ? handheldReportFormSchema(settingFields.current)
+          : pcReportFormSchema(settingFields.current)
+      return reportFormResolver<ReportFormValues, unknown, NewHandheldReport | NewPcReport>(schema)(
+        values,
+        context,
+        options,
+      )
+    },
+    shouldFocusError: false,
+    defaultValues: {
+      ...DEFAULT_PC_HARDWARE,
+      gameId: '',
+      deviceId: '',
+      emulatorId: '',
+      performanceId: undefined,
+      notes: '',
+      customFieldValues: [],
     },
   })
 
-  const configImport = useConfigImport({
+  const target = useReportTarget({
+    gameIdFromUrl: searchParams.get('gameId'),
+    onGameChange: (gameId) =>
+      form.setValue('gameId', gameId, { shouldValidate: form.formState.isSubmitted }),
+    onEmulatorChange: (emulatorId) => {
+      form.setValue('emulatorId', emulatorId, { shouldValidate: form.formState.isSubmitted })
+      settings.clear()
+    },
+  })
+
+  const settings = useEmulatorSettings({
+    form,
+    userId: params.userId,
     emulatorName: target.emulator?.name ?? '',
-    fields,
-    getAnswers: params.form.getAnswers,
-    setAnswers: (answers) => params.form.setAnswers(answers, true),
+    onFieldsChange: (fields) => {
+      settingFields.current = fields
+    },
   })
 
-  const lastSettings = useLastEmulatorSettings({
-    userId: currentUserQuery.data?.id,
-    emulatorId: params.emulatorId,
-    fields,
-    enabled: customFields.isReady,
-    values: params.answers,
-    blocked: params.answersDirty || configImport.summary !== null,
-  })
-
-  const previousFieldIdsKey = useRef('')
-  const syncFields = useEffectEvent((nextFields: CustomFieldDefinitionWithOptions[]) => {
-    params.onFieldsChange(nextFields)
-    const fieldIdsKey = nextFields.map((field) => field.id).join('|')
-    if (previousFieldIdsKey.current === fieldIdsKey) return
-    previousFieldIdsKey.current = fieldIdsKey
-    params.form.keepCurrentValues()
-    params.form.setAnswers(getCustomFieldFormValues(nextFields, params.form.getAnswers()), false)
-  })
-
-  useEffect(() => {
-    syncFields(fields)
-  }, [fields])
-
-  function applyLastSettings() {
-    const values = lastSettings.apply(params.form.getAnswers(), params.form.areAnswersDirty())
-    if (values) params.form.setAnswers(values, true)
-  }
-
-  async function submit(
-    data: { gameId: string; customFieldValues?: CustomFieldAnswers },
-    create: (humanVerificationToken: string | undefined) => Promise<CreatedReport>,
-  ) {
-    if (!currentUserQuery.data?.id) {
-      analytics.trackSignedOut()
-      toast.error('You must be signed in to create a Compatibility Report.')
-      return
-    }
-
+  async function submit(data: NewHandheldReport | NewPcReport) {
     analytics.trackSubmit()
     try {
-      const report = await submitWithHumanVerification(create)
-      lastSettings.remember(report.authorId, report.emulatorId, data.customFieldValues)
+      const report = await submitWithHumanVerification(async (humanVerificationToken) =>
+        'deviceId' in data
+          ? createHandheld.mutateAsync({ ...data, humanVerificationToken })
+          : createPc.mutateAsync({ ...data, humanVerificationToken }),
+      )
+      settings.remember(report.authorId, report.emulatorId, data.customFieldValues)
       analytics.trackCreate()
 
       await Promise.all([
-        (params.reportType === 'handheld' ? utils.listings : utils.pcListings).get.invalidate(),
+        (reportType === 'handheld' ? utils.listings : utils.pcListings).get.invalidate(),
         utils.games.byId.invalidate({ id: data.gameId }),
       ])
       toast.success(`${label} submitted for review.`)
-      router.push(reportHref(params.reportType, report.id))
+      router.push(reportHref(reportType, report.id))
     } catch (error) {
       analytics.trackServerError()
       toast.error(`Could not create the ${label}: ${getErrorMessage(error)}`)
@@ -126,17 +107,10 @@ export function useReportCreate(params: Params) {
   }
 
   return {
-    reportType: params.reportType,
-    currentUser: { isLoading: currentUserQuery.isLoading, id: currentUserQuery.data?.id },
-    analytics,
+    form,
     target,
-    customFields,
-    showCustomFields: fields.length > 0 && hasAnswerPerField(fields, params.answers),
-    configImport,
-    lastSettings: { available: lastSettings.available, apply: applyLastSettings },
-    hasEmulator: params.emulatorId !== '',
-    submit,
+    settings,
+    onFocus: analytics.handleFormFocus,
+    onSubmit: form.handleSubmit(submit, analytics.trackValidationError),
   }
 }
-
-export type ReportCreate = ReturnType<typeof useReportCreate>

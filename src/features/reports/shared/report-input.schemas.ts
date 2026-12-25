@@ -27,9 +27,11 @@ export const PcHardwareFields = {
   ...PcSystemFields,
 }
 
+const MEMORY_MESSAGE = 'Enter the memory in GB, from 1 to 256'
+
 /** A number input holds text while the reporter types. */
 export const PcMemoryFieldSchema = z.coerce
   .number<number>()
   .int()
-  .min(1, 'Memory size is required')
-  .max(256, 'Memory size cannot exceed 256 GB')
+  .min(1, MEMORY_MESSAGE)
+  .max(256, MEMORY_MESSAGE)

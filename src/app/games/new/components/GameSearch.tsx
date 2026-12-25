@@ -6,9 +6,9 @@ import { type ReactNode, useState } from 'react'
 import { type GameService, SERVICE_NAMES } from '@/app/games/new/add-game-methods'
 import { type AddingGame } from '@/app/games/new/useAddGame'
 import { useFoundGames } from '@/app/games/new/useFoundGames'
+import { AsideLayout } from '@/components/ui'
 import { api } from '@/lib/api'
 import { getPlatformId } from '@/utils/system-platform-mapping'
-import { AddGameLayout } from './AddGameLayout'
 import { FoundGameDetails } from './FoundGameDetails'
 import { FoundGames } from './FoundGames'
 import { GameSearchForm } from './GameSearchForm'
@@ -55,8 +55,7 @@ export function GameSearch(props: Props) {
   const selectedKnownId = selected && getKnownGameId(selected.title)
 
   return (
-    <AddGameLayout
-      tabs={props.tabs}
+    <AsideLayout
       aside={
         selected &&
         system &&
@@ -82,6 +81,7 @@ export function GameSearch(props: Props) {
         ))
       }
     >
+      {props.tabs}
       <GameSearchForm
         title={title}
         systemId={systemId}
@@ -103,6 +103,6 @@ export function GameSearch(props: Props) {
           getKnownGameId={getKnownGameId}
         />
       )}
-    </AddGameLayout>
+    </AsideLayout>
   )
 }

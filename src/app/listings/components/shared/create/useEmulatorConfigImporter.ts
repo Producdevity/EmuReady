@@ -21,32 +21,29 @@ export function useEmulatorConfigImporter(options: Options) {
     file: File,
     onResult: (result: EmulatorConfigImportResult) => void | Promise<void>,
   ): Promise<void> {
-    if (!options.configType) {
-      throw new Error('Select an emulator before importing a configuration file.')
-    }
-
-    const { emulatorName, extension } = EMULATOR_CONFIG_FORMATS[options.configType]
-    if (!file.name.toLowerCase().endsWith(`.${extension}`)) {
-      throw new Error(
-        `Only ${emulatorName} .${extension} configuration files are supported right now.`,
-      )
-    }
-
     setActiveImports((count) => count + 1)
     setError(null)
     try {
+      if (!options.configType) {
+        throw new Error('Choose an emulator first.')
+      }
+
+      const { emulatorName, extension } = EMULATOR_CONFIG_FORMATS[options.configType]
+      if (!file.name.toLowerCase().endsWith(`.${extension}`)) {
+        throw new Error(`Choose a .${extension} file of ${emulatorName}.`)
+      }
+
       await onResult(importEmulatorConfig(options.configType, await file.text(), options.fields))
     } catch (importError) {
-      setError(
-        importError instanceof Error
-          ? importError.message
-          : 'Something went wrong while reading the configuration file.',
-      )
-      throw importError
+      setError(importError instanceof Error ? importError.message : 'The file could not be read.')
     } finally {
       setActiveImports((count) => count - 1)
     }
   }
 
-  return { importFile, isImporting: activeImports > 0, error }
+  function clearError() {
+    setError(null)
+  }
+
+  return { importFile, clearError, isImporting: activeImports > 0, error }
 }

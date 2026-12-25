@@ -1,10 +1,10 @@
 'use client'
 
 import { Link2 } from 'lucide-react'
-import { EditReportButton } from '@/app/listings/components/shared/edit/EditReportButton'
 import { Button } from '@/components/ui'
 import { reportHref } from '@/data/report-kinds'
 import { SaveReportButton } from '@/features/bookmarks/client/components/SaveReportButton'
+import { EditReportLink } from '@/features/reports/edit/client/EditReportLink'
 import { FlagReportButton } from '@/features/reports/flag/client/components/FlagReportButton'
 import { copyToClipboard } from '@/utils/copyToClipboard'
 import { type ReportPart, type Viewer } from './report'
@@ -46,11 +46,7 @@ export function ReportActions(props: Props) {
             currentUserId={viewer?.id}
             onSuccess={props.onFlagged}
           />
-          <EditReportButton
-            reportType={reportType}
-            reportId={report.id}
-            onSuccess={props.onChanged}
-          />
+          <EditReportLink reportType={reportType} reportId={report.id} />
         </>
       )}
       <ReportMenu

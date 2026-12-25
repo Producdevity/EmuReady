@@ -49,14 +49,14 @@ const kinds: {
     schema: handheldReportFormSchema,
     values: { ...report, deviceId: id },
     hardware: { deviceId: id },
-    missing: ['Device is required'],
+    missing: ['Choose a device'],
   },
   {
     kind: 'pc',
     schema: pcReportFormSchema,
     values: { ...report, cpuId: id, osVersion: '11' },
     hardware: { cpuId: id, gpuId: null, memorySize: 16, os: PcOs.WINDOWS, osVersion: '11' },
-    missing: ['CPU is required', 'OS version is required'],
+    missing: ['Choose a processor', 'Enter the version of the operating system'],
   },
 ]
 
@@ -76,12 +76,7 @@ describe.each(kinds)('$kind create form', ({ schema, values, hardware, missing }
       .safeParse(empty)
       .error?.issues.map((issue) => issue.message)
     expect(messages?.toSorted()).toEqual(
-      [
-        'Game is required',
-        'Emulator is required',
-        'Performance rating is required',
-        ...missing,
-      ].toSorted(),
+      ['Choose a game', 'Choose an emulator', 'Choose a rating', ...missing].toSorted(),
     )
   })
 
@@ -110,5 +105,5 @@ it('reads the text of the memory field as a number', () => {
   })
   expect(
     pcReportFormSchema([]).safeParse({ ...pcValues, memorySize: '' }).error?.issues[0]?.message,
-  ).toBe('Memory size is required')
+  ).toBe('Enter the memory in GB, from 1 to 256')
 })
