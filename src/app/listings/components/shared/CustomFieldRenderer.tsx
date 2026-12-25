@@ -11,9 +11,8 @@ import { CustomFieldTypeRange } from './custom-fields/CustomFieldTypeRange'
 import { CustomFieldTypeSelect } from './custom-fields/CustomFieldTypeSelect'
 import { CustomFieldTypeText } from './custom-fields/CustomFieldTypeText'
 import { CustomFieldTypeTextArea } from './custom-fields/CustomFieldTypeTextArea'
-import { getCustomFieldTypeIcon } from './utils/getCustomFieldTypeIcon'
 
-export interface CustomFieldDefinitionWithOptions {
+export interface RenderedCustomField {
   id: string
   name: string
   label: string
@@ -25,18 +24,12 @@ export interface CustomFieldDefinitionWithOptions {
   rangeMax?: number | null
   rangeUnit?: string | null
   rangeDecimals?: number | null
-  defaultValue?: string | number | boolean | null
+  defaultValue?: unknown
   categoryId?: string | null
   categoryOrder?: number
   displayOrder?: number
-  category?: {
-    id: string
-    name: string
-    displayOrder: number
-  } | null
+  category?: { name: string; displayOrder: number } | null
 }
-
-export type RenderedCustomField = Omit<CustomFieldDefinitionWithOptions, 'defaultValue'>
 
 interface Props<TFieldValues extends FieldValues> {
   fieldDef: RenderedCustomField
@@ -51,7 +44,6 @@ export function CustomFieldRenderer<TFieldValues extends FieldValues>(props: Pro
     fieldName: props.fieldName,
     control: props.control,
     errorMessage: props.errorMessage,
-    icon: getCustomFieldTypeIcon(props.fieldDef.type),
     rules: {
       validate: (value: unknown) =>
         !props.fieldDef.isRequired ||

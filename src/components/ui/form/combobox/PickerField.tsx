@@ -62,7 +62,9 @@ export function PickerTrigger(props: Props) {
       )}
     >
       {leftIcon && <span className="shrink-0 text-soft">{leftIcon}</span>}
-      <span className="min-w-0 flex-1 truncate">{text ?? placeholder}</span>
+      <span className="line-clamp-2 min-w-0 flex-1 leading-snug wrap-anywhere">
+        {text ?? placeholder}
+      </span>
       {!canClear && <ChevronDown className="size-4 shrink-0 text-soft" />}
     </button>
   )

@@ -1,30 +1,29 @@
 import { test, expect } from './fixtures'
-import { getPicker } from './helpers/pickers'
+import { getPicker, openPicker } from './helpers/pickers'
 
 test.describe('Handheld Listing Creation Form', () => {
   test.use({ storageState: 'tests/.auth/user.json' })
 
   test.beforeEach(async ({ page }) => {
     await page.goto('/listings/new', { waitUntil: 'domcontentloaded' })
-    await expect(
-      page.getByRole('heading', { name: /create.*handheld.*compatibility.*report/i }),
-    ).toBeVisible()
+    await expect(page.getByRole('heading', { name: 'Add report' })).toBeVisible()
   })
 
   test('should have game search autocomplete and add-game link', async ({ page }) => {
     await expect(getPicker(page, 'Game')).toBeVisible()
 
-    const addGameLink = page.getByRole('link', { name: /add it here/i })
+    const addGameLink = page.getByRole('link', { name: 'Add a game', exact: true })
     await expect(addGameLink).toBeVisible()
     await expect(addGameLink).toHaveAttribute('href', /\/games\/new/)
   })
 
-  test('should show emulator prerequisite warning before game selection', async ({ page }) => {
-    await expect(page.getByText(/please select a game first/i)).toBeVisible()
+  test('asks for a game before it lists emulators', async ({ page }) => {
+    const surface = await openPicker(page, 'Emulator')
+    await expect(surface.getByText('Choose a game first.')).toBeVisible()
   })
 
-  test('should show custom fields placeholder before emulator selection', async ({ page }) => {
-    await expect(page.getByText(/select an emulator/i)).toBeVisible()
+  test('says when the settings of the emulator appear', async ({ page }) => {
+    await expect(page.getByText('Choose an emulator to see its settings.')).toBeVisible()
   })
 })
 

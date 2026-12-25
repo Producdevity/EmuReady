@@ -1,6 +1,7 @@
 export * from './ActionMenu'
 export * from './AlertDialog'
 export * from './ApprovalStatusBadge'
+export * from './AsideLayout'
 export * from './Avatar'
 export * from './Badge'
 export * from './BannedUserBadge'

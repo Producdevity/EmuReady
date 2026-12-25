@@ -1,5 +1,5 @@
 import { type FieldValues, type Control, type FieldPath } from 'react-hook-form'
-import { CustomFieldRenderer } from '@/app/listings/components/shared'
+import { CustomFieldRenderer } from '@/app/listings/components/shared/CustomFieldRenderer'
 import { type useEmulatorCustomFields } from '@/app/listings/hooks/useEmulatorCustomFields'
 import { hasAnswerPerField } from '@/utils/custom-fields'
 
@@ -17,10 +17,8 @@ export function AdminCustomFieldsSection<TFieldValues extends FieldValues>(
   if (props.fields.length === 0 || !hasAnswerPerField(props.fields, props.answers)) return null
   return (
     <div>
-      <h3 className="text-lg font-semibold text-gray-900 dark:text-white mb-4">
-        Custom Fields for Selected Emulator
-      </h3>
-      <div className="space-y-4">
+      <h3 className="mb-4 text-section">Emulator settings</h3>
+      <div className="grid gap-5 sm:grid-cols-2">
         {props.fields.map((field, index) => (
           <CustomFieldRenderer
             key={field.id}

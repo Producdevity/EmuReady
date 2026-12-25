@@ -4,13 +4,12 @@ import { type AddingGame } from '@/app/games/new/useAddGame'
 import { AdultContentField } from '@/components/games/AdultContentField'
 import { getImageAddressError } from '@/components/games/images/game-image'
 import { GameImageField } from '@/components/games/images/GameImageField'
-import { Autocomplete, Button, Card, Input } from '@/components/ui'
+import { AsideLayout, Autocomplete, Button, Card, Input } from '@/components/ui'
 import { api } from '@/lib/api'
 import { type RouterOutput } from '@/types/trpc'
 import { canUseAnyGameImageUrl } from '@/utils/game-image-access'
 import { roleIncludesRole } from '@/utils/permission-system'
 import { Role } from '@orm'
-import { AddGameLayout } from './AddGameLayout'
 import { KnownGameNote } from './KnownGameNote'
 
 interface Props {
@@ -64,8 +63,7 @@ export function ManualGame(props: Props) {
   }
 
   return (
-    <AddGameLayout
-      tabs={props.tabs}
+    <AsideLayout
       aside={
         <Card className="space-y-4">
           <div>
@@ -95,6 +93,7 @@ export function ManualGame(props: Props) {
         </Card>
       }
     >
+      {props.tabs}
       <Card>
         <form id={formId} noValidate onSubmit={handleSubmit}>
           <fieldset disabled={props.adding.isPending} className="min-w-0 space-y-6">
@@ -169,6 +168,6 @@ export function ManualGame(props: Props) {
           </fieldset>
         </form>
       </Card>
-    </AddGameLayout>
+    </AsideLayout>
   )
 }

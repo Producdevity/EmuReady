@@ -28,20 +28,15 @@ describe('useEmulatorConfigImporter', () => {
   })
 
   it.each([
-    ['eden', 'config.json', 'Only Eden .ini configuration files are supported right now.'],
-    [
-      'gamenative',
-      'config.ini',
-      'Only GameNative .json configuration files are supported right now.',
-    ],
-    [null, 'config.ini', 'Select an emulator before importing a configuration file.'],
+    ['eden', 'config.json', 'Choose a .ini file of Eden.'],
+    ['gamenative', 'config.ini', 'Choose a .json file of GameNative.'],
+    [null, 'config.ini', 'Choose an emulator first.'],
   ] as const)('refuses for %s the file %s', async (configType, name, message) => {
     const onResult = vi.fn()
     const { result } = renderHook(() => useEmulatorConfigImporter({ configType, fields }))
 
-    await expect(act(() => result.current.importFile(configFile(name), onResult))).rejects.toThrow(
-      message,
-    )
+    await act(() => result.current.importFile(configFile(name), onResult))
+    expect(result.current.error).toBe(message)
     expect(onResult).not.toHaveBeenCalled()
   })
 

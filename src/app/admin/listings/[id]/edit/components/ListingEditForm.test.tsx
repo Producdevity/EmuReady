@@ -72,9 +72,9 @@ it.each([
         fields.map((field) => ({ ...field, emulator, category: null })),
     }),
   })
-  await screen.findByText('Custom Fields for Selected Emulator')
+  await screen.findByText('Emulator settings')
 
-  const notes = screen.getByLabelText('Notes')
+  const notes = screen.getByLabelText('Note')
   await user.clear(notes)
   await user.type(notes, 'New notes')
   await user.click(screen.getByRole('button', { name: 'Save Changes' }))

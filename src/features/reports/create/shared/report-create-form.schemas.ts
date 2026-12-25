@@ -7,29 +7,29 @@ import {
 import { CreateHandheldReportSchema, CreatePcReportSchema } from './report-create.schemas'
 
 const REPORT_FIELDS = {
-  gameId: z.string().min(1, 'Game is required'),
-  emulatorId: z.string().min(1, 'Emulator is required'),
-  performanceId: z
-    .number({ error: 'Performance rating is required' })
-    .int()
-    .min(1, 'Performance rating is required'),
+  gameId: z.string().min(1, 'Choose a game'),
+  emulatorId: z.string().min(1, 'Choose an emulator'),
+  performanceId: z.number({ error: 'Choose a rating' }).int().min(1, 'Choose a rating'),
   customFieldValues: createCustomFieldValuesSchema([]),
 }
 
 const HandheldFormSchema = CreateHandheldReportSchema.extend({
   ...REPORT_FIELDS,
-  deviceId: z.string().min(1, 'Device is required'),
+  deviceId: z.string().min(1, 'Choose a device'),
 })
 
 const PcFormSchema = CreatePcReportSchema.extend({
   ...REPORT_FIELDS,
-  cpuId: z.string().min(1, 'CPU is required'),
+  cpuId: z.string().min(1, 'Choose a processor'),
   memorySize: PcMemoryFieldSchema,
-  osVersion: z.string().min(1, 'OS version is required'),
+  osVersion: z.string().min(1, 'Enter the version of the operating system'),
 })
 
 /** One form holds the hardware of both kinds; the schema of the kind picks its own. */
 export type ReportFormValues = z.input<typeof HandheldFormSchema> & z.input<typeof PcFormSchema>
+
+export type NewHandheldReport = z.output<typeof HandheldFormSchema>
+export type NewPcReport = z.output<typeof PcFormSchema>
 
 export function handheldReportFormSchema(settings: CustomFieldDefinitionWithOptions[]) {
   return z.preprocess(

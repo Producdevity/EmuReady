@@ -1,70 +1,60 @@
 'use client'
 
 import { type FieldBinding } from '@/app/listings/components/shared/field-binding'
-import { Input, Select } from '@/components/ui'
+import { Field, getFieldControlProps, Input, Select } from '@/components/ui'
 import { PC_OS_OPTIONS } from '@/data/pc-os'
 import { type PcOs } from '@orm'
 
 interface Props {
-  idPrefix: string
   memorySize: FieldBinding<number>
   os: FieldBinding<PcOs>
   osVersion: FieldBinding<string>
 }
 
-const LABEL_CLASS = 'block text-sm font-medium text-gray-700 dark:text-gray-300 mb-2'
-const ERROR_CLASS = 'mt-1 text-sm text-red-600 dark:text-red-400'
-
 export function PcSystemFields(props: Props) {
-  const memoryError = props.memorySize.fieldState.error?.message
-  const osError = props.os.fieldState.error?.message
-  const osVersionError = props.osVersion.fieldState.error?.message
+  const memorySize = getField(props.memorySize)
+  const os = getField(props.os)
+  const osVersion = getField(props.osVersion)
 
   return (
     <>
-      <div>
-        <label htmlFor={`${props.idPrefix}-memory`} className={LABEL_CLASS}>
-          RAM (GB) *
-        </label>
+      <Field {...memorySize} label="Memory in GB">
         <Input
-          id={`${props.idPrefix}-memory`}
-          type="number"
-          min="1"
-          max="256"
-          placeholder="e.g., 16"
-          className="w-full"
+          {...getFieldControlProps(memorySize)}
           {...props.memorySize.field}
-          aria-invalid={memoryError ? true : undefined}
+          type="number"
+          min={1}
+          max={256}
+          placeholder="1 to 256"
         />
-        {memoryError && <p className={ERROR_CLASS}>{memoryError}</p>}
-      </div>
-
-      <div>
+      </Field>
+      <Field {...os} label="Operating system">
         <Select
-          id={`${props.idPrefix}-os`}
-          label="Operating System *"
+          {...getFieldControlProps(os)}
+          ref={props.os.field.ref}
+          label="Operating system"
+          hideLabel
           options={PC_OS_OPTIONS}
           value={props.os.field.value}
           onChange={props.os.field.onChange}
           onBlur={props.os.field.onBlur}
-          aria-invalid={osError ? true : undefined}
         />
-        {osError && <p className={ERROR_CLASS}>{osError}</p>}
-      </div>
-
-      <div>
-        <label htmlFor={`${props.idPrefix}-os-version`} className={LABEL_CLASS}>
-          OS Version *
-        </label>
+      </Field>
+      <Field {...osVersion} label="Version of the operating system">
         <Input
-          id={`${props.idPrefix}-os-version`}
-          placeholder="e.g., Windows 11 Pro, Ubuntu 22.04, macOS Sonoma"
-          className="w-full"
+          {...getFieldControlProps(osVersion)}
           {...props.osVersion.field}
-          aria-invalid={osVersionError ? true : undefined}
+          placeholder="For example 11 25H2"
         />
-        {osVersionError && <p className={ERROR_CLASS}>{osVersionError}</p>}
-      </div>
+      </Field>
     </>
   )
+}
+
+function getField<TValue>(binding: FieldBinding<TValue>) {
+  return {
+    id: binding.field.name,
+    error: binding.fieldState.error?.message,
+    isRequired: true,
+  }
 }

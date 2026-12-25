@@ -11,9 +11,11 @@ import {
   type PropsWithChildren,
 } from 'react'
 import {
+  Button,
   Dialog,
   DialogContent,
   DialogDescription,
+  DialogFooter,
   DialogHeader,
   DialogTitle,
 } from '@/components/ui'
@@ -186,15 +188,18 @@ export function HumanVerificationProvider(props: PropsWithChildren) {
           <DialogHeader>
             <DialogTitle>Human verification</DialogTitle>
             <DialogDescription>
-              Complete this check so we can submit your content.
+              This check keeps automated posts out. What you filled in stays here.
             </DialogDescription>
           </DialogHeader>
           <div className="flex min-h-20 items-center justify-center">
-            {scriptStatus !== 'ready' && (
-              <p className="text-sm text-gray-500 dark:text-gray-400">Loading verification...</p>
-            )}
+            {scriptStatus !== 'ready' && <p className="text-soft">Loading the check...</p>}
             <div ref={setWidgetContainer} className="min-h-16 w-full" />
           </div>
+          <DialogFooter>
+            <Button variant="secondary" onClick={() => handleOpenChange(false)}>
+              Cancel
+            </Button>
+          </DialogFooter>
         </DialogContent>
       </Dialog>
     </HumanVerificationContext.Provider>
