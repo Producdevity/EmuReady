@@ -1,3 +1,4 @@
+import { SignInButton } from '@clerk/nextjs'
 import { Ban, Link2, UserCog } from 'lucide-react'
 import Link from 'next/link'
 import { useRouter } from 'next/navigation'
@@ -39,6 +40,13 @@ export function UserActions(props: Props) {
           isFollowing={isFollowing}
           className="max-sm:flex-1"
         />
+      )}
+      {viewer === null && user.allowFollows && (
+        <SignInButton mode="modal">
+          <Button variant="secondary" className="max-sm:flex-1">
+            Sign in to follow
+          </Button>
+        </SignInButton>
       )}
       <ActionMenu label="More actions">
         {canContact && <FriendMenuItem userId={user.id} canRequest={user.allowFriendRequests} />}

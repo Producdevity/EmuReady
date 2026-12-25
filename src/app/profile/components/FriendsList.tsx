@@ -32,6 +32,7 @@ export function FriendsList(props: Props) {
       title: `Remove ${name ?? 'this user'} from your friends?`,
       description: 'They are not told. You can send a new friend request later.',
       confirmText: 'Remove',
+      confirmVariant: 'danger',
     })
     if (isConfirmed) remove.mutate({ userId })
   }

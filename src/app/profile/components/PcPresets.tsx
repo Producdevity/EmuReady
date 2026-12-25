@@ -44,6 +44,7 @@ export function PcPresets() {
       title: `Delete ${preset.name}?`,
       description: 'Reports you made with this preset stay as they are.',
       confirmText: 'Delete preset',
+      confirmVariant: 'danger',
     })
     if (isConfirmed) remove.mutate({ id: preset.id })
   }

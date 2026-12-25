@@ -1,4 +1,5 @@
 import { fireEvent, render, screen } from '@testing-library/react'
+import { type PropsWithChildren } from 'react'
 import { beforeEach, expect, it, vi } from 'vitest'
 import { type Viewer } from '@/app/users/[id]/user-profile'
 import { Role } from '@orm'
@@ -7,6 +8,9 @@ import { UserActions } from './UserActions'
 const mocks = vi.hoisted(() => ({ isFollowing: false, block: vi.fn() }))
 const mutation = vi.hoisted(() => () => ({ mutate: vi.fn(), isPending: false }))
 
+vi.mock('@clerk/nextjs', () => ({
+  SignInButton: (props: PropsWithChildren) => props.children,
+}))
 vi.mock('next/navigation', () => ({ useRouter: () => ({ push: vi.fn() }) }))
 vi.mock('@/features/user-blocks/client/hooks/useUserBlockActions', () => ({
   useUserBlockActions: () => ({ block: mocks.block, isPending: false }),
@@ -52,11 +56,13 @@ beforeEach(() => {
   mocks.block.mockReset()
 })
 
-it('offers a visitor only the link', () => {
+it('asks a visitor to sign in to follow and offers the link', () => {
   showActions(null)
 
   expect(screen.getByRole('button', { name: 'Copy link' })).toBeInTheDocument()
-  expect(screen.queryByRole('button', { name: /Follow/ })).not.toBeInTheDocument()
+  expect(
+    screen.getByRole('button', { name: 'Sign in to follow', hidden: true }),
+  ).toBeInTheDocument()
   expect(screen.queryByRole('button', { name: 'Block user' })).not.toBeInTheDocument()
 })
 
