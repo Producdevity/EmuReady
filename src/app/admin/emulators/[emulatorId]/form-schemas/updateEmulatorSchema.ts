@@ -1,6 +1,12 @@
 import * as z from 'zod'
 import { isValidImageFilename } from '@/utils/imageValidation'
 
+const webUrl = (label: string) =>
+  z.url({
+    protocol: /^https?$/,
+    error: `${label} must be a valid URL that starts with https:// or http://`,
+  })
+
 const updateEmulatorSchema = z.object({
   name: z
     .string()
@@ -19,12 +25,9 @@ const updateEmulatorSchema = z.object({
     .max(5000, 'Description must be less than 5000 characters')
     .optional()
     .or(z.literal('')),
-  repositoryUrl: z.url('Repository URL must be a valid URL').optional().or(z.literal('')),
-  officialUrl: z.url('Official URL must be a valid URL').optional().or(z.literal('')),
-  androidGithubRepoUrl: z
-    .url('Android GitHub Repo URL must be a valid URL')
-    .optional()
-    .or(z.literal('')),
+  repositoryUrl: webUrl('Repository URL').optional().or(z.literal('')),
+  officialUrl: webUrl('Official URL').optional().or(z.literal('')),
+  androidGithubRepoUrl: webUrl('Android GitHub Repo URL').optional().or(z.literal('')),
 })
 
 export default updateEmulatorSchema

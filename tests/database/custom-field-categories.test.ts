@@ -134,6 +134,37 @@ describe('custom field categories', () => {
     ).rejects.toMatchObject({ kind: 'NOT_FOUND' })
   })
 
+  it('refuses a developer an order that also names a category of another emulator', async () => {
+    const { emulatorId, moderator } = await setup()
+    const { emulatorId: otherEmulatorId } = await setup()
+    const developer = await fixtures.createUser({ role: Role.DEVELOPER })
+    await db.verifiedDeveloper.create({
+      data: { userId: developer.id, emulatorId, verifiedBy: moderator.id },
+    })
+    const own = await service.create(developer, {
+      emulatorId,
+      name: `${prefix}-own`,
+      displayOrder: 0,
+    })
+    const other = await service.create(moderator, {
+      emulatorId: otherEmulatorId,
+      name: `${prefix}-other`,
+      displayOrder: 1,
+    })
+
+    await expect(
+      service.reorder(developer, [
+        { id: own.id, displayOrder: 5 },
+        { id: other.id, displayOrder: 9 },
+      ]),
+    ).rejects.toMatchObject({ kind: 'BAD_REQUEST' })
+    await expect(
+      service.reorder(developer, [{ id: other.id, displayOrder: 9 }]),
+    ).rejects.toMatchObject({ kind: 'FORBIDDEN' })
+    expect(await service.byId(own.id)).toMatchObject({ displayOrder: 0 })
+    expect(await service.byId(other.id)).toMatchObject({ displayOrder: 1 })
+  })
+
   it('lets only moderators or verified developers of the emulator manage categories', async () => {
     const { emulatorId, moderator } = await setup()
     const member = await fixtures.createUser({ role: Role.USER })

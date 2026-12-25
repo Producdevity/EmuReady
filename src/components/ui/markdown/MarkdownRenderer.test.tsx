@@ -27,6 +27,12 @@ describe('MarkdownRenderer', () => {
     expect(screen.getByText('code').tagName).toBe('CODE')
   })
 
+  it('strikes text through, also when that is its only formatting', () => {
+    render(<MarkdownRenderer content="~~outdated~~" fallbackToPlainText />)
+
+    expect(screen.getByText('outdated').tagName).toBe('S')
+  })
+
   it('escapes literal HTML in plain-text notes without changing their content', () => {
     const content = 'resolution=1080 <3 <img src=x onerror=alert(1)>'
     const { container } = render(<MarkdownRenderer content={content} fallbackToPlainText />)

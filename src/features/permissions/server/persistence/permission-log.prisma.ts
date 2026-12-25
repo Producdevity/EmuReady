@@ -73,6 +73,6 @@ export function permissionLogListWhere(
 export function permissionLogListOrderBy(
   sortField: PermissionLogSortField,
   sortDirection: Prisma.SortOrder,
-): Prisma.PermissionActionLogOrderByWithRelationInput {
-  return { [sortField]: sortDirection }
+): Prisma.PermissionActionLogOrderByWithRelationInput[] {
+  return [{ [sortField]: sortDirection }, { id: sortDirection }]
 }

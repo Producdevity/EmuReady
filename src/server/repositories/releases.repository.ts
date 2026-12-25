@@ -17,11 +17,7 @@ export class ReleasesRepository extends BaseRepository {
     sizeBytes: bigint | number
     notes?: string | null
   }) {
-    const dup = await this.prisma.release.findFirst({
-      where: { channel: data.channel, versionCode: data.versionCode },
-      select: { id: true },
-    })
-    if (dup) return AppError.conflict('Release with this channel and versionCode already exists')
+    await this.assertIsNew(data)
 
     return this.handleDatabaseOperation(
       () =>
@@ -39,6 +35,14 @@ export class ReleasesRepository extends BaseRepository {
         }),
       'Release',
     )
+  }
+
+  async assertIsNew(release: { channel: string; versionCode: number }) {
+    const existing = await this.prisma.release.findFirst({
+      where: { channel: release.channel, versionCode: release.versionCode },
+      select: { id: true },
+    })
+    if (existing) AppError.conflict('Release with this channel and versionCode already exists')
   }
 
   async findById(id: string) {

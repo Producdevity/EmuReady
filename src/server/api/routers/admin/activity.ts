@@ -3,9 +3,9 @@ import { ReportDailyCountsSchema } from '@/features/reports/daily-counts/shared/
 import { reportViewer } from '@/features/reports/server/report-visibility.policy'
 import { ActivityQuerySchema, DashboardQuerySchema } from '@/schemas/activity'
 import {
+  accessAdminPanelProcedure,
   createTRPCRouter,
   moderatorProcedure,
-  protectedProcedure,
   viewStatisticsProcedure,
 } from '@/server/api/trpc'
 import { getServiceStatus } from '@/server/init'
@@ -19,15 +19,19 @@ export const activityRouter = createTRPCRouter({
     return service.getRecentUsers(input.timeRange, input.limit, ctx.session.user.role)
   }),
 
-  recentListings: protectedProcedure.input(ActivityQuerySchema).query(async ({ ctx, input }) => {
-    const service = createActivityService(ctx.prisma)
-    return service.getRecentListings(input.timeRange, input.limit, reportViewer(ctx.session))
-  }),
+  recentListings: accessAdminPanelProcedure
+    .input(ActivityQuerySchema)
+    .query(async ({ ctx, input }) => {
+      const service = createActivityService(ctx.prisma)
+      return service.getRecentListings(input.timeRange, input.limit, reportViewer(ctx.session))
+    }),
 
-  recentComments: protectedProcedure.input(ActivityQuerySchema).query(async ({ ctx, input }) => {
-    const service = createActivityService(ctx.prisma)
-    return service.getRecentComments(input.timeRange, input.limit, reportViewer(ctx.session))
-  }),
+  recentComments: accessAdminPanelProcedure
+    .input(ActivityQuerySchema)
+    .query(async ({ ctx, input }) => {
+      const service = createActivityService(ctx.prisma)
+      return service.getRecentComments(input.timeRange, input.limit, reportViewer(ctx.session))
+    }),
 
   recentReports: moderatorProcedure.input(ActivityQuerySchema).query(async ({ ctx, input }) => {
     const service = createActivityService(ctx.prisma)
@@ -43,12 +47,12 @@ export const activityRouter = createTRPCRouter({
     return service.getRecentBans(input.timeRange, input.limit, ctx.session.user.role)
   }),
 
-  criticalActions: protectedProcedure.query(async ({ ctx }) => {
+  criticalActions: accessAdminPanelProcedure.query(async ({ ctx }) => {
     const service = createActivityService(ctx.prisma)
     return service.getCriticalActions(reportViewer(ctx.session))
   }),
 
-  platformStats: protectedProcedure
+  platformStats: accessAdminPanelProcedure
     .input(ActivityQuerySchema.pick({ timeRange: true }))
     .query(async ({ ctx, input }) => {
       const service = createActivityService(ctx.prisma)
@@ -59,7 +63,7 @@ export const activityRouter = createTRPCRouter({
     .output(ReportDailyCountsSchema)
     .query(({ ctx }) => new ReportDailyCountsRepository(ctx.prisma).lastDays(new Date())),
 
-  dashboard: protectedProcedure.input(DashboardQuerySchema).query(async ({ ctx, input }) => {
+  dashboard: accessAdminPanelProcedure.input(DashboardQuerySchema).query(async ({ ctx, input }) => {
     const service = createActivityService(ctx.prisma)
     const { user } = ctx.session
     const viewer = reportViewer(ctx.session)

@@ -1,6 +1,7 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import { logger } from '@/lib/logger'
 import { prisma } from '@/server/db'
+import { ApiKeyUsageRepository } from '@/server/repositories/api-keys.repository'
 import { ms } from '@/utils/time'
 import { ClientUsageRecorder } from './client-usage.recorder'
 import { ClientUsageRepository } from './client-usage.repository'
@@ -13,8 +14,10 @@ const APP = new Headers({ 'user-agent': 'GameNative/1.4.2' })
 
 function createRecorder() {
   const repository = new ClientUsageRepository(prisma)
+  const keyUsage = new ApiKeyUsageRepository(prisma)
   return {
-    recorder: new ClientUsageRecorder(repository),
+    recorder: new ClientUsageRecorder(repository, keyUsage),
+    deleteExpiredMinutes: vi.spyOn(keyUsage, 'deleteExpiredMinutes').mockResolvedValue(),
     addCalls: vi.spyOn(repository, 'addCalls').mockResolvedValue(),
     deleteBefore: vi.spyOn(repository, 'deleteBefore').mockResolvedValue(),
   }
@@ -101,17 +104,19 @@ describe('ClientUsageRecorder', () => {
     expect(addCalls).toHaveBeenLastCalledWith(counted(1))
   })
 
-  it('deletes counts older than a year once a day', async () => {
-    const { recorder, deleteBefore } = createRecorder()
+  it('deletes counts older than a year and the expired minutes of API keys once a day', async () => {
+    const { recorder, deleteBefore, deleteExpiredMinutes } = createRecorder()
     recorder.record(APP, [ENDPOINT])
     await vi.advanceTimersByTimeAsync(ms.minutes(1))
     recorder.record(APP, [ENDPOINT])
     await vi.advanceTimersByTimeAsync(ms.minutes(1))
     expect(deleteBefore).toHaveBeenCalledExactlyOnceWith(new Date('2025-12-21'))
+    expect(deleteExpiredMinutes).toHaveBeenCalledOnce()
 
     await vi.advanceTimersByTimeAsync(ms.days(1))
     recorder.record(APP, [ENDPOINT])
     await vi.advanceTimersByTimeAsync(ms.minutes(1))
     expect(deleteBefore).toHaveBeenLastCalledWith(new Date('2025-12-22'))
+    expect(deleteExpiredMinutes).toHaveBeenCalledTimes(2)
   })
 })

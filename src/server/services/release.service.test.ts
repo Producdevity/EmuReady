@@ -9,6 +9,8 @@ const mocks = vi.hoisted(() => ({
   latest: vi.fn(),
   recordDownload: vi.fn(),
   presignGetObject: vi.fn(),
+  presignPutObject: vi.fn(),
+  assertIsNew: vi.fn(),
 }))
 
 vi.mock('@/lib/env', () => ({
@@ -18,7 +20,10 @@ vi.mock('@/server/db', () => ({ prisma: {} }))
 vi.mock('@/server/notifications/events/broadcast-events', () => ({
   recordReleasePublished: vi.fn(),
 }))
-vi.mock('@/server/services/r2.service', () => ({ presignGetObject: mocks.presignGetObject }))
+vi.mock('@/server/services/r2.service', () => ({
+  presignGetObject: mocks.presignGetObject,
+  presignPutObject: mocks.presignPutObject,
+}))
 vi.mock('@/server/repositories/entitlements.repository', () => ({
   EntitlementsRepository: class MockEntitlementsRepository {
     eligible = mocks.eligible
@@ -26,6 +31,7 @@ vi.mock('@/server/repositories/entitlements.repository', () => ({
 }))
 vi.mock('@/server/repositories/releases.repository', () => ({
   ReleasesRepository: class MockReleasesRepository {
+    assertIsNew = mocks.assertIsNew
     findById = mocks.findById
     latest = mocks.latest
     recordDownload = mocks.recordDownload
@@ -116,5 +122,25 @@ describe('release downloads', () => {
     await expect(
       releasesRouter.createCaller({ prisma, headers: new Headers(), session: null }).latest({}),
     ).resolves.not.toHaveProperty('notes')
+  })
+})
+
+describe('release uploads', () => {
+  const build = { channel: 'stable', versionName: '1.15.0', versionCode: 11500 } as const
+
+  it('gives every build a file of its own', async () => {
+    mocks.presignPutObject.mockResolvedValue({ url: 'https://signed.test/upload' })
+
+    await expect(service.uploadUrl(build)).resolves.toEqual({
+      key: 'android/stable/emuready_1.15.0_11500.apk',
+      url: 'https://signed.test/upload',
+    })
+  })
+
+  it('does not let the file of an existing release be replaced', async () => {
+    mocks.assertIsNew.mockRejectedValue(new Error('exists'))
+
+    await expect(service.uploadUrl(build)).rejects.toThrow('exists')
+    expect(mocks.presignPutObject).not.toHaveBeenCalled()
   })
 })

@@ -467,6 +467,12 @@ describe.each(kinds)('deleted $kind report', (kind) => {
   it('keeps the private note and the moderator out of the author’s data export', async () => {
     const { author, moderator } = await createPeople()
     const reportId = await kind.createReport(author.id, ApprovalStatus.APPROVED)
+    const decided = {
+      where: { id: reportId },
+      data: { processedByUserId: moderator.id, pinnedByUserId: moderator.id },
+    }
+    await db.listing.updateMany(decided)
+    await db.pcListing.updateMany(decided)
     await kind.router(moderator, STAFF).delete({
       id: reportId,
       reason: ReportDeletionReason.SPAM,

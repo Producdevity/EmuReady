@@ -96,7 +96,7 @@ export const apiKeysRouter = createTRPCRouter({
   adminUpdateQuota: adminProcedure
     .input(UpdateApiKeyQuotaSchema)
     .mutation(async ({ ctx, input }) =>
-      mapApiKey(await createApiAccessService(ctx.prisma).updateQuota(input)),
+      mapApiKey(await createApiAccessService(ctx.prisma).updateQuota(ctx.session.user, input)),
     ),
 
   adminRotate: adminProcedure

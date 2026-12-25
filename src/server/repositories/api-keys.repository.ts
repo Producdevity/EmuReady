@@ -1,10 +1,9 @@
-import { startOfMinute, startOfWeek, startOfMonth, subHours } from 'date-fns'
+import { startOfMinute, startOfWeek, startOfMonth, subDays, subHours } from 'date-fns'
 import { API_KEY_LIMITS } from '@/data/constants'
 import { AppError, ResourceError } from '@/lib/errors'
 import { logger } from '@/lib/logger'
 import {
   CreateApiKeySchema,
-  UpdateApiKeyQuotaSchema,
   type CreateApiKeyInput,
   type ListApiKeysInput,
   type UpdateApiKeyQuotaInput,
@@ -20,6 +19,9 @@ const USAGE_WINDOW_FACTORY: Record<ApiUsagePeriod, (now: Date) => Date> = {
   [ApiUsagePeriod.MONTH]: (now) => startOfMonth(now),
 }
 
+/** The longest look back at minutes is the total of the last 24 hours. */
+const MINUTE_RETENTION_DAYS = 7
+
 export type ApiKeyWithUser = Prisma.ApiKeyGetPayload<{
   include: typeof ApiKeysRepository.includes.base
 }>
@@ -34,6 +36,9 @@ export interface ApiKeyStats {
   system: number
   recentRequests: number
 }
+
+/** 0 stands for no limit. */
+const toStoredQuota = (quota: number | null | undefined) => (quota === null ? 0 : quota)
 
 export class ApiKeysRepository extends BaseRepository {
   static readonly includes = {
@@ -153,15 +158,13 @@ export class ApiKeysRepository extends BaseRepository {
       { createdAt: Prisma.SortOrder.desc },
     )
 
-    const orderClauses = orderBy.length > 0 ? orderBy : [{ createdAt: Prisma.SortOrder.desc }]
-
     const [total, keys] = await this.handleDatabaseOperation(() =>
       Promise.all([
         this.prisma.apiKey.count({ where }),
         this.prisma.apiKey.findMany({
           where,
           include: ApiKeysRepository.includes.base,
-          orderBy: orderClauses,
+          orderBy: [...orderBy, { id: Prisma.SortOrder.asc }],
           take: pagination.take,
           skip: pagination.skip,
         }),
@@ -182,23 +185,19 @@ export class ApiKeysRepository extends BaseRepository {
   }
 
   async updateQuotas(input: UpdateApiKeyQuotaInput): Promise<ApiKeyWithUser> {
-    const parsed = UpdateApiKeyQuotaSchema.parse(input)
-
-    return this.handleDatabaseOperation(async () => {
-      const existing = await this.prisma.apiKey.findUnique({ where: { id: parsed.id } })
-      if (!existing) ResourceError.apiKey.notFound()
-
-      return this.prisma.apiKey.update({
-        where: { id: parsed.id },
+    const { expiresAt } = input
+    return this.handleDatabaseOperation(() =>
+      this.prisma.apiKey.update({
+        where: { id: input.id },
         data: {
-          ...(parsed.monthlyQuota !== undefined && { monthlyQuota: parsed.monthlyQuota ?? 0 }),
-          ...(parsed.weeklyQuota !== undefined && { weeklyQuota: parsed.weeklyQuota ?? 0 }),
-          ...(parsed.burstQuota !== undefined && { burstQuota: parsed.burstQuota ?? 0 }),
-          expiresAt: parsed.expiresAt ? new Date(parsed.expiresAt) : null,
+          monthlyQuota: toStoredQuota(input.monthlyQuota),
+          weeklyQuota: toStoredQuota(input.weeklyQuota),
+          burstQuota: toStoredQuota(input.burstQuota),
+          expiresAt: expiresAt ? new Date(expiresAt) : expiresAt,
         },
         include: ApiKeysRepository.includes.base,
-      })
-    })
+      }),
+    )
   }
 
   async revoke(id: string, revokedAt = new Date()): Promise<void> {
@@ -381,13 +380,12 @@ export class ApiKeyUsageRepository extends BaseRepository {
     )
   }
 
-  async resetOlderThan(apiKeyId: string, period: ApiUsagePeriod, cutoff: Date): Promise<void> {
+  async deleteExpiredMinutes(now: Date): Promise<void> {
     await this.handleDatabaseOperation(() =>
       this.prisma.apiKeyUsage.deleteMany({
         where: {
-          apiKeyId,
-          period,
-          windowStart: { lt: cutoff },
+          period: ApiUsagePeriod.MINUTE,
+          windowStart: { lt: subDays(now, MINUTE_RETENTION_DAYS) },
         },
       }),
     )

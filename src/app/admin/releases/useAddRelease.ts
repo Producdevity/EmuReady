@@ -6,7 +6,7 @@ import { uploadApk } from './utils/uploadApk'
 
 interface UploadedFile {
   file: File
-  /** The place in the storage follows from the channel and the version. */
+  /** The place in the storage follows from the channel, the version and the build. */
   target: string
   fileKey: string
   fileSha256: string
@@ -23,7 +23,8 @@ export function useAddRelease() {
 
   async function upload(draft: ReleaseDraft, file: File): Promise<UploadedFile> {
     const versionName = draft.versionName.trim()
-    const target = `${draft.channel}/${versionName}`
+    const versionCode = Number(draft.versionCode)
+    const target = `${draft.channel}/${versionName}/${versionCode}`
     const earlier = uploadedRef.current
     if (earlier?.file === file && earlier.target === target) return earlier
 
@@ -33,7 +34,7 @@ export function useAddRelease() {
     try {
       const [fileSha256, { url, key }] = await Promise.all([
         digestSha256(file),
-        getUploadUrl.mutateAsync({ channel: draft.channel, versionName, fileName: file.name }),
+        getUploadUrl.mutateAsync({ channel: draft.channel, versionName, versionCode }),
       ])
       controller.signal.throwIfAborted()
       await uploadApk(url, file, { signal: controller.signal, onProgress: setProgress })

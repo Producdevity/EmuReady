@@ -125,8 +125,8 @@ class ReleaseService {
 
   async uploadUrl(input: z.output<typeof AdminGetUploadUrlSchema>) {
     const { bucket } = getReleaseStorage()
-    const fileName = input.fileName || `emuready_${input.versionName}.apk`
-    const key = `android/${input.channel}/${fileName}`
+    await new ReleasesRepository(this.prisma).assertIsNew(input)
+    const key = `android/${input.channel}/emuready_${input.versionName}_${input.versionCode}.apk`
     const { url } = await presignPutObject({
       bucket,
       key,

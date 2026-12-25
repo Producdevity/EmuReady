@@ -38,6 +38,13 @@ export class CustomFieldCategoryRepository extends PrismaRepository {
     })
   }
 
+  findIdentities(ids: string[]) {
+    return this.prisma.customFieldCategory.findMany({
+      where: { id: { in: ids } },
+      select: CATEGORY_IDENTITY_SELECT,
+    })
+  }
+
   findIdByName(emulatorId: string, name: string) {
     return this.prisma.customFieldCategory.findUnique({
       where: { emulatorId_name: { emulatorId, name } },
