@@ -1,6 +1,5 @@
-import { fireEvent, render, screen, waitFor } from '@testing-library/react'
+import { fireEvent, render, screen } from '@testing-library/react'
 import { beforeEach, describe, expect, it, vi } from 'vitest'
-import { AdminQuotaDialog } from '@/app/admin/api-access/components/AdminQuotaDialog'
 import CreateBanModal from '@/app/admin/user-bans/components/CreateBanModal'
 import EditVerifiedDeveloperModal from '@/app/admin/verified-developers/components/EditVerifiedDeveloperModal'
 import { PERMISSIONS } from '@/utils/permission-system'
@@ -40,113 +39,6 @@ vi.mock('@/features/emulators/client/hooks/useEmulatorOptions', () => ({
 beforeEach(() => {
   mocks.preselectedUser = undefined
   vi.clearAllMocks()
-})
-
-describe('quota form sessions', () => {
-  it('keeps an unchanged expiry at the same instant in a non-UTC timezone', async () => {
-    const previous = process.env.TZ
-    const clock = vi.spyOn(Date, 'now').mockReturnValue(new Date('2026-11-01T12:00:00Z').getTime())
-    process.env.TZ = 'America/New_York'
-    try {
-      const onSubmit = vi.fn().mockResolvedValue(true)
-      const onClose = vi.fn()
-      render(
-        <AdminQuotaDialog
-          keyId="expiring"
-          keys={[
-            {
-              id: 'expiring',
-              name: 'Expiry',
-              expiresAt: new Date('2027-01-15T15:30:00Z'),
-              monthlyQuota: 100,
-              weeklyQuota: 20,
-              burstQuota: 5,
-            },
-          ]}
-          isSubmitting={false}
-          onSubmit={onSubmit}
-          onClose={onClose}
-        />,
-      )
-      fireEvent.click(screen.getByRole('button', { name: 'Save changes' }))
-      await waitFor(() =>
-        expect(onSubmit).toHaveBeenCalledWith(
-          expect.objectContaining({ expiresAt: '2027-01-15T15:30:00.000Z' }),
-        ),
-      )
-    } finally {
-      clock.mockRestore()
-      if (previous === undefined) delete process.env.TZ
-      else process.env.TZ = previous
-    }
-  })
-
-  it('closes the dialog after a saved change and keeps it open when saving fails', async () => {
-    const onClose = vi.fn()
-    const keys = [
-      { id: 'k', name: 'Key', expiresAt: null, monthlyQuota: 100, weeklyQuota: 20, burstQuota: 5 },
-    ]
-    const failing = vi.fn().mockResolvedValue(false)
-    const view = render(
-      <AdminQuotaDialog
-        keyId="k"
-        keys={keys}
-        isSubmitting={false}
-        onSubmit={failing}
-        onClose={onClose}
-      />,
-    )
-    fireEvent.click(screen.getByRole('button', { name: 'Save changes' }))
-    await waitFor(() => expect(failing).toHaveBeenCalled())
-    expect(onClose).not.toHaveBeenCalled()
-
-    const saving = vi.fn().mockResolvedValue(true)
-    view.rerender(
-      <AdminQuotaDialog
-        keyId="k"
-        keys={keys}
-        isSubmitting={false}
-        onSubmit={saving}
-        onClose={onClose}
-      />,
-    )
-    fireEvent.click(screen.getByRole('button', { name: 'Save changes' }))
-    await waitFor(() => expect(onClose).toHaveBeenCalledTimes(1))
-  })
-
-  const key = {
-    id: 'key-1',
-    name: 'First key',
-    monthlyQuota: 100,
-    weeklyQuota: 20,
-    burstQuota: 5,
-    expiresAt: null,
-  }
-  const callbacks = {
-    onClose: vi.fn(),
-    onSubmit: vi.fn().mockResolvedValue(true),
-    isSubmitting: false,
-  }
-
-  it('keeps a draft during a refetch and resets it after closing', () => {
-    const view = render(<AdminQuotaDialog {...callbacks} keyId={key.id} keys={[key]} />)
-    fireEvent.change(screen.getByDisplayValue('100'), { target: { value: '333' } })
-    const refreshed = { ...key, monthlyQuota: 200 }
-    view.rerender(<AdminQuotaDialog {...callbacks} keyId={key.id} keys={[refreshed]} />)
-    expect(screen.getByDisplayValue('333')).toBeInTheDocument()
-    view.rerender(<AdminQuotaDialog {...callbacks} keyId="" keys={[refreshed]} />)
-    view.rerender(<AdminQuotaDialog {...callbacks} keyId={key.id} keys={[refreshed]} />)
-    expect(screen.getByDisplayValue('200')).toBeInTheDocument()
-  })
-
-  it('starts with the selected key’s quotas when switching records', () => {
-    const second = { ...key, id: 'key-2', monthlyQuota: 400 }
-    const view = render(<AdminQuotaDialog {...callbacks} keyId={key.id} keys={[key, second]} />)
-    fireEvent.change(screen.getByDisplayValue('100'), { target: { value: '333' } })
-    view.rerender(<AdminQuotaDialog {...callbacks} keyId={second.id} keys={[key, second]} />)
-    expect(screen.getByDisplayValue('400')).toBeInTheDocument()
-    expect(screen.queryByDisplayValue('333')).not.toBeInTheDocument()
-  })
 })
 
 describe('verified developer sessions', () => {

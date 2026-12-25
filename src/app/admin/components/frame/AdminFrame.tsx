@@ -1,7 +1,7 @@
 'use client'
 
 import { ChevronDown, Menu } from 'lucide-react'
-import { usePathname } from 'next/navigation'
+import { redirect, usePathname } from 'next/navigation'
 import { type PropsWithChildren, useState } from 'react'
 import {
   type AdminViewer,
@@ -42,6 +42,10 @@ export function AdminFrame(props: Props) {
     (emulatorsQuery.data ?? []).map((emulator) => emulator.id),
   )
   const page = getAdminPage(pathname)
+  const hasAccess = !page || canOpenAdminPage(page, viewer)
+  const instead = page?.insteadHref && getAdminPage(page.insteadHref)
+  if (!hasAccess && instead && canOpenAdminPage(instead, viewer)) redirect(instead.href)
+
   const pageName =
     pathname === ADMIN_ROUTES.DASHBOARD
       ? 'Overview'
@@ -85,9 +89,7 @@ export function AdminFrame(props: Props) {
         </DialogContent>
       </Dialog>
 
-      <div className="min-w-0">
-        {page && !canOpenAdminPage(page, viewer) ? <NoAccess /> : props.children}
-      </div>
+      <div className="min-w-0">{hasAccess ? props.children : <NoAccess />}</div>
     </div>
   )
 }

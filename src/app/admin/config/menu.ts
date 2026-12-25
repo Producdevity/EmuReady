@@ -55,6 +55,8 @@ export interface AdminMenuItem {
   icon: LucideIcon
   access: Access
   countKey?: AdminCountKey
+  /** Where people go who have no access, but have a page of their own for this. */
+  insteadHref?: string
 }
 
 export interface AdminMenuGroup {
@@ -255,6 +257,7 @@ const STAFF_GROUPS: AdminMenuGroup[] = [
         label: 'API access',
         icon: Code2,
         access: { role: Role.ADMIN },
+        insteadHref: ADMIN_ROUTES.API_ACCESS_DEV,
       },
       TITLE_ID_TOOLS,
       {

@@ -119,22 +119,26 @@ export class ApiKeysRepository extends BaseRepository {
   ): Promise<{ keys: ApiKeyWithUser[]; pagination: PaginationResult }> {
     const pagination = resolvePagination(input)
 
-    const where: Prisma.ApiKeyWhereInput = {
-      ...(input.search && {
+    const conditions: Prisma.ApiKeyWhereInput[] = []
+    if (input.search) {
+      const matches = { contains: input.search, mode: this.mode }
+      conditions.push({
         OR: [
-          { prefix: { contains: input.search, mode: this.mode } },
-          { name: { contains: input.search, mode: this.mode } },
-          { user: { email: { contains: input.search, mode: this.mode } } },
+          { prefix: matches },
+          { name: matches },
+          { user: { email: matches } },
+          { user: { name: matches } },
         ],
-      }),
-      ...(input.userId && { userId: input.userId }),
-      ...(input.includeRevoked
-        ? {}
-        : {
-            revokedAt: null,
-            OR: [{ expiresAt: null }, { expiresAt: { gt: new Date() } }],
-          }),
+      })
     }
+    if (input.userId) conditions.push({ userId: input.userId })
+    if (!input.includeRevoked) {
+      conditions.push({
+        revokedAt: null,
+        OR: [{ expiresAt: null }, { expiresAt: { gt: new Date() } }],
+      })
+    }
+    const where: Prisma.ApiKeyWhereInput = { AND: conditions }
 
     const orderBy = buildOrderBy<Prisma.ApiKeyOrderByWithRelationInput>(
       {

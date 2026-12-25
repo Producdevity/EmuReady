@@ -1,12 +1,10 @@
 import { type ReactNode } from 'react'
-import { AdminTableContainer, AdminTableNoResults } from '@/components/admin'
-import { LoadingSpinner } from '@/components/ui'
+import { AdminErrorState } from '@/components/admin'
+import { EmptyState, ListSkeleton } from '@/components/ui'
 import { cn } from '@/lib/utils'
+import getErrorMessage from '@/utils/getErrorMessage'
 import { type UsageLevel } from './usage-row.styles'
 import { UsageLimitRow } from './UsageLimitRow'
-
-const HEADER_CLASS_NAME =
-  'px-4 py-3 text-xs font-semibold uppercase tracking-wide text-gray-500 dark:text-gray-300'
 
 interface Props<TItem> {
   labelledBy: string
@@ -16,6 +14,8 @@ interface Props<TItem> {
   query: {
     data: { items: TItem[]; total: number } | undefined
     isError: boolean
+    error: unknown
+    refetch: () => unknown
     isFetching: boolean
     isPlaceholderData: boolean
   }
@@ -29,62 +29,64 @@ interface Props<TItem> {
 export function UsageList<TItem>(props: Props<TItem>) {
   const { data, isPlaceholderData } = props.query
 
+  if (!data || (isPlaceholderData && data.items.length === 0)) {
+    return props.query.isError ? (
+      <AdminErrorState
+        title="The API usage could not be loaded"
+        message={getErrorMessage(props.query.error)}
+        onRetry={() => void props.query.refetch()}
+      />
+    ) : (
+      <ListSkeleton rows={6} />
+    )
+  }
+
+  if (data.items.length === 0) {
+    return props.hasSearch ? (
+      <EmptyState title="No endpoints found" detail="Try another word." />
+    ) : (
+      <EmptyState title={props.emptyTitle} />
+    )
+  }
+
   return (
-    <AdminTableContainer>
-      {!data || (isPlaceholderData && data.items.length === 0) ? (
-        props.query.isError ? (
-          <p className="p-6 text-sm text-red-600 dark:text-red-400">
-            Couldn&apos;t load the API usage.
-          </p>
-        ) : (
-          <div className="flex justify-center py-12">
-            <LoadingSpinner text="Loading API usage..." />
-          </div>
-        )
-      ) : data.items.length === 0 ? (
-        <AdminTableNoResults
-          hasQuery={props.hasSearch ?? false}
-          title={props.emptyTitle}
-          queryTitle="No endpoints match your search."
-        />
-      ) : (
-        <table
-          aria-labelledby={props.labelledBy}
-          aria-busy={isPlaceholderData}
-          className={cn(
-            'min-w-full divide-y divide-gray-200 dark:divide-gray-700',
-            isPlaceholderData && 'opacity-50',
-          )}
-        >
-          <thead className="bg-gray-50 dark:bg-gray-700/60">
-            <tr>
-              <th scope="col" className={`${HEADER_CLASS_NAME} text-left`}>
-                {props.columnLabel}
-              </th>
-              <th scope="col" className={`${HEADER_CLASS_NAME} text-right`}>
-                Calls
-              </th>
-              <th scope="col" className={`${HEADER_CLASS_NAME} text-right`}>
-                Last call
-              </th>
-            </tr>
-          </thead>
-          <tbody className="divide-y divide-gray-200 dark:divide-gray-700">
-            {data.items.map(props.renderRow)}
-            {data.total > data.items.length ? (
-              <UsageLimitRow
-                level={props.level}
-                noun={props.noun}
-                shown={data.items.length}
-                total={data.total}
-                canShowMore={props.canShowMore}
-                isLoading={props.query.isFetching}
-                onShowMore={props.onShowMore}
-              />
-            ) : null}
-          </tbody>
-        </table>
-      )}
-    </AdminTableContainer>
+    <div className="overflow-hidden rounded-card bg-card-face shadow-raised">
+      <table
+        aria-labelledby={props.labelledBy}
+        aria-busy={isPlaceholderData}
+        className={cn('w-full transition-opacity', isPlaceholderData && 'opacity-60')}
+      >
+        <thead>
+          <tr className="text-sm text-soft">
+            <th scope="col" className="py-3 pr-3 pl-4 text-left font-normal desk:pl-5">
+              {props.columnLabel}
+            </th>
+            <th scope="col" className="px-3 py-3 text-right font-normal">
+              Calls
+            </th>
+            <th
+              scope="col"
+              className="py-3 pr-4 pl-3 text-right font-normal max-sm:hidden desk:pr-5"
+            >
+              Last call
+            </th>
+          </tr>
+        </thead>
+        <tbody>
+          {data.items.map(props.renderRow)}
+          {data.total > data.items.length ? (
+            <UsageLimitRow
+              level={props.level}
+              noun={props.noun}
+              shown={data.items.length}
+              total={data.total}
+              canShowMore={props.canShowMore}
+              isLoading={props.query.isFetching}
+              onShowMore={props.onShowMore}
+            />
+          ) : null}
+        </tbody>
+      </table>
+    </div>
   )
 }
