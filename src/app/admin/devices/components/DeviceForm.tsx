@@ -43,6 +43,7 @@ export function DeviceForm(props: Props) {
     <CatalogForm
       noun="device"
       control={props.control}
+      draft={draft}
       check={check}
       save={save}
       note={

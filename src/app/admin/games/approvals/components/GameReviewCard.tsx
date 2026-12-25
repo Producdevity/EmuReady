@@ -24,6 +24,7 @@ interface Props {
 
 export function GameReviewCard(props: Props) {
   const { game } = props
+  const { submitter } = game
   const tgdbGameId = getTgdbGameId(game)
 
   return (
@@ -52,6 +53,13 @@ export function GameReviewCard(props: Props) {
           label="Copy ID"
           onSelect={() => copyToClipboard(game.id, 'game ID')}
         />
+        {submitter && (
+          <ActionMenuItem
+            icon={Copy}
+            label="Copy user ID"
+            onSelect={() => copyToClipboard(submitter.id, 'user ID')}
+          />
+        )}
       </DecisionBar>
       <div className="mt-4">
         <GameImageViewer game={game} />
@@ -59,10 +67,8 @@ export function GameReviewCard(props: Props) {
       <PlainDetails className="mt-3">
         <DetailRow label="System">{game.system.name}</DetailRow>
         <DetailRow label="Added by">
-          <AdminUserLink user={game.submitter} />
-          {game.submitter?.email && (
-            <span className="block text-sm text-soft">{game.submitter.email}</span>
-          )}
+          <AdminUserLink user={submitter} />
+          {submitter?.email && <span className="block text-sm text-soft">{submitter.email}</span>}
         </DetailRow>
         {game.submittedAt && (
           <DetailRow label="Submitted">

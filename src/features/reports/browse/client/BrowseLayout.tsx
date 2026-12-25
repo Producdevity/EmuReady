@@ -1,7 +1,10 @@
 import { SlidersHorizontal } from 'lucide-react'
-import { type ReactNode } from 'react'
+import { type ReactNode, useRef } from 'react'
+import * as z from 'zod'
 import { Button } from '@/components/ui'
 import { WIDE_QUERY } from '@/data/breakpoints'
+import storageKeys from '@/data/storageKeys'
+import { useLocalStorage } from '@/hooks/useLocalStorage'
 import { useMediaQuery } from '@/hooks/useMediaQuery'
 import { cn } from '@/lib/utils'
 import { FilterColumn, type FilterColumnProps } from './column/FilterColumn'
@@ -13,7 +16,7 @@ import { RESULT_TITLE_ID } from './results/result-title'
 import { FilterChips } from './sheet/FilterChips'
 import { FilterSheet } from './sheet/FilterSheet'
 
-interface Props extends Omit<FilterColumnProps, 'children' | 'search'> {
+interface Props extends Omit<FilterColumnProps, 'children' | 'search' | 'onHide'> {
   title: ReactNode
   /** Names the search field, such as "Search in these games". */
   searchLabel: string
@@ -28,13 +31,24 @@ interface Props extends Omit<FilterColumnProps, 'children' | 'search'> {
   children: ReactNode
 }
 
-/** Filters in a column beside the results, or in a sheet on a phone. */
+/** Filters in a column beside the results that can be hidden, or in a sheet on a phone. */
 export function BrowseLayout(props: Props) {
   const { controls, summary, panels } = props
   const isWide = useMediaQuery(WIDE_QUERY)
+  const [isHidden, setIsHidden] = useLocalStorage(
+    storageKeys.reportFilters.isColumnHidden,
+    false,
+    z.boolean(),
+  )
+  const showButtonRef = useRef<HTMLButtonElement>(null)
   const hasPanel = isWide && panels.panel !== null
 
   const search = <ResultSearch controls={controls} label={props.searchLabel} />
+
+  function hideColumn() {
+    setIsHidden(true)
+    requestAnimationFrame(() => showButtonRef.current?.focus())
+  }
 
   function renderColumn(columnSearch?: ReactNode) {
     return (
@@ -44,6 +58,7 @@ export function BrowseLayout(props: Props) {
         panels={panels}
         search={columnSearch}
         hidesSystem={props.hidesSystem}
+        onHide={isWide ? hideColumn : undefined}
       >
         {props.filterSwitches}
       </FilterColumn>
@@ -60,10 +75,18 @@ export function BrowseLayout(props: Props) {
   )
 
   return (
-    <div className="page-width flex flex-col pt-5 max-desk:min-h-[calc(100dvh-var(--header-height))] desk:grid desk:grid-cols-[20rem_minmax(0,1fr)] desk:items-start desk:gap-6.5 desk:pt-5.5 desk:pb-16 xl:grid-cols-[20.75rem_minmax(0,1fr)] xl:gap-9">
+    <div
+      data-wide-results={isHidden || undefined}
+      className={cn(
+        'page-width flex flex-col pt-5 max-desk:min-h-[calc(100dvh-var(--header-height))] desk:pt-5.5 desk:pb-16',
+        !isHidden &&
+          'desk:grid desk:grid-cols-[20rem_minmax(0,1fr)] desk:items-start desk:gap-6.5 xl:grid-cols-[20.75rem_minmax(0,1fr)] xl:gap-9',
+      )}
+    >
       <div
         className={cn(
           'sticky top-(--header-height) -mx-1.5 max-desk:hidden',
+          isHidden && 'hidden',
           hasPanel && 'h-[calc(100dvh-var(--header-height))]',
         )}
       >
@@ -79,12 +102,23 @@ export function BrowseLayout(props: Props) {
         {hasPanel && <PanelOverColumn openedAt={panels.openedAt}>{panel}</PanelOverColumn>}
       </div>
       <div className="flex min-w-0 flex-1 flex-col desk:pt-1.5">
-        {!isWide && (
-          <div className="mb-4.5 desk:hidden">
+        {(!isWide || isHidden) && (
+          <div className={cn('mb-4.5', isHidden ? 'desk:max-w-80' : 'desk:hidden')}>
             <ReportTypeTabs controls={controls} summary={summary} />
           </div>
         )}
         <div className="flex flex-wrap items-center gap-x-4 gap-y-3 desk:min-h-12.5">
+          {isHidden && (
+            <Button
+              ref={showButtonRef}
+              variant="secondary"
+              icon={SlidersHorizontal}
+              onClick={() => setIsHidden(false)}
+              className="max-desk:hidden"
+            >
+              Show filters
+            </Button>
+          )}
           <h1
             id={RESULT_TITLE_ID}
             tabIndex={-1}
@@ -93,7 +127,7 @@ export function BrowseLayout(props: Props) {
           >
             {props.title}
           </h1>
-          {controls.activeCount > 1 && (
+          {controls.activeCount > 1 && !isHidden && (
             <Button variant="link" onClick={props.onClear} className="px-2 max-desk:hidden">
               Clear all
             </Button>
@@ -102,7 +136,7 @@ export function BrowseLayout(props: Props) {
             {search}
           </div>
           <div className="max-desk:hidden">{props.wideControls}</div>
-          <div className="w-full empty:hidden desk:hidden">
+          <div className={cn('w-full empty:hidden', !isHidden && 'desk:hidden')}>
             <FilterChips controls={controls} onClear={props.onClear} />
           </div>
         </div>

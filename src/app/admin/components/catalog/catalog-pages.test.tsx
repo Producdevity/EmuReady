@@ -11,6 +11,7 @@ import AdminSystemsClientPage from '@/app/admin/systems/AdminSystemsClientPage'
 import { ConfirmDialogProvider } from '@/components/ui'
 import { LOOKUP_PAGINATION } from '@/data/constants'
 import { type ApiAnswers, createApiWrapper } from '@/test/api'
+import { PERMISSIONS } from '@/utils/permission-system'
 
 vi.mock('next/navigation', () => ({
   useSearchParams: () => new URLSearchParams(window.location.search),
@@ -76,8 +77,38 @@ describe('catalog page', () => {
 
     await user.type(await screen.findByRole('textbox', { name: 'Name' }), ' draft')
     await user.click(screen.getByRole('button', { name: /PlayStation Vita/ }))
+    await user.click(await screen.findByRole('button', { name: 'Discard changes' }))
+
+    await waitFor(() =>
+      expect(screen.getByRole('textbox', { name: 'Name' })).toHaveValue('PlayStation Vita'),
+    )
+  })
+
+  it.each([/PlayStation Vita/, 'Add system'])(
+    'keeps unsaved changes when %s is pressed',
+    async (name) => {
+      const user = showSystems()
+
+      await user.type(await screen.findByRole('textbox', { name: 'Name' }), ' draft')
+      await user.click(screen.getByRole('button', { name }))
+      await user.click(await screen.findByRole('button', { name: 'Keep editing' }))
+
+      expect(screen.getByRole('textbox', { name: 'Name' })).toHaveValue('Nintendo Switch draft')
+    },
+  )
+
+  it('does not ask after the changes were saved or taken back', async () => {
+    const user = showSystems()
+    const name = await screen.findByRole('textbox', { name: 'Name' })
+
+    await user.type(name, '!')
+    await user.click(screen.getByRole('button', { name: 'Save changes' }))
+    await waitFor(() => expect(update).toHaveBeenCalledOnce())
+    await user.type(name, '!{Backspace}')
+    await user.click(screen.getByRole('button', { name: /PlayStation Vita/ }))
 
     expect(screen.getByRole('textbox', { name: 'Name' })).toHaveValue('PlayStation Vita')
+    expect(screen.queryByRole('alertdialog')).toBeNull()
   })
 
   it('says what is missing before it adds an entry', async () => {
@@ -274,6 +305,7 @@ describe('ratings', () => {
 
   function showRatings() {
     return show(<AdminPerformanceClientPage />, {
+      'users.me': () => ({ id: 'viewer', permissions: [PERMISSIONS.MANAGE_SYSTEMS] }),
       'performanceScales.getWithCounts': () => ratings,
       'performanceScales.get': () => ratings,
       'performanceScales.stats': stats,

@@ -224,7 +224,7 @@ export default function AdminEntitlementsClientPage() {
                 icon={X}
                 label="Revoke"
                 isDanger
-                onSelect={() => void revoke(entitlement.id, getUserName(entitlement.user))}
+                onSelect={() => void revoke(entitlement, getUserName(entitlement.user))}
               />
             ) : (
               <ActionMenuItem

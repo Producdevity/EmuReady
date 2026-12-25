@@ -1,7 +1,6 @@
 import { ChevronRight } from 'lucide-react'
-import { joinNames } from '@/features/reports/browse/client/filters/filter-text'
 import { type SettingField } from '@/features/reports/browse/shared/report-browse.schemas'
-import { formatCountLabel } from '@/utils/text'
+import { formatCountLabel, joinNames } from '@/utils/text'
 
 interface Props {
   field: SettingField

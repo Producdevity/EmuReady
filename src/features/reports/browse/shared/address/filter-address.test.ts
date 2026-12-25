@@ -44,13 +44,13 @@ const everyFilter: { filters: ReportFilters; query: string }[] = [
         { fieldId: a, values: ['turnip 25.3', 'a, b: 100%'] },
         { fieldId: b, values: ['on'] },
       ],
-      minRating: 2,
+      ratings: [2, 3],
       onlyMine: true,
     }),
     query:
       `search=mario+%26+luigi&deviceIds=${a},${b}&socIds=${a}&sameChip=true&systemIds=${b}` +
       `&emulatorIds=${a}&settings=${a}:turnip+25.3,a%252C+b:+100%2525` +
-      `&settings=${b}:on&minRating=2&myListings=true`,
+      `&settings=${b}:on&minRating=3&maxRating=2&myListings=true`,
   },
   {
     filters: ReportFiltersSchema.parse({
@@ -76,6 +76,12 @@ describe('filters in the address', () => {
     expect(write(ReportFiltersSchema.parse({ type: 'handheld' }), query)).toBe('sort=rating')
   })
 
+  it('writes ratings with a gap one by one', () => {
+    const filters = ReportFiltersSchema.parse({ type: 'handheld', ratings: [1, 4] })
+    expect(write(filters)).toBe('ratings=1,4')
+    expect(read('ratings=1,4')).toEqual(filters)
+  })
+
   it('reads the lists of older addresses', () => {
     const list = encodeURIComponent(JSON.stringify([a, b]))
     const expected = expect.objectContaining({ deviceIds: [a, b] })
@@ -90,6 +96,7 @@ describe('filters in the address', () => {
 
   it.each([
     'deviceIds=undefined&systemIds=[&emulatorIds=,&minRating=9',
+    'minRating=2&maxRating=3&ratings=0',
     'minRating=-1&settings=nothing&search=%20&sameChip=true',
     'minRating=2.5&settings=x:y&myListings=1&deviceIds=%E0%A4%A',
   ])('ignores values that mean nothing: %s', (query) => {

@@ -28,7 +28,7 @@ export type OptionFilter = z.output<typeof OptionFilterSchema>
 
 export const GetReportSummarySchema = z.object({ filters: ReportFiltersSchema })
 
-/** No answer depends on the minimum rating, so moving the slider needs no request. */
+/** No answer depends on the chosen ratings, so moving the slider needs no request. */
 export const ReportSummarySchema = z.object({
   ratings: RatingCountsSchema,
   otherType: RatingCountsSchema,
@@ -149,7 +149,7 @@ const FILTER_CHANGES = [
   ...OPTION_FILTERS,
   'sameChip',
   'memory',
-  'minRating',
+  'ratings',
   'search',
   'settings',
   'onlyMine',

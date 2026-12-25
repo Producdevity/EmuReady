@@ -9,7 +9,7 @@ import { AdminErrorState, AdminPage, SplitView } from '@/components/admin'
 import { Button, ListSkeleton, SegmentedControl, useConfirmDialog } from '@/components/ui'
 import { ConfigJson } from '@/features/emulators/custom-field-config/client/admin/ConfigJson'
 import { type CustomFieldOutput } from '@/features/emulators/custom-field-definitions/shared/definition.schemas'
-import { useOpenEntry } from '@/hooks/admin'
+import { useEditedEntry } from '@/hooks/admin'
 import { api } from '@/lib/api'
 import { roleIncludesRole } from '@/utils/permission-system'
 import { runWithToast } from '@/utils/runWithToast'
@@ -40,7 +40,7 @@ export default function EmulatorCustomFieldsClientPage(props: Props) {
   })
   const utils = api.useUtils()
   const confirm = useConfirmDialog()
-  const openEntry = useOpenEntry(settingsQuery.data)
+  const openEntry = useEditedEntry(settingsQuery.data)
   const deleteSetting = api.customFieldDefinitions.delete.useMutation()
   const [view, setView] = useState<(typeof VIEWS)[number]['value']>('list')
   const [hasJsonDraft, setHasJsonDraft] = useState(false)
@@ -60,7 +60,13 @@ export default function EmulatorCustomFieldsClientPage(props: Props) {
     ])
   }
 
+  async function addSetting(groupId: string | null) {
+    const isOpen = isNew ? await openEntry.leave() : await openEntry.openNew()
+    if (isOpen) setNewGroupId(groupId)
+  }
+
   async function changeView(next: typeof view) {
+    if (view === 'list' && !(await openEntry.leave())) return
     if (
       hasJsonDraft &&
       !(await confirm({
@@ -149,10 +155,7 @@ export default function EmulatorCustomFieldsClientPage(props: Props) {
               groups={groups}
               openId={isNew ? undefined : current?.id}
               onOpen={openEntry.open}
-              onAdd={(groupId) => {
-                setNewGroupId(groupId)
-                openEntry.openNew()
-              }}
+              onAdd={(groupId) => void addSetting(groupId)}
             />
           }
           detail={
@@ -165,13 +168,14 @@ export default function EmulatorCustomFieldsClientPage(props: Props) {
                 control={{
                   entry: current,
                   isInUse: false,
-                  onCancel: openEntry.close,
+                  setHasChanges: openEntry.setHasChanges,
+                  onCancel: openEntry.cancel,
                   onDelete: () => {
                     if (current) void remove(current)
                   },
                   onSaved: async (id) => {
                     await refresh()
-                    if (isNew) openEntry.open(id)
+                    if (isNew) openEntry.openSaved(id)
                   },
                 }}
               />

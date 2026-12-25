@@ -83,3 +83,14 @@ it('refuses a limit that is not a whole number', () => {
   expect(screen.getByLabelText('Limit a week')).toBeInvalid()
   expect(updateQuota).not.toHaveBeenCalled()
 })
+
+it('changes only the expiry of a system key', async () => {
+  showDialog({ isSystemKey: true, expiresAt: new Date(Date.now() + 86_400_000) })
+  expect(screen.queryByLabelText('Limit a month')).not.toBeInTheDocument()
+  fireEvent.change(screen.getByLabelText(/Expires/), { target: { value: '' } })
+  fireEvent.click(screen.getByRole('button', { name: 'Save expiry' }))
+
+  await waitFor(() =>
+    expect(updateQuota).toHaveBeenCalledExactlyOnceWith({ id: KEY.id, expiresAt: null }),
+  )
+})

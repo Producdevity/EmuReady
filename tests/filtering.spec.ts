@@ -25,7 +25,7 @@ test.describe('Report filters', () => {
     for (const name of ['Device or chip', 'System', 'Emulator', 'Emulator settings']) {
       await expect(getFilterRow(page, name)).toBeVisible()
     }
-    await expect(page.getByRole('slider', { name: 'Minimum rating' })).toBeVisible()
+    await expect(page.getByRole('slider', { name: 'Lowest rating' })).toBeVisible()
   })
 
   test('filters by emulator', async ({ page }) => {
@@ -67,10 +67,10 @@ test.describe('Report filters', () => {
     await expect(getFilterRow(page, 'System')).toBeFocused()
   })
 
-  test('filters by the minimum rating with the keyboard', async ({ page }) => {
+  test('filters by the ratings with the keyboard', async ({ page }) => {
     const listingsPage = await openReports(page)
 
-    await page.getByRole('slider', { name: 'Minimum rating' }).focus()
+    await page.getByRole('slider', { name: 'Lowest rating' }).focus()
     await page.keyboard.press('End')
 
     await expect(page).toHaveURL(/[?&]minRating=1/)

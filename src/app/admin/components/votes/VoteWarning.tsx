@@ -1,3 +1,4 @@
+import { SeverityBadge } from '@/app/admin/components/SeverityBadge'
 import { AdminNotice } from '@/components/admin'
 import { type RouterOutput } from '@/types/trpc'
 
@@ -7,18 +8,18 @@ interface Props {
 
 /** What looks unusual about the votes of a user. */
 export function VoteWarning(props: Props) {
-  const [first, ...others] = props.flags
-  if (!first) return null
+  if (props.flags.length === 0) return null
 
   return (
-    <AdminNotice tone="warning" title={first.description} className="mb-6">
-      {others.length > 0 && (
-        <ul>
-          {others.map((flag) => (
-            <li key={flag.type}>{flag.description}</li>
-          ))}
-        </ul>
-      )}
+    <AdminNotice tone="warning" title="These votes look unusual" className="mb-6">
+      <ul className="mt-1 space-y-1">
+        {props.flags.map((flag) => (
+          <li key={flag.type} className="flex flex-wrap items-center gap-x-2 gap-y-1">
+            <SeverityBadge severity={flag.severity} />
+            <span>{flag.description}</span>
+          </li>
+        ))}
+      </ul>
     </AdminNotice>
   )
 }

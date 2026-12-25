@@ -15,7 +15,6 @@ import { GameReportsLayout } from './GameReportsLayout'
 import { GameReportsList } from './GameReportsList'
 import { GameReportsResults } from './GameReportsResults'
 import { MyDevicesFilter } from './MyDevicesFilter'
-import { type GameRating } from './useGameRatings'
 import { handheldReportsInput } from './useGameReportsState'
 import { useMyGameDevices } from './useMyGameDevices'
 
@@ -60,18 +59,6 @@ export function HandheldGameReports(props: GameReportsView) {
     filterAnalytics.select('handheld', 'emulator', namesOf(emulatorOptions, values))
   }
 
-  function handleMinimumChange(ratings: GameRating[]) {
-    state.adjustFilter(
-      'performanceIds',
-      ratings.map((rating) => rating.id),
-    )
-    filterAnalytics.select(
-      'handheld',
-      'performance',
-      ratings.map((rating) => rating.label),
-    )
-  }
-
   function handleMyDevicesToggle() {
     const values = isMyDevicesOn ? [] : myDevices.ids
     state.setFilter('deviceIds', values)
@@ -87,11 +74,7 @@ export function HandheldGameReports(props: GameReportsView) {
     <GameReportsLayout
       tabs={props.tabs}
       overview={
-        <GameRatingOverview
-          performance={facets.performance}
-          selectedIds={state.performanceIds}
-          onMinimumChange={handleMinimumChange}
-        />
+        <GameRatingOverview type="handheld" performance={facets.performance} state={state} />
       }
       filters={
         <GameReportFilters

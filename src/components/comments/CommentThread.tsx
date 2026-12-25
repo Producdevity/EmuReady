@@ -1,12 +1,17 @@
 'use client'
 
+import { useEffect, useEffectEvent } from 'react'
 import { Button, Section, Select, type SelectChoice, Skeleton } from '@/components/ui'
 import { formatCountLabel } from '@/utils/text'
 import { CommentItem } from './CommentItem'
 import { PinnedComment } from './PinnedComment'
 import { type CommentContext, type CommentWithReplies, type PinnedCommentData } from './types'
+import { useLinkedCommentId } from './useLinkedCommentId'
 
-interface Props<TSort extends string> extends Omit<CommentContext, 'pinnedCommentId'> {
+interface Props<TSort extends string> extends Omit<
+  CommentContext,
+  'pinnedCommentId' | 'linkedCommentId'
+> {
   sortOptions: readonly SelectChoice<TSort>[]
   sortBy: TSort
   onSortChange: (sortBy: TSort) => void
@@ -22,7 +27,32 @@ interface Props<TSort extends string> extends Omit<CommentContext, 'pinnedCommen
 
 export function CommentThread<TSort extends string>(props: Props<TSort>) {
   const { comments, pinnedComment } = props
-  const context: CommentContext = { ...props, pinnedCommentId: pinnedComment?.comment.id }
+  const linkedCommentId = useLinkedCommentId()
+  const context: CommentContext = {
+    ...props,
+    pinnedCommentId: pinnedComment?.comment.id,
+    linkedCommentId,
+  }
+  const isLinkedLoaded =
+    linkedCommentId !== undefined &&
+    [pinnedComment?.comment, ...comments, ...comments.flatMap(({ replies }) => replies)].some(
+      (comment) => comment?.id === linkedCommentId,
+    )
+
+  const canFindLinked = linkedCommentId !== undefined && !isLinkedLoaded && props.hasMore
+  const loadMore = useEffectEvent(props.onLoadMore)
+  useEffect(() => {
+    if (canFindLinked && !props.isLoadingMore) loadMore()
+  }, [canFindLinked, props.isLoadingMore])
+
+  useEffect(() => {
+    if (!isLinkedLoaded) return
+    const comment =
+      document.getElementById(`comment-${linkedCommentId}`) ??
+      document.getElementById(`pinned-comment-${linkedCommentId}`)
+    comment?.scrollIntoView()
+  }, [isLinkedLoaded, linkedCommentId])
+
   const count = props.totalCount + (pinnedComment && !pinnedComment.isReply ? 1 : 0)
 
   if (props.isLoading) {

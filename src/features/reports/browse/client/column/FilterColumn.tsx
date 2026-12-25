@@ -1,4 +1,6 @@
+import { PanelLeftClose } from 'lucide-react'
 import { type ReactNode, useRef, useState } from 'react'
+import { Button } from '@/components/ui'
 import { getActiveGroups } from '@/features/reports/browse/client/filters/active-filters'
 import { type FilterSummary } from '@/features/reports/browse/client/filters/useFilterSummary'
 import { type ReportFilterControls } from '@/features/reports/browse/client/filters/useReportFilters'
@@ -22,6 +24,8 @@ export interface FilterColumnProps {
   search?: ReactNode
   /** Leaves out filters that have one answer on the page, such as the system of one game. */
   hidesSystem?: boolean
+  /** Hides the column on a wide screen. */
+  onHide?: () => void
   /** Switches of one list, above "Only my reports". */
   children?: ReactNode
 }
@@ -37,7 +41,20 @@ export function FilterColumn(props: FilterColumnProps) {
 
   return (
     <div className="grid gap-4">
-      <ReportTypeTabs controls={controls} summary={summary} />
+      <div className="flex items-center gap-2 *:first:flex-1">
+        <ReportTypeTabs controls={controls} summary={summary} />
+        {props.onHide && (
+          <Button
+            variant="ghost"
+            size="icon"
+            icon={PanelLeftClose}
+            aria-label="Hide filters"
+            title="Hide filters"
+            onClick={props.onHide}
+            className="-mr-1.5 shrink-0"
+          />
+        )}
+      </div>
       {props.search}
       <RatingFilter controls={controls} summary={summary} />
       <section

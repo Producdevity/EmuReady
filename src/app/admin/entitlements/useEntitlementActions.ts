@@ -1,3 +1,4 @@
+import { type Entitlement } from '@/app/admin/entitlements/entitlement'
 import { useConfirmDialog } from '@/components/ui'
 import { api } from '@/lib/api'
 import { runWithToast } from '@/utils/runWithToast'
@@ -9,17 +10,22 @@ export function useEntitlementActions() {
   const revokeEntitlement = api.adminEntitlements.revoke.useMutation()
   const restoreEntitlement = api.adminEntitlements.restore.useMutation()
 
-  async function revoke(entitlementId: string, userName: string) {
+  async function revoke(entitlement: Pick<Entitlement, 'id' | 'referenceId'>, userName: string) {
     const confirmed = await confirm({
       title: `Revoke the entitlement of ${userName}?`,
-      description: `${userName} can no longer download beta versions with it. You can restore it.`,
+      description: [
+        `${userName} can no longer download beta versions with it. You can restore it.`,
+        entitlement.referenceId && 'An admin can then give its reference to another account.',
+      ]
+        .filter(Boolean)
+        .join(' '),
       confirmText: 'Revoke entitlement',
       cancelText: 'Keep entitlement',
       confirmVariant: 'danger',
     })
     if (!confirmed) return false
     const succeeded = await runWithToast(async () => {
-      await revokeEntitlement.mutateAsync({ entitlementId })
+      await revokeEntitlement.mutateAsync({ entitlementId: entitlement.id })
       return 'Entitlement revoked'
     }, 'Failed to revoke the entitlement')
     await utils.adminEntitlements.invalidate()

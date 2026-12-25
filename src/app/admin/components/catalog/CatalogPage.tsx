@@ -13,7 +13,7 @@ import {
 import { type SplitListRowContent } from '@/components/admin/SplitListRow'
 import { Button, FilterSelect, useConfirmDialog } from '@/components/ui'
 import { type SelectChoice } from '@/components/ui/form/Select'
-import { useOpenEntry, useSelection, useSortSelect } from '@/hooks/admin'
+import { useEditedEntry, useSelection, useSortSelect } from '@/hooks/admin'
 import { type UseAdminTableReturn } from '@/hooks/admin/useAdminTable'
 import { runWithToast } from '@/utils/runWithToast'
 import { type CatalogFormControl } from './catalog.types'
@@ -42,6 +42,8 @@ interface Props<TEntry extends { id: string }, TSortField extends string> {
   isInUse: (entry: TEntry) => boolean
   /** Deletes the entry after the person confirmed it. */
   remove: (entry: TEntry) => Promise<unknown>
+  /** What the question before deleting says. */
+  deleteNote?: string
   /** False stops the usual question, because the page asks in its own way. */
   shouldConfirmDelete?: (entry: TEntry) => boolean
   refresh: () => Promise<unknown>
@@ -58,7 +60,7 @@ export function CatalogPage<TEntry extends { id: string }, TSortField extends st
   props: Props<TEntry, TSortField>,
 ) {
   const { noun, table, canChange = true } = props
-  const openEntry = useOpenEntry(props.entries)
+  const openEntry = useEditedEntry(props.entries)
   const sortSelect = useSortSelect(table, props.sortFields)
   const confirm = useConfirmDialog()
   const { current, isNew } = openEntry
@@ -71,7 +73,7 @@ export function CatalogPage<TEntry extends { id: string }, TSortField extends st
     if (props.shouldConfirmDelete?.(entry) === false) return
     const confirmed = await confirm({
       title: `Delete ${props.renderRow(entry).title}?`,
-      description: 'You cannot undo this.',
+      description: props.deleteNote ?? 'You cannot undo this.',
       confirmText: `Delete ${noun}`,
       cancelText: `Keep ${noun}`,
       confirmVariant: 'danger',
@@ -93,9 +95,10 @@ export function CatalogPage<TEntry extends { id: string }, TSortField extends st
           isInUse: current ? props.isInUse(current) : false,
           onSaved: async (id) => {
             await props.refresh()
-            if (isNew) openEntry.open(id)
+            if (isNew) openEntry.openSaved(id)
           },
-          onCancel: openEntry.close,
+          setHasChanges: openEntry.setHasChanges,
+          onCancel: openEntry.cancel,
           onDelete: () => {
             if (current) void remove(current)
           },
@@ -109,7 +112,7 @@ export function CatalogPage<TEntry extends { id: string }, TSortField extends st
       isHeaderHiddenOnPhone={openEntry.openId !== null}
       actions={
         canChange && (
-          <Button icon={Plus} onClick={openEntry.openNew}>
+          <Button icon={Plus} onClick={() => void openEntry.openNew()}>
             {`Add ${noun}`}
           </Button>
         )
@@ -147,6 +150,7 @@ export function CatalogPage<TEntry extends { id: string }, TSortField extends st
               getName={(entry) => props.renderRow(entry).title}
               isInUse={props.isInUse}
               remove={props.remove}
+              deleteNote={props.deleteNote}
               onDone={props.refresh}
             />
           )

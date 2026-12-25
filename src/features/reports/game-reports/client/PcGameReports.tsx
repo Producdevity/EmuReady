@@ -23,7 +23,6 @@ import { GameReportFilters } from './GameReportFilters'
 import { GameReportsLayout } from './GameReportsLayout'
 import { GameReportsList } from './GameReportsList'
 import { GameReportsResults } from './GameReportsResults'
-import { type GameRating } from './useGameRatings'
 import { pcReportsInput } from './useGameReportsState'
 
 const PC_OS_VALUES = new Set<string>(Object.values(PcOs))
@@ -74,18 +73,6 @@ export function PcGameReports(props: GameReportsView) {
     filterAnalytics.select('pc', 'emulator', namesOf(emulatorOptions, values))
   }
 
-  function handleMinimumChange(ratings: GameRating[]) {
-    state.adjustFilter(
-      'performanceIds',
-      ratings.map((rating) => rating.id),
-    )
-    filterAnalytics.select(
-      'pc',
-      'performance',
-      ratings.map((rating) => rating.label),
-    )
-  }
-
   function handleClearFilters() {
     state.clearFilters()
     filterAnalytics.clearAll('pc')
@@ -94,13 +81,7 @@ export function PcGameReports(props: GameReportsView) {
   return (
     <GameReportsLayout
       tabs={props.tabs}
-      overview={
-        <GameRatingOverview
-          performance={facets.performance}
-          selectedIds={state.performanceIds}
-          onMinimumChange={handleMinimumChange}
-        />
-      }
+      overview={<GameRatingOverview type="pc" performance={facets.performance} state={state} />}
       filters={
         <GameReportFilters
           activeCount={activeCount}

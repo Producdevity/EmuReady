@@ -27,6 +27,7 @@ export function SystemForm(props: Props) {
     <CatalogForm
       noun="system"
       control={props.control}
+      draft={draft}
       check={check}
       save={save}
       note="A system with games cannot be deleted."

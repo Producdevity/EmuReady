@@ -96,6 +96,8 @@ it('shows the votes of the user in the address with the votes that are not count
   renderPage(`/admin/vote-investigation?userId=${TEST_USER_ID}`)
 
   expect(await screen.findByText('31 votes within 5 minutes')).toBeInTheDocument()
+  expect(screen.getByText('High risk')).toBeInTheDocument()
+  expect(screen.getByText(/No, 2%/)).toBeInTheDocument()
   expect(await screen.findByText('Not counted')).toBeInTheDocument()
   expect(screen.getByText('AYN Odin 2, Eden')).toBeInTheDocument()
   expect(screen.getByText('31 Yes, 0 No, 14% of all votes')).toBeInTheDocument()

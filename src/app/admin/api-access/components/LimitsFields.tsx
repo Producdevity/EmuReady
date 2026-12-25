@@ -1,5 +1,6 @@
 import { type LimitsDraft, type LimitsErrors } from '@/app/admin/api-access/key-limits'
 import { FormField, Input } from '@/components/ui'
+import { ExpiryField } from './ExpiryField'
 
 const LIMITS = [
   { key: 'monthlyQuota', label: 'Limit a month' },
@@ -35,16 +36,11 @@ export function LimitsFields(props: Props) {
             )}
           </FormField>
         ))}
-        <FormField label="Expires" note="optional" error={errors.expiresAt}>
-          {(field) => (
-            <Input
-              {...field}
-              type="datetime-local"
-              value={draft.expiresAt}
-              onChange={(event) => onChange({ expiresAt: event.target.value })}
-            />
-          )}
-        </FormField>
+        <ExpiryField
+          value={draft.expiresAt}
+          error={errors.expiresAt}
+          onChange={(expiresAt) => onChange({ expiresAt })}
+        />
       </div>
       {!props.isUnlimited && <p className="text-sm text-soft">0 means no limit.</p>}
     </div>

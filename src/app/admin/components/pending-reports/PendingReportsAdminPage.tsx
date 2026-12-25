@@ -20,6 +20,7 @@ import { RatingMark } from '@/app/admin/components/RatingMark'
 import { type ReportStats } from '@/app/admin/components/report-stats'
 import { ADMIN_ROUTES } from '@/app/admin/config/routes'
 import { confirmBulkApproval } from '@/app/admin/utils'
+import { getAuthorName } from '@/app/admin/utils/user-name'
 import {
   AdminPage,
   type AdminListQuery,
@@ -45,6 +46,7 @@ import { hasPermission, PERMISSIONS } from '@/utils/permission-system'
 import { runWithToast } from '@/utils/runWithToast'
 import { formatCountLabel } from '@/utils/text'
 import { ApprovalStatus } from '@orm'
+import { isAuthorBanned } from './is-author-banned'
 import { PendingReportCard } from './PendingReportCard'
 import { RiskIcon } from './RiskIcon'
 import { type PendingReportsState } from './usePendingReportsState'
@@ -161,6 +163,10 @@ export function PendingReportsAdminPage<
         throw error
       }),
     getTitle,
+    getOtherResult: (report, decision) =>
+      isApproval(decision) && isAuthorBanned(report)
+        ? 'rejected, because its author is banned'
+        : undefined,
     send,
     refresh: props.refresh,
     reasons: REJECTION_REASONS,
@@ -307,7 +313,7 @@ export function PendingReportsAdminPage<
           title: report.game.title,
           detail: [
             ...props.getHardware(report).map((part) => part.value),
-            report.author?.name ?? 'Deleted user',
+            getAuthorName(report.author),
           ].join(', '),
           leading: <GameCover game={report.game} className="max-sm:hidden" />,
           trailing: (

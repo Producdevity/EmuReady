@@ -1,8 +1,8 @@
 import { describe, expect, it } from 'vitest'
 import { ReportFiltersSchema } from '@/features/reports/browse/shared/report-filters.schemas'
-import { fitColumns, getSameColumns, MAX_COLUMNS, REPORT_COLUMNS } from './report-columns'
+import { fitColumns, getColumns, getSameColumns, MAX_COLUMNS } from './report-columns'
 
-const defaults = REPORT_COLUMNS.handheld.signedIn.filter(
+const defaults = getColumns('handheld', 'signedIn').filter(
   (column) => column.defaultVisible !== false,
 )
 
@@ -28,7 +28,7 @@ describe('fitColumns', () => {
   })
 
   it('prefers a column that someone added to the default ones', () => {
-    const cpu = REPORT_COLUMNS.pc.signedIn.filter(
+    const cpu = getColumns('pc', 'signedIn').filter(
       (column) => column.defaultVisible !== false || column.key === 'cpu',
     )
     const keys = fitColumns(cpu, 800).map((column) => column.key)
@@ -41,7 +41,7 @@ describe('fitColumns', () => {
   })
 
   it.each(['handheld', 'pc'] as const)('has room for the most columns of a %s list', (type) => {
-    const widest = REPORT_COLUMNS[type].signedIn
+    const widest = getColumns(type, 'signedIn')
       .toSorted((a, b) => b.minWidth - a.minWidth)
       .slice(0, MAX_COLUMNS)
     expect(fitColumns(widest, 872)).toHaveLength(MAX_COLUMNS)

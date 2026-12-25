@@ -20,3 +20,8 @@ export function reportHref(reportType: ListingType, reportId: string): string {
 export function editReportHref(reportType: ListingType, reportId: string): string {
   return `${reportHref(reportType, reportId)}/edit`
 }
+
+/** For staff, who may edit the reports of others. */
+export function adminEditReportHref(reportType: ListingType, reportId: string): string {
+  return `/admin${editReportHref(reportType, reportId)}`
+}

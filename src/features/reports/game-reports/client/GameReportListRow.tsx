@@ -4,8 +4,9 @@ import { MessageSquare } from 'lucide-react'
 import Link from 'next/link'
 import { EmulatorLogo } from '@/components/icons'
 import { ReportAuthor } from '@/components/listings/ReportAuthor'
+import { RowTooltip } from '@/components/listings/RowTooltip'
 import { EditButton, LocalizedDate, RatingRail, VerifiedDeveloperBadge } from '@/components/ui'
-import { REPORT_KINDS, reportHref } from '@/data/report-kinds'
+import { adminEditReportHref, reportHref } from '@/data/report-kinds'
 import { type GameReportRow } from '@/features/reports/game-reports/shared/game-report-list.schemas'
 import { cn } from '@/lib/utils'
 import { type ListingType } from '@/schemas/common'
@@ -25,6 +26,7 @@ interface Props {
 
 export function GameReportListRow(props: Props) {
   const { type, report, hardware } = props
+  const href = reportHref(type, report.id)
 
   return (
     <li
@@ -34,10 +36,7 @@ export function GameReportListRow(props: Props) {
       )}
     >
       <div className="min-w-0">
-        <Link
-          href={reportHref(type, report.id)}
-          className="font-semibold wrap-anywhere after:absolute after:inset-0"
-        >
+        <Link href={href} className="font-semibold wrap-anywhere after:absolute after:inset-0">
           {hardware.name}
         </Link>
         {hardware.details && <p className="text-sm text-soft">{hardware.details}</p>}
@@ -50,8 +49,14 @@ export function GameReportListRow(props: Props) {
       </div>
 
       <div className="col-start-2 row-start-1 @min-[46rem]:col-start-3">
-        <p title={report.performance.description ?? undefined} className="font-semibold">
-          {report.performance.label}
+        <p className="font-semibold">
+          {report.performance.description ? (
+            <RowTooltip href={href} text={report.performance.description}>
+              {report.performance.label}
+            </RowTooltip>
+          ) : (
+            report.performance.label
+          )}
         </p>
         <RatingRail rank={report.performance.rank} className="mt-0.5" />
       </div>
@@ -72,7 +77,9 @@ export function GameReportListRow(props: Props) {
       </div>
 
       <div className="text-sm text-soft">
-        <LocalizedDate date={report.createdAt} format="date" />
+        <RowTooltip href={href} text={<LocalizedDate date={report.createdAt} format="dateTime" />}>
+          <LocalizedDate date={report.createdAt} format="date" />
+        </RowTooltip>
         {report.commentCount > 0 && (
           <span className="flex items-center gap-1">
             <MessageSquare aria-hidden className="size-3.5" />
@@ -84,10 +91,7 @@ export function GameReportListRow(props: Props) {
 
       {props.canEdit && (
         <div className="relative justify-self-end @max-[46rem]:col-start-2">
-          <EditButton
-            href={`/admin${REPORT_KINDS[type].path}/${report.id}/edit`}
-            title="Edit report"
-          />
+          <EditButton href={adminEditReportHref(type, report.id)} title="Edit report" />
         </div>
       )}
     </li>

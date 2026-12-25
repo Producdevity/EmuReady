@@ -1,6 +1,5 @@
 import { X } from 'lucide-react'
 import { Button } from '@/components/ui'
-import { RATING_COUNT } from '@/data/ratings'
 import {
   type ActiveGroup,
   getActiveGroups,
@@ -8,6 +7,7 @@ import {
 import { useRatingLabels } from '@/features/reports/browse/client/filters/useRatingLabels'
 import { type ReportFilterControls } from '@/features/reports/browse/client/filters/useReportFilters'
 import { cn } from '@/lib/utils'
+import { shownRatingsText } from '@/utils/shown-ratings'
 
 interface Props {
   controls: ReportFilterControls
@@ -22,16 +22,15 @@ export function FilterChips(props: Props) {
   if (groups.length === 0) return null
 
   function getOtherGroups(): ActiveGroup[] {
-    const ratingLabel = ratingLabels.get(filters.minRating)
     const others: ActiveGroup[] = []
-    if (filters.minRating < RATING_COUNT && ratingLabel) {
+    if (filters.ratings.length > 0 && ratingLabels.size > 0) {
       others.push({
-        id: 'minRating',
+        id: 'ratings',
         values: [
           {
-            id: 'minRating',
-            label: filters.minRating === 1 ? ratingLabel : `${ratingLabel} or better`,
-            filtersWithout: { ...filters, minRating: RATING_COUNT },
+            id: 'ratings',
+            label: shownRatingsText(filters.ratings, (rank) => ratingLabels.get(rank) ?? ''),
+            filtersWithout: { ...filters, ratings: [] },
             eventWithout: { name: 'performance', labels: [] },
           },
         ],

@@ -17,6 +17,7 @@ import {
 } from '@/features/reports/shared/address-params'
 import { GpuFilterIdSchema } from '@/features/reports/shared/pc-graphics'
 import { MAX_INT32 } from '@/schemas/common'
+import { getRatingEnds, isRatingRange, ratingsBetween } from '@/utils/shown-ratings'
 import { PcOs } from '@orm'
 
 const HANDHELD_KEYS = ['deviceIds', 'socIds', 'sameChip'] as const
@@ -24,6 +25,8 @@ const PC_KEYS = ['gpuIds', 'cpuIds', 'minMemory', 'maxMemory', 'os'] as const
 const SHARED_KEYS = [
   'search',
   'minRating',
+  'maxRating',
+  'ratings',
   'systemIds',
   'emulatorIds',
   'settings',
@@ -47,9 +50,27 @@ function readMemory(params: URLSearchParams, key: string): number | null {
   return amount !== null && amount > 0 && amount <= MAX_INT32 ? amount : null
 }
 
-function readRating(params: URLSearchParams): number {
-  const rank = readWholeNumber(params, 'minRating')
-  return rank !== null && rank >= 1 && rank <= RATING_COUNT ? rank : RATING_COUNT
+const RankSchema = z.coerce.number().int().min(1).max(RATING_COUNT)
+
+function readRank(params: URLSearchParams, key: string): number | null {
+  return RankSchema.nullable().catch(null).parse(readWholeNumber(params, key))
+}
+
+/** `minRating` and `maxRating` are the two ends, `ratings` are ranks with a gap between them. */
+function readRatings(params: URLSearchParams): number[] {
+  const listed = validValues(readList(params, 'ratings'), RankSchema, RATING_COUNT)
+  if (listed.length > 0) return listed.length < RATING_COUNT ? listed : []
+  const worst = readRank(params, 'minRating') ?? RATING_COUNT
+  const best = readRank(params, 'maxRating') ?? 1
+  return best <= worst ? ratingsBetween({ worst, best }) : []
+}
+
+function writeRatings(params: URLSearchParams, ratings: number[]) {
+  if (ratings.length === 0) return
+  if (!isRatingRange(ratings)) return writeParam(params, 'ratings', ratings)
+  const { worst, best } = getRatingEnds(ratings)
+  writeParam(params, 'minRating', worst < RATING_COUNT ? worst : null)
+  writeParam(params, 'maxRating', best > 1 ? best : null)
 }
 
 /** One parameter per setting: `settings=<field id>:<value>,<value>`. */
@@ -77,7 +98,7 @@ export function readFilters(params: URLSearchParams, type: ReportFilters['type']
   const shared = {
     search: (params.get('search') ?? '').trim().slice(0, MAX_SEARCH_LENGTH),
     searchTitles: false,
-    minRating: readRating(params),
+    ratings: readRatings(params),
     systemIds: systemIds.length > 0 ? systemIds : readIds(params, 'systemId'),
     emulatorIds,
     settings: emulatorIds.length === 1 ? readSettings(params) : [],
@@ -132,7 +153,7 @@ export function writeFilters(params: URLSearchParams, filters: ReportFilters) {
       params.append('settings', `${setting.fieldId}:${values}`)
     }
   }
-  writeParam(params, 'minRating', filters.minRating < RATING_COUNT ? filters.minRating : null)
+  writeRatings(params, filters.ratings)
   writeParam(params, 'myListings', filters.onlyMine || null)
 }
 
@@ -145,7 +166,7 @@ export function hasFilterParams(params: URLSearchParams): boolean {
 
 /** Older addresses list every rating by its database ID. */
 export function readOldRatingIds(params: URLSearchParams): number[] {
-  if (params.has('minRating')) return []
+  if (['minRating', 'maxRating', 'ratings'].some((key) => params.has(key))) return []
   return validValues(readList(params, 'performanceIds'), OldRatingIdSchema, MAX_FILTER_VALUES)
 }
 

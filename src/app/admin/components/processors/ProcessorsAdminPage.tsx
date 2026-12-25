@@ -1,6 +1,7 @@
 'use client'
 
 import { BrandFilter, CatalogPage } from '@/app/admin/components/catalog'
+import { getDeleteNote } from '@/app/admin/utils'
 import { CpuSortFieldSchema } from '@/features/hardware/cpu/shared/cpu.schemas'
 import { useAdminTable } from '@/hooks/admin'
 import { api } from '@/lib/api'
@@ -86,6 +87,7 @@ export function ProcessorsAdminPage(props: Props) {
         title: brandedName(processor),
         count: formatCountLabel('report', processor.pcListingCount),
       })}
+      deleteNote={getDeleteNote(noun)}
       isInUse={(processor) => processor.pcListingCount > 0}
       remove={(processor) =>
         isCpu

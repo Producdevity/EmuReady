@@ -26,8 +26,8 @@ const SharedFilterFields = {
   search: z.string().trim().max(MAX_SEARCH_LENGTH).default(''),
   /** Search game titles only, instead of also emulators, hardware and notes. */
   searchTitles: z.boolean().default(false),
-  /** The worst rating that is still shown, as a rank: 1 is Perfect, the last one shows all. */
-  minRating: z.number().int().min(1).max(RATING_COUNT).default(RATING_COUNT),
+  /** The ratings that are shown, as ranks: 1 is Perfect. None means all of them. */
+  ratings: z.array(z.number().int().min(1).max(RATING_COUNT)).max(RATING_COUNT).default([]),
   systemIds: IdsSchema,
   emulatorIds: IdsSchema,
   settings: z.array(SettingFilterSchema).max(MAX_FILTER_VALUES).default([]),

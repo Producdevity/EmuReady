@@ -6,6 +6,7 @@ import { CatalogControls } from '@/components/catalog/CatalogControls'
 import { CatalogGroup } from '@/components/catalog/CatalogGroup'
 import { CatalogGroups } from '@/components/catalog/CatalogGroups'
 import { CatalogLayout } from '@/components/catalog/CatalogLayout'
+import { getFirstLetter } from '@/components/catalog/first-letter'
 import { ReportCount } from '@/components/catalog/ReportCount'
 import { useCatalogSections } from '@/components/catalog/useCatalogSections'
 import { useCatalogUrl } from '@/components/catalog/useCatalogUrl'
@@ -28,6 +29,7 @@ import { formatCountLabel } from '@/utils/text'
 import { type BrandLetter, getBrandLetters } from './brand-letters'
 import { BrandLetters } from './components/BrandLetters'
 import { DeviceDetail } from './components/DeviceDetail'
+import { DEVICE_ORDERS, DEVICE_SORTS } from './device-orders'
 
 const PAGE_SIZE = 60
 const MOST_REPORTED_COUNT = 5
@@ -40,6 +42,7 @@ export function DevicesPage() {
   const catalog = useCatalogUrl({
     path: '/devices',
     detailParam: 'deviceId',
+    orders: DEVICE_ORDERS,
   })
   const isWide = useMediaQuery(WIDE_QUERY)
   const letterToShow = useRef<string | null>(null)
@@ -52,8 +55,7 @@ export function DevicesPage() {
     {
       search: catalog.searchedText || undefined,
       socId,
-      sortField: catalog.order === 'reports' ? 'listings' : 'brand',
-      sortDirection: catalog.order === 'reports' ? 'desc' : 'asc',
+      ...DEVICE_SORTS[catalog.order],
       page: catalog.page,
       limit: PAGE_SIZE,
     },
@@ -66,6 +68,7 @@ export function DevicesPage() {
   const devicesPerBrand = new Map(brands.map((brand) => [brand.name, brand._count.devices]))
   const deviceCount = brands.reduce((sum, brand) => sum + brand._count.devices, 0)
   const isInBrandOrder = catalog.order === 'name' && !catalog.search && !socId
+  const isUnderBrand = DEVICE_SORTS[catalog.order].sortField === 'brand'
   const hasShortcuts = isInBrandOrder && catalog.page === 1
 
   const myDevices = useMyDevices()
@@ -99,7 +102,13 @@ export function DevicesPage() {
   }
 
   function getHeading(device: (typeof devices)[number]) {
-    return catalog.order === 'reports' ? 'Most reports first' : device.brand.name
+    const { sortField, sortDirection } = DEVICE_SORTS[catalog.order]
+    if (sortField === 'listings') {
+      return sortDirection === 'desc' ? 'Most reports first' : 'Fewest reports first'
+    }
+    if (sortField === 'modelName') return getFirstLetter(device.modelName)
+    if (sortField === 'soc') return device.soc?.name ?? 'No chip'
+    return device.brand.name
   }
 
   return (
@@ -187,8 +196,8 @@ export function DevicesPage() {
                 <ListRow
                   key={device.id}
                   {...getRowProps('all', device.id)}
-                  title={catalog.order === 'reports' ? brandedName(device) : device.modelName}
-                  detail={device.soc?.name}
+                  title={isUnderBrand ? device.modelName : brandedName(device)}
+                  detail={DEVICE_SORTS[catalog.order].sortField === 'soc' ? null : device.soc?.name}
                   trailing={<ReportCount count={device._count.listings} />}
                 />
               )}

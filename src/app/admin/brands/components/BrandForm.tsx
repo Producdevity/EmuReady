@@ -26,6 +26,7 @@ export function BrandForm(props: Props) {
     <CatalogForm
       noun="brand"
       control={props.control}
+      draft={draft}
       check={check}
       save={save}
       note="Used by devices, CPUs and GPUs. A brand in use cannot be deleted."

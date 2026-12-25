@@ -21,7 +21,7 @@ const handheld = ReportFiltersSchema.parse({
   sameChip: true,
   emulatorIds: [id],
   settings: [{ fieldId: id, values: ['on'] }],
-  minRating: 2,
+  ratings: [1, 2],
 })
 
 describe('onHardware', () => {
@@ -30,7 +30,7 @@ describe('onHardware', () => {
     expect(hasHardware(handheld)).toBe(true)
     expect(hasHardware(onHardware(handheld))).toBe(false)
 
-    const pc = ReportFiltersSchema.parse({ type: 'pc', cpuIds: [id], minRating: 2 })
+    const pc = ReportFiltersSchema.parse({ type: 'pc', cpuIds: [id], ratings: [1, 2] })
     expect(onHardware(pc, [id])).toEqual({ ...pc, gpuIds: [id], cpuIds: [] })
   })
 })
@@ -59,7 +59,7 @@ describe('possibleFilterChanges', () => {
       'deviceIds',
       'emulatorIds',
       'settings',
-      'minRating',
+      'ratings',
     ])
   })
 
@@ -124,7 +124,7 @@ describe('withSetting', () => {
 it.each([
   { filters: { systemIds: [id], search: 'zelda' }, hides: false },
   { filters: { deviceIds: [id] }, hides: true },
-  { filters: { minRating: 3 }, hides: true },
+  { filters: { ratings: [1, 2, 3] }, hides: true },
 ])('knows whether $filters hides games without reports', ({ filters, hides }) => {
   expect(
     hidesGamesWithoutReports(ReportFiltersSchema.parse({ type: 'handheld', ...filters })),

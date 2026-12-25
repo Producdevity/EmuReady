@@ -1,6 +1,7 @@
 'use client'
 
 import { BrandFilter, CatalogPage } from '@/app/admin/components/catalog'
+import { getDeleteNote } from '@/app/admin/utils'
 import { useAdminTable } from '@/hooks/admin'
 import { api } from '@/lib/api'
 import { DeviceSortField } from '@/schemas/device'
@@ -68,6 +69,7 @@ export default function AdminDevicesClientPage() {
         detail: device.soc ? getSocLabel(device.soc) : 'No chip',
         count: formatCountLabel('report', device._count.listings),
       })}
+      deleteNote={getDeleteNote('device')}
       isInUse={(device) => device._count.listings > 0}
       remove={(device) => deleteDevice.mutateAsync({ id: device.id })}
       refresh={() => utils.devices.invalidate()}

@@ -24,3 +24,12 @@ export function bytesToHuman(bytes?: number): string | null {
   const val = bytes / Math.pow(1024, i)
   return `${val.toFixed(1)} ${sizes[i]}`
 }
+
+const NAMES_SHOWN = 2
+
+/** "A", "A or B", "A, B or 2 more". */
+export function joinNames(names: readonly string[]): string {
+  if (names.length <= NAMES_SHOWN) return names.join(' or ')
+  const shown = names.slice(0, NAMES_SHOWN).join(', ')
+  return `${shown} or ${names.length - NAMES_SHOWN} more`
+}

@@ -48,6 +48,7 @@ export function BadgeForm(props: Props) {
     <CatalogForm
       noun="badge"
       control={props.control}
+      draft={draft}
       check={check}
       save={save}
       note="A badge that users have cannot be deleted. Turn it off instead."

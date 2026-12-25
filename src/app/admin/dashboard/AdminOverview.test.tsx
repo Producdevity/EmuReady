@@ -15,7 +15,14 @@ const activity = {
   recentReports: [],
   recentBans: [],
   permissions: { canSeeUsers: true, canSeeReports: true, canSeeBans: true },
-  platformStats: { newUsersCount: 3, newListingsCount: 2, newPcListingsCount: 1 },
+  platformStats: {
+    newUsersCount: 3,
+    newUsersChange: 50,
+    newListingsCount: 2,
+    newListingsChange: -33,
+    newPcListingsCount: 1,
+    newPcListingsChange: 0,
+  },
 }
 const dashboard = vi.fn<(input: unknown) => unknown>()
 
@@ -51,6 +58,10 @@ describe('AdminOverview', () => {
     const user = userEvent.setup()
     show([PERMISSIONS.VIEW_STATISTICS])
     expect(await screen.findByRole('heading', { name: 'New users, 3' })).toBeInTheDocument()
+    expect(screen.getByText('+50% compared with the 24 hours before')).toBeInTheDocument()
+    expect(
+      screen.getByText('Handheld 2 (-33%), PC 1 (0%), compared with the 24 hours before'),
+    ).toBeInTheDocument()
 
     await user.click(screen.getByRole('radio', { name: '7 days' }))
 

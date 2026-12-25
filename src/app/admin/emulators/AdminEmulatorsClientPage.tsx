@@ -3,6 +3,7 @@
 import { Pencil, Plus, SlidersHorizontal, Trash2 } from 'lucide-react'
 import { useMemo, useState } from 'react'
 import { ADMIN_ROUTES } from '@/app/admin/config/routes'
+import { getDeleteNote } from '@/app/admin/utils'
 import {
   type AdminColumn,
   AdminPage,
@@ -105,7 +106,7 @@ export default function AdminEmulatorsClientPage() {
     if (emulator._count.listings > 0) return setEmulatorInUse(emulator)
     const confirmed = await confirm({
       title: `Delete ${emulator.name}?`,
-      description: 'Its settings are deleted too. You cannot undo this.',
+      description: `Its settings are deleted too. ${getDeleteNote('emulator')}`,
       confirmText: 'Delete emulator',
       cancelText: 'Keep emulator',
       confirmVariant: 'danger',

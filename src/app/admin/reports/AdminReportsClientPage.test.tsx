@@ -89,7 +89,12 @@ describe('flagged reports', () => {
 
     const link = await screen.findByRole('link', { name: /Elden Ring/ })
     expect(link).toHaveAttribute('href', `/listings/${report.id}`)
-    expect(link).toHaveTextContent('Handheld Report, Brand Odin 2, Eden, by LunaPad')
+    expect(link).toHaveTextContent('Handheld Report, Brand Odin 2, Eden')
+    expect(screen.getByRole('link', { name: 'LunaPad' })).toHaveAttribute(
+      'href',
+      expect.stringMatching(/users\//),
+    )
+    expect(screen.getByRole('button', { name: 'Copy the flag ID' })).toHaveTextContent(flagId)
     expect(link).toHaveTextContent('Great')
     expect(screen.getByText('Holds 60 most of the time.')).toBeInTheDocument()
     expect(screen.getByText(/tarn@example.com/)).toBeInTheDocument()
@@ -113,6 +118,25 @@ describe('flagged reports', () => {
         reviewNotes: 'Report deleted',
       }),
     )
+  })
+
+  it('asks before another flag drops a written note', async () => {
+    const user = userEvent.setup()
+    const listing = { ...report, device: { brand, modelName: 'Odin 2' } }
+    handheld.mockReturnValue({
+      reports: [
+        { ...flag, listing },
+        { ...flag, id: '00000000-0000-4000-a000-0000000000ff', listing },
+      ],
+      pagination,
+    })
+    show('')
+    await user.type(await screen.findByLabelText('Review note'), 'Asked the author')
+
+    await user.click(screen.getAllByRole('button', { name: /Elden Ring/ })[1])
+
+    expect(await screen.findByRole('alertdialog')).toBeInTheDocument()
+    expect(screen.getByLabelText('Review note')).toHaveValue('Asked the author')
   })
 
   it('deletes a flag only after confirmation', async () => {

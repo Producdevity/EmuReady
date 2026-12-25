@@ -11,14 +11,10 @@ interface Props {
 /** "Dec 23", or "Dec 2024" for a report from another year. */
 export function ReportDate(props: Props) {
   const [today] = useState(() => new Date())
-  const { formatDateTime, formatShortDate, formatShortMonthYear } = useLocalizedDate()
+  const { formatShortDate, formatShortMonthYear } = useLocalizedDate()
 
   return (
-    <time
-      dateTime={props.date.toISOString()}
-      title={formatDateTime(props.date)}
-      className="whitespace-nowrap"
-    >
+    <time dateTime={props.date.toISOString()} className="whitespace-nowrap">
       {isSameYear(props.date, today)
         ? formatShortDate(props.date)
         : formatShortMonthYear(props.date)}

@@ -6,6 +6,7 @@ import {
   ReportEmulatorSchema,
   ReportGameSchema,
   ReportPerformanceSchema,
+  ReportVerificationSchema,
   ReportViewerStateFields,
 } from '@/features/reports/shared/report-parts.schemas'
 import { PaginationResultSchema } from '@/schemas/pagination'
@@ -19,6 +20,7 @@ const ReportRowFields = {
   emulatorVersion: z.string().nullable(),
   performance: ReportPerformanceSchema,
   author: ReportAuthorSchema.nullable(),
+  developerVerifications: z.array(ReportVerificationSchema),
   upVotes: z.number().int().min(0),
   totalVotes: z.number().int().min(0),
   ...ReportViewerStateFields,

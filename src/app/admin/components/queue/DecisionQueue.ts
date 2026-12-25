@@ -48,6 +48,8 @@ export interface QueueTasks<TEntry> {
   /** The word for one entry, for example "report". */
   noun: string
   getTitle: (entry: TEntry) => string
+  /** What the server decides instead, for example "rejected, because its author is banned". */
+  getOtherResult?: (entry: TEntry, decision: ReviewDecision) => string | undefined
   /** Resolves to a warning when the server decided something else for some entries. */
   send: (entries: readonly TEntry[], decision: ReviewDecision) => Promise<string | undefined>
   /** The status on the server, or null for an entry that no longer exists. */
@@ -114,11 +116,13 @@ export class DecisionQueue<TEntry extends QueueEntry> {
     window.setTimeout(() => this.stopLeaving(ids), LEAVE_MS)
 
     this.held = { entries, decision, timer: window.setTimeout(this.sendHeld, UNDO_MS) }
-    const subject =
-      entries.length === 1
-        ? this.tasks.getTitle(first)
-        : formatCountLabel(this.tasks.noun, entries.length)
-    toast.success(`${subject} ${getStatusWord(decision.status)}`, {
+    const isGroup = entries.length > 1
+    const subject = isGroup
+      ? formatCountLabel(this.tasks.noun, entries.length)
+      : this.tasks.getTitle(first)
+    const otherResult = isGroup ? undefined : this.tasks.getOtherResult?.(first, decision)
+    const show = otherResult ? toast.warning : toast.success
+    show(`${subject} ${otherResult ?? getStatusWord(decision.status)}`, {
       id: UNDO_TOAST,
       duration: Infinity,
       // On a phone the buttons for the next decision are at the bottom.

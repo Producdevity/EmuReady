@@ -1,6 +1,5 @@
 import { keepPreviousData } from '@tanstack/react-query'
 import { useState } from 'react'
-import { RATING_COUNT } from '@/data/ratings'
 import { type ReportFilterControls } from '@/features/reports/browse/client/filters/useReportFilters'
 import { withSetting } from '@/features/reports/browse/shared/filter-edits'
 import { type SettingField } from '@/features/reports/browse/shared/report-browse.schemas'
@@ -31,7 +30,7 @@ export function SettingValuesPanel(props: Props) {
   const chosen = filters.settings.find(({ fieldId }) => fieldId === field.id)?.values ?? []
   const valuesQuery = api.reportBrowse.settingValues.useQuery(
     {
-      filters: { ...withSetting(applied, field.id, []), minRating: RATING_COUNT },
+      filters: { ...withSetting(applied, field.id, []), ratings: [] },
       fieldId: field.id,
     },
     { enabled: controls.isReady, placeholderData: keepPreviousData },
@@ -74,7 +73,7 @@ export function SettingValuesPanel(props: Props) {
               name={value.label}
               detail={value.isDefault ? 'Default' : null}
               ratings={value.ratings}
-              minRating={filters.minRating}
+              shownRatings={filters.ratings}
               isSelected={chosen.includes(value.key)}
               onToggle={() => toggle(value.key)}
             />

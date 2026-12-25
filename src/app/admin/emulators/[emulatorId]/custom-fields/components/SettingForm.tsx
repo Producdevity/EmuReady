@@ -53,6 +53,7 @@ export function SettingForm(props: Props) {
     <CatalogForm
       noun="setting"
       control={props.control}
+      draft={draft}
       check={() => {
         setIsChecked(true)
         return parsed.success

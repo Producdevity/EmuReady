@@ -36,6 +36,7 @@ export default function AdminGameEditClientPage(props: Props) {
             <h2 className="mb-4 text-section">Reports</h2>
             <GameReports
               gameId={game.id}
+              empty={<p className="text-soft">No reports yet.</p>}
               canEdit={hasPermission(viewer?.permissions, PERMISSIONS.EDIT_ANY_LISTING)}
             />
           </section>

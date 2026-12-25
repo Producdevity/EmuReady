@@ -272,6 +272,13 @@ describe.each(kinds)('$kind report approvals', (kind) => {
     expect(
       screen.getByRole('link', { name: 'View the other reports of this user' }),
     ).toHaveAttribute('href', '/admin/users/author-id')
+
+    await userEvent.click(screen.getByRole('button', { name: 'Approve anyway' }))
+    expect(toast.success).not.toHaveBeenCalled()
+    expect(toast.warning).toHaveBeenCalledExactlyOnceWith(
+      'Test Game rejected, because its author is banned',
+      expect.anything(),
+    )
   })
 
   it('puts a report back when the decision could not be sent', async () => {

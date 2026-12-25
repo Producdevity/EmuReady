@@ -15,5 +15,3 @@ export function useGameRatings(performance: PerformanceFacets) {
       .toSorted((a, b) => a.rank - b.rank)
   }, [performance, scales])
 }
-
-export type GameRating = NonNullable<ReturnType<typeof useGameRatings>>[number]

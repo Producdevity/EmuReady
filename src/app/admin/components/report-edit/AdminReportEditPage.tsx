@@ -3,6 +3,7 @@
 import { ExternalLink } from 'lucide-react'
 import Link from 'next/link'
 import { type ReactNode } from 'react'
+import { getAuthorName } from '@/app/admin/utils/user-name'
 import { type AdminListQuery, AdminErrorState, AdminPage, StatusBadge } from '@/components/admin'
 import { Button, ListSkeleton, LocalizedDate } from '@/components/ui'
 import { REPORT_KINDS, reportHref } from '@/data/report-kinds'
@@ -36,7 +37,7 @@ export function AdminReportEditPage<TReport extends EditedReport>(props: Props<T
       subtitle={
         report && (
           <>
-            {`By ${report.author?.name ?? 'a deleted user'}, `}
+            {`By ${getAuthorName(report.author)}, `}
             <LocalizedDate date={report.createdAt} format="date" />
             {`. ID ${report.id}`}
           </>

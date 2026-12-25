@@ -14,13 +14,15 @@ interface Props<TEntry extends { id: string }> {
   getName: (entry: TEntry) => string
   isInUse: (entry: TEntry) => boolean
   remove: (entry: TEntry) => Promise<unknown>
+  /** What the question before deleting says. */
+  deleteNote?: string
   /** Runs after the deletion, also when a part of it failed. */
   onDone: () => Promise<unknown>
 }
 
 /** Deletes the selected entries. The ones in use stay. */
 export function CatalogBulkDelete<TEntry extends { id: string }>(props: Props<TEntry>) {
-  const { noun, getName } = props
+  const { noun, getName, deleteNote = 'You cannot undo this.' } = props
   const confirm = useConfirmDialog()
   const [isDeleting, setIsDeleting] = useState(false)
   const [hasNothingToDelete, setHasNothingToDelete] = useState(false)
@@ -38,8 +40,8 @@ export function CatalogBulkDelete<TEntry extends { id: string }>(props: Props<TE
       title: `Delete ${count}?`,
       description:
         used.length > 0
-          ? `In use, so not deleted: ${used.map(getName).join(', ')}. You cannot undo this.`
-          : 'You cannot undo this.',
+          ? `In use, so not deleted: ${used.map(getName).join(', ')}. ${deleteNote}`
+          : deleteNote,
       confirmText: `Delete ${count}`,
       cancelText: 'Cancel',
       confirmVariant: 'danger',

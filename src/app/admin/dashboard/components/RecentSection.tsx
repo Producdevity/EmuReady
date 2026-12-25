@@ -4,6 +4,8 @@ import { Button, Card, List, Section } from '@/components/ui'
 
 interface Props {
   title: string
+  /** Stands under the title. */
+  note?: string
   viewAllHref?: string
   empty: string
   children: ReactNode
@@ -24,6 +26,7 @@ export function RecentSection(props: Props) {
         )
       }
     >
+      {props.note && <p className="-mt-2 mb-3 text-sm text-soft">{props.note}</p>}
       {Children.count(props.children) > 0 ? (
         <List>{props.children}</List>
       ) : (

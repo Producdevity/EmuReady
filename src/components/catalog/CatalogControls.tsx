@@ -1,20 +1,17 @@
 import { Search } from 'lucide-react'
-import { Input, SegmentedControl } from '@/components/ui'
-import { type useCatalogUrl } from './useCatalogUrl'
+import { Input, SegmentedControl, Select } from '@/components/ui'
+import { type CatalogControl } from './useCatalogUrl'
 
-const ORDER_OPTIONS = [
-  { value: 'name', label: 'A to Z' },
-  { value: 'reports', label: 'Most reports' },
-] as const
+const MAX_SEGMENTS = 2
 
-interface Props {
+interface Props<TOrder extends string> {
   label: string
   placeholder: string
-  catalog: Pick<ReturnType<typeof useCatalogUrl>, 'search' | 'setSearch' | 'order' | 'setOrder'>
+  catalog: CatalogControl<TOrder>
 }
 
-export function CatalogControls(props: Props) {
-  const { search, setSearch, order, setOrder } = props.catalog
+export function CatalogControls<TOrder extends string>(props: Props<TOrder>) {
+  const { search, setSearch, orders, order, setOrder } = props.catalog
 
   return (
     <div className="flex flex-wrap gap-3.5">
@@ -27,13 +24,24 @@ export function CatalogControls(props: Props) {
         leftIcon={<Search className="size-5" />}
         className="flex-[1_1_15rem]"
       />
-      <SegmentedControl
-        label="Order"
-        options={ORDER_OPTIONS}
-        value={order}
-        onChange={setOrder}
-        className="max-sm:w-full"
-      />
+      {orders.length > MAX_SEGMENTS ? (
+        <Select
+          label="Order"
+          hideLabel
+          options={orders}
+          value={order}
+          onChange={setOrder}
+          className="w-52 max-sm:w-full"
+        />
+      ) : (
+        <SegmentedControl
+          label="Order"
+          options={orders}
+          value={order}
+          onChange={setOrder}
+          className="max-sm:w-full"
+        />
+      )}
     </div>
   )
 }

@@ -48,6 +48,8 @@ export interface CommentContext {
   viewerRole?: Role
   ownerId?: string
   pinnedCommentId?: string
+  /** The comment that the address names. */
+  linkedCommentId?: string
   /** The comment the viewer has just posted. */
   postedCommentId?: string
   /** Set when the viewer may pin comments. */
