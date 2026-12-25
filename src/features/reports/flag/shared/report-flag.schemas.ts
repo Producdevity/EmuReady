@@ -1,8 +1,12 @@
 import { z } from 'zod'
+import {
+  ReportGameSchema,
+  ReportPerformanceSchema,
+} from '@/features/reports/shared/report-parts.schemas'
 import { ReportTargetSchema } from '@/features/reports/shared/report.schemas'
 import { ListingType, SortDirectionSchema } from '@/schemas/common'
 import { PaginationResultSchema, refinePaginationOffset } from '@/schemas/pagination'
-import { ReportReason, ReportStatus } from '@orm'
+import { ApprovalStatus, ReportReason, ReportStatus } from '@orm'
 
 export const FLAG_SORT_FIELDS = ['createdAt', 'updatedAt', 'status', 'reason'] as const
 
@@ -29,6 +33,8 @@ export const FlagPageQuerySchema = z
   .object({
     search: z.string().optional(),
     status: z.enum(ReportStatus).optional(),
+    /** Only flags without a final status. */
+    isOpen: z.boolean().optional(),
     reason: z.enum(ReportReason).optional(),
     sortField: z.enum(FLAG_SORT_FIELDS).optional(),
     sortDirection: SortDirectionSchema.optional(),
@@ -106,18 +112,37 @@ export const PcFlagSchema = z.object({
 /** Only the permission-gated moderation queue carries the reporter's email. */
 const ReporterWithEmailSchema = NamedUserSchema.extend({ email: z.string() })
 
+/** What a moderator needs to judge a flag without opening the report. */
+const ReviewedReportFields = {
+  status: z.enum(ApprovalStatus),
+  notes: z.string().nullable(),
+  game: ReportGameSchema.pick({ title: true, imageUrl: true, boxartUrl: true, bannerUrl: true }),
+  performance: ReportPerformanceSchema,
+  _count: z.object({ reports: z.number().int().min(0) }),
+}
+
 export const HandheldFlagPageSchema = z.object({
   reports: z.array(HandheldFlagSchema),
   pagination: PaginationResultSchema,
 })
 
 export const HandheldModerationFlagPageSchema = z.object({
-  reports: z.array(HandheldFlagSchema.extend({ reportedBy: ReporterWithEmailSchema })),
+  reports: z.array(
+    HandheldFlagSchema.extend({
+      reportedBy: ReporterWithEmailSchema,
+      listing: HandheldFlagSchema.shape.listing.extend(ReviewedReportFields),
+    }),
+  ),
   pagination: PaginationResultSchema,
 })
 
 export const PcModerationFlagPageSchema = z.object({
-  reports: z.array(PcFlagSchema.extend({ reportedBy: ReporterWithEmailSchema })),
+  reports: z.array(
+    PcFlagSchema.extend({
+      reportedBy: ReporterWithEmailSchema,
+      pcListing: PcFlagSchema.shape.pcListing.extend(ReviewedReportFields),
+    }),
+  ),
   pagination: PaginationResultSchema,
 })
 

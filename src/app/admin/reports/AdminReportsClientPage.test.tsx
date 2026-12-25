@@ -4,7 +4,7 @@ import { beforeEach, describe, expect, it, vi } from 'vitest'
 import { ConfirmDialogProvider } from '@/components/ui'
 import { createApiWrapper } from '@/test/api'
 import { PERMISSIONS } from '@/utils/permission-system'
-import { ReportReason, ReportStatus, Role } from '@orm'
+import { ApprovalStatus, ReportReason, ReportStatus, Role } from '@orm'
 import AdminReportsClientPage from './AdminReportsClientPage'
 
 vi.mock('next/navigation', () => ({
@@ -15,7 +15,11 @@ vi.mock('@/lib/toast', () => ({ default: { success: vi.fn(), error: vi.fn() } })
 const flagId = '00000000-0000-4000-a000-000000000001'
 const report = {
   id: '00000000-0000-4000-a000-000000000002',
-  game: { title: 'Elden Ring' },
+  status: ApprovalStatus.APPROVED,
+  game: { title: 'Elden Ring', imageUrl: null, boxartUrl: null, bannerUrl: null },
+  performance: { id: 1, rank: 2, label: 'Great', description: null },
+  notes: 'Holds 60 most of the time.',
+  _count: { reports: 1 },
   emulator: { name: 'Eden' },
   author: { id: '00000000-0000-4000-a000-000000000003', name: 'LunaPad' },
 }
@@ -75,16 +79,22 @@ describe('flagged reports', () => {
   it('opens PC reports when the link asks for them', async () => {
     show('?type=pc&search=Elden+Ring')
 
-    expect(await screen.findByText('Brand Ryzen 7 / Integrated Graphics')).toBeInTheDocument()
+    expect(await screen.findByText(/Brand Ryzen 7 \/ Integrated Graphics/)).toBeInTheDocument()
     expect(pc).toHaveBeenLastCalledWith(expect.objectContaining({ search: 'Elden Ring' }))
     expect(handheld).not.toHaveBeenCalled()
   })
 
-  it('opens handheld reports by default', async () => {
+  it('shows open flags with the flagged Handheld Report beside them', async () => {
     show('')
 
-    expect(await screen.findByText('Brand Odin 2')).toBeInTheDocument()
-    expect(await screen.findByText('tarn@example.com')).toBeInTheDocument()
+    const link = await screen.findByRole('link', { name: /Elden Ring/ })
+    expect(link).toHaveAttribute('href', `/listings/${report.id}`)
+    expect(link).toHaveTextContent('Handheld Report, Brand Odin 2, Eden, by LunaPad')
+    expect(link).toHaveTextContent('Great')
+    expect(screen.getByText('Holds 60 most of the time.')).toBeInTheDocument()
+    expect(screen.getByText(/tarn@example.com/)).toBeInTheDocument()
+    expect(screen.getByText('Other flags on this report').closest('div')).toHaveTextContent('0')
+    expect(handheld).toHaveBeenLastCalledWith(expect.objectContaining({ isOpen: true }))
     expect(pc).not.toHaveBeenCalled()
   })
 

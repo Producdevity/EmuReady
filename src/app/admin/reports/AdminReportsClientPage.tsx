@@ -27,11 +27,12 @@ import {
 import { FlagCard } from './components/FlagCard'
 
 const ALL_STATUSES = 'ALL'
+const OPEN = 'OPEN'
 
 const FiltersSchema = z.object({
   type: z.enum(['handheld', 'pc']).catch('handheld'),
   reason: z.union([z.enum(ReportReason), z.literal('')]).catch(''),
-  status: z.union([z.enum(ReportStatus), z.literal(ALL_STATUSES)]).catch(ALL_STATUSES),
+  status: z.union([z.enum(ReportStatus), z.enum([OPEN, ALL_STATUSES])]).catch(OPEN),
 })
 
 const REASONS: { value: ReportReason | ''; label: string }[] = [
@@ -43,12 +44,15 @@ const REASONS: { value: ReportReason | ''; label: string }[] = [
 ]
 
 const STATUSES = [
-  { value: ALL_STATUSES, label: 'All' },
+  { value: OPEN, label: 'Open' },
   { value: ReportStatus.PENDING, label: 'Pending' },
   { value: ReportStatus.UNDER_REVIEW, label: 'In review' },
   { value: ReportStatus.RESOLVED, label: 'Resolved' },
   { value: ReportStatus.DISMISSED, label: 'Dismissed' },
+  { value: ALL_STATUSES, label: 'All' },
 ] as const
+
+const FINAL_STATUSES: readonly ReportStatus[] = [ReportStatus.RESOLVED, ReportStatus.DISMISSED]
 
 const SORTS = [
   { value: 'createdAt:desc', label: 'Newest first' },
@@ -75,7 +79,8 @@ export default function AdminReportsClientPage() {
   const input = {
     search: table.debouncedSearch || undefined,
     reason: filters.reason || undefined,
-    status: filters.status === ALL_STATUSES ? undefined : filters.status,
+    isOpen: filters.status === OPEN || undefined,
+    status: filters.status === OPEN || filters.status === ALL_STATUSES ? undefined : filters.status,
     sortField: table.sortField ?? undefined,
     sortDirection: table.sortDirection ?? undefined,
     page: table.page,
@@ -120,10 +125,13 @@ export default function AdminReportsClientPage() {
     reviewNotes: string | undefined,
   ) {
     const mutation = flag.kind === 'pc' ? updatePc : updateHandheld
-    await runWithToast(async () => {
+    const succeeded = await runWithToast(async () => {
       await mutation.mutateAsync({ id: flag.id, status, reviewNotes })
       return 'Flag saved.'
     }, 'Failed to save the flag')
+    if (succeeded && filters.status === OPEN && FINAL_STATUSES.includes(status)) {
+      openEntry.openNextAfter(flag.id)
+    }
     await refresh()
   }
 
@@ -186,9 +194,9 @@ export default function AdminReportsClientPage() {
         onPageChange={table.setPage}
         openEntry={openEntry}
         empty={
-          table.debouncedSearch || filters.reason || filters.status !== ALL_STATUSES
+          table.debouncedSearch || filters.reason || filters.status !== OPEN
             ? { title: 'No flags found', detail: 'Try another search or filter.' }
-            : { title: 'No flagged reports', detail: 'Reports that users flag appear here.' }
+            : { title: 'No open flags', detail: 'Reports that users flag appear here.' }
         }
         toolbar={
           <AdminToolbar
@@ -210,7 +218,7 @@ export default function AdminReportsClientPage() {
           </AdminToolbar>
         }
         renderRow={(flag) => ({
-          title: flag.compatibilityReport.gameTitle,
+          title: flag.compatibilityReport.game.title,
           detail: `${FLAG_REASON_NAMES[flag.reason]}, by ${flag.reportedBy.name ?? 'an unnamed user'}`,
           trailing: <StatusBadge status={flag.status} />,
         })}
@@ -235,7 +243,7 @@ export default function AdminReportsClientPage() {
       {flagWithDeletedReport && (
         <DeleteReportDialog
           report={{
-            game: { title: flagWithDeletedReport.compatibilityReport.gameTitle },
+            game: { title: flagWithDeletedReport.compatibilityReport.game.title },
             emulator: { name: flagWithDeletedReport.compatibilityReport.emulatorName },
             author: flagWithDeletedReport.compatibilityReport.author,
           }}
