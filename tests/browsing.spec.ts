@@ -14,8 +14,9 @@ test.describe('Browsing Tests', () => {
 
   test('should show matching games while typing on the home page', async ({ page }) => {
     await page.goto('/games')
-    const game = new GamesPage(page).gameItems.first()
-    const [title] = (await game.innerText()).trim().split('\n')
+    await new GamesPage(page).gameItems.first().click()
+    await page.waitForURL(/\/games\/[\w-]+$/)
+    const title = await page.getByRole('heading', { level: 1 }).innerText()
 
     await page.goto('/')
     const search = page.getByRole('main').getByRole('combobox', { name: /^Search games/ })
