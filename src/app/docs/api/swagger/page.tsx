@@ -3,8 +3,8 @@ import { generatePageMetadata } from '@/lib/seo/metadata'
 import SwaggerPage from './SwaggerPage'
 
 export const metadata: Metadata = generatePageMetadata(
-  'API Interactive Documentation',
-  'Interactive Swagger UI documentation for the EmuReady Mobile API. Test endpoints and explore the API.',
+  'Try the API',
+  'Send requests to the EmuReady API from the browser and read the answers.',
   '/docs/api/swagger',
 )
 

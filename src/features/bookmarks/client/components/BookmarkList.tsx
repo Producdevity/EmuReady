@@ -116,6 +116,7 @@ export function BookmarkList(props: Props) {
       <>
         <LoadError
           title="The saved reports could not be loaded"
+          error={query.error}
           onRetry={() => query.refetch()}
           isRetrying={query.isRefetching}
         />

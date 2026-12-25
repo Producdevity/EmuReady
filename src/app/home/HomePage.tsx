@@ -29,7 +29,7 @@ function Home() {
         <HomeGames />
       </Suspense>
       <CommunitySupportBanner variant="home" />
-      <div className="grid items-start gap-11 desk:grid-cols-2">
+      <div className="grid grid-cols-1 items-start gap-11 desk:grid-cols-2">
         <Suspense fallback={<ListSkeleton rows={6} />}>
           <HomeNewestReports />
         </Suspense>

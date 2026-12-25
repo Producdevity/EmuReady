@@ -48,7 +48,11 @@ export function GameReports(props: Props) {
 
   if (facetsQuery.isError) {
     return (
-      <LoadError title="The reports could not be loaded" onRetry={() => facetsQuery.refetch()} />
+      <LoadError
+        title="The reports could not be loaded"
+        error={facetsQuery.error}
+        onRetry={() => facetsQuery.refetch()}
+      />
     )
   }
 

@@ -23,6 +23,7 @@ interface PageQuery {
   isPending: boolean
   isPlaceholderData: boolean
   isError: boolean
+  error: unknown
   refetch: () => unknown
 }
 
@@ -78,7 +79,11 @@ export function GameReportsResults(props: Props) {
       {query.isPending ? (
         <ListSkeleton rows={6} />
       ) : query.isError ? (
-        <LoadError title="The reports could not be loaded" onRetry={() => query.refetch()} />
+        <LoadError
+          title="The reports could not be loaded"
+          error={query.error}
+          onRetry={() => query.refetch()}
+        />
       ) : pagination?.total === 0 ? (
         <EmptyState title="No reports match these filters">
           <div className="flex flex-wrap justify-center gap-3">

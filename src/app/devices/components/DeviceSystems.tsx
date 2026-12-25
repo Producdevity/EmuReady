@@ -23,7 +23,7 @@ export function DeviceSystems(props: Props) {
             detail={`${system.good.toLocaleString('en')} of ${formatCountLabel('report', system.total)} Great or better`}
             trailing={
               system.bestEmulator && (
-                <span className="text-right">
+                <span className="max-w-1/2 text-right">
                   <span className="block text-sm text-soft">Best emulator</span>
                   <span className="block font-semibold">{system.bestEmulator.name}</span>
                 </span>

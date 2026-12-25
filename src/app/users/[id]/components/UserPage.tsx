@@ -1,10 +1,12 @@
 'use client'
 
 import Link from 'next/link'
+import { notFound } from 'next/navigation'
 import { useUserPageState } from '@/app/users/[id]/useUserPageState'
 import { Button, LoadError, NoticePage } from '@/components/ui'
 import { useIsVisitor } from '@/hooks/useIsVisitor'
 import { api } from '@/lib/api'
+import { isTRPCNotFoundError } from '@/lib/trpc-client-errors'
 import { LimitedUser } from './LimitedUser'
 import { UserActions } from './UserActions'
 import { UserActivity } from './UserActivity'
@@ -46,6 +48,7 @@ export function UserPage(props: Props) {
   if (userQuery.isPending || (!isVisitor && viewerQuery.isPending)) return <UserPageSkeleton />
 
   if (userQuery.isError) {
+    if (isTRPCNotFoundError(userQuery.error)) notFound()
     if (userQuery.error.data?.code === 'FORBIDDEN') {
       return (
         <NoticePage title="This profile is not available">
@@ -59,6 +62,7 @@ export function UserPage(props: Props) {
       <div className="page-width pt-5 pb-16 desk:pt-7">
         <LoadError
           title="The profile could not be loaded"
+          error={userQuery.error}
           onRetry={() => userQuery.refetch()}
           isRetrying={userQuery.isRefetching}
         />

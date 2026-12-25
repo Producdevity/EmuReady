@@ -55,7 +55,3 @@ export function getHighestReviewRiskSeverity(
 
   return max
 }
-
-export function getReviewRiskSignalCount(groups: readonly ReviewRiskGroupForDisplay[]): number {
-  return groups.reduce((total, group) => total + group.signals.length, 0)
-}

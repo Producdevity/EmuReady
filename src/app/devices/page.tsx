@@ -6,7 +6,7 @@ import type { Metadata } from 'next'
 
 export const metadata: Metadata = generatePageMetadata(
   'Devices',
-  'Browse all supported devices including PC Handhelds, Android Handhelds, Smartphones and Tablets. Find compatibility reports for your specific device.',
+  'Handhelds, phones and tablets, with the games that run well on them.',
   '/devices',
 )
 

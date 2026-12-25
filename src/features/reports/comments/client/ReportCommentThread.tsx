@@ -2,6 +2,7 @@
 
 import { useUser } from '@clerk/nextjs'
 import { CommentForm, CommentThread, type CommentUser } from '@/components/comments'
+import { LoadError, Section } from '@/components/ui'
 import { CHAR_LIMITS } from '@/data/constants'
 import useVerifiedDeveloper from '@/hooks/useVerifiedDeveloper'
 import { trackEvent, type ReportType } from '@/lib/analytics'
@@ -43,6 +44,19 @@ export function ReportCommentThread(props: Props) {
       report_type: props.reportType,
       is_reply: Boolean(comment.parentId),
     })
+  }
+
+  if (comments.error && !comments.thread) {
+    return (
+      <Section title="Comments">
+        <LoadError
+          title="The comments could not be loaded"
+          error={comments.error}
+          onRetry={comments.retry}
+          isRetrying={comments.isRetrying}
+        />
+      </Section>
+    )
   }
 
   return (

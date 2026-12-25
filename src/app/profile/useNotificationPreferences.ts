@@ -27,6 +27,7 @@ export function useNotificationPreferences() {
 
   return {
     isPending: itemsQuery.isPending || savedQuery.isPending,
+    error: itemsQuery.error ?? savedQuery.error,
     isRetrying: itemsQuery.isRefetching || savedQuery.isRefetching,
     retry: () => {
       void itemsQuery.refetch()

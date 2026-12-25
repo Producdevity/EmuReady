@@ -1,8 +1,9 @@
 import { notFound } from 'next/navigation'
 import { Suspense } from 'react'
+import { getGameDescription } from '@/app/games/[id]/game-description'
 import { GameDetailsPage } from '@/app/games/[id]/GameDetailsPage'
 import { PageWithMetadata } from '@/components/seo/PageWithMetadata'
-import { generateStructuredData, generateBreadcrumbStructuredData } from '@/lib/seo/metadata'
+import { breadcrumbData, gamePageData } from '@/lib/seo/structured-data'
 import { getGameForSEO } from '@/server/db/seo-queries'
 import { GameDetailsPageSkeleton } from './GameDetailsPageSkeleton'
 
@@ -16,20 +17,19 @@ export async function GamePageContent(props: Props) {
 
   if (!game) notFound()
 
-  const pageStructuredData = generateStructuredData('WebPage', {
-    name: game.title,
-    description: `Compatibility reports for ${game.title}`,
-    url: `/games/${game.id}`,
+  const path = `/games/${game.id}`
+  const pageData = gamePageData({
+    path,
+    description: getGameDescription(game),
+    game: { ...game, systemName: game.system.name },
   })
-
-  const breadcrumbData = generateBreadcrumbStructuredData([
-    { name: 'Home', url: '/' },
-    { name: 'Games', url: '/games' },
-    { name: game.title, url: `/games/${game.id}` },
+  const breadcrumbs = breadcrumbData([
+    { name: 'Games', path: '/games' },
+    { name: game.title, path },
   ])
 
   return (
-    <PageWithMetadata structuredData={[pageStructuredData, breadcrumbData]}>
+    <PageWithMetadata structuredData={[pageData, breadcrumbs]}>
       <Suspense fallback={<GameDetailsPageSkeleton />}>
         <GameDetailsPage gameId={game.id} />
       </Suspense>

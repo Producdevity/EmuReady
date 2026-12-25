@@ -13,6 +13,7 @@ interface Props {
       | { visibility?: 'visible'; pagination: z.output<typeof PaginationResultSchema> }
     isPending: boolean
     isError: boolean
+    error: unknown
     isPlaceholderData: boolean
     refetch: () => void
   }
@@ -36,7 +37,9 @@ export function SearchableList(props: Props) {
 
   if (query.isPending) return <ListSkeleton rows={4} />
   if (query.isError) {
-    return <LoadError title="The list could not be loaded" onRetry={query.refetch} />
+    return (
+      <LoadError title="The list could not be loaded" error={query.error} onRetry={query.refetch} />
+    )
   }
   if (!pagination) return <EmptyState title="This list is private" />
 

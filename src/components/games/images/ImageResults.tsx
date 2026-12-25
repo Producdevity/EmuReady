@@ -4,15 +4,22 @@ import { type FoundImage } from './game-image'
 
 interface Props {
   images: FoundImage[] | undefined
-  isError: boolean
+  /** What the search failed with. */
+  error: unknown
   onRetry: () => void
   selectedUrl: string
   onPick: (url: string) => void
 }
 
 export function ImageResults(props: Props) {
-  if (props.isError) {
-    return <LoadError title="The images could not be loaded" onRetry={props.onRetry} />
+  if (props.error) {
+    return (
+      <LoadError
+        title="The images could not be loaded"
+        error={props.error}
+        onRetry={props.onRetry}
+      />
+    )
   }
 
   if (!props.images) {

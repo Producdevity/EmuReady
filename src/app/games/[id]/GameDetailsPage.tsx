@@ -6,7 +6,7 @@ import { LoadError } from '@/components/ui'
 import { GameReports } from '@/features/reports/game-reports/client/GameReports'
 import { usePrefetchGameReports } from '@/features/reports/game-reports/client/usePrefetchGameReports'
 import { api } from '@/lib/api'
-import { isTRPCNotFoundError } from '@/lib/trpc-client-errors'
+import { isRefusedTRPCError } from '@/lib/trpc-client-errors'
 import { hasPermission, PERMISSIONS } from '@/utils/permission-system'
 import { ApprovalStatus } from '@orm'
 import { GameDetailsPageSkeleton } from './components/GameDetailsPageSkeleton'
@@ -28,10 +28,11 @@ export function GameDetailsPage(props: Props) {
   if (gameQuery.isPending) return <GameDetailsPageSkeleton />
 
   if (gameQuery.isError) {
-    if (isTRPCNotFoundError(gameQuery.error)) notFound()
+    if (isRefusedTRPCError(gameQuery.error)) notFound()
     return (
       <LoadError
         title="The game could not be loaded"
+        error={gameQuery.error}
         onRetry={() => gameQuery.refetch()}
         isRetrying={gameQuery.isRefetching}
         className="py-24"

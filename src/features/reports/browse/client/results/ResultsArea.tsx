@@ -1,11 +1,13 @@
 import { type ReactNode } from 'react'
 import { Button } from '@/components/ui'
+import { getLoadErrorReason } from '@/lib/trpc-client-errors'
 import { cn } from '@/lib/utils'
 import { OfflineNotice } from './OfflineNotice'
 import { ResultsMessage } from './ResultsMessage'
 
 interface Query {
   isError: boolean
+  error: unknown
   isPlaceholderData: boolean
   fetchStatus: 'fetching' | 'paused' | 'idle'
   dataUpdatedAt: number
@@ -33,7 +35,7 @@ export function ResultsArea(props: Props) {
       return (
         <ResultsMessage
           title={`${subject} could not be loaded`}
-          detail="EmuReady did not answer. Your filters stay set."
+          detail={`${getLoadErrorReason(query.error)} Your filters stay set.`}
         >
           <Button variant="secondary" onClick={retry}>
             Try again

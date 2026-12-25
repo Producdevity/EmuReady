@@ -30,7 +30,7 @@ export function RawgImages(props: Props) {
   return (
     <ImageResults
       images={images}
-      isError={query.isError}
+      error={query.error}
       onRetry={() => void query.refetch()}
       selectedUrl={props.selectedUrl}
       onPick={props.onPick}

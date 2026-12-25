@@ -7,7 +7,7 @@ import { ReportsPage } from './ReportsPage'
 
 export const metadata: Metadata = generatePageMetadata(
   'Handheld Compatibility Reports',
-  'Explore user-submitted compatibility reports for games running on various emulators and devices. Filter by performance, device type, and more.',
+  'See how games run on handhelds and phones: rating, emulator and settings from players.',
   '/listings',
 )
 

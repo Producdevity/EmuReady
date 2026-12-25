@@ -1,7 +1,7 @@
 @import 'tailwindcss';
 @import 'tw-animate-css';
 @import './themes/porcelain.css';
-@import './themes/graphite.css';
+@import './themes/graphite.css' screen;
 
 @plugin '@tailwindcss/typography';
 

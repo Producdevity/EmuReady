@@ -7,7 +7,7 @@ import { generatePageMetadata } from '@/lib/seo/metadata'
 
 export const metadata: Metadata = generatePageMetadata(
   'Games',
-  'Browse our extensive database of games with emulator compatibility reports. Search by game title, system, or genre.',
+  'Search games by title, system, device and emulator, and see how they run.',
   '/games',
 )
 

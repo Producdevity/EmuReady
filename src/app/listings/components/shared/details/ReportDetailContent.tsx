@@ -1,5 +1,6 @@
 import { PageWithMetadata } from '@/components/seo/PageWithMetadata'
-import { generateStructuredData } from '@/lib/seo/metadata'
+import { REPORT_KINDS, reportHref } from '@/data/report-kinds'
+import { breadcrumbData, reportReviewData } from '@/lib/seo/structured-data'
 import { type ListingType } from '@/schemas/common'
 import { getReportForSEO } from '@/server/db/seo-queries'
 import { HandheldReportDetails } from './HandheldReportDetails'
@@ -22,15 +23,21 @@ export async function ReportDetailContent(props: Props) {
 
   if (!report) return details
 
-  const structuredData = generateStructuredData('Review', {
-    gameName: report.game.title,
+  const { label, path } = REPORT_KINDS[props.reportType]
+  const review = reportReviewData({
+    path: reportHref(props.reportType, id),
+    game: report.game,
     emulatorName: report.emulator.name,
-    deviceName: report.hardware.name,
-    authorName: report.author?.name || 'Anonymous',
-    datePublished: report.createdAt.toISOString(),
-    performanceRating: report.performance.rank,
-    compatibilityNotes: report.notes || undefined,
+    hardwareName: report.hardware.name,
+    authorName: report.author?.name ?? 'Anonymous',
+    createdAt: report.createdAt,
+    notes: report.notes,
+    performanceRank: report.performance.rank,
   })
+  const breadcrumbs = breadcrumbData([
+    { name: `${label}s`, path },
+    { name: report.game.title, path: reportHref(props.reportType, id) },
+  ])
 
-  return <PageWithMetadata structuredData={structuredData}>{details}</PageWithMetadata>
+  return <PageWithMetadata structuredData={[review, breadcrumbs]}>{details}</PageWithMetadata>
 }

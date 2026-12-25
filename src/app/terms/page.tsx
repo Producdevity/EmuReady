@@ -1,12 +1,13 @@
 import { LegalPage, type LegalSection } from '@/components/legal/LegalPage'
 import { env } from '@/lib/env'
+import { generatePageMetadata } from '@/lib/seo/metadata'
 import type { Metadata } from 'next'
 
-export const metadata: Metadata = {
-  title: 'Terms of Service',
-  description: 'Review the terms and conditions for using EmuReady platform and services.',
-  robots: 'index, follow',
-}
+export const metadata: Metadata = generatePageMetadata(
+  'Terms of Service',
+  'Review the terms and conditions for using EmuReady platform and services.',
+  '/terms',
+)
 
 const sections: LegalSection[] = [
   {

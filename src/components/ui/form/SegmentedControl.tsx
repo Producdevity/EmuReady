@@ -49,6 +49,7 @@ export function SegmentedControl<T extends string>(props: Props<T>) {
       onBlur={props.onBlur}
       className={cn(
         choiceBarClassName,
+        'select-none print:hidden',
         props['aria-invalid'] && 'ring-2 ring-danger',
         props.className,
       )}

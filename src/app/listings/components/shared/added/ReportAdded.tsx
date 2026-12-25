@@ -6,6 +6,7 @@ import { ReportLoadError } from '@/app/listings/components/shared/ReportLoadErro
 import { Button, Card, Cover, RatingRail } from '@/components/ui'
 import { REPORT_KINDS, reportHref } from '@/data/report-kinds'
 import { api } from '@/lib/api'
+import { getLoadErrorReason, getServerAnswer } from '@/lib/trpc-client-errors'
 import { type ListingType } from '@/schemas/common'
 import { brandedName, graphicsLabel } from '@/utils/hardware-label'
 import getGameImageUrl from '@/utils/images/getGameImageUrl'
@@ -24,7 +25,14 @@ export function ReportAdded(props: Props) {
   const pcQuery = api.pcListings.byId.useQuery({ id: reportId }, { enabled: !isHandheld })
   const query = isHandheld ? handheldQuery : pcQuery
 
-  if (query.isError) return <ReportLoadError {...props} message={query.error.message} />
+  if (query.isError) {
+    return (
+      <ReportLoadError
+        {...props}
+        message={getServerAnswer(query.error) ?? getLoadErrorReason(query.error)}
+      />
+    )
+  }
   if (!query.data) return <ReportAddedSkeleton />
 
   const report = query.data

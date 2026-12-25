@@ -111,7 +111,7 @@ test.describe('Content Display Tests', () => {
 
   test('should display correct page titles', async ({ page }) => {
     await page.goto('/')
-    await expect(page).toHaveTitle(/home/i)
+    await expect(page).toHaveTitle(/runs on your device/i)
 
     await page.goto('/games')
     await expect(page).toHaveTitle(/games.*emuready/i)

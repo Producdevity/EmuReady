@@ -41,7 +41,7 @@ export function IgdbImages(props: Props) {
         </Button>
         <ImageResults
           images={imagesQuery.data}
-          isError={imagesQuery.isError}
+          error={imagesQuery.error}
           onRetry={() => void imagesQuery.refetch()}
           selectedUrl={props.selectedUrl}
           onPick={props.onPick}
@@ -56,6 +56,7 @@ export function IgdbImages(props: Props) {
     return (
       <LoadError
         title="The games could not be loaded"
+        error={gamesQuery.error}
         onRetry={() => gamesQuery.refetch()}
         isRetrying={gamesQuery.isRefetching}
       />

@@ -107,7 +107,11 @@ export function ReportHistory(props: Props) {
       {history.isPending ? (
         <ListSkeleton rows={6} />
       ) : history.error ? (
-        <LoadError title="Your reports could not be loaded" onRetry={() => history.refetch()} />
+        <LoadError
+          title="Your reports could not be loaded"
+          error={history.error}
+          onRetry={() => history.refetch()}
+        />
       ) : history.data.items.length === 0 ? (
         <EmptyState title={status || search ? 'No reports found' : 'No reports yet'} />
       ) : (

@@ -64,7 +64,12 @@ export function Button(props: ButtonProps) {
     ...rest
   } = props
 
-  const buttonClassName = cn(buttonVariants({ variant, size }), isFullWidth && 'w-full', className)
+  const buttonClassName = cn(
+    buttonVariants({ variant, size }),
+    isFullWidth && 'w-full',
+    'select-none print:hidden',
+    className,
+  )
 
   if (asChild) {
     return (

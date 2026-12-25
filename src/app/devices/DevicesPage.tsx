@@ -140,6 +140,7 @@ export function DevicesPage() {
         ) : devicesQuery.isError ? (
           <LoadError
             title="The devices could not be loaded"
+            error={devicesQuery.error}
             onRetry={() => devicesQuery.refetch()}
             isRetrying={devicesQuery.isRefetching}
           />

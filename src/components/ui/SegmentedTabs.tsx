@@ -33,7 +33,11 @@ export function SegmentedTabs<TId extends string>(props: Props<TId>) {
   }
 
   return (
-    <div ref={listRef} role="tablist" className={cn(choiceBarClassName, props.className)}>
+    <div
+      ref={listRef}
+      role="tablist"
+      className={cn(choiceBarClassName, 'select-none print:hidden', props.className)}
+    >
       {props.tabs.map((tab, index) => {
         const isActive = props.activeTab === tab.id
         const Icon = tab.icon

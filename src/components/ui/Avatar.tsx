@@ -22,7 +22,7 @@ export function Avatar(props: Props) {
     <span
       aria-hidden
       className={cn(
-        'grid shrink-0 place-items-center overflow-hidden rounded-full bg-well font-semibold text-soft shadow-sunken',
+        'grid shrink-0 place-items-center overflow-hidden select-none rounded-full bg-well font-semibold text-soft shadow-sunken',
         frame,
         props.className,
       )}

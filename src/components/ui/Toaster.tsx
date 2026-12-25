@@ -7,6 +7,7 @@ export function Toaster() {
     <SonnerToaster
       position="bottom-center"
       closeButton
+      className="print:hidden"
       toastOptions={{
         classNames: {
           toast:

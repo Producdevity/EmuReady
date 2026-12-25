@@ -32,7 +32,12 @@ export function ReportNote(props: Props) {
     <Section title="Note">
       <Card>
         <div
-          className={cn(!isExpanded && isLong && 'overflow-hidden mask-b-from-70% mask-b-to-100%')}
+          className={cn(
+            'print:max-h-none!',
+            !isExpanded &&
+              isLong &&
+              'overflow-hidden mask-b-from-70% mask-b-to-100% print:mask-none',
+          )}
           style={{ maxHeight: isExpanded ? undefined : SHORT_NOTE_HEIGHT }}
         >
           <div ref={text} className="flow-root">

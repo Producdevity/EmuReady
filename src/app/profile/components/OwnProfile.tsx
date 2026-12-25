@@ -43,11 +43,12 @@ export function OwnProfile() {
           ) : profileQuery.isError ? (
             <LoadError
               title="Your profile could not be loaded"
+              error={profileQuery.error}
               onRetry={() => profileQuery.refetch()}
               isRetrying={profileQuery.isRefetching}
             />
           ) : (
-            <ListSkeleton rows={4} />
+            <ListSkeleton rows={8} />
           )}
         </div>
       </div>

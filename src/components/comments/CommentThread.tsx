@@ -45,12 +45,12 @@ export function CommentThread<TSort extends string>(props: Props<TSort>) {
             options={props.sortOptions}
             value={props.sortBy}
             onChange={props.onSortChange}
-            className="w-36"
+            className="w-36 print:hidden"
           />
         )
       }
     >
-      <div className="mb-4">{props.renderForm({ onSuccess: props.onRefresh })}</div>
+      <div className="mb-4 print:hidden">{props.renderForm({ onSuccess: props.onRefresh })}</div>
 
       {comments.length > 0 || pinnedComment ? (
         <ul className="inset-lines rounded-card bg-card-face shadow-raised">
