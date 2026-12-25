@@ -1,10 +1,10 @@
 'use client'
 
-import { isDefaultValue } from '@/app/listings/components/shared/utils/isDefaultValue'
 import {
   type CompatibilityCustomFieldValue,
   CompatibilityReportCustomFieldValue,
   formatCustomFieldValue,
+  isDefaultValue,
 } from '@/components/compatibility/custom-fields'
 import { Button, Section } from '@/components/ui'
 import storageKeys from '@/data/storageKeys'

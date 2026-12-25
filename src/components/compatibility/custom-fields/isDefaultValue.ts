@@ -1,5 +1,5 @@
 import { isNullish } from 'remeda'
-import type { CompatibilityCustomFieldValue } from '@/components/compatibility/custom-fields'
+import { type CompatibilityCustomFieldValue } from './types'
 
 export function isDefaultValue(fieldValue: CompatibilityCustomFieldValue): boolean {
   const defaultValue = fieldValue.customFieldDefinition.defaultValue
