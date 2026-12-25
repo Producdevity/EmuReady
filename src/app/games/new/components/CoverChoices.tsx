@@ -18,7 +18,7 @@ export function CoverChoices(props: Props) {
       </h3>
       <ul className="-m-1.5 grid max-h-76 grid-cols-[repeat(auto-fill,minmax(4.25rem,1fr))] gap-3 overflow-y-auto p-1.5">
         {props.images.map((image) => (
-          <li key={image.label}>
+          <li key={image.url}>
             <button
               type="button"
               aria-pressed={image.url === props.value}
