@@ -82,7 +82,7 @@ const DECISION_COLUMNS: AdminColumn<ProcessedReport>[] = [
   {
     key: 'processedAt',
     label: 'Date',
-    width: 6,
+    width: 6.5,
     sortField: 'processedAt',
     render: (report) =>
       report.processedAt && <LocalizedDate date={report.processedAt} format="date" />,

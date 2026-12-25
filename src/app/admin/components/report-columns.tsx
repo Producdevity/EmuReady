@@ -89,7 +89,7 @@ export const STATUS_COLUMN: AdminColumn<AdminReport> = {
 export const CREATED_COLUMN: AdminColumn<AdminReport> = {
   key: 'createdAt',
   label: 'Created',
-  width: 6,
+  width: 6.5,
   sortField: 'createdAt',
   render: (report) => <LocalizedDate date={report.createdAt} format="date" />,
 }
