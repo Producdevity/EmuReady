@@ -94,7 +94,7 @@ export const REPORT_COLUMNS = {
   pc: { signedIn: getColumns('pc', true), signedOut: getColumns('pc', false) },
 }
 
-/** The columns that make place last come first. */
+/** The columns that make place last come first. One that someone added stays before the others. */
 const KEEP_ORDER: ReportColumnKey[] = [
   'game',
   'rating',
@@ -102,14 +102,14 @@ const KEEP_ORDER: ReportColumnKey[] = [
   'device',
   'gpu',
   'emulator',
-  'helpful',
-  'user',
-  'save',
-  'system',
-  'soc',
   'cpu',
+  'soc',
+  'system',
   'memory',
   'os',
+  'save',
+  'helpful',
+  'user',
 ]
 
 export const COLUMN_GAP = 14

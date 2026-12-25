@@ -26,6 +26,15 @@ describe('fitColumns', () => {
     expect(keysThatFit(558)).toEqual(['game', 'device', 'rating', 'date'])
   })
 
+  it('prefers a column that someone added to the default ones', () => {
+    const cpu = REPORT_COLUMNS.pc.signedIn.filter(
+      (column) => column.defaultVisible !== false || column.key === 'cpu',
+    )
+    const keys = fitColumns(cpu, 800).map((column) => column.key)
+    expect(keys).toContain('cpu')
+    expect(keys).not.toContain('user')
+  })
+
   it('never leaves out the game, the rating and the date', () => {
     expect(keysThatFit(100)).toEqual(['game', 'rating', 'date'])
   })

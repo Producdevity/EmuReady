@@ -1,4 +1,3 @@
-import { keepPreviousData } from '@tanstack/react-query'
 import { type ReactNode, useState } from 'react'
 import { RATING_COUNT } from '@/data/ratings'
 import { countText } from '@/features/reports/browse/client/filters/filter-text'
@@ -57,7 +56,11 @@ export function OptionPanel(props: Props) {
 
   const optionsQuery = api.reportBrowse.options.useQuery(
     { filters: { ...withoutOptions(applied, filter), minRating: RATING_COUNT }, filter },
-    { enabled: controls.isReady, placeholderData: keepPreviousData },
+    {
+      enabled: controls.isReady,
+      placeholderData: (previous, query) =>
+        query?.queryKey[1]?.input?.filter === filter ? previous : undefined,
+    },
   )
   const options = optionsQuery.data ?? []
   const available = options.filter(hasReports)

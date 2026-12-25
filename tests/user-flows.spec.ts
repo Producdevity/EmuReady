@@ -35,7 +35,9 @@ test.describe('User Flow Tests', () => {
     const gamesPage = new GamesPage(page)
     await gamesPage.verifyPageLoaded()
 
+    await gamesPage.openPhoneFilters()
     await gamesPage.searchGames('Mario')
+    await gamesPage.closePhoneFilters()
 
     const marioGame = gamesPage.gameItems.filter({ hasText: /mario/i }).first()
     await expect(marioGame).toBeVisible()

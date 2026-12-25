@@ -15,7 +15,7 @@ test.describe('Browsing Tests', () => {
   test('should show matching games while typing on the home page', async ({ page }) => {
     await page.goto('/games')
     const game = new GamesPage(page).gameItems.first()
-    const title = (await game.getByRole('heading').innerText()).trim()
+    const [title] = (await game.innerText()).trim().split('\n')
 
     await page.goto('/')
     const search = page.getByRole('main').getByRole('searchbox', { name: 'Search games' })
@@ -42,7 +42,7 @@ test.describe('Browsing Tests', () => {
     await listingsPage.goto()
 
     await listingsPage.verifyPageLoaded()
-    await expect(listingsPage.filtersHeading).toBeVisible()
+    await expect(listingsPage.filters).toBeVisible()
 
     await expect(listingsPage.listingItems.first()).toBeVisible()
   })
@@ -103,7 +103,7 @@ test.describe('Content Display Tests', () => {
 
     await page.goto(`/games?search=${noMatchSearchTerm}`)
 
-    await expect(page.getByText(/no games found matching your criteria/i)).toBeVisible()
+    await expect(page.getByText(`No title contains “${noMatchSearchTerm}”.`)).toBeVisible()
   })
 
   test('should display correct page titles', async ({ page }) => {

@@ -29,7 +29,7 @@ test.describe('Dialogs on a phone', () => {
 
   test('scrolls the filters without moving the page behind them', async ({ page }) => {
     await page.goto('/listings', { waitUntil: 'domcontentloaded' })
-    const openButton = page.getByRole('button', { name: 'Open Filters' })
+    const openButton = page.getByRole('button', { name: /^Filters/ })
     const dialog = page.getByRole('dialog', { name: 'Filters' })
     await openDialog(openButton, dialog)
     const scrollBefore = await page.evaluate(() => window.scrollY)
@@ -40,7 +40,7 @@ test.describe('Dialogs on a phone', () => {
     await page.mouse.wheel(0, 2000)
     expect(await page.evaluate(() => window.scrollY)).toBe(scrollBefore)
 
-    const showReports = dialog.getByRole('button', { name: 'Show reports' })
+    const showReports = dialog.getByRole('button', { name: /^Show [\d,]+ reports?$/ })
     await expect(showReports).toBeInViewport()
     await showReports.tap()
     await expect(dialog).toBeHidden()

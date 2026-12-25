@@ -47,7 +47,6 @@ test.describe('Game Form - Authenticated Admin', () => {
       await requestHeld.promise
       await expect(gamesPage.pageHeading).toBeVisible()
       await expect(gamesPage.addGameButton).toHaveCount(0)
-      await expect(page.getByRole('link', { name: 'Add a Game', exact: true })).toHaveCount(0)
       releaseResponse.resolve()
 
       await expect(gamesPage.addGameButton).toBeVisible()

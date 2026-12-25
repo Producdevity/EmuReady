@@ -61,4 +61,9 @@ describe('searchOptions', () => {
       withoutReportsCount: 1,
     })
   })
+
+  it('finds an option by its maker, which its name leaves out', () => {
+    const chip = option(1, { name: 'Genio 510', detail: null, group: 'MediaTek' })
+    expect(searchOptions([chip, option(2)], 'mediatek genio').withReports).toEqual([chip])
+  })
 })

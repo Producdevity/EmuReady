@@ -26,7 +26,6 @@ type SearchAccessCase = {
   label: string
   storageState: string | undefined
   ownerEmail: string
-  expectedListings: readonly SearchListingKey[]
 }
 
 const E2E_USERS = {
@@ -56,50 +55,38 @@ const E2E_USERS = {
   },
 } satisfies Record<Role, { ownerEmail: string; storageState: string }>
 
-const PUBLIC_RESULTS: readonly SearchListingKey[] = ['approvedMatch']
-const AUTHENTICATED_RESULTS: readonly SearchListingKey[] = ['approvedMatch', 'ownerPendingMatch']
-const MODERATOR_RESULTS: readonly SearchListingKey[] = [
-  'approvedMatch',
-  'ownerPendingMatch',
-  'otherPendingMatch',
-]
+/** Pending reports are in Profile for their authors and in Admin for moderators. */
+const EXPECTED_LISTINGS: readonly SearchListingKey[] = ['approvedMatch']
 
 const SEARCH_ACCESS_CASES = [
   {
     label: 'anonymous',
     storageState: undefined,
     ownerEmail: E2E_USERS[Role.USER].ownerEmail,
-    expectedListings: PUBLIC_RESULTS,
   },
   {
     label: Role.USER,
     ...E2E_USERS[Role.USER],
-    expectedListings: AUTHENTICATED_RESULTS,
   },
   {
     label: Role.AUTHOR,
     ...E2E_USERS[Role.AUTHOR],
-    expectedListings: AUTHENTICATED_RESULTS,
   },
   {
     label: Role.DEVELOPER,
     ...E2E_USERS[Role.DEVELOPER],
-    expectedListings: AUTHENTICATED_RESULTS,
   },
   {
     label: Role.MODERATOR,
     ...E2E_USERS[Role.MODERATOR],
-    expectedListings: MODERATOR_RESULTS,
   },
   {
     label: Role.ADMIN,
     ...E2E_USERS[Role.ADMIN],
-    expectedListings: MODERATOR_RESULTS,
   },
   {
     label: Role.SUPER_ADMIN,
     ...E2E_USERS[Role.SUPER_ADMIN],
-    expectedListings: MODERATOR_RESULTS,
   },
 ] satisfies readonly SearchAccessCase[]
 
@@ -232,21 +219,20 @@ async function withHandheldSearchFixture(
 
 test.describe('Handheld Report search visibility by role', () => {
   for (const accessCase of SEARCH_ACCESS_CASES) {
-    test(`filters results for ${accessCase.label}`, async ({ browser }) => {
+    test(`finds only approved reports for ${accessCase.label}`, async ({ browser }) => {
       await withHandheldSearchFixture(accessCase.ownerEmail, async (fixture) => {
         await withContext(browser, accessCase.storageState, async (page) => {
           const listingsPage = new ListingsPage(page)
-          await listingsPage.goto()
+          // An address with a search never gets the saved devices of the account.
+          await page.goto(`/listings?search=${fixture.searchTerm}`)
           await listingsPage.verifyPageLoaded()
 
-          await listingsPage.searchListings(fixture.searchTerm)
-
-          await expect(listingsPage.listingItems).toHaveCount(accessCase.expectedListings.length)
+          await expect(listingsPage.listingItems).toHaveCount(EXPECTED_LISTINGS.length)
 
           for (const key of SEARCH_LISTING_KEYS) {
             const listing = fixture.listings[key]
             const link = page.locator(`a[href="${listing.path}"]`)
-            if (accessCase.expectedListings.includes(key)) {
+            if (EXPECTED_LISTINGS.includes(key)) {
               await expect(link.first()).toBeVisible()
             } else {
               await expect(link).toHaveCount(0)

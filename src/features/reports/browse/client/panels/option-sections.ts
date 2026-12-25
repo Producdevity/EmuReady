@@ -62,7 +62,7 @@ export function searchOptions(
 ) {
   const words = normalizeString(search).split(/\s+/).filter(Boolean)
   const found = options.filter((option) => {
-    const text = normalizeString(`${option.name} ${option.detail ?? ''}`)
+    const text = normalizeString([option.name, option.detail, option.group].join(' '))
     return words.every((word) => text.includes(word))
   })
   const withoutReports = found.filter((option) => !hasReports(option))
