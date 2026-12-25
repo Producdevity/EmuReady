@@ -9,7 +9,6 @@ import { MarkdownEditor } from '@/lib/dynamic-imports'
 import { logger } from '@/lib/logger'
 import toast from '@/lib/toast'
 import { focusElement } from '@/utils/focusElement'
-import { validateMarkdown } from '@/utils/markdown'
 
 interface Props {
   parentId?: string
@@ -76,12 +75,6 @@ export function CommentForm(props: Props) {
     const trimmedContent = content.trim()
     if (!trimmedContent) {
       toast.error('Please enter a comment')
-      return
-    }
-
-    const validation = validateMarkdown(content)
-    if (!validation.isValid) {
-      toast.error(`Invalid content: ${validation.errors[0]}`)
       return
     }
 
