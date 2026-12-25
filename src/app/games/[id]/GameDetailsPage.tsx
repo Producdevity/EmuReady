@@ -11,6 +11,7 @@ import { ApprovalStatus } from '@orm'
 import { GameDetailsPageSkeleton } from './components/GameDetailsPageSkeleton'
 import { GameHeading } from './components/GameHeading'
 import { GameReviewBar } from './components/GameReviewBar'
+import { SimilarGames } from './components/SimilarGames'
 
 interface Props {
   gameId: string
@@ -46,6 +47,7 @@ export function GameDetailsPage(props: Props) {
         gameId={game.id}
         canEdit={hasPermission(viewer?.permissions, PERMISSIONS.EDIT_ANY_LISTING)}
       />
+      <SimilarGames gameId={game.id} system={game.system} />
     </div>
   )
 }

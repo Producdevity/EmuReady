@@ -1,0 +1,102 @@
+import { useId } from 'react'
+import { type HomeDevice } from '@/app/home/useHomeDevice'
+import { Autocomplete, Button, Skeleton } from '@/components/ui'
+import { useDeviceOptions } from '@/features/hardware/device/client/hooks/useDeviceOptions'
+import { type MyDevices } from '@/hooks/useMyDevices'
+import { api } from '@/lib/api'
+import { cn } from '@/lib/utils'
+
+const TILE_COUNT = 5
+
+interface Props {
+  device: HomeDevice | null
+  myDevices: MyDevices
+  isPending: boolean
+  onChoose: (deviceId: string | null) => void
+}
+
+export function HomeDevicePicker(props: Props) {
+  const { device, myDevices, onChoose } = props
+  const ownDevice = myDevices.devices.at(0)
+  const titleId = useId()
+  const deviceOptions = useDeviceOptions()
+  const statisticsQuery = api.listings.statistics.useQuery()
+  const devicesQuery = api.devices.trendingSummary.useQuery({ limit: TILE_COUNT })
+  const devices = devicesQuery.data?.allTime
+  const deviceCount = statisticsQuery.data?.devices.toLocaleString('en')
+  const isListed = devices?.some((entry) => entry.id === device?.id)
+
+  return (
+    <section aria-labelledby={titleId}>
+      <div className="mb-2.5 flex flex-wrap items-center gap-x-4 gap-y-1">
+        <h2 id={titleId} className="font-semibold">
+          Choose your device
+        </h2>
+        {device && (
+          <Button variant="link" className="h-auto p-0" onClick={() => onChoose(null)}>
+            Show all devices
+          </Button>
+        )}
+        {device && !ownDevice && (
+          <Button
+            variant="link"
+            className="h-auto p-0"
+            disabled={myDevices.isSaving}
+            onClick={() => {
+              myDevices.save([{ id: device.id, name: device.name }]).catch(() => undefined)
+            }}
+          >
+            Save as my device
+          </Button>
+        )}
+        {ownDevice && (
+          <Button variant="link" className="h-auto p-0" onClick={() => onChoose(ownDevice.id)}>
+            {`Back to ${ownDevice.name}`}
+          </Button>
+        )}
+      </div>
+      <ul className="grid grid-cols-2 gap-3 sm:grid-cols-3 desk:gap-4">
+        {devices?.map((entry) => {
+          const isChosen = entry.id === device?.id
+          return (
+            <li key={entry.id}>
+              <button
+                type="button"
+                aria-pressed={isChosen}
+                disabled={props.isPending}
+                onClick={() => onChoose(isChosen ? null : entry.id)}
+                className={cn(
+                  'flex h-full min-h-19 w-full cursor-pointer flex-col justify-center rounded-list px-3.5 py-2.5 text-left',
+                  isChosen
+                    ? 'bg-well text-accent shadow-sunken'
+                    : 'bg-card-face shadow-raised hover:text-accent',
+                )}
+              >
+                <span className="leading-5 font-semibold text-pretty wrap-anywhere">
+                  {`${entry.brandName} ${entry.modelName}`}
+                </span>
+                <span className="mt-0.5 text-sm text-soft">{entry.socName}</span>
+              </button>
+            </li>
+          )
+        })}
+        {devicesQuery.isPending &&
+          Array.from({ length: TILE_COUNT }, (_, index) => (
+            <Skeleton key={index} className="h-19 rounded-list" />
+          ))}
+        <li className="flex items-center">
+          <Autocomplete
+            aria-label="Another device"
+            placeholder={deviceCount ? `All ${deviceCount} devices` : 'All devices'}
+            searchPlaceholder="Search devices..."
+            options={deviceOptions}
+            value={isListed ? null : (device?.id ?? null)}
+            selectedOption={device && !isListed ? device : null}
+            onChange={onChoose}
+            className="w-full"
+          />
+        </li>
+      </ul>
+    </section>
+  )
+}

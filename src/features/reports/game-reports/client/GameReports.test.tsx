@@ -2,12 +2,14 @@ import { fireEvent, render, screen, waitFor } from '@testing-library/react'
 import { type PropsWithChildren } from 'react'
 import { beforeEach, describe, expect, it, vi } from 'vitest'
 import { CACHE_DURATIONS } from '@/data/constants'
+import { type GameAnswer as GameAnswerOutput } from '@/features/reports/game-reports/shared/game-answer.schemas'
 import {
   GetGameHandheldReportsSchema,
   type GameReportFacets,
 } from '@/features/reports/game-reports/shared/game-report-list.schemas'
 import { createApiWrapper, createTestQueryClient } from '@/test/api'
 import { UrlProvider } from '@/test/navigation'
+import { GameAnswer } from './GameAnswer'
 import { GameReports } from './GameReports'
 import type * as Clerk from '@clerk/nextjs'
 
@@ -22,6 +24,7 @@ vi.mock('@clerk/nextjs', async (importOriginal) => ({
 const gameId = '00000000-0000-4000-a000-000000000001'
 const odinId = '00000000-0000-4000-b000-000000000001'
 const deckId = '00000000-0000-4000-b000-000000000002'
+const edenId = '00000000-0000-4000-a000-000000000002'
 const snapdragonId = '00000000-0000-4000-b000-000000000003'
 
 const SCALES = [
@@ -75,6 +78,32 @@ function appQueryClient() {
   return queryClient
 }
 
+function answer(overrides: Partial<GameAnswerOutput> = {}): GameAnswerOutput {
+  return {
+    device: { id: odinId, name: 'AYN Odin 2', chip: 'Snapdragon 8 Gen 2' },
+    scope: 'device',
+    verdict: { rank: 1, label: 'Perfect', count: 3, total: 5 },
+    allDevices: { rank: 2, label: 'Great', count: 80, total: 192 },
+    emulator: {
+      id: edenId,
+      name: 'Eden',
+      logo: null,
+      good: 25,
+      total: 29,
+      scope: 'device',
+      isBest: true,
+    },
+    report: {
+      id: '00000000-0000-4000-d000-000000000001',
+      authorName: 'quietfox',
+      hardware: 'AYN Odin 2',
+      rating: { rank: 1, label: 'Perfect' },
+      settings: [{ label: 'Driver Version', value: 'Turnip 25.3' }],
+    },
+    ...overrides,
+  }
+}
+
 const emptyPage = {
   items: [],
   pagination: {
@@ -95,16 +124,26 @@ function renderGameReports(
 ) {
   window.history.replaceState(null, '', `/games/${gameId}${search}`)
   const ApiWrapper = createApiWrapper(
-    { 'performanceScales.get': () => SCALES, ...answers },
+    {
+      'performanceScales.get': () => SCALES,
+      'gameReports.answer': () => null,
+      ...answers,
+    },
     queryClient,
   )
-  return render(<GameReports gameId={gameId} canEdit={false} />, {
-    wrapper: (props: PropsWithChildren) => (
-      <UrlProvider>
-        <ApiWrapper>{props.children}</ApiWrapper>
-      </UrlProvider>
-    ),
-  })
+  return render(
+    <>
+      <GameAnswer gameId={gameId} />
+      <GameReports gameId={gameId} canEdit={false} />
+    </>,
+    {
+      wrapper: (props: PropsWithChildren) => (
+        <UrlProvider>
+          <ApiWrapper>{props.children}</ApiWrapper>
+        </UrlProvider>
+      ),
+    },
+  )
 }
 
 describe('GameReports', () => {
@@ -198,26 +237,6 @@ describe('GameReports', () => {
     expect(window.location.search).toBe('?page=2')
   })
 
-  it('asks for a first report when none of the saved devices has one', async () => {
-    user.isSignedIn = true
-    renderGameReports({
-      'gameReports.facets': () => facets(10, 0),
-      'gameReports.handheld': () => emptyPage,
-      'userPreferences.get': () => ({
-        devicePreferences: [{ deviceId: '00000000-0000-4000-b000-000000000099' }],
-        socPreferences: [],
-        defaultToUserDevices: true,
-        defaultToUserSocs: false,
-      }),
-    })
-
-    expect(
-      await screen.findByText(/There are no Handheld Reports for this game on your saved devices/),
-    ).toBeInTheDocument()
-    fireEvent.click(screen.getByRole('button', { name: 'Filters' }))
-    expect(screen.queryByRole('switch', { name: /My devices/ })).not.toBeInTheDocument()
-  })
-
   it('shows only reports with the chosen rating or a better one', async () => {
     const handheld = vi.fn((_input: unknown) => emptyPage)
     renderGameReports({
@@ -239,17 +258,100 @@ describe('GameReports', () => {
     await waitFor(() => expect(window.location.search).toBe(''))
   })
 
-  it('says that a game without reports is untested', async () => {
+  it('says that a game without reports is untested, with one button for the first report', async () => {
     renderGameReports({
       'gameReports.facets': () => facets(0, 0),
       'gameReports.handheld': () => emptyPage,
     })
 
-    expect(await screen.findByText('Untested')).toBeInTheDocument()
+    expect(await screen.findByText('Untested')).toBeVisible()
+    expect(screen.getByText('No Compatibility Reports for this game.')).toBeVisible()
     expect(screen.getByRole('link', { name: 'Add report' })).toHaveAttribute(
       'href',
       `/listings/new?gameId=${gameId}`,
     )
-    expect(screen.queryByRole('slider')).not.toBeInTheDocument()
+    expect(screen.queryByRole('tab')).toBeNull()
+    expect(screen.queryByRole('slider')).toBeNull()
+  })
+
+  it('leads from the empty kind of report to the other one', async () => {
+    renderGameReports(
+      {
+        'gameReports.facets': () => facets(4, 0),
+        'gameReports.handheld': () => emptyPage,
+        'gameReports.pc': () => emptyPage,
+      },
+      '?reports=pc',
+    )
+
+    expect(await screen.findByText('No PC Reports for this game.')).toBeVisible()
+    fireEvent.click(screen.getByRole('button', { name: 'View 4 Handheld Reports' }))
+    await waitFor(() => expect(window.location.search).toBe('?reports=handheld'))
+  })
+})
+
+describe('GameAnswer', () => {
+  beforeEach(() => {
+    user.isSignedIn = false
+  })
+
+  const page = {
+    'gameReports.facets': () => facets(10, 0),
+    'gameReports.handheld': () => emptyPage,
+  }
+
+  it('answers for the device in the address and filters by its best emulator', async () => {
+    const read = vi.fn((_input: unknown) => answer())
+    renderGameReports({ ...page, 'gameReports.answer': read }, `?deviceIds=${odinId}`)
+
+    expect(await screen.findByRole('heading', { name: 'On AYN Odin 2' })).toBeVisible()
+    expect(screen.getByText('3 of 5 reports')).toBeVisible()
+    expect(screen.getByText('25 of 29 reports Great or better')).toBeVisible()
+    expect(screen.getByRole('link', { name: 'View report by quietfox' })).toHaveAttribute(
+      'href',
+      '/listings/00000000-0000-4000-d000-000000000001',
+    )
+    expect(read).toHaveBeenCalledWith({ gameId, type: 'handheld', deviceId: odinId })
+
+    fireEvent.click(screen.getByRole('button', { name: 'Show only Eden' }))
+    await waitFor(() =>
+      expect(new URLSearchParams(window.location.search).get('emulatorIds')).toBe(edenId),
+    )
+    expect(await screen.findByRole('button', { name: 'Show all emulators' })).toBeVisible()
+
+    fireEvent.click(screen.getByRole('button', { name: 'All devices: Great, 192 reports' }))
+    await waitFor(() => expect(window.location.search).not.toContain('deviceIds'))
+  })
+
+  it('asks for the saved device with the most reports and says when it has none', async () => {
+    user.isSignedIn = true
+    const read = vi.fn((_input: unknown) =>
+      answer({
+        scope: 'chip',
+        emulator: { ...answer().emulator, scope: 'all', isBest: false },
+      }),
+    )
+    renderGameReports({
+      ...page,
+      'gameReports.answer': read,
+      'userPreferences.get': () => ({
+        devicePreferences: [
+          { device: { id: deckId, modelName: 'Steam Deck', brand: { name: 'Valve' } } },
+          { device: { id: odinId, modelName: 'Odin 2', brand: { name: 'AYN' } } },
+        ],
+        socPreferences: [],
+        defaultToUserDevices: false,
+        defaultToUserSocs: false,
+      }),
+    })
+
+    expect(
+      await screen.findByRole('heading', { name: 'On Snapdragon 8 Gen 2, the same chip' }),
+    ).toBeVisible()
+    expect(screen.getByText('No reports on AYN Odin 2.')).toBeVisible()
+    expect(
+      screen.getByRole('heading', { name: 'Most reported emulator on all devices' }),
+    ).toBeVisible()
+    expect(read).toHaveBeenCalledExactlyOnceWith({ gameId, type: 'handheld', deviceId: odinId })
   })
 })

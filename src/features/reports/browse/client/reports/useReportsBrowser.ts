@@ -9,7 +9,6 @@ import { useFilterSummary } from '@/features/reports/browse/client/filters/useFi
 import { useReportFilters } from '@/features/reports/browse/client/filters/useReportFilters'
 import { useFilterPanels } from '@/features/reports/browse/client/panels/useFilterPanels'
 import { showResultTitle } from '@/features/reports/browse/client/results/result-title'
-import { addressQuery } from '@/features/reports/browse/shared/address/address-params'
 import { writeFilters } from '@/features/reports/browse/shared/address/filter-address'
 import {
   firstDirection,
@@ -22,6 +21,7 @@ import {
   REPORTS_PER_PAGE_OPTIONS,
   type ReportSort,
 } from '@/features/reports/browse/shared/report-browse.schemas'
+import { addressQuery } from '@/features/reports/shared/address-params'
 import { useColumnVisibility } from '@/hooks/useColumnVisibility'
 import { useLocalStorage } from '@/hooks/useLocalStorage'
 import { useSearchTracking } from '@/hooks/useSearchTracking'

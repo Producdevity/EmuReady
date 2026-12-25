@@ -8,7 +8,6 @@ import {
   replaceMyDevices,
   toggleMyHardware,
 } from '@/features/reports/browse/client/hardware/my-hardware'
-import { type MyDevice, useMyDevices } from '@/features/reports/browse/client/hardware/useMyDevices'
 import { useMyGraphics } from '@/features/reports/browse/client/hardware/useMyGraphics'
 import {
   hasFilterParams,
@@ -21,6 +20,7 @@ import {
   ReportFiltersSchema,
 } from '@/features/reports/browse/shared/report-filters.schemas'
 import { useLocalStorage } from '@/hooks/useLocalStorage'
+import { type MyDevice, useMyDevices } from '@/hooks/useMyDevices'
 import { filterAnalytics, type SelectableFilter } from '@/lib/analytics/filterAnalytics'
 import { BooleanPreferenceSchema } from '@/schemas/preferences'
 import { recallHardware, rememberHardware } from './other-type-memory'

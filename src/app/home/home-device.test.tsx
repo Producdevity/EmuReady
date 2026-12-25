@@ -2,10 +2,13 @@ import { render, screen } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
 import { type PropsWithChildren } from 'react'
 import { beforeEach, expect, it, vi } from 'vitest'
+import { z } from 'zod'
+import storageKeys from '@/data/storageKeys'
 import { createApiWrapper } from '@/test/api'
 import { UrlProvider } from '@/test/navigation'
-import { HomeDevice } from './components/HomeDevice'
 import { HomeGames } from './components/HomeGames'
+import { HomeRatings } from './components/HomeRatings'
+import { HomeStart } from './components/HomeStart'
 import type * as Clerk from '@clerk/nextjs'
 
 const user = vi.hoisted(() => ({ isLoaded: true, isSignedIn: false }))
@@ -28,41 +31,59 @@ const odin = {
 }
 const deck = { ...odin, id: '00000000-0000-4000-a000-000000000002', modelName: 'Thor' }
 
-function report(id: string, title: string) {
-  return {
-    id,
-    gameId: title,
-    game: {
-      id: title,
-      title,
-      imageUrl: null,
-      boxartUrl: null,
-      bannerUrl: null,
-      system: { id: 'switch', name: 'Nintendo Switch', key: null },
-    },
-    performance: { id: 1, label: 'Perfect', rank: 1, description: null },
-  }
+const celeste = {
+  game: {
+    id: 'celeste',
+    title: 'Celeste',
+    imageUrl: null,
+    boxartUrl: null,
+    bannerUrl: null,
+    system: { id: 'switch', name: 'Nintendo Switch', key: null },
+  },
+  rating: { rank: 1, label: 'Perfect' },
+  reportCount: 65,
 }
 
-const readReports = vi.fn<(input: unknown) => unknown>()
+const readGames = vi.fn<(input: unknown) => unknown>()
+let ownDevices = [odin]
 const readRatings = vi.fn<(input: unknown) => unknown>()
+
+const idOf = (input: unknown) => z.object({ id: z.string() }).parse(input).id
 
 function renderHome(path = '/') {
   window.history.replaceState(null, '', path)
   const ApiWrapper = createApiWrapper({
-    'performanceScales.get': () => [
-      { id: 1, label: 'Perfect', rank: 1 },
-      { id: 2, label: 'Great', rank: 2 },
-      { id: 3, label: 'Playable', rank: 3 },
-    ],
     'reportRatings.counts': readRatings,
-    'listings.get': readReports,
-    'devices.byId': () => deck,
-    'userPreferences.get': () => ({ devicePreferences: [{ deviceId: odin.id, device: odin }] }),
+    'reportRatings.wellRatedGames': readGames,
+    'listings.statistics': () => ({
+      listings: 19723,
+      pcListings: 1474,
+      games: 900,
+      emulators: 53,
+      devices: 866,
+    }),
+    'devices.trendingSummary': () => ({
+      allTime: [
+        {
+          id: deck.id,
+          brandName: 'AYN',
+          modelName: 'Thor',
+          socName: 'Snapdragon 8 Gen 2',
+          recentListingCount: 1658,
+        },
+      ],
+      thisMonth: [],
+      thisWeek: [],
+    }),
+    'devices.byId': (input) => [odin, deck].find(({ id }) => id === idOf(input)),
+    'userPreferences.get': () => ({
+      devicePreferences: ownDevices.map((device) => ({ deviceId: device.id, device })),
+    }),
   })
   return render(
     <>
-      <HomeDevice />
+      <HomeStart />
+      <HomeRatings />
       <HomeGames />
     </>,
     {
@@ -76,6 +97,7 @@ function renderHome(path = '/') {
 }
 
 beforeEach(() => {
+  window.localStorage.clear()
   user.isSignedIn = false
   replace.mockReset()
   readRatings.mockReset().mockReturnValue([
@@ -83,42 +105,74 @@ beforeEach(() => {
     { rank: 2, label: 'Great', count: 1 },
     { rank: 3, label: 'Playable', count: 2 },
   ])
-  readReports.mockReset().mockReturnValue({
-    listings: [report('1', 'Celeste'), report('2', 'Celeste'), report('3', 'Hades')],
-    pagination: { total: 3 },
-  })
+  readGames
+    .mockReset()
+    .mockReturnValue({ scope: 'device', hardwareName: 'AYN Thor', games: [celeste] })
+  ownDevices = [odin]
 })
 
-it('answers for all devices and names each well rated game once', async () => {
+it('lets a new visitor choose a device and answers for all devices until then', async () => {
+  readGames.mockReturnValue({ scope: 'all', hardwareName: null, games: [celeste] })
   renderHome()
 
+  expect(
+    await screen.findByRole('heading', { level: 1, name: 'Check if a game runs on your device' }),
+  ).toBeVisible()
   expect(await screen.findByText(/of 5 reports say Great or better/)).toHaveTextContent('3')
-  expect(screen.getByText('One dot is 1 report')).toBeVisible()
-  expect(await screen.findAllByRole('link', { name: /Celeste/ })).toHaveLength(1)
-  expect(screen.getByRole('heading', { name: 'Games that run well' })).toBeVisible()
-  expect(readReports).toHaveBeenCalledWith(expect.objectContaining({ performanceIds: [1, 2] }))
+  expect(
+    await screen.findByRole('heading', { name: 'Games that run well on most devices' }),
+  ).toBeVisible()
+  expect(screen.getByRole('link', { name: /Celeste/ })).toHaveTextContent('Perfect, 65 reports')
+
+  await userEvent.click(await screen.findByRole('button', { name: /AYN Thor/ }))
+  expect(replace).toHaveBeenCalledWith(`/?deviceId=${deck.id}`, { scroll: false })
 })
 
-it('starts with the device saved in the profile and can go back to all devices', async () => {
+it('starts with the device saved in the profile', async () => {
   user.isSignedIn = true
   renderHome()
 
-  expect(await screen.findByRole('heading', { name: 'Run well on AYN Odin 2' })).toBeVisible()
-  expect(readReports).not.toHaveBeenCalledWith(
-    expect.not.objectContaining({ deviceIds: [odin.id] }),
+  expect(await screen.findByRole('heading', { level: 1, name: 'AYN Odin 2' })).toBeVisible()
+  expect(screen.getByRole('link', { name: 'View games' })).toHaveAttribute(
+    'href',
+    `/games?deviceIds=${odin.id}`,
   )
-
   expect(readRatings).toHaveBeenLastCalledWith({ deviceId: odin.id })
+  expect(readRatings).not.toHaveBeenCalledWith({})
 
-  await userEvent.click(screen.getByRole('button', { name: /clear/i }))
+  await userEvent.click(screen.getByRole('button', { name: 'Another device' }))
   expect(replace).toHaveBeenCalledWith('/?deviceId=all', { scroll: false })
 })
 
-it('prefers the device in the address', async () => {
+it('remembers the device of a visitor without an account', async () => {
+  renderHome(`/?deviceId=${deck.id}`)
+
+  await userEvent.click(await screen.findByRole('button', { name: 'Save as my device' }))
+
+  expect(await screen.findByRole('heading', { level: 1, name: 'AYN Thor' })).toBeVisible()
+  expect(window.localStorage.getItem(storageKeys.reportFilters.myDevices)).toBe(
+    JSON.stringify([{ id: deck.id, name: 'AYN Thor' }]),
+  )
+})
+
+it('switches between the devices of the viewer', async () => {
+  user.isSignedIn = true
+  ownDevices = [odin, deck]
+  renderHome()
+
+  await userEvent.click(await screen.findByRole('radio', { name: 'AYN Thor' }))
+  expect(replace).toHaveBeenCalledWith(`/?deviceId=${deck.id}`, { scroll: false })
+})
+
+it('prefers the device in the address and leads back to the own one', async () => {
   user.isSignedIn = true
   renderHome(`/?deviceId=${deck.id}`)
 
-  expect(await screen.findByRole('heading', { name: 'Run well on AYN Thor' })).toBeVisible()
+  expect(await screen.findByRole('heading', { level: 2, name: 'AYN Thor' })).toBeVisible()
+  expect(await screen.findByRole('button', { name: /AYN Thor/, pressed: true })).toBeVisible()
+
+  await userEvent.click(await screen.findByRole('button', { name: 'Back to AYN Odin 2' }))
+  expect(replace).toHaveBeenCalledWith(`/?deviceId=${odin.id}`, { scroll: false })
 })
 
 it('says when a device has no reports', async () => {

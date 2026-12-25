@@ -1,5 +1,5 @@
 import { Checkbox } from '@/components/ui'
-import { countText } from '@/features/reports/browse/client/filters/filter-text'
+import { formatCountLabel } from '@/utils/text'
 
 interface Props {
   name: string
@@ -21,7 +21,7 @@ export function MyDeviceRow(props: Props) {
           )}
         </span>
         <span className="text-soft tabular-nums">
-          {props.reportCount > 0 ? countText('report', props.reportCount) : 'No reports'}
+          {props.reportCount > 0 ? formatCountLabel('report', props.reportCount) : 'No reports'}
         </span>
       </label>
     </li>

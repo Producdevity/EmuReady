@@ -1,6 +1,7 @@
 import { ChevronRight } from 'lucide-react'
-import { countText, joinNames } from '@/features/reports/browse/client/filters/filter-text'
+import { joinNames } from '@/features/reports/browse/client/filters/filter-text'
 import { type SettingField } from '@/features/reports/browse/shared/report-browse.schemas'
+import { formatCountLabel } from '@/utils/text'
 
 interface Props {
   field: SettingField
@@ -27,7 +28,7 @@ export function SettingFieldRow(props: Props) {
           </span>
         ) : (
           <span className="text-[0.9375rem] text-soft">
-            {field.isToggle ? 'On or Off' : countText('value', field.valueCount)}
+            {field.isToggle ? 'On or Off' : formatCountLabel('value', field.valueCount)}
           </span>
         )}
         <ChevronRight aria-hidden className="size-4.5 shrink-0" />

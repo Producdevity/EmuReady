@@ -10,12 +10,15 @@ import {
   createReportFlagService,
   type FlagRejection,
 } from '@/features/reports/flag/server/report-flag.service'
+import { GameAnswerRepository } from '@/features/reports/game-reports/server/game-answer.repository'
+import { GameAnswerService } from '@/features/reports/game-reports/server/game-answer.service'
 import { GameReportFacetsRepository } from '@/features/reports/game-reports/server/game-report-facets.repository'
 import { GameReportListService } from '@/features/reports/game-reports/server/game-report-list.service'
 import { GameReportsService } from '@/features/reports/game-reports/server/game-reports.service'
 import { PcReportsService } from '@/features/reports/list/server/pc-reports.service'
 import { createReportDetailService } from '@/features/reports/list/server/report-detail.service'
 import { createReportMuteService } from '@/features/reports/mute/server/report-mute.service'
+import { ReportCountsRepository } from '@/features/reports/server/report-counts.repository'
 import { createReportListService } from '@/features/reports/server/report-list.service'
 import { createReportVoteService } from '@/features/reports/votes/server/report-vote.service'
 import { createUserBlockService } from '@/features/user-blocks/server/user-block.service'
@@ -32,6 +35,14 @@ export function reportBrowsing(prisma: PrismaClient) {
 
 export function gameReportLists(prisma: PrismaClient) {
   return new GameReportListService(reportLists(prisma), new GameReportFacetsRepository(prisma))
+}
+
+export function gameAnswers(prisma: PrismaClient) {
+  return new GameAnswerService(
+    new GameAnswerRepository(prisma),
+    new ReportCountsRepository(prisma),
+    createUserBlockService(prisma),
+  )
 }
 
 export function mobileGameReports(prisma: PrismaClient) {

@@ -2,6 +2,7 @@
 
 import Link from 'next/link'
 import { useState } from 'react'
+import { useHomeDevice } from '@/app/home/useHomeDevice'
 import {
   Cover,
   EmptyState,
@@ -15,6 +16,7 @@ import {
 import { REPORT_KINDS, reportHref } from '@/data/report-kinds'
 import { api } from '@/lib/api'
 import { type ListingType } from '@/schemas/common'
+import { brandedName } from '@/utils/hardware-label'
 import getGameImageUrl from '@/utils/images/getGameImageUrl'
 
 const REPORT_COUNT = 6
@@ -25,9 +27,10 @@ const KIND_OPTIONS = [
 
 export function HomeNewestReports() {
   const [reportType, setReportType] = useState<ListingType>('handheld')
+  const { device, isPending } = useHomeDevice()
   const handheldQuery = api.listings.get.useQuery(
-    { limit: REPORT_COUNT },
-    { enabled: reportType === 'handheld' },
+    { limit: REPORT_COUNT, ...(device && { deviceIds: [device.id] }) },
+    { enabled: reportType === 'handheld' && !isPending },
   )
   const pcQuery = api.pcListings.get.useQuery(
     { limit: REPORT_COUNT },
@@ -35,12 +38,13 @@ export function HomeNewestReports() {
   )
 
   const kind = REPORT_KINDS[reportType]
+  const chosenDevice = reportType === 'handheld' ? device : null
   const query = reportType === 'handheld' ? handheldQuery : pcQuery
   const reports =
     reportType === 'handheld'
       ? handheldQuery.data?.listings.map((report) => ({
           ...report,
-          hardware: `${report.device.brand.name} ${report.device.modelName}`,
+          hardware: brandedName(report.device),
         }))
       : pcQuery.data?.pcListings.map((report) => ({
           ...report,
@@ -49,7 +53,7 @@ export function HomeNewestReports() {
 
   return (
     <Section
-      title="Newest reports"
+      title={chosenDevice ? `New reports on ${chosenDevice.name}` : 'Newest reports'}
       actions={
         <SegmentedControl
           label="Kind of report"
@@ -72,7 +76,9 @@ export function HomeNewestReports() {
                 <Cover title={report.game.title} src={getGameImageUrl(report.game)} size="sm" />
               }
               title={report.game.title}
-              detail={`${report.hardware}, ${report.emulator.name}`}
+              detail={
+                chosenDevice ? report.emulator.name : `${report.hardware}, ${report.emulator.name}`
+              }
               trailing={
                 <PerformanceBadge
                   rank={report.performance.rank}
@@ -85,12 +91,18 @@ export function HomeNewestReports() {
         </List>
       ) : (
         <EmptyState
-          title={query.isError ? 'The reports could not be loaded' : `No ${kind.label}s yet`}
+          title={
+            query.isError
+              ? 'The reports could not be loaded'
+              : chosenDevice
+                ? 'No reports for this device yet'
+                : `No ${kind.label}s yet`
+          }
           className="py-8"
         />
       )}
       <Link
-        href={kind.path}
+        href={chosenDevice ? `${kind.path}?deviceIds=${chosenDevice.id}` : kind.path}
         className="mt-3.5 inline-block font-semibold text-accent hover:underline"
       >
         {`View all ${kind.label}s`}

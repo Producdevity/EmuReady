@@ -1,5 +1,5 @@
 import { expect, it } from 'vitest'
-import { countText, joinNames, memoryText } from './filter-text'
+import { joinNames, memoryText } from './filter-text'
 
 it.each([
   { names: ['A'], text: 'A' },
@@ -17,9 +17,4 @@ it.each([
   { minMemory: 16, maxMemory: 32, text: '16 to 32 GB' },
 ])('describes $minMemory to $maxMemory as $text', ({ text, ...memory }) => {
   expect(memoryText(memory)).toBe(text)
-})
-
-it('writes one and thousands', () => {
-  expect(countText('report', 1)).toBe('1 report')
-  expect(countText('Handheld Report', 19_723)).toBe('19,723 Handheld Reports')
 })

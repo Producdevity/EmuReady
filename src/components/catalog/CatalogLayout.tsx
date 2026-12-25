@@ -1,6 +1,6 @@
 import { ChevronLeft } from 'lucide-react'
 import Link from 'next/link'
-import { type ReactNode, useEffect } from 'react'
+import { type ReactNode, useEffect, useRef } from 'react'
 import { buttonVariants } from '@/components/ui'
 import { cn } from '@/lib/utils'
 
@@ -21,8 +21,10 @@ interface Props {
 
 export function CatalogLayout(props: Props) {
   const isDetailOpen = props.openId !== null
+  const detailRef = useRef<HTMLDivElement>(null)
 
   useEffect(() => {
+    if (detailRef.current) detailRef.current.scrollTop = 0
     if (props.openId && !window.matchMedia(WIDE_QUERY).matches) window.scrollTo({ top: 0 })
   }, [props.openId])
 
@@ -50,6 +52,7 @@ export function CatalogLayout(props: Props) {
           {props.list}
         </div>
         <div
+          ref={detailRef}
           className={cn(
             'min-w-0 scrollbar-hide desk:sticky desk:top-[calc(var(--header-height)+1rem)] desk:-m-4 desk:max-h-[calc(100dvh-var(--header-height)-1rem)] desk:overflow-y-auto desk:p-4',
             !isDetailOpen && 'max-desk:hidden',

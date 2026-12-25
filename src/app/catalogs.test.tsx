@@ -87,7 +87,38 @@ function renderPage(page: ReactNode, path: string) {
         { rank: 3, label: 'Playable', count: hasReports ? 3 : 0 },
       ]
     },
-    'listings.get': () => ({ listings: [], pagination: pagination(0) }),
+    'reportRatings.wellRatedGames': () => ({ scope: 'all', hardwareName: null, games: [] }),
+    'reportRatings.deviceSystems': () => [
+      {
+        id: 'switch',
+        name: 'Nintendo Switch',
+        good: 8,
+        total: 10,
+        bestEmulator: { id: emulatorId, name: 'Eden', logo: null, good: 6, total: 7 },
+      },
+      { id: 'ps3', name: 'PlayStation 3', good: 1, total: 6, bestEmulator: null },
+      { id: 'ps2', name: 'PlayStation 2', good: 3, total: 6, bestEmulator: null },
+    ],
+    'reportRatings.emulatorSettings': () => ({
+      reportCount: 9,
+      settings: [{ id: 'accuracy', label: 'Accuracy', value: 'Extreme', count: 5, total: 6 }],
+    }),
+    'devices.trendingSummary': () => ({
+      allTime: [
+        {
+          id: odinId,
+          brandName: 'AYN',
+          modelName: 'Odin 2',
+          socName: chip.name,
+          recentListingCount: 12,
+        },
+      ],
+      thisMonth: [],
+      thisWeek: [],
+    }),
+    'emulators.trending': () => [
+      { id: emulatorId, name: 'Eden', logo: null, systems: ['Nintendo Switch'], listingCount: 4 },
+    ],
     'pcListings.get': () => ({ pcListings: [], pagination: pagination(2) }),
     'userPreferences.get': () => ({
       devicePreferences: [{ id: 'saved', deviceId: pocketId, device: pocket }],
@@ -111,6 +142,36 @@ beforeEach(() => {
 })
 
 describe('DevicesPage', () => {
+  it('starts with the devices of the viewer and the most reported ones', async () => {
+    user.isSignedIn = true
+    renderPage(<DevicesPage />, '/devices')
+
+    const own = await screen.findByRole('region', { name: 'My devices' })
+    expect(within(own).getByRole('link', { name: /Retroid Pocket 5/ })).toBeVisible()
+    const most = await screen.findByRole('region', { name: 'Most reported' })
+    expect(within(most).getByRole('link', { name: /AYN Odin 2/ })).toHaveTextContent('12')
+  })
+
+  it('leaves both out of a search', async () => {
+    user.isSignedIn = true
+    renderPage(<DevicesPage />, '/devices?search=odin')
+
+    expect(await screen.findByRole('region', { name: 'AYN' })).toBeVisible()
+    expect(screen.queryByRole('region', { name: 'Most reported' })).toBeNull()
+    expect(screen.queryByRole('region', { name: 'My devices' })).toBeNull()
+  })
+
+  it('names the systems that run well and poorly on the open device', async () => {
+    renderPage(<DevicesPage />, `/devices?deviceId=${odinId}`)
+
+    const good = await screen.findByRole('link', { name: /Nintendo Switch/ })
+    expect(good).toHaveAttribute('href', `/games?deviceIds=${odinId}&systemIds=switch`)
+    expect(good).toHaveTextContent('8 of 10 reports Great or better')
+    expect(good).toHaveTextContent('Best emulatorEden')
+    expect(screen.getByRole('link', { name: /PlayStation 3/ })).toBeVisible()
+    expect(screen.queryByRole('link', { name: /PlayStation 2/ })).toBeNull()
+  })
+
   it('lists the devices under their brand and counts brands that have devices', async () => {
     renderPage(<DevicesPage />, '/devices')
 

@@ -5,9 +5,9 @@ import {
   ReportFiltersSchema,
 } from '@/features/reports/browse/shared/report-filters.schemas'
 import { MAX_SETTING_KEY_LENGTH } from '@/features/reports/browse/shared/setting-key'
+import { addressQuery } from '@/features/reports/shared/address-params'
 import { INTEGRATED_GRAPHICS_ID } from '@/features/reports/shared/pc-graphics'
 import { PcOs } from '@orm'
-import { addressQuery } from './address-params'
 import {
   hardwareQuery,
   hasFilterParams,

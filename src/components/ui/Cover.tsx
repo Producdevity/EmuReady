@@ -4,6 +4,11 @@ import { ImageRenderer } from './ImageRenderer'
 const sizes = {
   sm: { frame: 'w-11 rounded-tag', width: 44, sizes: '44px' },
   md: { frame: 'w-19 rounded-md', width: 76, sizes: '76px' },
+  page: {
+    frame: 'w-19 rounded-md desk:w-36 desk:rounded-cover',
+    width: 144,
+    sizes: '(min-width: 56.25rem) 144px, 76px',
+  },
   lg: { frame: 'w-full rounded-cover', width: 300, sizes: '(min-width: 56.25rem) 220px, 33vw' },
 }
 
@@ -41,9 +46,9 @@ export function Cover(props: Props) {
       ) : (
         <span
           aria-hidden
-          className="grid size-full place-items-center overflow-hidden p-1 text-center text-[0.9375rem] leading-tight font-semibold text-soft"
+          className="grid size-full place-items-center overflow-hidden p-1 text-center text-[0.8125rem] leading-tight desk:text-[0.9375rem] font-semibold text-soft"
         >
-          {size === 'lg' ? props.title : props.title.slice(0, 1)}
+          {size === 'lg' || size === 'page' ? props.title : props.title.slice(0, 1)}
         </span>
       )}
     </span>

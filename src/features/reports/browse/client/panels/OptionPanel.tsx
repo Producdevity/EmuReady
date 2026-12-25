@@ -1,6 +1,5 @@
 import { type ReactNode, useState } from 'react'
 import { RATING_COUNT } from '@/data/ratings'
-import { countText } from '@/features/reports/browse/client/filters/filter-text'
 import { OPTION_FILTER_TEXT } from '@/features/reports/browse/client/filters/option-filters'
 import { type ReportFilterControls } from '@/features/reports/browse/client/filters/useReportFilters'
 import {
@@ -13,6 +12,7 @@ import {
   type OptionFilter,
 } from '@/features/reports/browse/shared/report-browse.schemas'
 import { api } from '@/lib/api'
+import { formatCountLabel } from '@/utils/text'
 import { getOptionSections, hasReports, searchOptions } from './option-sections'
 import { OptionColumnHeader } from './OptionColumnHeader'
 import { OptionGroupList } from './OptionGroupList'
@@ -126,7 +126,7 @@ export function OptionPanel(props: Props) {
     }
     return (
       <>
-        {renderSection(countText(text.noun, found.withReports.length), found.withReports)}
+        {renderSection(formatCountLabel(text.noun, found.withReports.length), found.withReports)}
         {found.withoutReportsCount > 0 && (
           <section aria-label="No matching reports">
             <h3 className={panelHeadingClassName}>
@@ -179,7 +179,9 @@ export function OptionPanel(props: Props) {
 
     return (
       <>
-        <OptionColumnHeader title={`${countText(text.noun, available.length)} with reports`} />
+        <OptionColumnHeader
+          title={`${formatCountLabel(text.noun, available.length)} with reports`}
+        />
         {!isSearching && openGroup !== null && (
           <>
             <PanelBackButton
@@ -187,7 +189,7 @@ export function OptionPanel(props: Props) {
               onClick={() => setView({ ...view, openGroup: null })}
             />
             {renderSection(
-              `${openGroup}, ${countText(text.noun, groupOptions.length)}`,
+              `${openGroup}, ${formatCountLabel(text.noun, groupOptions.length)}`,
               groupOptions,
             )}
           </>
@@ -207,7 +209,7 @@ export function OptionPanel(props: Props) {
           {props.tabs}
           {options.length > SEARCH_FROM && (
             <PanelSearch
-              label={`Search ${countText(text.noun, options.length)}`}
+              label={`Search ${formatCountLabel(text.noun, options.length)}`}
               value={search}
               onChange={(value) => setView({ ...view, search: value })}
             />

@@ -2,13 +2,13 @@ import { useCallback } from 'react'
 import { z } from 'zod'
 import {
   GameReportSortSchema,
-  GpuFilterIdsSchema,
   type GameReportSort,
   type GetGameHandheldReportsSchema,
   type GetGamePcReportsSchema,
 } from '@/features/reports/game-reports/shared/game-report-list.schemas'
+import { readList, validValues, writeParam } from '@/features/reports/shared/address-params'
+import { GpuFilterIdSchema } from '@/features/reports/shared/pc-graphics'
 import { useUrlParams } from '@/hooks/useUrlParams'
-import { parseArrayParam, parseNumberArrayParam } from '@/utils/parse-params'
 import { PcOs } from '@orm'
 
 export type GameReportType = 'handheld' | 'pc'
@@ -27,9 +27,8 @@ const FILTER_KEYS: GameReportFilterKey[] = [
 
 const ReportTypeParamSchema = z.enum(['handheld', 'pc']).nullable().catch(null)
 const SortParamSchema = GameReportSortSchema.catch('newest')
-const IdsParamSchema = z.array(z.uuid()).catch([])
-const GpuIdsParamSchema = GpuFilterIdsSchema.catch([])
-const OsParamSchema = z.array(z.enum(PcOs)).catch([])
+const RatingIdParamSchema = z.coerce.number().int().positive()
+const MAX_FILTER_VALUES = 100
 
 export function useGameReportsState() {
   const { params, changeParams } = useUrlParams()
@@ -40,11 +39,7 @@ export function useGameReportsState() {
     (updates: Record<string, string | number | (string | number)[] | null>, push = true) => {
       changeParams(
         (next) => {
-          for (const [key, value] of Object.entries(updates)) {
-            const isEmpty = Array.isArray(value) ? value.length === 0 : value === null
-            if (isEmpty) next.delete(key)
-            else next.set(key, Array.isArray(value) ? JSON.stringify(value) : String(value))
-          }
+          for (const [key, value] of Object.entries(updates)) writeParam(next, key, value)
           if (!('page' in updates)) next.delete('page')
         },
         { push },
@@ -52,6 +47,10 @@ export function useGameReportsState() {
     },
     [changeParams],
   )
+
+  function readFilter<T>(key: GameReportFilterKey, schema: z.ZodType<T>) {
+    return validValues(readList(params, key), schema, MAX_FILTER_VALUES)
+  }
 
   const setFilter = useCallback(
     (key: GameReportFilterKey, values: (string | number)[]) => update({ [key]: values }),
@@ -95,12 +94,12 @@ export function useGameReportsState() {
     type: ReportTypeParamSchema.parse(params.get('reports')),
     page: Number.isSafeInteger(pageParam) && pageParam > 0 ? pageParam : 1,
     sort: SortParamSchema.parse(params.get('sort')),
-    deviceIds: IdsParamSchema.parse(parseArrayParam(params.get('deviceIds'))),
-    cpuIds: IdsParamSchema.parse(parseArrayParam(params.get('cpuIds'))),
-    gpuIds: GpuIdsParamSchema.parse(parseArrayParam(params.get('gpuIds'))),
-    osList: OsParamSchema.parse(parseArrayParam(params.get('os'))),
-    emulatorIds: IdsParamSchema.parse(parseArrayParam(params.get('emulatorIds'))),
-    performanceIds: parseNumberArrayParam(params.get('performanceIds')),
+    deviceIds: readFilter('deviceIds', z.uuid()),
+    cpuIds: readFilter('cpuIds', z.uuid()),
+    gpuIds: readFilter('gpuIds', GpuFilterIdSchema),
+    osList: readFilter('os', z.enum(PcOs)),
+    emulatorIds: readFilter('emulatorIds', z.uuid()),
+    performanceIds: readFilter('performanceIds', RatingIdParamSchema),
     setType,
     setFilter,
     adjustFilter,

@@ -3,7 +3,6 @@ import { WIDE_QUERY } from '@/components/catalog/CatalogLayout'
 import { SortSelect } from '@/components/ui'
 import { REPORT_KINDS } from '@/data/report-kinds'
 import { BrowseLayout } from '@/features/reports/browse/client/BrowseLayout'
-import { countText } from '@/features/reports/browse/client/filters/filter-text'
 import { MoreReports } from '@/features/reports/browse/client/results/MoreReports'
 import { NoResults } from '@/features/reports/browse/client/results/NoResults'
 import { ResultPages } from '@/features/reports/browse/client/results/ResultPages'
@@ -11,6 +10,7 @@ import { ResultsArea } from '@/features/reports/browse/client/results/ResultsAre
 import { TitleSkeleton } from '@/features/reports/browse/client/results/TitleSkeleton'
 import { type ReportSort } from '@/features/reports/browse/shared/report-browse.schemas'
 import { useMediaQuery } from '@/hooks/useMediaQuery'
+import { formatCountLabel } from '@/utils/text'
 import { ColumnsMenu } from './ColumnsMenu'
 import { type ReportColumn } from './report-columns'
 import { type ReportRow } from './report-row'
@@ -45,7 +45,9 @@ export function ReportsBrowser(props: Props) {
       panels={panels}
       searchLabel="Search in these reports"
       title={getTitle()}
-      showLabel={pagination ? `Show ${countText('report', pagination.total)}` : 'Show reports'}
+      showLabel={
+        pagination ? `Show ${formatCountLabel('report', pagination.total)}` : 'Show reports'
+      }
       onClear={browser.clear}
       wideControls={
         <ColumnsMenu
@@ -106,7 +108,7 @@ export function ReportsBrowser(props: Props) {
   }
 
   function getTitle() {
-    if (pagination) return countText(noun, pagination.total)
+    if (pagination) return formatCountLabel(noun, pagination.total)
     return reportsQuery.isError ? `${noun}s` : <TitleSkeleton noun={`${noun}s`} />
   }
 }

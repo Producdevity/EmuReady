@@ -8,7 +8,7 @@ import {
   useRef,
   useState,
 } from 'react'
-import { addressQuery } from '@/features/reports/browse/shared/address/address-params'
+import { addressQuery } from '@/features/reports/shared/address-params'
 
 export interface Overlay {
   /** The sheet and a panel inside it count as two. */

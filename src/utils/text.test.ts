@@ -6,6 +6,7 @@ describe('formatCountLabel', () => {
     expect(formatCountLabel('field', 0)).toBe('0 fields')
     expect(formatCountLabel('Pokémon', 69)).toBe('69 Pokémons')
     expect(formatCountLabel('Report', 1)).toBe('1 Report')
+    expect(formatCountLabel('report', 19571)).toBe('19,571 reports')
   })
 })
 

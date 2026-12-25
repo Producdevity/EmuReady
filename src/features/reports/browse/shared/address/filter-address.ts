@@ -7,9 +7,6 @@ import {
   type SettingFilter,
 } from '@/features/reports/browse/shared/report-filters.schemas'
 import { MAX_SETTING_KEY_LENGTH } from '@/features/reports/browse/shared/setting-key'
-import { GpuFilterIdSchema } from '@/features/reports/shared/pc-graphics'
-import { MAX_INT32 } from '@/schemas/common'
-import { PcOs } from '@orm'
 import {
   addressQuery,
   decodeText,
@@ -17,7 +14,10 @@ import {
   readWholeNumber,
   validValues,
   writeParam,
-} from './address-params'
+} from '@/features/reports/shared/address-params'
+import { GpuFilterIdSchema } from '@/features/reports/shared/pc-graphics'
+import { MAX_INT32 } from '@/schemas/common'
+import { PcOs } from '@orm'
 
 const HANDHELD_KEYS = ['deviceIds', 'socIds', 'sameChip'] as const
 const PC_KEYS = ['gpuIds', 'cpuIds', 'minMemory', 'maxMemory', 'os'] as const

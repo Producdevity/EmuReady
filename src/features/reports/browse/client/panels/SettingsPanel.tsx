@@ -1,9 +1,8 @@
 import { useState } from 'react'
-import { countText } from '@/features/reports/browse/client/filters/filter-text'
 import { type ReportFilterControls } from '@/features/reports/browse/client/filters/useReportFilters'
 import { type SettingField } from '@/features/reports/browse/shared/report-browse.schemas'
 import { api } from '@/lib/api'
-import { normalizeString } from '@/utils/text'
+import { formatCountLabel, normalizeString } from '@/utils/text'
 import { panelHeadingClassName } from './panel-classes'
 import { PanelError } from './PanelError'
 import { PanelFrame } from './PanelFrame'
@@ -87,7 +86,7 @@ export function SettingsPanel(props: Props) {
       controls={
         fields.length > 0 && (
           <PanelSearch
-            label={`Search ${countText('setting', fields.length)}`}
+            label={`Search ${formatCountLabel('setting', fields.length)}`}
             value={search}
             onChange={setSearch}
           />

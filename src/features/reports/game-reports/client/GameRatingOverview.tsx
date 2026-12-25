@@ -1,28 +1,17 @@
-import { RatingMatrix, Skeleton, Slider, Verdict } from '@/components/ui'
+import { RatingMatrix, Skeleton, Slider } from '@/components/ui'
 import { getRatingColors } from '@/data/ratings'
 import { type GameReportFacets } from '@/features/reports/game-reports/shared/game-report-list.schemas'
-import { formatCountLabel } from '@/utils/text'
 import { type GameRating, useGameRatings } from './useGameRatings'
 
 interface Props {
   performance: GameReportFacets['handheld']['performance']
-  total: number
   /** The ratings that are shown. None means all of them. */
   selectedIds: number[]
   onMinimumChange: (ratings: GameRating[]) => void
 }
 
 export function GameRatingOverview(props: Props) {
-  const { ratings, verdict } = useGameRatings(props.performance)
-
-  if (!verdict) {
-    return (
-      <div className="rounded-card bg-well p-4.5 shadow-sunken-deep">
-        <Verdict label="Untested">There are no reports for this game.</Verdict>
-      </div>
-    )
-  }
-
+  const ratings = useGameRatings(props.performance)
   const worstFirst = ratings?.toReversed() ?? []
   const minimumIndex = Math.max(
     0,
@@ -31,11 +20,6 @@ export function GameRatingOverview(props: Props) {
 
   return (
     <div className="space-y-4 rounded-card bg-well p-4.5 shadow-sunken-deep">
-      <Verdict label={verdict.label} rank={verdict.rank}>
-        <span className="text-ink tabular-nums">
-          {`${verdict.count} of ${formatCountLabel('report', props.total)}`}
-        </span>
-      </Verdict>
       {ratings ? (
         <>
           <RatingMatrix

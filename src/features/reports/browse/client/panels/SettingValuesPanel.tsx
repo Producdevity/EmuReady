@@ -1,12 +1,11 @@
 import { keepPreviousData } from '@tanstack/react-query'
 import { useState } from 'react'
 import { RATING_COUNT } from '@/data/ratings'
-import { countText } from '@/features/reports/browse/client/filters/filter-text'
 import { type ReportFilterControls } from '@/features/reports/browse/client/filters/useReportFilters'
 import { withSetting } from '@/features/reports/browse/shared/filter-edits'
 import { type SettingField } from '@/features/reports/browse/shared/report-browse.schemas'
 import { api } from '@/lib/api'
-import { normalizeString } from '@/utils/text'
+import { formatCountLabel, normalizeString } from '@/utils/text'
 import { OptionColumnHeader } from './OptionColumnHeader'
 import { OptionRow } from './OptionRow'
 import { PanelBackButton } from './PanelBackButton'
@@ -67,7 +66,7 @@ export function SettingValuesPanel(props: Props) {
     }
     return (
       <>
-        <OptionColumnHeader title={`${countText('value', found.length)} with reports`} />
+        <OptionColumnHeader title={`${formatCountLabel('value', found.length)} with reports`} />
         <ul>
           {found.map((value) => (
             <OptionRow
@@ -92,7 +91,7 @@ export function SettingValuesPanel(props: Props) {
       controls={
         values.length > SEARCH_FROM && (
           <PanelSearch
-            label={`Search ${countText('value', values.length)}`}
+            label={`Search ${formatCountLabel('value', values.length)}`}
             value={search}
             onChange={setSearch}
           />

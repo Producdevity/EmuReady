@@ -4,16 +4,20 @@ import {
   isListedDriverValue,
 } from '@/features/custom-fields/driver/shared/driver-version'
 import { CustomFieldType } from '@orm'
+import { isCustomFieldValueEmpty } from './custom-fields'
+
+interface CustomFieldDefinition {
+  type: CustomFieldType
+  name?: string | null
+  options?: unknown
+  defaultValue?: unknown
+  rangeDecimals?: number | null
+  rangeUnit?: string | null
+}
 
 interface CustomFieldAnswer {
   value: unknown
-  customFieldDefinition: {
-    type: CustomFieldType
-    name?: string | null
-    options?: unknown
-    rangeDecimals?: number | null
-    rangeUnit?: string | null
-  }
+  customFieldDefinition: CustomFieldDefinition
 }
 
 interface SelectOption {
@@ -86,4 +90,17 @@ export function formatCustomFieldValue(fieldValue: CustomFieldAnswer): string {
     case CustomFieldType.TEXTAREA:
       return toDisplayText(value)
   }
+}
+
+/** The default as text, or null when the setting has none. */
+export function formatDefaultValue(field: CustomFieldDefinition): string | null {
+  return isCustomFieldValueEmpty(field.defaultValue)
+    ? null
+    : formatCustomFieldValue({ value: field.defaultValue, customFieldDefinition: field })
+}
+
+/** Older reports hold some answers as text, so the values are compared as readers see them. */
+export function isDefaultValue(answer: CustomFieldAnswer): boolean {
+  const defaultValue = formatDefaultValue(answer.customFieldDefinition)
+  return defaultValue !== null && defaultValue === formatCustomFieldValue(answer)
 }

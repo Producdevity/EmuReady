@@ -42,7 +42,7 @@ export function readWholeNumber(params: URLSearchParams, key: string): number | 
 export function writeParam(
   params: URLSearchParams,
   key: string,
-  value: string | number | true | readonly string[] | null,
+  value: string | number | true | readonly (string | number)[] | null,
 ) {
   const text = Array.isArray(value) ? value.join(',') : String(value ?? '')
   if (text) params.set(key, text)

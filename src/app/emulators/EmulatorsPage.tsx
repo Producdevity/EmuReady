@@ -2,6 +2,7 @@
 
 import { keepPreviousData } from '@tanstack/react-query'
 import { CatalogControls } from '@/components/catalog/CatalogControls'
+import { CatalogGroup } from '@/components/catalog/CatalogGroup'
 import { CatalogGroups } from '@/components/catalog/CatalogGroups'
 import { CatalogLayout, WIDE_QUERY } from '@/components/catalog/CatalogLayout'
 import { getFirstLetter } from '@/components/catalog/first-letter'
@@ -14,6 +15,8 @@ import { useMediaQuery } from '@/hooks'
 import { api } from '@/lib/api'
 import { getSystemsLabel } from '@/utils/systems-label'
 import { EmulatorDetail } from './components/EmulatorDetail'
+
+const MOST_REPORTED_COUNT = 5
 
 export function EmulatorsPage() {
   const catalog = useCatalogUrl({ path: '/emulators', detailParam: 'emulatorId' })
@@ -33,7 +36,13 @@ export function EmulatorsPage() {
   const emulators = emulatorsQuery.data?.emulators ?? []
   const pagination = emulatorsQuery.data?.pagination
   const emulatorCount = statisticsQuery.data?.emulators.toLocaleString('en')
-  const shownId = catalog.openId ?? (isWide ? (emulators[0]?.id ?? null) : null)
+  const hasShortcuts = catalog.order === 'name' && !catalog.search && catalog.page === 1
+  const mostReportedQuery = api.emulators.trending.useQuery()
+  const mostReported = mostReportedQuery.data?.slice(0, MOST_REPORTED_COUNT) ?? []
+
+  const [firstEmulator] = hasShortcuts ? [...mostReported, ...emulators] : emulators
+  const isFirstKnown = !hasShortcuts || !mostReportedQuery.isPending
+  const shownId = catalog.openId ?? (isWide && isFirstKnown ? (firstEmulator?.id ?? null) : null)
 
   function getHeading(emulator: (typeof emulators)[number]) {
     return catalog.order === 'reports' ? 'Most reports first' : getFirstLetter(emulator.name)
@@ -62,7 +71,29 @@ export function EmulatorsPage() {
           <EmptyState title="No emulators found" detail="Try another name." />
         ) : (
           <>
-            <CatalogGroups items={emulators} getHeading={getHeading}>
+            <CatalogGroups
+              items={emulators}
+              getHeading={getHeading}
+              before={
+                hasShortcuts &&
+                mostReported.length > 0 && (
+                  <CatalogGroup title="Most reported">
+                    {mostReported.map((emulator) => (
+                      <ListRow
+                        key={emulator.id}
+                        href={catalog.getDetailHref(emulator.id)}
+                        scroll={false}
+                        isSelected={emulator.id === shownId}
+                        leading={<EmulatorLogo name={emulator.name} logo={emulator.logo} />}
+                        title={emulator.name}
+                        detail={getSystemsLabel(emulator.systems)}
+                        trailing={<ReportCount count={emulator.listingCount} />}
+                      />
+                    ))}
+                  </CatalogGroup>
+                )
+              }
+            >
               {(emulator) => (
                 <ListRow
                   key={emulator.id}
@@ -91,7 +122,7 @@ export function EmulatorsPage() {
           </>
         )
       }
-      detail={shownId && <EmulatorDetail key={shownId} emulatorId={shownId} />}
+      detail={shownId && <EmulatorDetail emulatorId={shownId} />}
     />
   )
 }
