@@ -8,6 +8,8 @@ import { hiddenList, visibleList, hiddenCounts, visibleCounts } from './types'
 import { UserBlockRepository } from './user-block.repository'
 import type { VisibilityContext, VisibilityGatedList, VisibilityGatedCounts } from './types'
 
+const PUBLIC_REPORT = { status: ApprovalStatus.APPROVED, ...NOT_DELETED } as const
+
 const gameFollowSelects = {
   followWithGame: {
     id: true,
@@ -19,7 +21,7 @@ const gameFollowSelects = {
         imageUrl: true,
         system: { select: { id: true, name: true, key: true } },
         _count: {
-          select: { listings: { where: NOT_DELETED }, pcListings: { where: NOT_DELETED } },
+          select: { listings: { where: PUBLIC_REPORT }, pcListings: { where: PUBLIC_REPORT } },
         },
       },
     },

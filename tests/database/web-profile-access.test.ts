@@ -131,6 +131,37 @@ describe('a web profile', () => {
     expect((await read({ listingsSystem: owner.id })).listings.items).toEqual([])
   })
 
+  it('offers a system and emulator as filter only when the viewer sees a report for them', async () => {
+    const owner = await fixtures.createUser()
+    await createReports(owner, ApprovalStatus.REJECTED)
+    const pending = await createReports(owner, ApprovalStatus.PENDING)
+    const approved = await createReports(owner)
+    const choicesOf = async (ids: string[]) => {
+      const reports = await db.listing.findMany({
+        where: { id: { in: ids } },
+        select: { emulator: { select: { name: true } }, game: { select: { systemId: true } } },
+      })
+      return {
+        emulators: reports.map((report) => report.emulator.name).sort(),
+        systems: [...new Set(reports.map((report) => report.game.systemId))].sort(),
+      }
+    }
+    const read = async (viewer: User | null) => {
+      const { filterOptions } = await callerFor(viewer).getUserById({ userId: owner.id })
+      return {
+        emulators: [...filterOptions.emulators].sort(),
+        systems: filterOptions.systems.map((system) => system.id).sort(),
+      }
+    }
+
+    const visible = await choicesOf([approved.handheldId])
+    expect(await read(null)).toEqual(visible)
+    expect(await read(await fixtures.createUser())).toEqual(visible)
+    expect((await read(await fixtures.createUser({ role: Role.MODERATOR }))).emulators).toEqual(
+      expect.arrayContaining((await choicesOf([pending.handheldId])).emulators),
+    )
+  })
+
   it('pages the votes on both report kinds as one list, newest first', async () => {
     const owner = await fixtures.createUser()
     const author = await fixtures.createUser()
