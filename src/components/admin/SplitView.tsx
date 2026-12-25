@@ -37,6 +37,8 @@ export function SplitView(props: Props) {
       <div className={cn('min-w-0', isOpen && 'max-desk:hidden')}>{props.list}</div>
       <div
         ref={detailRef}
+        // The buttons of a queue take the place of the page menu at the bottom of a phone.
+        data-bottom-bar={isOpen && props.steps ? true : undefined}
         tabIndex={-1}
         className={cn(
           'min-w-0 scrollbar-hide outline-none desk:sticky desk:top-[calc(var(--header-height)+0.5rem)] desk:-m-4 desk:max-h-[calc(100dvh-var(--header-height)-0.5rem)] desk:overflow-y-auto desk:p-4',
