@@ -1,475 +1,252 @@
 'use client'
 
-import { useUser } from '@clerk/nextjs'
-import { useSearchParams, useRouter } from 'next/navigation'
+import { Archive, Ban, Check, Eye, User } from 'lucide-react'
 import { useState } from 'react'
+import { z } from 'zod'
+import { ADMIN_ROUTES } from '@/app/admin/config/routes'
+import { getUserName } from '@/app/admin/utils/user-name'
 import {
-  AdminPageLayout,
-  AdminStatsDisplay,
-  AdminSearchFilters,
-  AdminTableContainer,
-  AdminTableNoResults,
+  type AdminColumn,
+  AdminPage,
+  AdminTableView,
+  type AdminTitleColumn,
 } from '@/components/admin'
 import {
+  ActionMenuItem,
+  ActionMenuLink,
+  Avatar,
   Button,
-  ColumnVisibilityControl,
-  LoadingSpinner,
-  SortableHeader,
-  useConfirmDialog,
-  Badge,
-  Pagination,
+  FilterSelect,
   LocalizedDate,
-  Modal,
-  Input,
-  Code,
-  Select,
   type SelectChoice,
 } from '@/components/ui'
-import { ViewButton, DeleteButton, UndoButton } from '@/components/ui/table-buttons'
 import storageKeys from '@/data/storageKeys'
-import { useColumnVisibility, type ColumnDefinition } from '@/hooks'
-import { useAdminTable } from '@/hooks/admin'
+import { useAdminFilters, useAdminTable } from '@/hooks/admin'
+import { useUrlParams } from '@/hooks/useUrlParams'
 import { api } from '@/lib/api'
-import toast from '@/lib/toast'
-import { UserBanSortField } from '@/schemas/userBan'
-import { type RouterInput } from '@/types/trpc'
-import getErrorMessage from '@/utils/getErrorMessage'
-import { PERMISSIONS, roleIncludesRole } from '@/utils/permission-system'
-import { Role } from '@orm'
-import BanDetailsModal from './components/BanDetailsModal'
-import CreateBanModal from './components/CreateBanModal'
-import { type BanModalState, type CreateBanModalState } from './types'
+import { UserBanSortField, UserBanStatus } from '@/schemas/userBan'
+import { canBanUser, hasPermission, PERMISSIONS, roleIncludesRole } from '@/utils/permission-system'
+import { Prisma, Role } from '@orm'
+import { BAN_STATES, type UserBan } from './ban'
+import { ArchiveBanDialog } from './components/ArchiveBanDialog'
+import { BanDetailsDialog } from './components/BanDetailsDialog'
+import { BanStateBadge } from './components/BanStateBadge'
+import { BanUserDialog } from './components/BanUserDialog'
+import { LiftBanDialog } from './components/LiftBanDialog'
 
-type BanStatusFilter = '' | 'true' | 'false'
+const FiltersSchema = z.object({
+  status: z
+    .enum([...UserBanStatus.options, 'all'])
+    .nullable()
+    .catch(null),
+})
+const BanRequestSchema = z.object({
+  action: z.literal('ban'),
+  userId: z.uuid().optional().catch(undefined),
+})
 
-const STATUS_OPTIONS: SelectChoice<BanStatusFilter>[] = [
-  { value: '', label: 'All Statuses' },
-  { value: 'true', label: 'Active' },
-  { value: 'false', label: 'Inactive' },
+const STATUS_OPTIONS: SelectChoice<UserBanStatus | 'all'>[] = [
+  { value: 'active', label: 'Active' },
+  { value: 'permanent', label: BAN_STATES.permanent.label },
+  { value: 'temporary', label: BAN_STATES.temporary.label },
+  { value: 'expired', label: BAN_STATES.expired.label },
+  { value: 'lifted', label: BAN_STATES.lifted.label },
+  { value: 'all', label: 'All' },
 ]
 
-const BAN_COLUMNS: ColumnDefinition[] = [
-  { key: 'id', label: 'ID', defaultVisible: false },
-  { key: 'user', label: 'User', defaultVisible: true },
-  { key: 'reason', label: 'Reason', defaultVisible: true },
-  { key: 'status', label: 'Status', defaultVisible: true },
-  { key: 'bannedBy', label: 'Banned By', defaultVisible: true },
-  { key: 'bannedAt', label: 'Banned At', defaultVisible: true },
-  { key: 'expiresAt', label: 'Expires At', defaultVisible: true },
-  { key: 'actions', label: 'Actions', defaultVisible: true },
+const COLUMNS: AdminColumn<UserBan>[] = [
+  {
+    key: 'reason',
+    label: 'Reason',
+    width: 12,
+    grow: 1.6,
+    sortField: 'reason',
+    inRow: 'detail',
+    render: ({ reason }) => reason,
+  },
+  {
+    key: 'status',
+    label: 'Status',
+    width: 7.5,
+    inRow: 'trailing',
+    render: (ban) => <BanStateBadge ban={ban} />,
+  },
+  {
+    key: 'until',
+    label: 'Until',
+    width: 7.5,
+    sortField: 'expiresAt',
+    render: ({ expiresAt }) =>
+      expiresAt ? <LocalizedDate date={expiresAt} format="date" /> : 'Never ends',
+  },
+  {
+    key: 'by',
+    label: 'By',
+    width: 7,
+    render: ({ bannedBy }) => bannedBy && getUserName(bannedBy),
+  },
+  {
+    key: 'banned',
+    label: 'Banned',
+    width: 7.5,
+    sortField: 'bannedAt',
+    inRow: 'detail',
+    render: ({ bannedAt }) => <LocalizedDate date={bannedAt} format="date" />,
+  },
 ]
 
-function getBanStatusBadgeVariant(ban: { isActive: boolean; expiresAt: Date | null }) {
-  if (!ban.isActive) return 'default'
-  if (ban.expiresAt && new Date(ban.expiresAt) <= new Date()) return 'warning'
-  return 'danger'
-}
-
-function getBanStatusText(ban: { isActive: boolean; expiresAt: Date | null }) {
-  if (!ban.isActive) return 'Lifted'
-  if (ban.expiresAt && new Date(ban.expiresAt) <= new Date()) return 'Expired'
-  if (ban.expiresAt) return 'Temporary'
-  return 'Permanent'
-}
-
-function AdminUserBansClientPage() {
-  const { user: clerkUser } = useUser()
-  const searchParams = useSearchParams()
-  const router = useRouter()
-  const table = useAdminTable({ sortFields: UserBanSortField.options, defaultLimit: 20 })
-  const confirm = useConfirmDialog()
-  const utils = api.useUtils()
-  const columnVisibility = useColumnVisibility(BAN_COLUMNS, {
-    storageKey: storageKeys.columnVisibility.adminUserBans,
+export default function AdminUserBansClientPage() {
+  const { params, changeParams } = useUrlParams()
+  const banRequest = BanRequestSchema.safeParse(Object.fromEntries(params)).data
+  const table = useAdminTable({
+    sortFields: UserBanSortField.options,
+    defaultSortField: 'bannedAt',
+    defaultSortDirection: Prisma.SortOrder.desc,
   })
-
-  const [selectedStatus, setSelectedStatus] = useState<BanStatusFilter>('')
-  const [banDetailsModal, setBanDetailsModal] = useState<BanModalState>({
-    isOpen: false,
-  })
-  const [createBanModal, setCreateBanModal] = useState<CreateBanModalState>({
-    isOpen: false,
-    userId: undefined,
-  })
-
-  const queryBanUserId =
-    searchParams.get('action') === 'ban' ? (searchParams.get('userId') ?? undefined) : undefined
-  const displayedCreateBanModal: CreateBanModalState = {
-    isOpen: createBanModal.isOpen || Boolean(queryBanUserId),
-    userId: createBanModal.userId ?? queryBanUserId,
-  }
-
-  const closeCreateBanModal = () => {
-    setCreateBanModal({ isOpen: false })
-    if (queryBanUserId) router.replace('/admin/user-bans')
-  }
-
-  const currentUserQuery = api.users.me.useQuery(undefined, {
-    enabled: !!clerkUser,
-  })
-
-  const currentUserPermissions = currentUserQuery.data?.permissions
-  const currentUserRole = currentUserQuery.data?.role
-  const canCreateBans =
-    currentUserPermissions && currentUserPermissions.includes(PERMISSIONS.MANAGE_USER_BANS)
-
-  const bansStatsQuery = api.userBans.stats.useQuery()
-  const bansQuery = api.userBans.get.useQuery({
-    search: table.debouncedSearch || undefined,
-    isActive: selectedStatus === '' ? undefined : selectedStatus === 'true',
-    sortField: table.sortField ?? undefined,
-    sortDirection: table.sortDirection ?? undefined,
-    page: table.page,
-    limit: table.limit,
-  })
-
-  const bans = bansQuery.data?.bans ?? []
-  const pagination = bansQuery.data?.pagination
-
-  const deleteBan = api.userBans.delete.useMutation({
-    onSuccess: () => {
-      toast.success('Ban archived successfully!')
-      utils.userBans.get.invalidate().catch(console.error)
-      utils.userBans.stats.invalidate().catch(console.error)
+  const { filters, setFilter, clearAll } = useAdminFilters(table, FiltersSchema)
+  const [dialog, setDialog] = useState<{
+    kind: 'details' | 'lift' | 'archive'
+    ban: UserBan
+  } | null>(null)
+  const viewer = api.users.me.useQuery().data
+  const stats = api.userBans.stats.useQuery().data
+  const status = filters.status ?? 'active'
+  const query = api.userBans.get.useQuery(
+    {
+      search: table.debouncedSearch || undefined,
+      status: status === 'all' ? undefined : status,
+      sortField: table.sortField ?? undefined,
+      sortDirection: table.sortDirection ?? undefined,
+      page: table.page,
+      limit: table.limit,
     },
-    onError: (err) => {
-      toast.error(`Failed to archive ban: ${getErrorMessage(err)}`)
-    },
-  })
+    { placeholderData: (previous) => previous },
+  )
+  const canManage =
+    hasPermission(viewer?.permissions, PERMISSIONS.MANAGE_USER_BANS) &&
+    roleIncludesRole(viewer?.role, Role.MODERATOR)
+  const canChange = (ban: UserBan) => canManage && canBanUser(viewer?.role, ban.user.role)
+  const closeDialog = () => setDialog(null)
 
-  const liftBan = api.userBans.lift.useMutation({
-    onSuccess: () => {
-      toast.success('Ban lifted successfully!')
-      utils.userBans.get.invalidate().catch(console.error)
-      utils.userBans.stats.invalidate().catch(console.error)
-    },
-    onError: (err) => {
-      toast.error(`Failed to lift ban: ${getErrorMessage(err)}`)
-    },
-  })
-
-  const handleViewDetails = (ban: (typeof bans)[0]) => {
-    setBanDetailsModal({ isOpen: true, ban })
-  }
-
-  const handleLiftBan = async (ban: (typeof bans)[0]) => {
-    if (!ban.isActive) {
-      toast.error('Ban is already inactive')
-      return
-    }
-
-    const confirmed = await confirm({
-      title: 'Lift Ban',
-      description: `Are you sure you want to lift the ban for ${ban.user.name || ban.user.email}?`,
+  function changeBanRequest(isOpen: boolean) {
+    changeParams((next) => {
+      next.delete('userId')
+      if (isOpen) next.set('action', 'ban')
+      else next.delete('action')
     })
-
-    if (!confirmed) return
-
-    liftBan.mutate({
-      id: ban.id,
-      notes: 'Ban lifted via admin panel',
-    } satisfies RouterInput['userBans']['lift'])
   }
 
-  const [archiveModal, setArchiveModal] = useState<{
-    isOpen: boolean
-    ban?: (typeof bans)[0]
-    typed: string
-  }>({ isOpen: false, ban: undefined, typed: '' })
-  const openArchiveModal = (ban: (typeof bans)[0]) =>
-    setArchiveModal({ isOpen: true, ban, typed: '' })
-  const closeArchiveModal = () => setArchiveModal({ isOpen: false, ban: undefined, typed: '' })
-  const confirmArchive = () => {
-    if (!archiveModal.ban) return
-    deleteBan
-      .mutateAsync({ id: archiveModal.ban.id } satisfies RouterInput['userBans']['delete'])
-      .then(() => closeArchiveModal())
-      .catch((err) => toast.error(`Failed to archive ban: ${getErrorMessage(err)}`))
+  const titleColumn: AdminTitleColumn<UserBan> = {
+    key: 'user',
+    label: 'User',
+    width: 11,
+    grow: 1,
+    getTitle: (ban) => ({
+      title: getUserName(ban.user),
+      leading: <Avatar name={getUserName(ban.user)} src={ban.user.profileImage} />,
+      onOpen: () => setDialog({ kind: 'details', ban }),
+    }),
   }
-
-  const statsData = bansStatsQuery.data
-    ? [
-        {
-          label: 'Total Bans',
-          value: bansStatsQuery.data.total,
-          color: 'blue' as const,
-        },
-        {
-          label: 'Active',
-          value: bansStatsQuery.data.active,
-          color: 'red' as const,
-        },
-        {
-          label: 'Expired',
-          value: bansStatsQuery.data.expired,
-          color: 'yellow' as const,
-        },
-        {
-          label: 'Permanent',
-          value: bansStatsQuery.data.permanent,
-          color: 'gray' as const,
-        },
-      ]
-    : []
-
-  if (bansQuery.isPending) return <LoadingSpinner />
 
   return (
-    <AdminPageLayout
-      title="User Ban Management"
-      description="Manage user bans and suspensions"
-      headerActions={
-        <div className="flex gap-2">
-          {canCreateBans && (
-            <Button onClick={() => setCreateBanModal({ isOpen: true })} variant="primary">
-              New Ban
-            </Button>
-          )}
-          <ColumnVisibilityControl columns={BAN_COLUMNS} columnVisibility={columnVisibility} />
-        </div>
+    <AdminPage
+      title="Bans"
+      facts={[
+        { value: stats?.active, label: 'active' },
+        { value: stats?.permanent, label: 'permanent' },
+        { value: stats?.expired, label: 'expired' },
+        {
+          value: stats && stats.total - stats.permanent - stats.temporary,
+          label: 'lifted',
+        },
+      ]}
+      actions={
+        canManage && (
+          <Button icon={Ban} onClick={() => changeBanRequest(true)}>
+            Ban user
+          </Button>
+        )
       }
     >
-      <AdminStatsDisplay stats={statsData} isLoading={bansStatsQuery.isPending} />
-
-      <AdminSearchFilters<UserBanSortField>
+      <AdminTableView
+        label="Bans"
         table={table}
-        searchPlaceholder="Search bans by user name, email, or reason..."
-      >
-        <div className="flex gap-2">
-          <Select
+        titleColumn={titleColumn}
+        columns={COLUMNS}
+        columnsStorageKey={storageKeys.columnVisibility.adminUserBans}
+        searchLabel="Search user or reason"
+        filters={
+          <FilterSelect
             label="Status"
-            hideLabel
             options={STATUS_OPTIONS}
-            value={selectedStatus}
-            onChange={setSelectedStatus}
-            className="w-full sm:w-44"
+            value={status}
+            onChange={(value) => setFilter('status', value === 'active' ? null : value)}
           />
-        </div>
-      </AdminSearchFilters>
-
-      <AdminTableContainer>
-        {bans.length === 0 ? (
-          <AdminTableNoResults
-            hasQuery={!!table.search || selectedStatus !== ''}
-            queryTitle="No bans found matching your criteria."
-            title="No bans found."
-          />
-        ) : (
-          <div className="overflow-x-auto">
-            <table className="min-w-full">
-              <thead className="bg-gray-50 dark:bg-gray-700">
-                <tr>
-                  {columnVisibility.isColumnVisible('id') && (
-                    <th className="px-6 py-3 text-left text-xs font-medium text-gray-500 dark:text-gray-400 uppercase tracking-wider">
-                      ID
-                    </th>
-                  )}
-                  {columnVisibility.isColumnVisible('user') && (
-                    <th className="px-6 py-3 text-left text-xs font-medium text-gray-500 dark:text-gray-400 uppercase tracking-wider">
-                      User
-                    </th>
-                  )}
-                  {columnVisibility.isColumnVisible('reason') && (
-                    <th className="px-6 py-3 text-left text-xs font-medium text-gray-500 dark:text-gray-400 uppercase tracking-wider">
-                      Reason
-                    </th>
-                  )}
-                  {columnVisibility.isColumnVisible('status') && (
-                    <th className="px-6 py-3 text-left text-xs font-medium text-gray-500 dark:text-gray-400 uppercase tracking-wider">
-                      Status
-                    </th>
-                  )}
-                  {columnVisibility.isColumnVisible('bannedBy') && (
-                    <th className="px-6 py-3 text-left text-xs font-medium text-gray-500 dark:text-gray-400 uppercase tracking-wider">
-                      Banned By
-                    </th>
-                  )}
-                  {columnVisibility.isColumnVisible('bannedAt') && (
-                    <SortableHeader
-                      label="Banned At"
-                      field="bannedAt"
-                      currentSortField={table.sortField}
-                      currentSortDirection={table.sortDirection}
-                      onSort={table.handleSort}
-                      className="px-6 py-3 text-left"
-                    />
-                  )}
-                  {columnVisibility.isColumnVisible('expiresAt') && (
-                    <SortableHeader
-                      label="Expires At"
-                      field="expiresAt"
-                      currentSortField={table.sortField}
-                      currentSortDirection={table.sortDirection}
-                      onSort={table.handleSort}
-                      className="px-6 py-3 text-left"
-                    />
-                  )}
-                  {columnVisibility.isColumnVisible('actions') && (
-                    <th className="px-6 py-3 text-right text-xs font-medium text-gray-500 dark:text-gray-400 uppercase tracking-wider">
-                      Actions
-                    </th>
-                  )}
-                </tr>
-              </thead>
-              <tbody className="bg-white dark:bg-gray-800 divide-y divide-gray-200 dark:divide-gray-700">
-                {bans.map((ban) => (
-                  <tr
-                    key={ban.id}
-                    className="hover:bg-gray-50 dark:hover:bg-gray-700/30 transition-colors"
-                  >
-                    {columnVisibility.isColumnVisible('id') && (
-                      <td className="px-6 py-4 whitespace-nowrap text-sm text-gray-500 dark:text-gray-400">
-                        <Code label={ban.id} maxLength={8} />
-                      </td>
-                    )}
-                    {columnVisibility.isColumnVisible('user') && (
-                      <td className="px-6 py-4 text-sm">
-                        <div className="font-medium text-gray-900 dark:text-white">
-                          {ban.user.name || 'Unknown'}
-                        </div>
-                        <div className="text-gray-500 dark:text-gray-400 text-xs">
-                          {ban.user.email}
-                        </div>
-                        <div className="text-gray-500 dark:text-gray-400 text-xs">
-                          Role: {ban.user.role}
-                        </div>
-                      </td>
-                    )}
-                    {columnVisibility.isColumnVisible('reason') && (
-                      <td className="px-6 py-4 text-sm text-gray-900 dark:text-white">
-                        <div className="max-w-xs truncate" title={ban.reason}>
-                          {ban.reason}
-                        </div>
-                      </td>
-                    )}
-                    {columnVisibility.isColumnVisible('status') && (
-                      <td className="px-6 py-4 whitespace-nowrap text-sm">
-                        <Badge variant={getBanStatusBadgeVariant(ban)}>
-                          {getBanStatusText(ban)}
-                        </Badge>
-                      </td>
-                    )}
-                    {columnVisibility.isColumnVisible('bannedBy') && (
-                      <td className="px-6 py-4 text-sm text-gray-500 dark:text-gray-400">
-                        {ban.bannedBy ? ban.bannedBy.name || 'Unknown' : 'Deleted account'}
-                      </td>
-                    )}
-                    {columnVisibility.isColumnVisible('bannedAt') && (
-                      <td className="px-6 py-4 whitespace-nowrap text-sm text-gray-500 dark:text-gray-400">
-                        <LocalizedDate date={ban.bannedAt} format="date" />
-                      </td>
-                    )}
-                    {columnVisibility.isColumnVisible('expiresAt') && (
-                      <td className="px-6 py-4 whitespace-nowrap text-sm text-gray-500 dark:text-gray-400">
-                        {ban.expiresAt ? (
-                          <LocalizedDate date={ban.expiresAt} format="date" />
-                        ) : (
-                          'Never'
-                        )}
-                      </td>
-                    )}
-                    {columnVisibility.isColumnVisible('actions') && (
-                      <td className="px-6 py-4 text-right">
-                        <div className="flex items-center justify-end gap-2">
-                          <ViewButton title="View" onClick={() => handleViewDetails(ban)} />
-                          {ban.isActive && (
-                            <UndoButton
-                              title="Lift Ban"
-                              onClick={() => handleLiftBan(ban)}
-                              isLoading={liftBan.isPending}
-                              disabled={liftBan.isPending}
-                            />
-                          )}
-                          {roleIncludesRole(currentUserRole, Role.ADMIN) && (
-                            <DeleteButton
-                              title="Archive"
-                              onClick={() => openArchiveModal(ban)}
-                              isLoading={deleteBan.isPending}
-                              disabled={deleteBan.isPending}
-                            />
-                          )}
-                        </div>
-                      </td>
-                    )}
-                  </tr>
-                ))}
-              </tbody>
-            </table>
-          </div>
+        }
+        clear={{
+          isActive: Boolean(table.debouncedSearch || filters.status),
+          onClear: () => {
+            table.resetFilters()
+            clearAll()
+          },
+        }}
+        rows={query.data?.bans}
+        getKey={(ban) => ban.id}
+        query={query}
+        pagination={query.data?.pagination}
+        empty={
+          table.debouncedSearch || filters.status
+            ? { title: 'No bans found', detail: 'Try another search or filter.' }
+            : { title: 'No active bans' }
+        }
+        getMenuLabel={(ban) => `Actions for the ban of ${getUserName(ban.user)}`}
+        renderMenu={(ban) => (
+          <>
+            <ActionMenuItem
+              icon={Eye}
+              label="View details"
+              onSelect={() => setDialog({ kind: 'details', ban })}
+            />
+            <ActionMenuLink
+              icon={User}
+              label="View record"
+              href={`${ADMIN_ROUTES.USERS}/${ban.userId}`}
+            />
+            {ban.isActive && canChange(ban) && (
+              <ActionMenuItem
+                icon={Check}
+                label="Lift ban"
+                onSelect={() => setDialog({ kind: 'lift', ban })}
+              />
+            )}
+            {canChange(ban) && roleIncludesRole(viewer?.role, Role.ADMIN) && (
+              <ActionMenuItem
+                icon={Archive}
+                label="Archive"
+                isDanger
+                onSelect={() => setDialog({ kind: 'archive', ban })}
+              />
+            )}
+          </>
         )}
-      </AdminTableContainer>
-
-      {pagination && pagination.pages > 1 && (
-        <Pagination
-          page={table.page}
-          totalPages={pagination.pages}
-          totalItems={pagination.total}
-          itemsPerPage={pagination.limit}
-          onPageChange={(newPage) => table.setPage(newPage)}
+      />
+      {banRequest && canManage && (
+        <BanUserDialog
+          key={banRequest.userId}
+          userId={banRequest.userId}
+          onClose={() => changeBanRequest(false)}
         />
       )}
-
-      <BanDetailsModal
-        isOpen={banDetailsModal.isOpen}
-        onClose={() => setBanDetailsModal({ isOpen: false })}
-        ban={banDetailsModal.ban}
-      />
-
-      <CreateBanModal
-        isOpen={displayedCreateBanModal.isOpen}
-        onClose={closeCreateBanModal}
-        userId={displayedCreateBanModal.userId}
-        onSuccess={() => {
-          utils.userBans.get.invalidate().catch(console.error)
-          utils.userBans.stats.invalidate().catch(console.error)
-        }}
-      />
-
-      <Modal
-        isOpen={archiveModal.isOpen}
-        onClose={closeArchiveModal}
-        title="Archive Ban Record"
-        size="sm"
-      >
-        {archiveModal.ban && (
-          <div className="space-y-4">
-            <p className="text-sm text-gray-700 dark:text-gray-300">
-              To archive this ban record, type the user’s{' '}
-              {archiveModal.ban.user.email ? 'email' : 'name'} below.
-            </p>
-            <Input
-              value={archiveModal.typed}
-              onChange={(e) => setArchiveModal((s) => ({ ...s, typed: e.target.value }))}
-              placeholder={archiveModal.ban.user.email || archiveModal.ban.user.name || ''}
-            />
-            <div className="flex justify-end gap-2">
-              <Button variant="secondary" onClick={closeArchiveModal}>
-                Cancel
-              </Button>
-              <Button
-                variant="danger"
-                onClick={confirmArchive}
-                isLoading={deleteBan.isPending}
-                disabled={deleteBan.isPending || !matchesConfirm(archiveModal)}
-              >
-                Archive
-              </Button>
-            </div>
-          </div>
-        )}
-      </Modal>
-    </AdminPageLayout>
+      {dialog?.kind === 'details' && (
+        <BanDetailsDialog
+          ban={dialog.ban}
+          canLift={canChange(dialog.ban)}
+          onLift={() => setDialog({ kind: 'lift', ban: dialog.ban })}
+          onClose={closeDialog}
+        />
+      )}
+      {dialog?.kind === 'lift' && <LiftBanDialog ban={dialog.ban} onClose={closeDialog} />}
+      {dialog?.kind === 'archive' && <ArchiveBanDialog ban={dialog.ban} onClose={closeDialog} />}
+    </AdminPage>
   )
-}
-
-export default AdminUserBansClientPage
-
-function matchesConfirm(state: {
-  ban?: { user: { email: string | null; name: string | null } }
-  typed: string
-}) {
-  if (!state.ban) return false
-  const expected = state.ban.user.email || state.ban.user.name || ''
-  if (!expected) return false
-  return state.typed.trim().toLowerCase() === expected.trim().toLowerCase()
 }

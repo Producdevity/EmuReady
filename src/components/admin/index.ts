@@ -1,6 +1,7 @@
 export * from './admin-list.types'
 export * from './AdminErrorState'
 export * from './AdminFacts'
+export * from './AdminListView'
 export * from './AdminNotice'
 export * from './AdminNotificationBanner'
 export * from './AdminPage'

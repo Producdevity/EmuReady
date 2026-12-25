@@ -1,12 +1,8 @@
 import Link from 'next/link'
 import { ADMIN_ROUTES } from '@/app/admin/config/routes'
-import {
-  type Entitlement,
-  getUserName,
-  SOURCE_NAMES,
-  STATUSES,
-} from '@/app/admin/entitlements/entitlement'
+import { type Entitlement, SOURCE_NAMES, STATUSES } from '@/app/admin/entitlements/entitlement'
 import { useEntitlementActions } from '@/app/admin/entitlements/useEntitlementActions'
+import { getUserName } from '@/app/admin/utils/user-name'
 import { CopyValue } from '@/components/admin'
 import { Badge, Button, DetailList, DetailRow, LocalizedDate, Modal } from '@/components/ui'
 import { EntitlementStatus } from '@orm'

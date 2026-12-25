@@ -13,6 +13,7 @@ export const GetUserVotesSchema = z
     userId: z.uuid(),
     page: z.number().int().min(1).default(1),
     limit: z.number().int().min(1).max(100).default(50),
+    search: z.string().optional(),
     voteType: VoteTypeFilter.default('all'),
     listingType: ListingTypeFilter.default('all'),
     sortField: VoteSortField.default('createdAt'),

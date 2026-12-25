@@ -14,7 +14,3 @@ export const STATUSES: Record<EntitlementStatus, { label: string; variant: Badge
   [EntitlementStatus.ACTIVE]: { label: 'Active', variant: 'success' },
   [EntitlementStatus.REVOKED]: { label: 'Revoked', variant: 'default' },
 }
-
-/** The name in a sentence such as "Revoke the entitlement of tarn?". */
-export const getUserName = (user: { name: string | null; email: string | null }) =>
-  user.name ?? user.email ?? 'this user'

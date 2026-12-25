@@ -1,18 +1,10 @@
 import { type ReactNode, useMemo } from 'react'
 import { type AdminListQuery, type AdminPagination } from '@/components/admin/admin-list.types'
-import { AdminErrorState } from '@/components/admin/AdminErrorState'
+import { AdminListView } from '@/components/admin/AdminListView'
 import { AdminToolbar } from '@/components/admin/AdminToolbar'
-import {
-  Button,
-  ColumnVisibilityControl,
-  EmptyState,
-  ListSkeleton,
-  Pagination,
-} from '@/components/ui'
+import { Button, ColumnVisibilityControl } from '@/components/ui'
 import { useColumnVisibility } from '@/hooks'
 import { type UseAdminTableReturn } from '@/hooks/admin'
-import { cn } from '@/lib/utils'
-import getErrorMessage from '@/utils/getErrorMessage'
 import { type AdminColumn } from './admin-table.types'
 import { AdminSortSelect } from './AdminSortSelect'
 import { AdminTable, type AdminTableProps } from './AdminTable'
@@ -35,7 +27,7 @@ interface Props<TRow> extends Omit<AdminTableProps<TRow>, 'columns' | 'rows' | '
 }
 
 export function AdminTableView<TRow>(props: Props<TRow>) {
-  const { table, rows, query, pagination } = props
+  const { table } = props
   const definitions = useMemo(
     () =>
       props.columns.map((column) => ({
@@ -72,20 +64,18 @@ export function AdminTableView<TRow>(props: Props<TRow>) {
         )}
       </AdminToolbar>
       {props.notice}
-      {query.error && !rows ? (
-        <AdminErrorState
-          message={getErrorMessage(query.error)}
-          onRetry={() => void query.refetch()}
-        />
-      ) : !rows ? (
-        <ListSkeleton rows={8} />
-      ) : rows.length === 0 ? (
-        <EmptyState title={props.empty.title} detail={props.empty.detail} />
-      ) : (
-        <div
-          aria-busy={query.isFetching}
-          className={cn('transition-opacity', query.isPlaceholderData && 'opacity-60')}
-        >
+      <AdminListView
+        rows={props.rows}
+        query={props.query}
+        pagination={props.pagination}
+        onPageChange={(page) => {
+          table.setPage(page)
+          window.scrollTo({ top: 0 })
+        }}
+        empty={props.empty}
+        skeletonRows={8}
+      >
+        {(rows) => (
           <AdminTable
             label={props.label}
             titleColumn={props.titleColumn}
@@ -96,20 +86,8 @@ export function AdminTableView<TRow>(props: Props<TRow>) {
             getMenuLabel={props.getMenuLabel}
             sort={table}
           />
-        </div>
-      )}
-      {pagination && pagination.total > 0 && (
-        <Pagination
-          page={pagination.page}
-          totalPages={pagination.pages}
-          totalItems={pagination.total}
-          itemsPerPage={pagination.limit}
-          onPageChange={(page) => {
-            table.setPage(page)
-            window.scrollTo({ top: 0 })
-          }}
-        />
-      )}
+        )}
+      </AdminListView>
     </>
   )
 }

@@ -8,6 +8,8 @@ import { AdminFacts, type AdminFact } from './AdminFacts'
 export interface AdminPageProps {
   title: string
   subtitle?: ReactNode
+  /** For example the picture of a person. */
+  leading?: ReactNode
   /** The list this record belongs to. */
   back?: { href: string; label: string }
   /** For example the status of the record. */
@@ -32,9 +34,12 @@ export function AdminPage(props: AdminPageProps) {
       )}
       <div className={cn(props.isHeaderHiddenOnPhone && 'max-desk:hidden')}>
         <header className="mb-5 flex flex-wrap items-center gap-x-4 gap-y-3.5">
-          <div className="mr-auto min-w-0">
-            <h1 className="text-title wrap-anywhere">{props.title}</h1>
-            {props.subtitle && <p className="mt-1 text-soft">{props.subtitle}</p>}
+          <div className="mr-auto flex min-w-0 items-center gap-4">
+            {props.leading}
+            <div className="min-w-0">
+              <h1 className="text-title wrap-anywhere">{props.title}</h1>
+              {props.subtitle && <p className="mt-1 wrap-anywhere text-soft">{props.subtitle}</p>}
+            </div>
           </div>
           {(props.badge ?? props.actions) && (
             <div className="flex max-w-full flex-wrap items-center gap-3">

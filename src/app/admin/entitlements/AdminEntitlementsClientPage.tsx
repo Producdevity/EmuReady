@@ -4,6 +4,7 @@ import { Copy, Eye, FileDown, Plus, RotateCcw, X } from 'lucide-react'
 import { useState } from 'react'
 import { z } from 'zod'
 import { ADMIN_ROUTES } from '@/app/admin/config/routes'
+import { getUserName } from '@/app/admin/utils/user-name'
 import {
   type AdminColumn,
   AdminPage,
@@ -27,7 +28,7 @@ import { copyToClipboard } from '@/utils/copyToClipboard'
 import { EntitlementSource, EntitlementStatus, Prisma } from '@orm'
 import { AddEntitlementDialog } from './components/AddEntitlementDialog'
 import { EntitlementDialog } from './components/EntitlementDialog'
-import { type Entitlement, getUserName, SOURCE_NAMES, STATUSES } from './entitlement'
+import { type Entitlement, SOURCE_NAMES, STATUSES } from './entitlement'
 import { useEntitlementActions } from './useEntitlementActions'
 import { useExportEntitlements } from './useExportEntitlements'
 
