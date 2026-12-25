@@ -3,7 +3,6 @@ const PREFIX = process.env.NEXT_PUBLIC_LOCAL_STORAGE_PREFIX ?? '@EmuReady_'
 const storageKeys = {
   theme: `${PREFIX}theme`,
   hideDefaultCustomFields: `${PREFIX}hide_default_custom_fields`,
-  showEmulatorLogos: `${PREFIX}show_emulator_logos`,
   reviewShortcuts: `${PREFIX}review_shortcuts`,
   newListing: {
     draft: `${PREFIX}new_report_draft`,
