@@ -17,7 +17,7 @@ type StoredReport = NonNullable<StoredReports[ListingType]>
 type LastReportHardware =
   { kind: 'handheld'; device: DeviceChoice } | { kind: 'pc'; values: PcHardware; parts: PcParts }
 
-export interface LastReport {
+interface LastReport {
   createdAt: Date
   emulator: EmulatorChoice
   answers: CustomFieldAnswers
