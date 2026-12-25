@@ -1,38 +1,24 @@
 'use client'
 
-import { useUser } from '@clerk/nextjs'
 import { Check, Plus } from 'lucide-react'
 import { Button } from '@/components/ui'
-import { trackEvent } from '@/lib/analytics'
-import { api } from '@/lib/api'
-import toast from '@/lib/toast'
-import getErrorMessage from '@/utils/getErrorMessage'
+import { type MyDevice, useMyDevices } from '@/hooks/useMyDevices'
 
 interface Props {
-  deviceId: string
+  device: MyDevice
 }
 
 export function OwnDeviceButton(props: Props) {
-  const { isSignedIn } = useUser()
-  const utils = api.useUtils()
-  const preferencesQuery = api.userPreferences.get.useQuery(undefined, {
-    enabled: isSignedIn === true,
-  })
-  const saveDevices = api.userPreferences.bulkUpdateDevices.useMutation({
-    scope: { id: 'hardware-preferences' },
-    onSuccess: (devicePreferences) => {
-      utils.userPreferences.get.setData(undefined, (current) =>
-        current ? { ...current, devicePreferences } : current,
-      )
-      trackEvent('preference_update', { preference_type: 'device' })
-    },
-    onError: (error) => toast.error(getErrorMessage(error)),
-  })
+  const { device } = props
+  const { devices, isPending, isSaving, save } = useMyDevices()
+  const isOwn = devices.some((own) => own.id === device.id)
 
-  if (!isSignedIn || !preferencesQuery.data) return null
+  if (isPending) return null
 
-  const ownIds = preferencesQuery.data.devicePreferences.map((preference) => preference.deviceId)
-  const isOwn = ownIds.includes(props.deviceId)
+  function toggle() {
+    const next = isOwn ? devices.filter((own) => own.id !== device.id) : [...devices, device]
+    save(next).catch(() => undefined)
+  }
 
   return (
     <Button
@@ -40,14 +26,8 @@ export function OwnDeviceButton(props: Props) {
       size="sm"
       icon={isOwn ? Check : Plus}
       aria-pressed={isOwn}
-      isLoading={saveDevices.isPending}
-      onClick={() =>
-        saveDevices.mutate({
-          deviceIds: isOwn
-            ? ownIds.filter((id) => id !== props.deviceId)
-            : [...ownIds, props.deviceId],
-        })
-      }
+      isLoading={isSaving}
+      onClick={toggle}
     >
       My device
     </Button>

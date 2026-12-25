@@ -1,4 +1,5 @@
 import { type DeviceSystems } from '@/features/reports/ratings/shared/report-ratings.schemas'
+import { ReportCountsRepository } from '@/features/reports/server/report-counts.repository'
 import {
   findBest,
   MIN_REPORTS_TO_JUDGE,
@@ -19,8 +20,9 @@ export class DeviceSystemsService {
   constructor(
     private readonly repository: Pick<
       DeviceSystemsRepository,
-      'countByGameAndEmulator' | 'systemsOfGames' | 'emulators' | 'goodRatingIds'
+      'countByGameAndEmulator' | 'systemsOfGames' | 'emulators'
     >,
+    private readonly counts: Pick<ReportCountsRepository, 'ratingScale'>,
   ) {}
 
   /** The systems with enough reports on the device to judge them, most reports first. */
@@ -35,15 +37,17 @@ export class DeviceSystemsService {
   }
 
   private async read(deviceId: string, showNsfw: boolean): Promise<DeviceSystems> {
-    const [groups, goodRatings] = await Promise.all([
+    const [groups, scales] = await Promise.all([
       this.repository.countByGameAndEmulator(deviceId, showNsfw),
-      this.repository.goodRatingIds(WORST_GOOD_RANK),
+      this.counts.ratingScale(),
     ])
     const games = await this.repository.systemsOfGames([
       ...new Set(groups.map((group) => group.gameId)),
     ])
     const systemByGame = new Map(games.map((game) => [game.id, game.system]))
-    const goodIds = new Set(goodRatings.map((rating) => rating.id))
+    const goodIds = new Set(
+      scales.filter((scale) => scale.rank <= WORST_GOOD_RANK).map((scale) => scale.id),
+    )
 
     const tallies = new Map<string, SystemTally>()
     for (const group of groups) {
@@ -79,5 +83,8 @@ export class DeviceSystemsService {
 }
 
 export function createDeviceSystemsService(prisma: PrismaClient) {
-  return new DeviceSystemsService(new DeviceSystemsRepository(prisma))
+  return new DeviceSystemsService(
+    new DeviceSystemsRepository(prisma),
+    new ReportCountsRepository(prisma),
+  )
 }

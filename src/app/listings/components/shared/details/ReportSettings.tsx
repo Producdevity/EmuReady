@@ -3,7 +3,6 @@
 import {
   type CompatibilityCustomFieldValue,
   CompatibilityReportCustomFieldValue,
-  isDefaultValue,
 } from '@/components/compatibility/custom-fields'
 import { Button, Section } from '@/components/ui'
 import storageKeys from '@/data/storageKeys'
@@ -12,7 +11,7 @@ import { cn } from '@/lib/utils'
 import { BooleanPreferenceSchema } from '@/schemas/preferences'
 import { copyToClipboard } from '@/utils/copyToClipboard'
 import { isCustomFieldValueEmpty } from '@/utils/custom-fields'
-import { formatCustomFieldValue } from '@/utils/format-custom-field-value'
+import { formatCustomFieldValue, isDefaultValue } from '@/utils/format-custom-field-value'
 import { sortCustomFieldsByCategory } from '@/utils/sortCustomFields'
 import { formatCountLabel } from '@/utils/text'
 import { CustomFieldType } from '@orm'

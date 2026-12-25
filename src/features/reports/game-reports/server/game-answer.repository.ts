@@ -46,10 +46,6 @@ export class GameAnswerRepository extends PrismaRepository {
     return groups.map(({ _count, ...group }) => ({ ...group, deviceId: null, count: _count._all }))
   }
 
-  scales() {
-    return this.prisma.performanceScale.findMany({ select: { id: true, rank: true, label: true } })
-  }
-
   device(id: string) {
     return this.prisma.device.findUnique({ where: { id }, select: REPORT_DEVICE_SELECT })
   }

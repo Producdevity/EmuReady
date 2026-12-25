@@ -1,10 +1,10 @@
 import { RatingMatrix, Skeleton, Slider } from '@/components/ui'
 import { getRatingColors, RATING_COUNT } from '@/data/ratings'
-import { countText } from '@/features/reports/browse/client/filters/filter-text'
 import { type FilterSummary } from '@/features/reports/browse/client/filters/useFilterSummary'
 import { useRatingLabels } from '@/features/reports/browse/client/filters/useRatingLabels'
 import { type ReportFilterControls } from '@/features/reports/browse/client/filters/useReportFilters'
 import { filterAnalytics } from '@/lib/analytics/filterAnalytics'
+import { formatCountLabel } from '@/utils/text'
 
 const RANKS = Array.from({ length: RATING_COUNT }, (_, index) => RATING_COUNT - index)
 const MATRIX_ROWS = 7
@@ -73,11 +73,11 @@ function getSummary(summary: FilterSummary, minRating: number) {
   if (summary.total === undefined || summary.matching === undefined) {
     return <Skeleton className="my-1 h-3 w-28" />
   }
-  if (minRating === RATING_COUNT) return countText('report', summary.total)
+  if (minRating === RATING_COUNT) return formatCountLabel('report', summary.total)
   return (
     <>
       <span className="font-semibold text-ink">{summary.matching.toLocaleString('en')}</span>
-      {` of ${countText('report', summary.total)}`}
+      {` of ${formatCountLabel('report', summary.total)}`}
     </>
   )
 }

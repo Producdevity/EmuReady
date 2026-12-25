@@ -9,9 +9,7 @@ import {
   DialogTitle,
 } from '@/components/ui'
 import { dialogPanelClassName } from '@/components/ui/Dialog/dialog-classes'
-import { countText } from '@/features/reports/browse/client/filters/filter-text'
 import { countReports } from '@/features/reports/browse/client/filters/rating-totals'
-import { type MyDevices } from '@/features/reports/browse/client/hardware/useMyDevices'
 import {
   getOptionSections,
   searchOptions,
@@ -24,8 +22,10 @@ import { PanelSearch } from '@/features/reports/browse/client/panels/PanelSearch
 import { PanelSkeleton } from '@/features/reports/browse/client/panels/PanelSkeleton'
 import { type FilterOption } from '@/features/reports/browse/shared/report-browse.schemas'
 import { ReportFiltersSchema } from '@/features/reports/browse/shared/report-filters.schemas'
+import { type MyDevices } from '@/hooks/useMyDevices'
 import { api } from '@/lib/api'
 import { cn } from '@/lib/utils'
+import { formatCountLabel } from '@/utils/text'
 import { MyDeviceRow } from './MyDeviceRow'
 
 const ALL_REPORTS = ReportFiltersSchema.parse({ type: 'handheld' })
@@ -90,7 +90,7 @@ export function MyDevicesPicker(props: Props) {
       return found.length === 0 ? (
         <p className="px-4 py-4 text-soft desk:px-5">{`No devices found for “${search.trim()}”.`}</p>
       ) : (
-        renderSection(countText('device', found.length), found)
+        renderSection(formatCountLabel('device', found.length), found)
       )
     }
     if (brand !== null) {
@@ -98,7 +98,10 @@ export function MyDevicesPicker(props: Props) {
       return (
         <>
           <PanelBackButton label="All brands" onClick={() => setBrand(null)} />
-          {renderSection(`${brand}, ${countText('device', brandOptions.length)}`, brandOptions)}
+          {renderSection(
+            `${brand}, ${formatCountLabel('device', brandOptions.length)}`,
+            brandOptions,
+          )}
         </>
       )
     }
@@ -133,7 +136,7 @@ export function MyDevicesPicker(props: Props) {
         </div>
         {options.length > 0 && (
           <PanelSearch
-            label={`Search ${countText('device', options.length)}`}
+            label={`Search ${formatCountLabel('device', options.length)}`}
             value={search}
             onChange={setSearch}
           />

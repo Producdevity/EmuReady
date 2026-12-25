@@ -3,13 +3,14 @@ import {
   type ActiveGroup,
   getActiveGroups,
 } from '@/features/reports/browse/client/filters/active-filters'
-import { countText, joinNames } from '@/features/reports/browse/client/filters/filter-text'
+import { joinNames } from '@/features/reports/browse/client/filters/filter-text'
 import {
   type FilterEvent,
   type ReportFilterControls,
 } from '@/features/reports/browse/client/filters/useReportFilters'
 import { applyFilterChange } from '@/features/reports/browse/shared/filter-edits'
 import { type FilterChange } from '@/features/reports/browse/shared/report-browse.schemas'
+import { formatCountLabel } from '@/utils/text'
 
 const CHANGE_EVENTS: Record<FilterChange['change'], FilterEvent['name'] | null> = {
   deviceIds: 'device',
@@ -57,7 +58,7 @@ export function FilterChangeList(props: Props) {
               {getChangeLabel(item.change, groups, filters.search)}
             </span>
             <span className="font-normal whitespace-nowrap text-soft tabular-nums">
-              {countText('report', item.reportCount)}
+              {formatCountLabel('report', item.reportCount)}
             </span>
             <ChevronRight aria-hidden className="size-4.5 shrink-0" />
           </button>

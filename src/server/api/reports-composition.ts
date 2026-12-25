@@ -18,6 +18,7 @@ import { GameReportsService } from '@/features/reports/game-reports/server/game-
 import { PcReportsService } from '@/features/reports/list/server/pc-reports.service'
 import { createReportDetailService } from '@/features/reports/list/server/report-detail.service'
 import { createReportMuteService } from '@/features/reports/mute/server/report-mute.service'
+import { ReportCountsRepository } from '@/features/reports/server/report-counts.repository'
 import { createReportListService } from '@/features/reports/server/report-list.service'
 import { createReportVoteService } from '@/features/reports/votes/server/report-vote.service'
 import { createUserBlockService } from '@/features/user-blocks/server/user-block.service'
@@ -37,7 +38,11 @@ export function gameReportLists(prisma: PrismaClient) {
 }
 
 export function gameAnswers(prisma: PrismaClient) {
-  return new GameAnswerService(new GameAnswerRepository(prisma), createUserBlockService(prisma))
+  return new GameAnswerService(
+    new GameAnswerRepository(prisma),
+    new ReportCountsRepository(prisma),
+    createUserBlockService(prisma),
+  )
 }
 
 export function mobileGameReports(prisma: PrismaClient) {

@@ -48,7 +48,7 @@ export function DeviceDetail(props: Props) {
           <h2 className="text-section wrap-anywhere">{brandedName(device)}</h2>
           <p className="text-soft">{device.soc?.name ?? 'Chip not known'}</p>
         </div>
-        <OwnDeviceButton deviceId={device.id} />
+        <OwnDeviceButton device={{ id: device.id, name: brandedName(device) }} />
       </div>
 
       <RatingOverview
@@ -97,7 +97,11 @@ export function DeviceDetail(props: Props) {
           <h3 className="mb-3.5 text-lg font-semibold">
             {wellRated.scope === 'device' ? 'Games that run well' : wellRatedTitle(wellRated)}
           </h3>
-          <WellRatedGames games={wellRated.games} className="grid-cols-3 desk:grid-cols-5" />
+          <WellRatedGames
+            games={wellRated.games}
+            deviceId={device.id}
+            className="grid-cols-3 desk:grid-cols-5"
+          />
         </section>
       )}
 

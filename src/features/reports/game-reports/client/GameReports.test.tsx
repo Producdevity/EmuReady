@@ -302,7 +302,7 @@ describe('GameAnswer', () => {
 
   it('answers for the device in the address and filters by its best emulator', async () => {
     const read = vi.fn((_input: unknown) => answer())
-    renderGameReports({ ...page, 'gameReports.answer': read }, `?deviceIds=["${odinId}"]`)
+    renderGameReports({ ...page, 'gameReports.answer': read }, `?deviceIds=${odinId}`)
 
     expect(await screen.findByRole('heading', { name: 'On AYN Odin 2' })).toBeVisible()
     expect(screen.getByText('3 of 5 reports')).toBeVisible()
@@ -315,7 +315,7 @@ describe('GameAnswer', () => {
 
     fireEvent.click(screen.getByRole('button', { name: 'Show only Eden' }))
     await waitFor(() =>
-      expect(new URLSearchParams(window.location.search).get('emulatorIds')).toBe(`["${edenId}"]`),
+      expect(new URLSearchParams(window.location.search).get('emulatorIds')).toBe(edenId),
     )
     expect(await screen.findByRole('button', { name: 'Show all emulators' })).toBeVisible()
 
@@ -335,7 +335,10 @@ describe('GameAnswer', () => {
       ...page,
       'gameReports.answer': read,
       'userPreferences.get': () => ({
-        devicePreferences: [{ deviceId: deckId }, { deviceId: odinId }],
+        devicePreferences: [
+          { device: { id: deckId, modelName: 'Steam Deck', brand: { name: 'Valve' } } },
+          { device: { id: odinId, modelName: 'Odin 2', brand: { name: 'AYN' } } },
+        ],
         socPreferences: [],
         defaultToUserDevices: false,
         defaultToUserSocs: false,

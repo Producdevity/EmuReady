@@ -5,7 +5,6 @@ import { useEffect } from 'react'
 import { SortSelect } from '@/components/ui'
 import { useAddress } from '@/features/reports/browse/client/address/useAddress'
 import { BrowseLayout } from '@/features/reports/browse/client/BrowseLayout'
-import { countText } from '@/features/reports/browse/client/filters/filter-text'
 import { useFilterSummary } from '@/features/reports/browse/client/filters/useFilterSummary'
 import { useRatingLabels } from '@/features/reports/browse/client/filters/useRatingLabels'
 import { useReportFilters } from '@/features/reports/browse/client/filters/useReportFilters'
@@ -32,6 +31,7 @@ import {
 } from '@/features/reports/browse/shared/report-browse.schemas'
 import { useSearchTracking } from '@/hooks/useSearchTracking'
 import { api } from '@/lib/api'
+import { formatCountLabel } from '@/utils/text'
 import { AddGameLink } from './AddGameLink'
 import { GameCard } from './GameCard'
 import { GameGrid } from './GameGrid'
@@ -80,6 +80,9 @@ export function GamesPage() {
   useEffect(() => trackSearch(search), [search, trackSearch])
 
   const games = gamesQuery.data?.games
+  const { applied } = controls
+  const onlyDeviceId =
+    applied.type === 'handheld' && applied.deviceIds.length === 1 ? applied.deviceIds[0] : undefined
   const pagination = gamesQuery.data?.pagination
 
   function changeList(change: Partial<GameListAddress>) {
@@ -97,7 +100,7 @@ export function GamesPage() {
       panels={panels}
       searchLabel="Search in these games"
       title={getTitle()}
-      showLabel={pagination ? `Show ${countText('game', pagination.total)}` : 'Show games'}
+      showLabel={pagination ? `Show ${formatCountLabel('game', pagination.total)}` : 'Show games'}
       onClear={clear}
       filterSwitches={
         <GameScopeSwitches
@@ -138,6 +141,7 @@ export function GamesPage() {
                   game={game}
                   ratingLabels={ratingLabels}
                   type={type}
+                  deviceId={onlyDeviceId}
                   preload={index < COVERS_IN_FIRST_ROW}
                 />
               </li>
@@ -165,7 +169,7 @@ export function GamesPage() {
   )
 
   function getTitle() {
-    if (pagination) return countText('game', pagination.total)
+    if (pagination) return formatCountLabel('game', pagination.total)
     return gamesQuery.isError ? 'Games' : <TitleSkeleton noun="games" />
   }
 }

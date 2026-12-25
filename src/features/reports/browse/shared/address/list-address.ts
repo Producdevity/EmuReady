@@ -6,9 +6,9 @@ import {
   type ReportSort,
   ReportSortSchema,
 } from '@/features/reports/browse/shared/report-browse.schemas'
+import { readWholeNumber, writeParam } from '@/features/reports/shared/address-params'
 import { type SortDirection } from '@/types/api'
 import { Prisma } from '@orm'
-import { readWholeNumber, writeParam } from './address-params'
 
 export type ReportsPerPage = (typeof REPORTS_PER_PAGE_OPTIONS)[number]
 

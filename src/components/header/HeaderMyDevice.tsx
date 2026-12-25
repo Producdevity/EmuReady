@@ -4,8 +4,8 @@ import { Gamepad2 } from 'lucide-react'
 import { useState } from 'react'
 import { Button } from '@/components/ui'
 import { getDeviceNames } from '@/features/reports/browse/client/hardware/device-names'
-import { useMyDevices } from '@/features/reports/browse/client/hardware/useMyDevices'
 import { MyDevicesDialog } from '@/features/reports/browse/client/my-devices/MyDevicesDialog'
+import { useMyDevices } from '@/hooks/useMyDevices'
 
 export function HeaderMyDevice() {
   const [isOpen, setIsOpen] = useState(false)

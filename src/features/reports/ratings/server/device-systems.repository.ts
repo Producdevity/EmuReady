@@ -31,11 +31,4 @@ export class DeviceSystemsRepository extends PrismaRepository {
       select: REPORT_EMULATOR_SELECT,
     })
   }
-
-  goodRatingIds(worstRank: number) {
-    return this.prisma.performanceScale.findMany({
-      where: { rank: { lte: worstRank } },
-      select: { id: true },
-    })
-  }
 }

@@ -11,7 +11,7 @@ vi.mock('@clerk/nextjs', () => ({
 }))
 vi.mock('next/navigation', () => ({ usePathname: () => '/games/some-game' }))
 vi.mock('@/lib/analytics', () => ({ trackEvent }))
-vi.mock('@/features/reports/browse/client/hardware/useMyDevices', () => ({
+vi.mock('@/hooks/useMyDevices', () => ({
   useMyDevices: () => ({
     isPending: false,
     devices: [

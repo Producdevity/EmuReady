@@ -2,7 +2,7 @@ import { type EmulatorSettings } from '@/features/reports/ratings/shared/report-
 import { MIN_REPORTS_TO_JUDGE } from '@/features/reports/shared/good-ratings'
 import { emulatorSettingsCache } from '@/server/utils/cache/instances'
 import { isCustomFieldValueEmpty } from '@/utils/custom-fields'
-import { formatCustomFieldValue } from '@/utils/format-custom-field-value'
+import { formatCustomFieldValue, formatDefaultValue } from '@/utils/format-custom-field-value'
 import { type PrismaClient } from '@orm/client'
 import { EmulatorSettingsRepository } from './emulator-settings.repository'
 import { type ComparableField } from './persistence/report-ratings.prisma'
@@ -67,11 +67,10 @@ function mostUsedValue(
   field: ComparableField,
   answers: { value: unknown; count: number }[],
 ): Setting | null {
-  const format = (value: unknown) => formatCustomFieldValue({ value, customFieldDefinition: field })
   const counts = new Map<string, number>()
   for (const { value, count } of answers) {
     if (isCustomFieldValueEmpty(value)) continue
-    const text = format(value)
+    const text = formatCustomFieldValue({ value, customFieldDefinition: field })
     counts.set(text, (counts.get(text) ?? 0) + count)
   }
   const [mostUsed] = [...counts].toSorted((a, b) => b[1] - a[1])
@@ -79,9 +78,7 @@ function mostUsedValue(
 
   const [value, count] = mostUsed
   const total = [...counts.values()].reduce((sum, own) => sum + own, 0)
-  const isDefault =
-    !isCustomFieldValueEmpty(field.defaultValue) && value === format(field.defaultValue)
-  if (isDefault || total < MIN_REPORTS_TO_JUDGE) return null
+  if (value === formatDefaultValue(field) || total < MIN_REPORTS_TO_JUDGE) return null
   return { id: field.id, label: field.label, value, count, total }
 }
 

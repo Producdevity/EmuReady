@@ -17,7 +17,3 @@ export function memoryText(filters: Pick<PcFilters, 'minMemory' | 'maxMemory'>):
   if (minMemory === null) return `up to ${maxMemory} GB`
   return `${minMemory} to ${maxMemory} GB`
 }
-
-export function countText(noun: string, count: number): string {
-  return `${count.toLocaleString('en')} ${noun}${count === 1 ? '' : 's'}`
-}

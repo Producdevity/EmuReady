@@ -1,6 +1,5 @@
 'use client'
 
-import { useUser } from '@clerk/nextjs'
 import { keepPreviousData } from '@tanstack/react-query'
 import { useEffect, useRef } from 'react'
 import { CatalogControls } from '@/components/catalog/CatalogControls'
@@ -13,6 +12,7 @@ import { Autocomplete, EmptyState, ListRow, ListSkeleton, Pagination } from '@/c
 import { LOOKUP_PAGINATION } from '@/data/constants'
 import { toSocOption, useSocOptions } from '@/features/hardware/soc/client/hooks/useSocOptions'
 import { useMediaQuery } from '@/hooks'
+import { useMyDevices } from '@/hooks/useMyDevices'
 import { api } from '@/lib/api'
 import { brandedName } from '@/utils/hardware-label'
 import { formatCountLabel } from '@/utils/text'
@@ -59,17 +59,12 @@ export function DevicesPage() {
   const isInBrandOrder = catalog.order === 'name' && !catalog.search && !socId
   const hasShortcuts = isInBrandOrder && catalog.page === 1
 
-  const { isSignedIn } = useUser()
-  const preferencesQuery = api.userPreferences.get.useQuery(undefined, {
-    enabled: isSignedIn === true,
-  })
+  const myDevices = useMyDevices()
   const mostReportedQuery = api.devices.trendingSummary.useQuery({ limit: MOST_REPORTED_COUNT })
-  const ownDevices = preferencesQuery.data?.devicePreferences.map(({ device }) => device) ?? []
   const mostReported = mostReportedQuery.data?.allTime ?? []
-  const isShortcutPending =
-    mostReportedQuery.isPending || (isSignedIn === true && preferencesQuery.isPending)
+  const isShortcutPending = mostReportedQuery.isPending || myDevices.isPending
 
-  const [firstDevice] = hasShortcuts ? [...ownDevices, ...mostReported, ...devices] : devices
+  const [firstDevice] = hasShortcuts ? [...myDevices.devices, ...mostReported, ...devices] : devices
   const isFirstKnown = !hasShortcuts || !isShortcutPending
   const shownId = catalog.openId ?? (isWide && isFirstKnown ? (firstDevice?.id ?? null) : null)
 
@@ -137,16 +132,15 @@ export function DevicesPage() {
               before={
                 hasShortcuts && (
                   <>
-                    {ownDevices.length > 0 && (
+                    {myDevices.devices.length > 0 && (
                       <CatalogGroup title="My devices">
-                        {ownDevices.map((device) => (
+                        {myDevices.devices.map((device) => (
                           <ListRow
                             key={device.id}
                             href={catalog.getDetailHref(device.id)}
                             scroll={false}
                             isSelected={device.id === shownId}
-                            title={brandedName(device)}
-                            detail={device.soc?.name}
+                            title={device.name}
                           />
                         ))}
                       </CatalogGroup>

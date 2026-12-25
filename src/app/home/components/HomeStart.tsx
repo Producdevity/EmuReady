@@ -12,13 +12,13 @@ export function HomeStart() {
   return (
     <div className="space-y-5 desk:space-y-6">
       {home.isOwnDevice && home.device ? (
-        <HomeOwnDevice device={home.device} ownDevices={home.ownDevices} onChoose={home.choose} />
+        <HomeOwnDevice device={home.device} myDevices={home.myDevices} onChoose={home.choose} />
       ) : (
         <>
           <HomeIntro />
           <HomeDevicePicker
             device={home.device}
-            ownDevice={home.ownDevices[0]}
+            myDevices={home.myDevices}
             isPending={home.isPending}
             onChoose={home.choose}
           />

@@ -34,6 +34,7 @@ export function HomeGames() {
         <WellRatedGames
           games={data.games}
           hasSystems
+          deviceId={device?.id}
           className="grid-cols-3 max-desk:[&>li:nth-child(7)]:hidden sm:grid-cols-6 desk:grid-cols-7 desk:gap-x-5.5"
         />
       ) : (

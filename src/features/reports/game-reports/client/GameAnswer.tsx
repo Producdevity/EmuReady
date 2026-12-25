@@ -6,7 +6,7 @@ import { cn } from '@/lib/utils'
 import { GameAnswerCard } from './GameAnswerCard'
 import { UntestedGame } from './UntestedGame'
 import { useGameFacets } from './useGameFacets'
-import { useMyDevices } from './useMyDevices'
+import { useMyGameDevices } from './useMyGameDevices'
 
 const NO_DEVICES: [] = []
 
@@ -18,11 +18,11 @@ interface Props {
 export function GameAnswer(props: Props) {
   const { gameId } = props
   const { state, query: facetsQuery, facets, type } = useGameFacets(gameId)
-  const myDevices = useMyDevices(facets?.handheld.devices ?? NO_DEVICES)
+  const myDevices = useMyGameDevices(facets?.handheld.devices ?? NO_DEVICES)
 
   const filteredId = state.deviceIds.length === 1 ? state.deviceIds[0] : undefined
   const deviceId = type === 'handheld' ? (filteredId ?? myDevices.mainId) : undefined
-  const isDeviceKnown = type === 'pc' || filteredId !== undefined || myDevices.isLoaded
+  const isDeviceKnown = type === 'pc' || filteredId !== undefined || !myDevices.isPending
   const hasReports = Boolean(facets?.[type].total)
 
   const answerQuery = api.gameReports.answer.useQuery(

@@ -53,7 +53,7 @@ export function HomeNewestReports() {
 
   return (
     <Section
-      title={chosenDevice ? `New reports on ${brandedName(chosenDevice)}` : 'Newest reports'}
+      title={chosenDevice ? `New reports on ${chosenDevice.name}` : 'Newest reports'}
       actions={
         <SegmentedControl
           label="Kind of report"

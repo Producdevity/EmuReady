@@ -1,39 +1,43 @@
-import { useUser } from '@clerk/nextjs'
 import { useRouter, useSearchParams } from 'next/navigation'
+import { useMyDevices } from '@/hooks/useMyDevices'
 import { api } from '@/lib/api'
+import { brandedName } from '@/utils/hardware-label'
 
 const ALL_DEVICES = 'all'
 
-/** The device in the address, or else the first one saved in the profile. */
+export interface HomeDevice {
+  id: string
+  name: string
+  chip: string | null
+}
+
+/** The device in the address, or else the first of the viewer's own. */
 export function useHomeDevice() {
   const router = useRouter()
   const requested = useSearchParams().get('deviceId')
-  const { isLoaded, isSignedIn } = useUser()
+  const myDevices = useMyDevices()
 
-  const preferencesQuery = api.userPreferences.get.useQuery(undefined, {
-    enabled: isSignedIn === true,
-  })
-  const ownDevices =
-    preferencesQuery.data?.devicePreferences.map((preference) => preference.device) ?? []
-
-  const requestedId = requested === ALL_DEVICES ? null : requested
-  const requestedOwn = ownDevices.find((device) => device.id === requestedId)
+  const deviceId = requested ?? myDevices.devices.at(0)?.id
+  const ownDevice = myDevices.devices.find((device) => device.id === deviceId)
   const deviceQuery = api.devices.byId.useQuery(
-    { id: requestedId ?? '' },
-    { enabled: Boolean(requestedId) && !requestedOwn },
+    { id: deviceId ?? '' },
+    { enabled: deviceId !== undefined && deviceId !== ALL_DEVICES },
   )
 
-  const ownDevice = requested ? requestedOwn : ownDevices[0]
-  const isPending = requested
-    ? Boolean(requestedId) && !requestedOwn && deviceQuery.isPending
-    : !isLoaded || (isSignedIn === true && preferencesQuery.isPending)
-
   return {
-    device: ownDevice ?? (requestedId ? deviceQuery.data : null) ?? null,
-    ownDevices,
-    isOwnDevice: Boolean(ownDevice),
-    isPending,
-    choose: (deviceId: string | null) =>
-      router.replace(`/?deviceId=${deviceId ?? ALL_DEVICES}`, { scroll: false }),
+    device: getDevice(),
+    myDevices,
+    isOwnDevice: ownDevice !== undefined,
+    isPending: requested ? deviceQuery.isLoading && !ownDevice : myDevices.isPending,
+    choose: (id: string | null) =>
+      router.replace(`/?deviceId=${id ?? ALL_DEVICES}`, { scroll: false }),
+  }
+
+  function getDevice(): HomeDevice | null {
+    if (deviceQuery.data) {
+      const { id, soc } = deviceQuery.data
+      return { id, name: brandedName(deviceQuery.data), chip: soc?.name ?? null }
+    }
+    return ownDevice ? { ...ownDevice, chip: null } : null
   }
 }

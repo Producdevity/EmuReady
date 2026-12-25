@@ -2,6 +2,7 @@ import {
   type WellRatedGames,
   type WellRatedGamesInput,
 } from '@/features/reports/ratings/shared/report-ratings.schemas'
+import { ReportCountsRepository } from '@/features/reports/server/report-counts.repository'
 import { findVerdict } from '@/features/reports/shared/find-verdict'
 import {
   MIN_REPORTS_TO_JUDGE,
@@ -32,8 +33,9 @@ export class WellRatedGamesService {
   constructor(
     private readonly repository: Pick<
       WellRatedGamesRepository,
-      'device' | 'candidateIds' | 'countByGameAndRating' | 'games' | 'scales'
+      'device' | 'candidateIds' | 'countByGameAndRating' | 'games'
     >,
+    private readonly counts: Pick<ReportCountsRepository, 'ratingScale'>,
   ) {}
 
   /** Falls back from the device to its chip, then to all devices, until games run well. */
@@ -93,7 +95,7 @@ export class WellRatedGamesService {
 
     const [groups, scales] = await Promise.all([
       this.repository.countByGameAndRating(where, candidateIds),
-      this.repository.scales(),
+      this.counts.ratingScale(),
     ])
     const goodIds = new Set(
       scales.filter((scale) => scale.rank <= WORST_GOOD_RANK).map((scale) => scale.id),
@@ -127,5 +129,8 @@ function countReports(tallies: { count: number }[]): number {
 }
 
 export function createWellRatedGamesService(prisma: PrismaClient) {
-  return new WellRatedGamesService(new WellRatedGamesRepository(prisma))
+  return new WellRatedGamesService(
+    new WellRatedGamesRepository(prisma),
+    new ReportCountsRepository(prisma),
+  )
 }

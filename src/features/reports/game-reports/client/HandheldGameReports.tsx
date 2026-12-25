@@ -17,7 +17,7 @@ import { GameReportsResults } from './GameReportsResults'
 import { MyDevicesFilter } from './MyDevicesFilter'
 import { type GameRating } from './useGameRatings'
 import { handheldReportsInput } from './useGameReportsState'
-import { useMyDevices } from './useMyDevices'
+import { useMyGameDevices } from './useMyGameDevices'
 
 export function HandheldGameReports(props: GameReportsView) {
   const state = props.state
@@ -25,7 +25,7 @@ export function HandheldGameReports(props: GameReportsView) {
   const deviceOptions = useMemo(() => deviceFacetOptions(facets.devices), [facets])
   const emulatorOptions = useMemo(() => emulatorFacetOptions(facets.emulators), [facets])
 
-  const myDevices = useMyDevices(facets.devices)
+  const myDevices = useMyGameDevices(facets.devices)
   const isMyDevicesOn = myDevices.ids.length > 0 && sameIds(state.deviceIds, myDevices.ids)
 
   const activeCount = [state.deviceIds, state.emulatorIds].filter((ids) => ids.length > 0).length
@@ -37,10 +37,10 @@ export function HandheldGameReports(props: GameReportsView) {
   })
   const defaultChecked = useRef(false)
   useEffect(() => {
-    if (defaultChecked.current || !myDevices.isLoaded) return
+    if (defaultChecked.current || myDevices.isPending) return
     defaultChecked.current = true
     if (myDevices.isDefault) applyDefault()
-  }, [myDevices.isLoaded, myDevices.isDefault])
+  }, [myDevices.isPending, myDevices.isDefault])
 
   const query = api.gameReports.handheld.useQuery(handheldReportsInput(props.gameId, state), {
     placeholderData: (previous) => previous,

@@ -4,7 +4,6 @@ import { useHomeDevice } from '@/app/home/useHomeDevice'
 import { RatingAnswer } from '@/features/reports/ratings/client/RatingAnswer'
 import { RatingOverview } from '@/features/reports/ratings/client/RatingOverview'
 import { useReportRatings } from '@/features/reports/ratings/client/useReportRatings'
-import { brandedName } from '@/utils/hardware-label'
 import { formatCountLabel } from '@/utils/text'
 
 export function HomeRatings() {
@@ -16,7 +15,7 @@ export function HomeRatings() {
       aria-label="Handheld Reports by rating"
       className="rounded-card bg-well p-4.5 shadow-sunken-deep desk:p-6"
     >
-      <h2 className="font-semibold">{device ? brandedName(device) : 'All devices'}</h2>
+      <h2 className="font-semibold">{device ? device.name : 'All devices'}</h2>
       <p className="min-h-6 text-soft tabular-nums">
         {ratings.total !== undefined && formatCountLabel('Handheld Report', ratings.total)}
       </p>

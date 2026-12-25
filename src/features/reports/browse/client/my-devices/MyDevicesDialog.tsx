@@ -1,8 +1,5 @@
 import { Dialog } from '@/components/ui'
-import {
-  type MyDevice,
-  type MyDevices,
-} from '@/features/reports/browse/client/hardware/useMyDevices'
+import { type MyDevice, type MyDevices } from '@/hooks/useMyDevices'
 import { MyDevicesPicker } from './MyDevicesPicker'
 
 interface Props {

@@ -1,9 +1,9 @@
-import { isDefaultValue } from '@/components/compatibility/custom-fields/isDefaultValue'
 import { DRIVER_VERSION_FIELD_NAME } from '@/constants/customFields'
 import {
   type GameAnswer,
   type GameAnswerInput,
 } from '@/features/reports/game-reports/shared/game-answer.schemas'
+import { type ReportCountsRepository } from '@/features/reports/server/report-counts.repository'
 import { type ListViewer } from '@/features/reports/server/report-visibility.policy'
 import { findVerdict } from '@/features/reports/shared/find-verdict'
 import { findBest, type RatingShare, WORST_GOOD_RANK } from '@/features/reports/shared/good-ratings'
@@ -13,7 +13,7 @@ import { ResourceError } from '@/lib/errors'
 import { EMULATOR_VERSION_FIELD_NAME } from '@/schemas/submissionRisk'
 import { gameAnswerCache } from '@/server/utils/cache/instances'
 import { isCustomFieldValueEmpty } from '@/utils/custom-fields'
-import { formatCustomFieldValue } from '@/utils/format-custom-field-value'
+import { formatCustomFieldValue, isDefaultValue } from '@/utils/format-custom-field-value'
 import { brandedName } from '@/utils/hardware-label'
 import { sortCustomFieldsByCategory } from '@/utils/sortCustomFields'
 import { CustomFieldType, type PrismaClient } from '@orm/client'
@@ -24,7 +24,7 @@ const SETTING_COUNT = 3
 const VERSION_FIELDS: string[] = [EMULATOR_VERSION_FIELD_NAME, DRIVER_VERSION_FIELD_NAME]
 const LONG_ANSWER_TYPES: CustomFieldType[] = [CustomFieldType.TEXTAREA, CustomFieldType.URL]
 
-type Scale = Awaited<ReturnType<GameAnswerRepository['scales']>>[number]
+type Scale = Awaited<ReturnType<ReportCountsRepository['ratingScale']>>[number]
 type BestReport = NonNullable<
   Awaited<ReturnType<GameAnswerRepository['bestHandheldReport' | 'bestPcReport']>>
 >
@@ -40,6 +40,7 @@ export type GameAnswerServiceFactory = (prisma: PrismaClient) => GameAnswerServi
 export class GameAnswerService {
   constructor(
     private readonly repository: GameAnswerRepository,
+    private readonly counts: Pick<ReportCountsRepository, 'ratingScale'>,
     private readonly blocks: Pick<ReportBlockGuard, 'hiddenUserIds'>,
   ) {}
 
@@ -65,7 +66,7 @@ export class GameAnswerService {
     const game = { gameId: input.gameId, ...audience }
     const [tallies, scales, device] = await Promise.all([
       input.type === 'pc' ? this.repository.pcTallies(game) : this.repository.handheldTallies(game),
-      this.repository.scales(),
+      this.counts.ratingScale(),
       input.deviceId ? this.repository.device(input.deviceId) : null,
     ])
     if (input.deviceId && !device) return ResourceError.device.notFound()

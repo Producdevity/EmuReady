@@ -47,8 +47,4 @@ export class WellRatedGamesRepository extends PrismaRepository {
   games(ids: string[]) {
     return this.prisma.game.findMany({ where: { id: { in: ids } }, select: REPORT_GAME_SELECT })
   }
-
-  scales() {
-    return this.prisma.performanceScale.findMany({ select: { id: true, rank: true, label: true } })
-  }
 }

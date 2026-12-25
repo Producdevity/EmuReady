@@ -1,28 +1,23 @@
 import { useId } from 'react'
+import { type HomeDevice } from '@/app/home/useHomeDevice'
 import { Autocomplete, Button, Skeleton } from '@/components/ui'
-import {
-  toDeviceOption,
-  useDeviceOptions,
-} from '@/features/hardware/device/client/hooks/useDeviceOptions'
+import { useDeviceOptions } from '@/features/hardware/device/client/hooks/useDeviceOptions'
+import { type MyDevices } from '@/hooks/useMyDevices'
 import { api } from '@/lib/api'
 import { cn } from '@/lib/utils'
-import { type RouterOutput } from '@/types/trpc'
-import { brandedName } from '@/utils/hardware-label'
 
 const TILE_COUNT = 5
 
-type Device = RouterOutput['userPreferences']['get']['devicePreferences'][number]['device']
-
 interface Props {
-  device: Device | null
-  /** The first device in the profile, to go back to after a look at another one. */
-  ownDevice: Device | undefined
+  device: HomeDevice | null
+  myDevices: MyDevices
   isPending: boolean
   onChoose: (deviceId: string | null) => void
 }
 
 export function HomeDevicePicker(props: Props) {
-  const { device, ownDevice, onChoose } = props
+  const { device, myDevices, onChoose } = props
+  const ownDevice = myDevices.devices.at(0)
   const titleId = useId()
   const deviceOptions = useDeviceOptions()
   const statisticsQuery = api.listings.statistics.useQuery()
@@ -42,9 +37,21 @@ export function HomeDevicePicker(props: Props) {
             Show all devices
           </Button>
         )}
+        {device && !ownDevice && (
+          <Button
+            variant="link"
+            className="h-auto p-0"
+            disabled={myDevices.isSaving}
+            onClick={() => {
+              myDevices.save([{ id: device.id, name: device.name }]).catch(() => undefined)
+            }}
+          >
+            Save as my device
+          </Button>
+        )}
         {ownDevice && (
           <Button variant="link" className="h-auto p-0" onClick={() => onChoose(ownDevice.id)}>
-            {`Back to ${brandedName(ownDevice)}`}
+            {`Back to ${ownDevice.name}`}
           </Button>
         )}
       </div>
@@ -84,7 +91,7 @@ export function HomeDevicePicker(props: Props) {
             searchPlaceholder="Search devices..."
             options={deviceOptions}
             value={isListed ? null : (device?.id ?? null)}
-            selectedOption={device && !isListed ? toDeviceOption(device) : null}
+            selectedOption={device && !isListed ? device : null}
             onChange={onChoose}
             className="w-full"
           />

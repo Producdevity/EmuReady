@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { addressQuery } from './address-params'
+import { addressQuery } from '@/features/reports/shared/address-params'
 import { readGameList, readReportList, writeGameList, writeReportList } from './list-address'
 
 describe('the reports list in the address', () => {

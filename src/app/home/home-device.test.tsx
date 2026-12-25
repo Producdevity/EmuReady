@@ -2,6 +2,8 @@ import { render, screen } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
 import { type PropsWithChildren } from 'react'
 import { beforeEach, expect, it, vi } from 'vitest'
+import { z } from 'zod'
+import storageKeys from '@/data/storageKeys'
 import { createApiWrapper } from '@/test/api'
 import { UrlProvider } from '@/test/navigation'
 import { HomeGames } from './components/HomeGames'
@@ -46,6 +48,8 @@ const readGames = vi.fn<(input: unknown) => unknown>()
 let ownDevices = [odin]
 const readRatings = vi.fn<(input: unknown) => unknown>()
 
+const idOf = (input: unknown) => z.object({ id: z.string() }).parse(input).id
+
 function renderHome(path = '/') {
   window.history.replaceState(null, '', path)
   const ApiWrapper = createApiWrapper({
@@ -71,7 +75,7 @@ function renderHome(path = '/') {
       thisMonth: [],
       thisWeek: [],
     }),
-    'devices.byId': () => deck,
+    'devices.byId': (input) => [odin, deck].find(({ id }) => id === idOf(input)),
     'userPreferences.get': () => ({
       devicePreferences: ownDevices.map((device) => ({ deviceId: device.id, device })),
     }),
@@ -93,6 +97,7 @@ function renderHome(path = '/') {
 }
 
 beforeEach(() => {
+  window.localStorage.clear()
   user.isSignedIn = false
   replace.mockReset()
   readRatings.mockReset().mockReturnValue([
@@ -139,12 +144,23 @@ it('starts with the device saved in the profile', async () => {
   expect(replace).toHaveBeenCalledWith('/?deviceId=all', { scroll: false })
 })
 
+it('remembers the device of a visitor without an account', async () => {
+  renderHome(`/?deviceId=${deck.id}`)
+
+  await userEvent.click(await screen.findByRole('button', { name: 'Save as my device' }))
+
+  expect(await screen.findByRole('heading', { level: 1, name: 'AYN Thor' })).toBeVisible()
+  expect(window.localStorage.getItem(storageKeys.reportFilters.myDevices)).toBe(
+    JSON.stringify([{ id: deck.id, name: 'AYN Thor' }]),
+  )
+})
+
 it('switches between the devices of the viewer', async () => {
   user.isSignedIn = true
   ownDevices = [odin, deck]
   renderHome()
 
-  await userEvent.click(await screen.findByRole('radio', { name: 'Thor' }))
+  await userEvent.click(await screen.findByRole('radio', { name: 'AYN Thor' }))
   expect(replace).toHaveBeenCalledWith(`/?deviceId=${deck.id}`, { scroll: false })
 })
 

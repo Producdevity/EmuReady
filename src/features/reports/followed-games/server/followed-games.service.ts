@@ -1,4 +1,5 @@
 import { type FollowedGamesNews } from '@/features/reports/followed-games/shared/followed-games.schemas'
+import { ReportCountsRepository } from '@/features/reports/server/report-counts.repository'
 import { findVerdict } from '@/features/reports/shared/find-verdict'
 import { ms } from '@/utils/time'
 import { type PrismaClient } from '@orm/client'
@@ -7,7 +8,10 @@ import { FollowedGamesRepository } from './followed-games.repository'
 const NEW_REPORT_DAYS = 7
 
 export class FollowedGamesService {
-  constructor(private readonly repository: FollowedGamesRepository) {}
+  constructor(
+    private readonly repository: FollowedGamesRepository,
+    private readonly counts: Pick<ReportCountsRepository, 'ratingScale'>,
+  ) {}
 
   /** The followed games with the most new reports. */
   async news(userId: string, limit: number, showNsfw: boolean): Promise<FollowedGamesNews> {
@@ -28,7 +32,7 @@ export class FollowedGamesService {
     const [games, groups, scales] = await Promise.all([
       this.repository.games(gameIds),
       this.repository.countByRating(gameIds, showNsfw),
-      this.repository.scales(),
+      this.counts.ratingScale(),
     ])
     const gameById = new Map(games.map((game) => [game.id, game]))
     const groupsByGame = Map.groupBy(groups, (group) => group.gameId)
@@ -51,5 +55,8 @@ export class FollowedGamesService {
 }
 
 export function createFollowedGamesService(prisma: PrismaClient) {
-  return new FollowedGamesService(new FollowedGamesRepository(prisma))
+  return new FollowedGamesService(
+    new FollowedGamesRepository(prisma),
+    new ReportCountsRepository(prisma),
+  )
 }
