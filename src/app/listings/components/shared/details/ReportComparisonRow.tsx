@@ -36,7 +36,9 @@ export function ReportComparisonRow(props: Props) {
       title={verdict ? `${verdict.label} on ${props.place}` : 'No reports'}
       detail={
         verdict ? (
-          <ReportFacts count={verdict.count} total={total} newestAt={newestAt} />
+          <span className="block max-desk:@container/facts">
+            <ReportFacts count={verdict.count} total={total} newestAt={newestAt} />
+          </span>
         ) : (
           `On ${props.place}`
         )
