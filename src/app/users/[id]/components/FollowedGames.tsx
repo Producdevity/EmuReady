@@ -17,7 +17,13 @@ export function FollowedGames(props: Props) {
   )
 
   return (
-    <SearchableList surface="flat" list={list} query={query} emptyText="Follows no games yet">
+    <SearchableList
+      surface="flat"
+      list={list}
+      query={query}
+      searchLabel="Search games"
+      emptyText="Follows no games yet"
+    >
       {query.data?.visibility === 'visible' &&
         query.data.items.map(({ id, game }) => {
           const reports = formatCountLabel('report', game._count.listings + game._count.pcListings)

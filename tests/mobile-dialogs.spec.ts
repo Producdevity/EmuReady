@@ -27,6 +27,20 @@ test.describe('Dialogs on a phone', () => {
     await expect(dialog).toBeHidden()
   })
 
+  test('keeps the results of the home page search above the keyboard', async ({ page }) => {
+    await page.goto('/', { waitUntil: 'domcontentloaded' })
+    const dialog = page.getByRole('dialog', { name: 'Search' })
+    await openDialog(page.getByRole('button', { name: /^Search games, devices/ }), dialog)
+
+    const height = 460
+    await page.setViewportSize({ width: PHONE.width, height })
+    await dialog.getByRole('combobox').fill('mario')
+    const results = dialog.getByRole('listbox')
+    await expect(results.getByRole('option').first()).toBeVisible()
+    const area = await results.locator('..').boundingBox()
+    expect(area && area.y + area.height).toBeLessThanOrEqual(height)
+  })
+
   test('scrolls the filters without moving the page behind them', async ({ page }) => {
     await page.goto('/listings', { waitUntil: 'domcontentloaded' })
     const openButton = page.getByRole('button', { name: /^Filters/ })

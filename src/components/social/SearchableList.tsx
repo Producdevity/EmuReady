@@ -17,14 +17,14 @@ interface Props {
     isPlaceholderData: boolean
     refetch: () => void
   }
-  searchLabel?: string
+  searchLabel: string
   emptyText: string
   surface?: 'card' | 'flat'
   children: ReactNode
 }
 
 export function SearchableList(props: Props) {
-  const { list, query, searchLabel = 'Search' } = props
+  const { list, query, searchLabel } = props
   const { page } = list.input
   const { setPage } = list
   const pagination = query.data && 'pagination' in query.data ? query.data.pagination : null

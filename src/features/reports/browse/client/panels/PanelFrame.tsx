@@ -1,6 +1,7 @@
 import { X } from 'lucide-react'
 import { type ReactNode, useEffect, useId, useRef } from 'react'
 import { Button } from '@/components/ui'
+import { keepHeight } from '@/components/ui/keepHeight'
 import { useArrowFocus } from '@/hooks/useArrowFocus'
 
 interface Props {
@@ -22,8 +23,9 @@ export function PanelFrame(props: Props) {
 
   return (
     <section
+      ref={keepHeight}
       aria-labelledby={titleId}
-      className="flex min-h-0 flex-col overflow-hidden rounded-card bg-card-face max-h-full shadow-floating max-desk:h-full"
+      className="flex min-h-0 flex-col overflow-hidden rounded-card bg-card-face max-h-full min-h-[min(var(--kept-height,0px),100%)] shadow-floating max-desk:h-full"
     >
       <header className="grid shrink-0 gap-3.5 px-4 pt-4 pb-3">
         <div className="flex items-center justify-between gap-3">

@@ -1,4 +1,5 @@
 import { X } from 'lucide-react'
+import { type ComponentProps } from 'react'
 import {
   Dialog,
   DialogClose,
@@ -10,6 +11,7 @@ import { SiteSearchField } from '@/features/games/search/client/SiteSearchField'
 import { cn } from '@/lib/utils'
 
 interface Props {
+  location: ComponentProps<typeof SiteSearchField>['location']
   isOpen: boolean
   onClose: () => void
 }
@@ -20,18 +22,18 @@ export function SearchDialog(props: Props) {
       <DialogSurface
         aria-describedby={undefined}
         areaClassName="items-start"
-        className="flex w-full max-w-2xl items-start gap-2"
+        className="flex max-h-full w-full max-w-2xl gap-2"
       >
         <DialogTitle className="sr-only">Search</DialogTitle>
         <SiteSearchField
-          location="navbar"
+          location={props.location}
           results="inline"
           onNavigate={props.onClose}
-          className="min-w-0 flex-1"
+          className="flex min-w-0 flex-1 flex-col"
         />
         <DialogClose
           aria-label="Close search"
-          className={cn(dialogCloseClassName, 'bg-card-face shadow-raised')}
+          className={cn(dialogCloseClassName, 'self-start bg-card-face shadow-raised')}
         >
           <X aria-hidden />
         </DialogClose>

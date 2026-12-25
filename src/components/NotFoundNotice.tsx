@@ -1,9 +1,9 @@
 'use client'
 
 import Link from 'next/link'
+import { PageSearch } from '@/components/header/PageSearch'
 import { Button, NoticePage } from '@/components/ui'
 import { REPORT_KINDS } from '@/data/report-kinds'
-import { SiteSearchField } from '@/features/games/search/client/SiteSearchField'
 
 interface Props {
   title: string
@@ -18,7 +18,7 @@ export function NotFoundNotice(props: Props) {
       title={props.title}
       detail={props.detail}
     >
-      <SiteSearchField location="not_found" results="inline" className="mb-2 w-full" />
+      <PageSearch location="not_found" className="mb-2 w-full" />
       <Button asChild>
         <Link href="/games">View games</Link>
       </Button>

@@ -58,7 +58,11 @@ export function HeaderSearch() {
       >
         <Search aria-hidden />
       </Button>
-      <SearchDialog isOpen={isDialogOpen} onClose={() => setIsDialogOpen(false)} />
+      <SearchDialog
+        location="navbar"
+        isOpen={isDialogOpen}
+        onClose={() => setIsDialogOpen(false)}
+      />
     </>
   )
 }

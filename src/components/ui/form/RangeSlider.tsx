@@ -71,7 +71,7 @@ export function RangeSlider(props: Props) {
   return (
     <div className={cn('@container', props.className)}>
       <div
-        className="cursor-pointer touch-pan-y"
+        className="cursor-pointer touch-pan-y touch-pinch-zoom"
         onPointerDown={startDrag}
         onPointerMove={drag}
         onPointerUp={endDrag}

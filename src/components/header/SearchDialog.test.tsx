@@ -23,13 +23,13 @@ function search(text: string) {
 }
 
 it('focuses the search field as soon as it opens', async () => {
-  render(<SearchDialog isOpen onClose={vi.fn()} />)
+  render(<SearchDialog location="navbar" isOpen onClose={vi.fn()} />)
   await waitFor(() => expect(screen.getByRole('combobox')).toHaveFocus())
 })
 
 it('opens the results, tracks the search and closes', () => {
   const onClose = vi.fn()
-  render(<SearchDialog isOpen onClose={onClose} />)
+  render(<SearchDialog location="navbar" isOpen onClose={onClose} />)
   search('  Mario & Luigi ')
 
   expect(push).toHaveBeenCalledWith('/games?search=Mario%20%26%20Luigi&listingFilter=all')
@@ -39,7 +39,7 @@ it('opens the results, tracks the search and closes', () => {
 
 it('does nothing for an empty search', () => {
   const onClose = vi.fn()
-  render(<SearchDialog isOpen onClose={onClose} />)
+  render(<SearchDialog location="navbar" isOpen onClose={onClose} />)
   search('   ')
 
   expect(push).not.toHaveBeenCalled()
@@ -48,9 +48,9 @@ it('does nothing for an empty search', () => {
 })
 
 it('starts empty each time it opens', () => {
-  const { rerender } = render(<SearchDialog isOpen onClose={vi.fn()} />)
+  const { rerender } = render(<SearchDialog location="navbar" isOpen onClose={vi.fn()} />)
   fireEvent.change(screen.getByRole('combobox'), { target: { value: 'zelda' } })
-  rerender(<SearchDialog isOpen={false} onClose={vi.fn()} />)
-  rerender(<SearchDialog isOpen onClose={vi.fn()} />)
+  rerender(<SearchDialog location="navbar" isOpen={false} onClose={vi.fn()} />)
+  rerender(<SearchDialog location="navbar" isOpen onClose={vi.fn()} />)
   expect(screen.getByRole('combobox')).toHaveValue('')
 })

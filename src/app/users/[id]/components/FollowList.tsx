@@ -39,6 +39,7 @@ export function FollowList(props: Props) {
 
   return (
     <SearchableList
+      searchLabel="Search names"
       surface="flat"
       list={list}
       query={query}

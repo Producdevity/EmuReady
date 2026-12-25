@@ -29,9 +29,12 @@ import { GameSearchRow } from './GameSearchRow'
 import { SearchNameRow } from './SearchNameRow'
 import { useSiteSearch } from './useSiteSearch'
 
+export const SITE_SEARCH_LABEL = 'Search games, devices and emulators'
+export const SITE_SEARCH_PLACEHOLDER = 'Search games, devices, emulators'
+
 interface Props {
   location: 'navbar' | 'home' | 'not_found'
-  /** `floating` opens the results over the page, `inline` pushes down what follows. */
+  /** `floating` opens the results over the page, `inline` under the field in a dialog. */
   results: 'floating' | 'inline'
   placeholder?: string
   ref?: Ref<HTMLInputElement>
@@ -158,8 +161,8 @@ export function SiteSearchField(props: Props) {
         listId={listId}
         isExpanded={hasList}
         markedId={markedHref && getSuggestionId(listId, markedHref)}
-        aria-label="Search games, devices and emulators"
-        placeholder={props.placeholder ?? 'Search games, devices, emulators'}
+        aria-label={SITE_SEARCH_LABEL}
+        placeholder={props.placeholder ?? SITE_SEARCH_PLACEHOLDER}
         enterKeyHint="search"
         maxLength={GAME_SEARCH_MAX_LENGTH}
         value={text}
@@ -180,7 +183,7 @@ export function SiteSearchField(props: Props) {
       {hasList && (
         <div
           className={cn(
-            'mt-2 overflow-y-auto rounded-list bg-card-face p-2 shadow-floating',
+            'mt-2 overflow-y-auto overscroll-contain rounded-list bg-card-face p-2 shadow-floating',
             props.results === 'floating' &&
               'absolute top-full right-0 z-50 max-h-[min(36rem,72vh)] w-full min-w-88 transition-[opacity,translate] duration-220 ease-out starting:-translate-y-2 starting:opacity-0',
           )}

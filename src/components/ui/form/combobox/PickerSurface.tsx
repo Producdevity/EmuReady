@@ -4,6 +4,7 @@ import * as PopoverPrimitive from '@radix-ui/react-popover'
 import { type ReactElement, type ReactNode } from 'react'
 import { Dialog, DialogTrigger, useIsInsideDialog } from '@/components/ui/Dialog'
 import { FullScreenDialog } from '@/components/ui/FullScreenDialog'
+import { keepHeight } from '@/components/ui/keepHeight'
 import { useMediaQuery } from '@/hooks/useMediaQuery'
 import { cn } from '@/lib/utils'
 
@@ -49,13 +50,14 @@ export function PickerSurface(props: Props) {
       <PopoverPrimitive.Trigger asChild>{props.trigger}</PopoverPrimitive.Trigger>
       <PopoverPrimitive.Portal>
         <PopoverPrimitive.Content
+          ref={keepHeight}
           aria-label={props.title}
           align="start"
           sideOffset={8}
           collisionPadding={8}
           onOpenAutoFocus={(event) => focusOnOpen(event, props.searchFirst || !isTouch)}
           className={cn(
-            'flex max-h-[min(var(--radix-popover-content-available-height),26rem)] w-(--radix-popover-trigger-width) min-w-64 max-w-[calc(100vw-1rem)] flex-col overflow-hidden rounded-2xl bg-card-face text-ink shadow-modal outline-hidden',
+            'flex max-h-[min(var(--radix-popover-content-available-height),26rem)] min-h-[min(var(--kept-height,0px),var(--radix-popover-content-available-height),26rem)] w-(--radix-popover-trigger-width) min-w-64 max-w-[calc(100vw-1rem)] flex-col overflow-hidden rounded-2xl bg-card-face text-ink shadow-modal outline-hidden',
             // On a page the list scrolls under the site header, together with its field.
             isInsideDialog ? 'z-50' : 'z-30',
           )}
