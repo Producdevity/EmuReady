@@ -4,7 +4,7 @@ import { CatalogPage } from '@/app/admin/components/catalog'
 import { useAdminTable } from '@/hooks/admin'
 import { api } from '@/lib/api'
 import { roleIncludesRole } from '@/utils/permission-system'
-import { formatCountLabel } from '@/utils/text'
+import { formatCountLabel, pluralize } from '@/utils/text'
 import { Prisma, Role } from '@orm'
 import { type Template } from './components/template-draft'
 import { TemplateDetails } from './components/TemplateDetails'
@@ -54,7 +54,7 @@ export default function CustomFieldTemplatesClientPage() {
       title="Field templates"
       noun="template"
       facts={[
-        { value: templates?.length, label: 'templates' },
+        { value: templates?.length, label: pluralize('template', templates?.length) },
         {
           value: templates?.reduce((sum, template) => sum + template.fields.length, 0),
           label: 'settings',

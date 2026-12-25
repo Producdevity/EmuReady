@@ -6,6 +6,7 @@ import { PC_COLUMNS } from '@/app/admin/components/report-hardware-columns'
 import storageKeys from '@/data/storageKeys'
 import { ProcessedPcReportSortField } from '@/features/reports/approval/shared/report-review-query.schemas'
 import { api } from '@/lib/api'
+import { graphicsLabel } from '@/utils/hardware-label'
 
 export function PcProcessedReports() {
   const { table, status, input } = useProcessedReportsTable(
@@ -27,6 +28,7 @@ export function PcProcessedReports() {
       status={status}
       storageKey={storageKeys.columnVisibility.adminPcProcessedListings}
       hardwareColumns={PC_COLUMNS}
+      getHardwareName={(report) => graphicsLabel(report.gpu)}
       reports={reportsQuery.data?.pcListings}
       pagination={reportsQuery.data?.pagination}
       query={reportsQuery}

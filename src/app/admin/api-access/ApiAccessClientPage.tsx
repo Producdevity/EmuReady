@@ -11,6 +11,7 @@ import { ApiClientUsageCard } from '@/features/api-access/client-usage/client/ad
 import { useUrlParams } from '@/hooks/useUrlParams'
 import { api } from '@/lib/api'
 import { roleIncludesRole } from '@/utils/permission-system'
+import { pluralize } from '@/utils/text'
 import { Role } from '@orm'
 import { type NewKey } from './api-key'
 import { AddKeyDialog } from './components/AddKeyDialog'
@@ -59,10 +60,13 @@ export default function ApiAccessClientPage() {
         tab === 'usage' || stats.isError
           ? undefined
           : [
-              { value: stats.data?.total, label: 'keys' },
+              { value: stats.data?.total, label: pluralize('key', stats.data?.total) },
               { value: stats.data?.active, label: 'active' },
-              { value: stats.data?.system, label: 'system keys' },
-              { value: stats.data?.recentRequests, label: 'requests in 24 hours' },
+              { value: stats.data?.system, label: pluralize('system key', stats.data?.system) },
+              {
+                value: stats.data?.recentRequests,
+                label: `${pluralize('request', stats.data?.recentRequests)} in 24 hours`,
+              },
             ]
       }
     >

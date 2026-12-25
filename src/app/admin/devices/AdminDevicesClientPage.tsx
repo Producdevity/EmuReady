@@ -6,7 +6,7 @@ import { api } from '@/lib/api'
 import { DeviceSortField } from '@/schemas/device'
 import { brandedName } from '@/utils/hardware-label'
 import { getSocLabel } from '@/utils/soc-label'
-import { formatCountLabel } from '@/utils/text'
+import { formatCountLabel, pluralize } from '@/utils/text'
 import { Prisma } from '@orm'
 import { DeviceForm } from './components/DeviceForm'
 
@@ -48,7 +48,7 @@ export default function AdminDevicesClientPage() {
         stats.isError
           ? undefined
           : [
-              { value: stats.data?.total, label: 'devices' },
+              { value: stats.data?.total, label: pluralize('device', stats.data?.total) },
               { value: stats.data?.withListings, label: 'with reports' },
               { value: stats.data?.withoutListings, label: 'without reports' },
             ]

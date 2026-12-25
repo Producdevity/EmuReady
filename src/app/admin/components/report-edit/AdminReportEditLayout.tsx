@@ -23,7 +23,7 @@ export function AdminReportEditLayout(props: Props) {
     <>
       <form id={formId} onSubmit={props.onSubmit} className="space-y-4.5">
         {props.errorSummary}
-        <Card className="grid gap-5 sm:grid-cols-2">{props.facts}</Card>
+        <Card className="grid grid-cols-1 gap-5 sm:grid-cols-2">{props.facts}</Card>
         {props.rating}
         <Card>{props.note}</Card>
         {props.settings}

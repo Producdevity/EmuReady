@@ -50,7 +50,7 @@ export function RecentActivity(props: Props) {
   return (
     <div
       aria-busy={activityQuery.isPlaceholderData}
-      className="mt-8 grid items-start gap-11 desk:grid-cols-2"
+      className="mt-8 grid grid-cols-1 items-start gap-11 desk:grid-cols-2"
     >
       {permissions.canSeeUsers && (
         <RecentSection

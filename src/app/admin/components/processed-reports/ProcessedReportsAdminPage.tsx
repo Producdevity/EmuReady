@@ -96,6 +96,7 @@ interface Props<TReport extends ProcessedReport, TSortField extends string> {
   status: ProcessedStatusFilter
   storageKey: string
   hardwareColumns: readonly AdminColumn<TReport>[]
+  getHardwareName: (report: TReport) => string
   reports: TReport[] | undefined
   pagination: AdminPagination | undefined
   query: AdminListQuery
@@ -117,7 +118,7 @@ export function ProcessedReportsAdminPage<
   const copy = REPORT_KINDS[reportType]
   const columns = useMemo<AdminColumn<TReport>[]>(
     () => [
-      ...hardwareColumns,
+      ...hardwareColumns.map((column) => ({ ...column, inRow: undefined, isOptional: true })),
       USER_COLUMN,
       STATUS_COLUMN,
       ...DECISION_COLUMNS,
@@ -159,7 +160,10 @@ export function ProcessedReportsAdminPage<
       <AdminTableView
         label={`Processed ${copy.label}s`}
         table={table}
-        titleColumn={getGameColumn<TReport>((report) => reportHref(reportType, report.id))}
+        titleColumn={getGameColumn<TReport>(
+          (report) => reportHref(reportType, report.id),
+          props.getHardwareName,
+        )}
         columns={columns}
         columnsStorageKey={props.storageKey}
         searchLabel="Search game, hardware, user or note"

@@ -1,5 +1,6 @@
+import { RatingMark } from '@/app/admin/components/RatingMark'
 import { StatusBadge } from '@/components/admin'
-import { Cover, ListRow, PerformanceBadge } from '@/components/ui'
+import { Cover, ListRow } from '@/components/ui'
 import { reportHref } from '@/data/report-kinds'
 import { type ListingType } from '@/schemas/common'
 import { type ApprovalStatus } from '@orm'
@@ -28,11 +29,7 @@ export function UserReportRow(props: Props) {
       trailing={
         <span className="flex shrink-0 flex-wrap items-center justify-end gap-x-4 gap-y-1.5 max-desk:flex-col max-desk:items-end">
           {props.status && <StatusBadge status={props.status} />}
-          <PerformanceBadge
-            rank={report.performance.rank}
-            label={report.performance.label}
-            description={report.performance.description}
-          />
+          <RatingMark performance={report.performance} />
         </span>
       }
     />

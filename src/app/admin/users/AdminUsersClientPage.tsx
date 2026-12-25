@@ -26,6 +26,7 @@ import { api } from '@/lib/api'
 import { copyToClipboard } from '@/utils/copyToClipboard'
 import { formatUserRole } from '@/utils/format'
 import { ROLE_HIERARCHY } from '@/utils/permission-system'
+import { pluralize } from '@/utils/text'
 import { Prisma, Role } from '@orm'
 import { UserDialog, type UserDialogKind } from './components/UserDialog'
 import { type AdminUser, getUserActions } from './user'
@@ -135,7 +136,12 @@ const COLUMNS: AdminColumn<AdminUser>[] = [
     label: 'Status',
     width: 6,
     inRow: 'trailing',
-    render: (user) => (user.isBanned ? <Badge variant="danger">Banned</Badge> : null),
+    render: (user) =>
+      user.isBanned ? (
+        <Badge variant="danger">Banned</Badge>
+      ) : (
+        <span className="text-soft">Active</span>
+      ),
   },
 ]
 
@@ -167,10 +173,10 @@ export default function AdminUsersClientPage() {
     <AdminPage
       title="Users"
       facts={[
-        { value: stats?.total, label: 'users' },
-        { value: stats?.byRole.author, label: 'authors' },
-        { value: stats?.byRole.developer, label: 'developers' },
-        { value: stats?.byRole.moderator, label: 'moderators' },
+        { value: stats?.total, label: pluralize('user', stats?.total) },
+        { value: stats?.byRole.author, label: pluralize('author', stats?.byRole.author) },
+        { value: stats?.byRole.developer, label: pluralize('developer', stats?.byRole.developer) },
+        { value: stats?.byRole.moderator, label: pluralize('moderator', stats?.byRole.moderator) },
         { value: stats && stats.byRole.admin + stats.byRole.superAdmin, label: 'admins' },
         { value: stats?.bannedUsers, label: 'banned' },
       ]}

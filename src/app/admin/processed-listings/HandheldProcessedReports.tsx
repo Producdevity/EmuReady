@@ -6,6 +6,7 @@ import { HANDHELD_COLUMNS } from '@/app/admin/components/report-hardware-columns
 import storageKeys from '@/data/storageKeys'
 import { ProcessedHandheldReportSortField } from '@/features/reports/approval/shared/report-review-query.schemas'
 import { api } from '@/lib/api'
+import { brandedName } from '@/utils/hardware-label'
 
 export function HandheldProcessedReports() {
   const { table, status, input } = useProcessedReportsTable(
@@ -27,6 +28,7 @@ export function HandheldProcessedReports() {
       status={status}
       storageKey={storageKeys.columnVisibility.adminProcessedListings}
       hardwareColumns={HANDHELD_COLUMNS}
+      getHardwareName={(report) => brandedName(report.device)}
       reports={reportsQuery.data?.listings}
       pagination={reportsQuery.data?.pagination}
       query={reportsQuery}

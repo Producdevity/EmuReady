@@ -42,7 +42,7 @@ export function ReportsPerDay() {
             />
             <p className="mt-3 text-sm text-soft">
               {highest.count > 0
-                ? `Highest: ${highest.count} on ${dateFormat.format(new Date(highest.date))}.`
+                ? `Highest: ${highest.count.toLocaleString('en')} on ${dateFormat.format(new Date(highest.date))}.`
                 : 'No reports in these days.'}
             </p>
           </>

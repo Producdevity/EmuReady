@@ -15,7 +15,7 @@ import { TRUST_ACTIONS, TRUST_CONFIG } from '@/lib/trust/config'
 import { TrustLogSortField } from '@/schemas/trust'
 import { type RouterOutput } from '@/types/trpc'
 import { runWithToast } from '@/utils/runWithToast'
-import { formatCountLabel } from '@/utils/text'
+import { formatCountLabel, pluralize } from '@/utils/text'
 import { Prisma, TrustAction } from '@orm'
 
 type TrustLog = RouterOutput['trust']['getTrustLogs']['logs'][number]
@@ -117,7 +117,7 @@ export default function AdminTrustLogsClientPage() {
       }
       facts={[
         { value: stats?.totalActions, label: 'entries' },
-        { value: stats?.totalUsers, label: 'users' },
+        { value: stats?.totalUsers, label: pluralize('user', stats?.totalUsers) },
         {
           value:
             stats &&

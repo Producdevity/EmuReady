@@ -19,7 +19,7 @@ import { EmulatorSortField } from '@/schemas/emulator'
 import { type RouterOutput } from '@/types/trpc'
 import { hasPermission, PERMISSIONS, roleIncludesRole } from '@/utils/permission-system'
 import { runWithToast } from '@/utils/runWithToast'
-import { formatCountLabel } from '@/utils/text'
+import { formatCountLabel, pluralize } from '@/utils/text'
 import { Role } from '@orm'
 import { AddEmulatorDialog } from './components/AddEmulatorDialog'
 import { EmulatorAddresses } from './components/EmulatorAddresses'
@@ -135,7 +135,7 @@ export default function AdminEmulatorsClientPage() {
         !canViewStatistics || stats.isError
           ? undefined
           : [
-              { value: stats.data?.total, label: 'emulators' },
+              { value: stats.data?.total, label: pluralize('emulator', stats.data?.total) },
               { value: stats.data?.withListings, label: 'with Handheld Reports' },
               { value: stats.data?.withSystems, label: 'with systems' },
             ]

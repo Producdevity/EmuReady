@@ -20,7 +20,7 @@ import { GameSortField } from '@/schemas/game'
 import { copyToClipboard } from '@/utils/copyToClipboard'
 import { hasPermission, PERMISSIONS } from '@/utils/permission-system'
 import { runWithToast } from '@/utils/runWithToast'
-import { formatCountLabel } from '@/utils/text'
+import { formatCountLabel, pluralize } from '@/utils/text'
 import { ApprovalStatus } from '@orm'
 import { GAME_COLUMNS, getGameTitleColumn, type ListedGame } from './game-columns'
 import { useGameReview } from './useGameReview'
@@ -107,7 +107,7 @@ export default function AdminGamesClientPage() {
         stats.isError
           ? undefined
           : [
-              { value: stats.data?.total, label: 'games' },
+              { value: stats.data?.total, label: pluralize('game', stats.data?.total) },
               { value: stats.data?.approved, label: 'approved' },
               { value: stats.data?.pending, label: 'waiting' },
               { value: stats.data?.rejected, label: 'rejected' },
