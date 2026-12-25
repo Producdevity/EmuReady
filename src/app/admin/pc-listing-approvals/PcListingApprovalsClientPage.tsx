@@ -8,6 +8,7 @@ import { useDecisionQueues } from '@/app/admin/components/queue'
 import { POLLING_INTERVALS } from '@/data/constants'
 import { PC_OS_LABELS } from '@/data/pc-os'
 import { osName } from '@/features/reports/game-reports/shared/game-report-hardware'
+import { useRefreshReportLists } from '@/hooks/useRefreshReportLists'
 import { api } from '@/lib/api'
 import { SENT_WHEN_PAGE_CLOSES } from '@/lib/request-context'
 import { REVIEW_RISK_FILTERS } from '@/schemas/submissionRisk'
@@ -18,6 +19,7 @@ import { PcPartRatings } from './PcPartRatings'
 export default function PcListingApprovalsClientPage() {
   const state = usePendingReportsState(['cpu', 'gpu'])
   const utils = api.useUtils()
+  const refreshLists = useRefreshReportLists()
   const pendingQuery = api.pcListings.getPending.useQuery(state.queueInput, {
     placeholderData: (previous) => previous,
   })
@@ -80,16 +82,7 @@ export default function PcListingApprovalsClientPage() {
       getStatus={async (id) => (await server.byId.query({ id })).status}
       autoReject={() => autoReject.mutateAsync()}
       isAutoRejecting={autoReject.isPending}
-      refresh={() =>
-        Promise.all([
-          utils.pcListings.getPending.invalidate(),
-          utils.pcListings.getProcessed.invalidate(),
-          utils.pcListings.get.invalidate(),
-          utils.pcListings.stats.invalidate(),
-          utils.pcListings.autoRejectRiskyPreview.invalidate(),
-          utils.games.stats.invalidate(),
-        ])
-      }
+      refresh={refreshLists}
     />
   )
 }

@@ -140,7 +140,7 @@ export default function GameApprovalsClientPage() {
           throw error
         },
       ),
-    refresh: () => Promise.all([review.refresh(), utils.games.byId.invalidate()]),
+    refresh: review.refresh,
     selection,
     canSelect: isPending,
     onEdit: canEdit ? (game) => router.push(`${ADMIN_ROUTES.GAMES}/${game.id}`) : undefined,

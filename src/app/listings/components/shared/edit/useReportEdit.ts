@@ -1,5 +1,6 @@
 import { useRouter } from 'next/navigation'
 import { REPORT_KINDS, reportHref } from '@/data/report-kinds'
+import { useRefreshReportLists } from '@/hooks/useRefreshReportLists'
 import { api } from '@/lib/api'
 import toast from '@/lib/toast'
 import { type ListingType } from '@/schemas/common'
@@ -7,6 +8,7 @@ import { type ListingType } from '@/schemas/common'
 export function useReportEdit(reportType: ListingType, reportId: string) {
   const router = useRouter()
   const utils = api.useUtils()
+  const refreshLists = useRefreshReportLists()
   const cache = reportType === 'handheld' ? utils.listings : utils.pcListings
 
   return {
@@ -16,7 +18,7 @@ export function useReportEdit(reportType: ListingType, reportId: string) {
       onSuccess: () => {
         toast.success(`${REPORT_KINDS[reportType].label} updated`)
         void cache.byId.invalidate({ id: reportId })
-        void utils.reportHistory.invalidate()
+        void refreshLists()
         router.push(reportHref(reportType, reportId))
       },
       onError: (error: { message: string }) => {

@@ -1,13 +1,20 @@
-import { describe, expect, it } from 'vitest'
+import { describe, expect, it, vi } from 'vitest'
 import { type NotificationParams } from '@/features/notifications/shared/notification-params.schemas'
-import { NotificationCategory, NotificationType, type User } from '@orm/client'
+import { notificationsRouter } from '@/server/api/routers/notifications'
+import { recordCommentCreated } from '@/server/notifications/events/comment-events'
+import { recordReportDecision } from '@/server/notifications/events/report-events'
+import { recordUserBanned } from '@/server/notifications/events/user-events'
+import { ApprovalStatus, NotificationCategory, NotificationType, type User } from '@orm/client'
 import {
   createHandheldReport,
   createUser,
   db,
+  drain,
   inbox,
   setupNotificationDatabase,
 } from './notifications.fixtures'
+
+vi.mock('next/cache', () => ({ revalidatePath: vi.fn(), revalidateTag: vi.fn() }))
 
 setupNotificationDatabase()
 
@@ -216,5 +223,88 @@ describe('listing the inbox with details', () => {
     expect(await search('lunapad')).toBe(1)
     expect(await search('maintenance')).toBe(1)
     expect(await search('nothing like this')).toBe(0)
+  })
+})
+
+describe('the acting person', () => {
+  async function read(reader: User, search?: string) {
+    const caller = notificationsRouter.createCaller({
+      prisma: db,
+      headers: new Headers(),
+      session: {
+        user: {
+          id: reader.id,
+          name: reader.name,
+          email: reader.email,
+          role: reader.role,
+          permissions: [],
+          showNsfw: false,
+        },
+      },
+    })
+    return (await caller.get({ search })).notifications
+  }
+
+  it('is hidden when staff ban the reader', async () => {
+    const [reader, moderator] = [await createUser('reader'), await createUser('Quillmod')]
+    await db.$transaction((tx) =>
+      recordUserBanned(tx, { userId: reader.id, actorId: moderator.id, expiresAt: null }),
+    )
+    await drain()
+
+    const [ban] = await read(reader)
+    expect(ban).toMatchObject({
+      type: NotificationType.USER_BANNED,
+      details: { actor: null, actorCount: 0 },
+    })
+    expect(JSON.stringify(ban)).not.toMatch(/Quillmod/)
+    expect(JSON.stringify(ban)).not.toContain(moderator.id)
+    expect(await read(reader, 'quillmod')).toEqual([])
+  })
+
+  it('is hidden when staff reject a report of the reader', async () => {
+    const [reader, moderator] = [await createUser('reader'), await createUser('Quillmod')]
+    const { listing } = await createHandheldReport(reader)
+    await db.$transaction((tx) =>
+      recordReportDecision(tx, {
+        reportType: 'handheld',
+        reportId: listing.id,
+        actorId: moderator.id,
+        status: ApprovalStatus.REJECTED,
+        reason: 'Not enough detail',
+      }),
+    )
+    await drain()
+
+    const [rejection] = await read(reader)
+    expect(rejection).toMatchObject({
+      type: NotificationType.LISTING_REJECTED,
+      details: { actor: null, actorCount: 0, reason: 'Not enough detail' },
+    })
+    expect(JSON.stringify(rejection)).not.toMatch(/Quillmod/)
+    expect(JSON.stringify(rejection)).not.toContain(moderator.id)
+    expect(await read(reader, 'quillmod')).toEqual([])
+  })
+
+  it('is shown for a comment and can be searched', async () => {
+    const [reader, commenter] = [await createUser('reader'), await createUser('LunaPad')]
+    const { listing } = await createHandheldReport(reader)
+    const comment = await db.comment.create({
+      data: { listingId: listing.id, userId: commenter.id, content: 'Which driver?' },
+    })
+    await db.$transaction((tx) =>
+      recordCommentCreated(tx, {
+        listingType: 'handheld',
+        reportId: listing.id,
+        commentId: comment.id,
+        userId: commenter.id,
+        parentId: null,
+      }),
+    )
+    await drain()
+
+    expect(await read(reader, 'lunapad')).toMatchObject([
+      { details: { actor: { id: commenter.id, name: 'LunaPad' }, actorCount: 1 } },
+    ])
   })
 })

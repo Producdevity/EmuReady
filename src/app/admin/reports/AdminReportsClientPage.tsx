@@ -14,6 +14,7 @@ import {
 import { FLAG_REASON_NAMES } from '@/features/reports/flag/shared/flag-reasons'
 import { FLAG_SORT_FIELDS } from '@/features/reports/flag/shared/report-flag.schemas'
 import { useAdminFilters, useAdminTable, useEditedEntry, useSortSelect } from '@/hooks/admin'
+import { useRefreshReportLists } from '@/hooks/useRefreshReportLists'
 import { api } from '@/lib/api'
 import { hasPermission, PERMISSIONS } from '@/utils/permission-system'
 import { runWithToast } from '@/utils/runWithToast'
@@ -74,6 +75,7 @@ export default function AdminReportsClientPage() {
   const canManage = hasPermission(viewer?.permissions, PERMISSIONS.MANAGE_USER_BANS)
   const canSeeStatistics = hasPermission(viewer?.permissions, PERMISSIONS.VIEW_STATISTICS)
   const utils = api.useUtils()
+  const refreshLists = useRefreshReportLists()
   const confirm = useConfirmDialog()
 
   const input = {
@@ -116,7 +118,7 @@ export default function AdminReportsClientPage() {
 
   function refresh() {
     const router = isPc ? utils.pcListingReports : utils.listingReports
-    return router.invalidate()
+    return Promise.all([router.invalidate(), refreshLists()])
   }
 
   async function save(

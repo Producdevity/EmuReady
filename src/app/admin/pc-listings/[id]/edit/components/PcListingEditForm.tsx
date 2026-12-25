@@ -24,6 +24,7 @@ import { toCpuOption, useCpuOptions } from '@/features/hardware/cpu/client/hooks
 import { toGpuOption, useGpuOptions } from '@/features/hardware/gpu/client/hooks/useGpuOptions'
 import { UpdatePcReportAdminSchema } from '@/features/reports/approval/shared/report-admin-edit.schemas'
 import { PcMemoryFieldSchema } from '@/features/reports/shared/report-input.schemas'
+import { useRefreshReportLists } from '@/hooks/useRefreshReportLists'
 import { api } from '@/lib/api'
 import { type RouterOutput } from '@/types/trpc'
 import { runWithToast } from '@/utils/runWithToast'
@@ -56,6 +57,7 @@ function PcListingEditForm(props: Props) {
   const { pcListing: report } = props
   const router = useRouter()
   const utils = api.useUtils()
+  const refreshLists = useRefreshReportLists()
   const performanceScalesQuery = api.performanceScales.get.useQuery()
   const gameOptions = useGameOptions()
   const cpuOptions = useCpuOptions()
@@ -112,7 +114,7 @@ function PcListingEditForm(props: Props) {
       return 'Report saved.'
     }, 'Failed to save the report')
     if (!isSaved) return
-    await utils.pcListings.invalidate()
+    await Promise.all([utils.pcListings.invalidate(), refreshLists()])
     router.push(LIST_HREF)
   }
 
