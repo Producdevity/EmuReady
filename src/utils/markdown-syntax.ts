@@ -4,7 +4,6 @@ export function hasMarkdownSyntax(text: string): boolean {
   const markdownPatterns = [
     /\*\*.*?\*\*/,
     /\*.*?\*/,
-    /~~.*?~~/,
     /`.*?`/,
     /^#{1,6}\s/m,
     /^\s*[-*+]\s/m,
