@@ -24,7 +24,7 @@ export function ReportActions(props: Props) {
   const remainingMinutes = access?.canEdit ? access.remainingMinutes : null
 
   return (
-    <div>
+    <div className="print:hidden">
       <div className="flex flex-wrap gap-2.5 max-desk:*:flex-auto">
         {!isDeleted && (
           <>

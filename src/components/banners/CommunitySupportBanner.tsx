@@ -24,7 +24,7 @@ function CommunitySupportBanner(props: Props) {
     <aside
       aria-label="Community support"
       className={cn(
-        'flex flex-wrap items-center gap-x-4 gap-y-3 rounded-card bg-card-face p-4 shadow-raised transition-[opacity,translate] duration-220 ease-out starting:translate-y-3 starting:opacity-0 sm:flex-nowrap desk:px-6',
+        'flex flex-wrap items-center gap-x-4 gap-y-3 rounded-card bg-card-face p-4 shadow-raised transition-[opacity,translate] duration-220 ease-out starting:translate-y-3 starting:opacity-0 sm:flex-nowrap desk:px-6 print:hidden',
         BANNER_MARGINS[props.variant],
       )}
     >

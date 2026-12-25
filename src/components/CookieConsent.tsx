@@ -127,7 +127,7 @@ function CookieConsent(props: Props) {
   return (
     <div
       data-testid="cookie-consent"
-      className="fixed inset-0 z-[70] flex items-end justify-center p-4"
+      className="fixed inset-0 z-[70] flex items-end justify-center p-4 print:hidden"
     >
       <button
         type="button"
