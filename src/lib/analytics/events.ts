@@ -76,7 +76,7 @@ export const analyticsEvents = {
   support_banner_dismiss: z.object({ variant: z.enum(['home', 'list', 'detail']) }),
   app_download_click: z.object({
     platform: z.enum(['android', 'ios']),
-    app_name: z.enum(['emuready_lite', 'emuready_beta']),
+    app_name: z.enum(['emuready', 'emuready_lite', 'emuready_beta']),
     link_location: z.enum(['home', 'footer', 'downloads']),
   }),
   partner_link_click: z.object({
