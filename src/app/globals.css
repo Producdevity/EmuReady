@@ -151,6 +151,18 @@
   --color-indigo-950: #131c4f;
 
   --animate-fade-in-up: fade-in-up 0.6s ease-out both;
+  --animate-row-leave: row-leave 0.2s cubic-bezier(0.4, 0, 1, 1) forwards;
+
+  @keyframes row-leave {
+    from {
+      max-height: 8rem;
+    }
+    to {
+      max-height: 0;
+      min-height: 0;
+      opacity: 0;
+    }
+  }
 
   @keyframes fade-in-up {
     from {

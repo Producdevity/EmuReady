@@ -7,6 +7,10 @@ const DEFAULT_TOAST_OPTIONS: ExternalToast = {
 }
 
 interface ToastOptions {
+  /** A toast with the same ID takes its place, and `dismiss` closes it. */
+  id?: string
+  /** At the bottom by default. */
+  position?: ExternalToast['position']
   duration?: number
   action?: { label: string; onClick: () => void }
   description?: ReactNode
@@ -59,6 +63,9 @@ const toast = {
   },
   message: (message: ReactNode, options?: ToastOptions) => {
     show('message', message, options)
+  },
+  dismiss: (id: string) => {
+    sonnerToast.dismiss(id)
   },
 }
 
