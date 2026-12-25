@@ -41,7 +41,7 @@ import { type ReportPart, type Viewer } from './report'
 type MenuDialog = 'flag' | 'verify' | 'config' | 'moderatorInfo' | 'delete'
 
 interface Props extends ReportPart {
-  viewer: Viewer | undefined
+  viewer: NonNullable<Viewer>
   onChanged: () => void
   onFlagged: () => void
   onDeleted: () => void
@@ -60,10 +60,9 @@ export function ReportMenu(props: Props) {
   const { ownVerificationId } = verification
 
   const isActive = report.deletion === null
-  const isModerator = roleIncludesRole(viewer?.role, Role.MODERATOR)
+  const isModerator = roleIncludesRole(viewer.role, Role.MODERATOR)
 
-  const canFlag =
-    isActive && viewer !== undefined && viewer !== null && viewer.id !== report.authorId
+  const canFlag = isActive && viewer.id !== report.authorId
   const hasMute = isActive && mute.canMute
   const hasDelete = isActive && canDeleteReport(report, viewer)
   const hasVerify = isActive && verification.canVerify
@@ -124,7 +123,7 @@ export function ReportMenu(props: Props) {
         return (
           <DeleteReportDialog
             report={report}
-            isAuthorNotified={isAuthorNotifiedOfDeletion(report.authorId, viewer?.id)}
+            isAuthorNotified={isAuthorNotifiedOfDeletion(report.authorId, viewer.id)}
             isDeleting={deletion.isDeleting}
             onClose={close}
             onDelete={async (details) => {
@@ -205,7 +204,7 @@ export function ReportMenu(props: Props) {
             label="Delete"
             isDanger
             onSelect={() =>
-              canManageDeletedReports(viewer?.permissions)
+              canManageDeletedReports(viewer.permissions)
                 ? setDialog('delete')
                 : void deleteOwnReport()
             }

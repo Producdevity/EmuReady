@@ -1,5 +1,6 @@
 'use client'
 
+import dynamic from 'next/dynamic'
 import { useRouter } from 'next/navigation'
 import { type ReactNode, useEffect } from 'react'
 import { VoteButtons } from '@/app/listings/components/shared/voting/VoteButtons'
@@ -7,7 +8,6 @@ import { VoteReminderBanner } from '@/app/listings/components/shared/voting/Vote
 import CommunitySupportBanner from '@/components/banners/CommunitySupportBanner'
 import { REPORT_KINDS } from '@/data/report-kinds'
 import { ReportCommentThread } from '@/features/reports/comments/client/ReportCommentThread'
-import { DeletedReportBanner } from '@/features/reports/delete/client/DeletedReportBanner'
 import { canEraseDeletedReports } from '@/features/reports/delete/shared/report-delete.rules'
 import { useUserBlockActions } from '@/features/user-blocks/client/hooks/useUserBlockActions'
 import { useIsVisitor } from '@/hooks/useIsVisitor'
@@ -18,7 +18,6 @@ import toast from '@/lib/toast'
 import getErrorMessage from '@/utils/getErrorMessage'
 import { roleIncludesRole } from '@/utils/permission-system'
 import { ApprovalStatus, Role } from '@orm'
-import { PendingReportNotice } from './PendingReportNotice'
 import { type ReportPart } from './report'
 import { ReportActions } from './ReportActions'
 import { ReportFacts } from './ReportFacts'
@@ -26,6 +25,15 @@ import { ReportHeading } from './ReportHeading'
 import { ReportNote } from './ReportNote'
 import { ReportSettings } from './ReportSettings'
 import { ReportVerdict } from './ReportVerdict'
+
+const DeletedReportBanner = dynamic(() =>
+  import('@/features/reports/delete/client/DeletedReportBanner').then(
+    (mod) => mod.DeletedReportBanner,
+  ),
+)
+const PendingReportNotice = dynamic(() =>
+  import('./PendingReportNotice').then((mod) => mod.PendingReportNotice),
+)
 
 interface Props extends ReportPart {
   /** What the verdict is about: the device, or the graphics card of a PC. */

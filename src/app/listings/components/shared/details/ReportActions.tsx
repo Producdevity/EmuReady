@@ -1,6 +1,7 @@
 'use client'
 
 import { Link2 } from 'lucide-react'
+import dynamic from 'next/dynamic'
 import { CopyButton } from '@/components/ui'
 import { reportHref } from '@/data/report-kinds'
 import { SaveReportButton } from '@/features/bookmarks/client/components/SaveReportButton'
@@ -8,7 +9,8 @@ import { EditReportLink } from '@/features/reports/edit/client/EditReportLink'
 import { useReportEditAccess } from '@/features/reports/edit/client/useReportEditAccess'
 import { formatCountLabel } from '@/utils/text'
 import { type ReportPart, type Viewer } from './report'
-import { ReportMenu } from './ReportMenu'
+
+const ReportMenu = dynamic(() => import('./ReportMenu').then((mod) => mod.ReportMenu))
 
 interface Props extends ReportPart {
   viewer: Viewer | undefined
@@ -40,14 +42,16 @@ export function ReportActions(props: Props) {
             />
           </>
         )}
-        <ReportMenu
-          reportType={reportType}
-          report={report}
-          viewer={viewer}
-          onChanged={props.onChanged}
-          onFlagged={props.onFlagged}
-          onDeleted={props.onDeleted}
-        />
+        {viewer && (
+          <ReportMenu
+            reportType={reportType}
+            report={report}
+            viewer={viewer}
+            onChanged={props.onChanged}
+            onFlagged={props.onFlagged}
+            onDeleted={props.onDeleted}
+          />
+        )}
       </div>
       {remainingMinutes !== null && !isDeleted && (
         <p className="mt-3 text-[0.9375rem] text-soft">
