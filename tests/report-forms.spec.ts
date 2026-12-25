@@ -51,6 +51,7 @@ const KINDS = [
     chooseHardware: async (page: Page) => {
       const surface = await openPicker(page, 'Processor')
       await surface.getByRole('option').first().click()
+      await expect(surface).toBeHidden()
       await page.getByLabel('Version of the operating system').fill('Windows 11')
     },
   },
