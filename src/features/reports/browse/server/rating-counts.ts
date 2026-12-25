@@ -1,6 +1,6 @@
 import { RATING_COUNT } from '@/data/ratings'
 import { type RatingCounts } from '@/features/reports/browse/shared/report-browse.schemas'
-import { type ReportGroup } from './report-counts.repository'
+import { type ReportGroup } from '@/features/reports/server/report-counts.repository'
 
 type RankLookup = ReadonlyMap<number, number>
 

@@ -27,8 +27,6 @@ const PHONE_SORTS: { value: ReportSort; label: string }[] = [
 interface Props {
   browser: ReportsBrowserState
   renderSaveButton: (report: ReportRow) => ReactNode
-  /** Stands above the reports. */
-  banner?: ReactNode
   /** Stands below the reports. */
   footer?: ReactNode
 }
@@ -64,7 +62,6 @@ export function ReportsBrowser(props: Props) {
         />
       }
     >
-      {panels.panel === null && props.banner}
       <ResultsArea
         query={reportsQuery}
         subject="Reports"

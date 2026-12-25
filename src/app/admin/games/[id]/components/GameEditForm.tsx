@@ -5,8 +5,9 @@ import { useRouter } from 'next/navigation'
 import { useState } from 'react'
 import { useForm, useWatch } from 'react-hook-form'
 import updateGameSchema from '@/app/admin/games/[id]/form-schemas/updateGameSchema'
+import { GAME_IMAGE_KEYS, GAME_IMAGE_LABELS } from '@/components/games/images/game-image'
+import { GameImageField } from '@/components/games/images/GameImageField'
 import { Autocomplete, Button, Checkbox, Input } from '@/components/ui'
-import { AdminImageSelectorSwitcher } from '@/components/ui/image-selectors'
 import { api } from '@/lib/api'
 import toast from '@/lib/toast'
 import { type RouterOutput } from '@/types/trpc'
@@ -70,6 +71,7 @@ export function GameEditForm(props: Props) {
     control,
     name: ['systemId', 'title', 'imageUrl', 'boxartUrl', 'bannerUrl'] as const,
   })
+  const images = { imageUrl, boxartUrl, bannerUrl }
   const selectedSystem = systemsQuery.data?.find((system) => system.id === systemId)
 
   const onSubmit = (data: UpdateGameInput) => {
@@ -78,27 +80,19 @@ export function GameEditForm(props: Props) {
   }
 
   return (
-    <form onSubmit={handleSubmit(onSubmit)} className="space-y-4">
+    <form onSubmit={handleSubmit(onSubmit)} className="space-y-6">
       <div>
-        <label
-          htmlFor="title"
-          className="block text-sm font-medium text-gray-700 dark:text-gray-300 mb-1"
-        >
+        <label htmlFor="title" className="mb-2 block font-medium">
           Title
         </label>
         <Input id="title" {...register('title')} placeholder="Enter game title" />
         {formState.errors.title && (
-          <p className="mt-1 text-sm text-red-600 dark:text-red-400">
-            {formState.errors.title.message}
-          </p>
+          <p className="mt-1 text-sm text-danger">{formState.errors.title.message}</p>
         )}
       </div>
 
       <div>
-        <label
-          htmlFor="systemId"
-          className="block text-sm font-medium text-gray-700 dark:text-gray-300 mb-1"
-        >
+        <label htmlFor="systemId" className="mb-2 block font-medium">
           System
         </label>
         <Autocomplete
@@ -111,65 +105,23 @@ export function GameEditForm(props: Props) {
           searchPlaceholder="Search systems..."
         />
         {formState.errors.systemId && (
-          <p className="mt-1 text-sm text-red-600 dark:text-red-400">
-            {formState.errors.systemId.message}
-          </p>
+          <p className="mt-1 text-sm text-danger">{formState.errors.systemId.message}</p>
         )}
       </div>
 
-      <div>
-        <AdminImageSelectorSwitcher
-          label="Game Image (optional)"
+      {GAME_IMAGE_KEYS.map((key) => (
+        <GameImageField
+          key={key}
+          name={GAME_IMAGE_LABELS[key]}
           gameTitle={gameTitle}
-          systemName={selectedSystem?.name}
-          tgdbPlatformId={selectedSystem?.tgdbPlatformId || undefined}
-          selectedImageUrl={imageUrl}
-          onImageSelect={(url) => setValue('imageUrl', url, { shouldValidate: true })}
-          onError={(error) => console.error('Image selection error:', error)}
-          placeholder="https://example.com/game-image.jpg"
+          system={selectedSystem}
+          isWide={key === 'bannerUrl'}
+          value={images[key] ?? ''}
+          onChange={(address) => setValue(key, address, { shouldValidate: true })}
+          canUseAnyAddress
+          canSearchIgdb
         />
-        {formState.errors.imageUrl && (
-          <p className="mt-1 text-sm text-red-600 dark:text-red-400">
-            {formState.errors.imageUrl.message}
-          </p>
-        )}
-      </div>
-
-      <div>
-        <AdminImageSelectorSwitcher
-          label="Boxart Image (optional)"
-          gameTitle={gameTitle}
-          systemName={selectedSystem?.name}
-          tgdbPlatformId={selectedSystem?.tgdbPlatformId || undefined}
-          selectedImageUrl={boxartUrl}
-          onImageSelect={(url) => setValue('boxartUrl', url, { shouldValidate: true })}
-          onError={(error) => console.error('Boxart selection error:', error)}
-          placeholder="https://example.com/boxart-image.jpg"
-        />
-        {formState.errors.boxartUrl && (
-          <p className="mt-1 text-sm text-red-600 dark:text-red-400">
-            {formState.errors.boxartUrl.message}
-          </p>
-        )}
-      </div>
-
-      <div>
-        <AdminImageSelectorSwitcher
-          label="Banner Image (optional)"
-          gameTitle={gameTitle}
-          systemName={selectedSystem?.name}
-          tgdbPlatformId={selectedSystem?.tgdbPlatformId || undefined}
-          selectedImageUrl={bannerUrl}
-          onImageSelect={(url) => setValue('bannerUrl', url, { shouldValidate: true })}
-          onError={(error) => console.error('Banner selection error:', error)}
-          placeholder="https://example.com/banner-image.jpg"
-        />
-        {formState.errors.bannerUrl && (
-          <p className="mt-1 text-sm text-red-600 dark:text-red-400">
-            {formState.errors.bannerUrl.message}
-          </p>
-        )}
-      </div>
+      ))}
 
       <div className="flex items-center gap-2">
         <Checkbox label="Erotic 18+" {...register('isErotic')} />

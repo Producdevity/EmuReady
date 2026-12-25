@@ -1,156 +1,121 @@
 'use client'
 
-import { ArrowUpDown, CircleX, Plus, SearchX } from 'lucide-react'
+import { Plus } from 'lucide-react'
 import Link from 'next/link'
 import { type ReactNode, useEffect, useEffectEvent } from 'react'
-import { Button, LoadingSpinner, Pagination, Select } from '@/components/ui'
+import { Button, EmptyState, ListSkeleton, Pagination, Select } from '@/components/ui'
+import { REPORT_KINDS } from '@/data/report-kinds'
 import { cn } from '@/lib/utils'
 import { formatCountLabel } from '@/utils/text'
+import { addReportHref } from './add-report-href'
+import { type GameReportsState, type GameReportType } from './useGameReportsState'
 import type { GameReportSort } from '@/features/reports/game-reports/shared/game-report-list.schemas'
 import type { PaginationResult } from '@/schemas/pagination'
 
 const SORT_CHOICES: { value: GameReportSort; label: string }[] = [
   { value: 'newest', label: 'Newest' },
-  { value: 'successRate', label: 'Most verified' },
-  { value: 'performance', label: 'Best performance' },
+  { value: 'successRate', label: 'Most helpful' },
+  { value: 'performance', label: 'Best rating' },
 ]
 
 interface PageQuery {
   data: { pagination: PaginationResult } | undefined
   isPending: boolean
-  isFetching: boolean
+  isPlaceholderData: boolean
   isError: boolean
   refetch: () => unknown
 }
 
 interface Props {
-  /** What one report is called, for example "Handheld Report". */
-  noun: string
-  addHref: string
+  gameId: string
+  type: GameReportType
   /** Reports of this type for the game before filters. */
   total: number
-  /** Columns of the filter grid on wide screens, sort included. */
-  filterColumns?: 3 | 4
-  filters: ReactNode
-  quickFilters?: ReactNode
-  notice?: ReactNode
+  state: GameReportsState
+  query: PageQuery
   hasActiveFilters: boolean
   onClearFilters: () => void
-  sort: GameReportSort
-  onSortChange: (sort: GameReportSort) => void
-  query: PageQuery
-  page: number
   onPageChange: (page: number) => void
-  /** Called when the address asks for a page past the last one, such as an old shared link. */
-  onPageOutOfRange: (lastPage: number) => void
+  notice?: ReactNode
   children: ReactNode
 }
 
 export function GameReportsResults(props: Props) {
-  const lastPage = props.query.data?.pagination.pages ?? 0
-  const page = props.page
-  const showLastPage = useEffectEvent(() => props.onPageOutOfRange(lastPage))
+  const { state, query } = props
+  const pagination = query.data?.pagination
+  const lastPage = pagination?.pages ?? 0
+  const page = state.page
+  const showLastPage = useEffectEvent(() => state.showLastPage(lastPage))
   useEffect(() => {
     if (lastPage > 0 && page > lastPage) showLastPage()
   }, [lastPage, page])
 
+  const noun = REPORT_KINDS[props.type].label
+  const addButton = (
+    <Button asChild icon={Plus}>
+      <Link href={addReportHref(props.type, props.gameId)}>Add report</Link>
+    </Button>
+  )
+
   if (props.total === 0) {
     return (
-      <div className="py-10 text-center">
-        <p className="text-gray-600 dark:text-gray-400">
-          No {props.noun}s for this game yet. You can add the first one.
-        </p>
-        <Button asChild variant="primary" size="sm" className="mt-4">
-          <Link href={props.addHref}>
-            <Plus className="h-4 w-4" />
-            Add a {props.noun}
-          </Link>
-        </Button>
-      </div>
+      <EmptyState
+        title={`No ${noun}s`}
+        detail={`Add the first ${noun} for this game.`}
+        className="py-16"
+      >
+        {addButton}
+      </EmptyState>
     )
   }
 
-  const pagination = props.query.data?.pagination
-  const matching = pagination?.total
+  const matching = props.hasActiveFilters && !query.isError ? pagination?.total : props.total
 
   return (
-    <div className="space-y-4">
-      <div
-        className={cn(
-          'grid gap-4 sm:grid-cols-2',
-          props.filterColumns === 3 ? 'lg:grid-cols-3' : 'lg:grid-cols-4',
-        )}
-      >
-        {props.filters}
+    <div className="min-w-0 space-y-5">
+      <div className="flex flex-wrap items-center justify-between gap-x-6 gap-y-3">
+        <h2 aria-live="polite" className="text-section tabular-nums">
+          {matching === undefined ? `${noun}s` : formatCountLabel(noun, matching)}
+        </h2>
         <Select
           label="Sort by"
-          leftIcon={<ArrowUpDown className="h-4 w-4" />}
+          hideLabel
+          size="sm"
           options={SORT_CHOICES}
-          value={props.sort}
-          onChange={props.onSortChange}
+          value={state.sort}
+          onChange={state.setSort}
+          className="w-38 desk:w-44"
         />
-      </div>
-
-      <div className="flex flex-wrap items-center gap-3 text-sm">
-        {props.quickFilters}
-        <span className="text-gray-600 dark:text-gray-400" aria-live="polite">
-          {matching === undefined
-            ? ' '
-            : props.hasActiveFilters
-              ? `${matching} of ${formatCountLabel(props.noun, props.total)}`
-              : formatCountLabel(props.noun, props.total)}
-        </span>
-        {props.hasActiveFilters && (
-          <Button variant="ghost" size="sm" onClick={props.onClearFilters}>
-            <CircleX className="h-4 w-4" />
-            Clear filters
-          </Button>
-        )}
       </div>
 
       {props.notice}
 
-      {props.query.isPending ? (
-        <LoadingSpinner text="Loading reports..." />
-      ) : props.query.isError ? (
-        <div className="py-8 text-center">
-          <p className="text-gray-600 dark:text-gray-400">Couldn&apos;t load the reports.</p>
-          <Button
-            variant="secondary"
-            size="sm"
-            className="mt-3"
-            onClick={() => props.query.refetch()}
-          >
+      {query.isPending ? (
+        <ListSkeleton rows={6} />
+      ) : query.isError ? (
+        <EmptyState title="Reports could not be loaded">
+          <Button variant="secondary" onClick={() => void query.refetch()}>
             Try again
           </Button>
-        </div>
-      ) : matching === 0 ? (
-        <div className="py-8 text-center">
-          <SearchX className="mx-auto h-8 w-8 text-gray-400" />
-          <p className="mt-2 text-gray-600 dark:text-gray-400">
-            No {props.noun}s match these filters.
-          </p>
-          <div className="mt-4 flex flex-wrap justify-center gap-2">
-            <Button variant="secondary" size="sm" onClick={props.onClearFilters}>
+        </EmptyState>
+      ) : pagination?.total === 0 ? (
+        <EmptyState title="No reports match these filters">
+          <div className="flex flex-wrap justify-center gap-3">
+            <Button variant="secondary" onClick={props.onClearFilters}>
               Clear filters
             </Button>
-            <Button asChild variant="primary" size="sm">
-              <Link href={props.addHref}>
-                <Plus className="h-4 w-4" />
-                Add a {props.noun}
-              </Link>
-            </Button>
+            {addButton}
           </div>
-        </div>
+        </EmptyState>
       ) : (
-        <div className={cn('transition-opacity', props.query.isFetching && 'opacity-60')}>
+        <div className={cn('transition-opacity', query.isPlaceholderData && 'opacity-60')}>
           {props.children}
         </div>
       )}
 
       {pagination && pagination.pages > 1 && (
         <Pagination
-          page={props.page}
+          page={page}
           totalPages={pagination.pages}
           totalItems={pagination.total}
           itemsPerPage={pagination.limit}

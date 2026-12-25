@@ -31,7 +31,7 @@ export function RatingFilter(props: Props) {
       aria-label="Ratings"
       className="rounded-card bg-well px-4.5 pt-4 pb-4.5 shadow-sunken-deep"
     >
-      <h2 aria-live="polite" className="mb-3.5 leading-6 font-semibold">
+      <h2 aria-live="polite" className="mb-3.5 flow-root leading-6 font-semibold">
         {getHeading(summary, filters.minRating)}
       </h2>
       <RatingMatrix

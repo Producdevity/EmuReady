@@ -3,7 +3,6 @@
 import { X } from 'lucide-react'
 import { useId, useRef, useState } from 'react'
 import { Button } from '@/components/ui/Button'
-import { cn } from '@/lib/utils'
 import { mergeOptions, needsSearch } from './combobox/option-helpers'
 import { PickerClearButton } from './combobox/PickerClearButton'
 import { type PickerFieldProps, PickerTrigger } from './combobox/PickerField'
@@ -12,13 +11,6 @@ import { PickerSurface } from './combobox/PickerSurface'
 import { type OptionSource, type SelectOption } from './combobox/types'
 import { usePickerState } from './combobox/usePickerState'
 
-const badgeColors = {
-  blue: 'bg-blue-100 dark:bg-blue-900/30 text-blue-800 dark:text-blue-200 border-blue-200 dark:border-blue-800',
-  orange:
-    'bg-orange-100 dark:bg-orange-900/30 text-orange-800 dark:text-orange-200 border-orange-200 dark:border-orange-800',
-  red: 'bg-red-100 dark:bg-red-900/30 text-red-800 dark:text-red-200 border-red-200 dark:border-red-800',
-}
-
 interface Props<TOption extends SelectOption> extends Omit<PickerFieldProps, 'aria-label'> {
   label: string
   value: string[]
@@ -26,7 +18,6 @@ interface Props<TOption extends SelectOption> extends Omit<PickerFieldProps, 'ar
   options: OptionSource<TOption>
   /** The current choices, for a server list that was not loaded yet. */
   selectedOptions?: SelectOption[]
-  color?: keyof typeof badgeColors
   maxDisplayed?: number
 }
 
@@ -110,7 +101,7 @@ export function MultiSelect<TOption extends SelectOption>(props: Props<TOption>)
             knownOptions={knownOptions}
             onPick={handlePick}
             footer={
-              <div className="flex shrink-0 gap-2 border-t border-gray-200 p-2 dark:border-gray-700">
+              <div className="flex shrink-0 gap-2 border-t border-line p-2">
                 <Button
                   type="button"
                   variant="ghost"
@@ -122,7 +113,7 @@ export function MultiSelect<TOption extends SelectOption>(props: Props<TOption>)
                     doneRef.current?.focus()
                   }}
                 >
-                  Clear all ({props.value.length})
+                  {`Clear all (${props.value.length})`}
                 </Button>
                 <Button
                   ref={doneRef}
@@ -148,10 +139,7 @@ export function MultiSelect<TOption extends SelectOption>(props: Props<TOption>)
             <li
               key={option.id}
               title={option.name}
-              className={cn(
-                'inline-flex items-center rounded-full border pl-2.5 text-xs font-medium',
-                badgeColors[props.color ?? 'blue'],
-              )}
+              className="inline-flex items-center rounded-full bg-accent-soft pl-3 text-sm font-semibold text-accent"
             >
               <span className="max-w-40 truncate">{option.badgeName ?? option.name}</span>
               <button
@@ -159,7 +147,7 @@ export function MultiSelect<TOption extends SelectOption>(props: Props<TOption>)
                 aria-label={`Remove ${option.name}`}
                 disabled={props.disabled}
                 onClick={() => handlePick(option)}
-                className="flex size-7 items-center justify-center rounded-full hover:bg-black/10 focus-visible:ring-2 focus-visible:ring-blue-500 focus-visible:outline-none disabled:pointer-events-none disabled:opacity-50 pointer-coarse:size-11 dark:hover:bg-white/10"
+                className="flex size-7 items-center justify-center rounded-full hover:bg-accent/10 disabled:pointer-events-none disabled:opacity-50 pointer-coarse:size-11"
               >
                 <X className="size-3" />
               </button>

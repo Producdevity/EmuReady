@@ -45,6 +45,7 @@ function report(id: string, title: string) {
 }
 
 const readReports = vi.fn<(input: unknown) => unknown>()
+const readRatings = vi.fn<(input: unknown) => unknown>()
 
 function renderHome(path = '/') {
   window.history.replaceState(null, '', path)
@@ -54,6 +55,7 @@ function renderHome(path = '/') {
       { id: 2, label: 'Great', rank: 2 },
       { id: 3, label: 'Playable', rank: 3 },
     ],
+    'reportRatings.counts': readRatings,
     'listings.get': readReports,
     'devices.byId': () => deck,
     'userPreferences.get': () => ({ devicePreferences: [{ deviceId: odin.id, device: odin }] }),
@@ -76,21 +78,23 @@ function renderHome(path = '/') {
 beforeEach(() => {
   user.isSignedIn = false
   replace.mockReset()
-  readReports.mockReset().mockImplementation((input) =>
-    JSON.stringify(input).includes('performanceIds')
-      ? {
-          listings: [report('1', 'Celeste'), report('2', 'Celeste'), report('3', 'Hades')],
-          pagination: { total: 3 },
-        }
-      : { listings: [], pagination: { total: 5 } },
-  )
+  readRatings.mockReset().mockReturnValue([
+    { rank: 1, label: 'Perfect', count: 2 },
+    { rank: 2, label: 'Great', count: 1 },
+    { rank: 3, label: 'Playable', count: 2 },
+  ])
+  readReports.mockReset().mockReturnValue({
+    listings: [report('1', 'Celeste'), report('2', 'Celeste'), report('3', 'Hades')],
+    pagination: { total: 3 },
+  })
 })
 
 it('answers for all devices and names each well rated game once', async () => {
   renderHome()
 
   expect(await screen.findByText(/of 5 reports say Great or better/)).toHaveTextContent('3')
-  expect(screen.getAllByRole('link', { name: /Celeste/ })).toHaveLength(1)
+  expect(screen.getByText('One dot is 1 report')).toBeVisible()
+  expect(await screen.findAllByRole('link', { name: /Celeste/ })).toHaveLength(1)
   expect(screen.getByRole('heading', { name: 'Games that run well' })).toBeVisible()
   expect(readReports).toHaveBeenCalledWith(expect.objectContaining({ performanceIds: [1, 2] }))
 })
@@ -104,6 +108,8 @@ it('starts with the device saved in the profile and can go back to all devices',
     expect.not.objectContaining({ deviceIds: [odin.id] }),
   )
 
+  expect(readRatings).toHaveBeenLastCalledWith({ deviceId: odin.id })
+
   await userEvent.click(screen.getByRole('button', { name: /clear/i }))
   expect(replace).toHaveBeenCalledWith('/?deviceId=all', { scroll: false })
 })
@@ -116,8 +122,9 @@ it('prefers the device in the address', async () => {
 })
 
 it('says when a device has no reports', async () => {
-  readReports.mockReturnValue({ listings: [], pagination: { total: 0 } })
+  readRatings.mockReturnValue([{ rank: 1, label: 'Perfect', count: 0 }])
   renderHome(`/?deviceId=${deck.id}`)
 
   expect(await screen.findByText('No reports for this device yet.')).toBeVisible()
+  expect(screen.queryByRole('figure')).toBeNull()
 })

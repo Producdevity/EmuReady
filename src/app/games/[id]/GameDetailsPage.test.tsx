@@ -3,22 +3,22 @@ import { type PropsWithChildren } from 'react'
 import { beforeEach, expect, it, vi } from 'vitest'
 import { createApiWrapper } from '@/test/api'
 import { ApprovalStatus } from '@orm'
-import GameDetailsPage from './GameDetailsPage'
+import { GameDetailsPage } from './GameDetailsPage'
 
 const gameId = '00000000-0000-4000-a000-000000000001'
 const clerk = vi.hoisted(() => ({ isLoaded: false, user: null }))
 
 vi.mock('@clerk/nextjs', () => ({ useUser: () => clerk }))
 vi.mock('next/navigation', () => ({
-  useRouter: () => ({ back: vi.fn() }),
+  useRouter: () => ({ push: vi.fn() }),
   notFound: () => {
     throw new Error('not found')
   },
 }))
 vi.mock('@/features/reports/game-reports/client/GameReports', () => ({ GameReports: () => null }))
-vi.mock('./components/FollowGameButton', () => ({ default: () => null }))
-vi.mock('./components/GameBoxartImage', () => ({ GameBoxartImage: () => null }))
-vi.mock('./components/GameEditForm', () => ({ GameEditForm: () => null }))
+vi.mock('@/features/reports/game-reports/client/AddGameReportButton', () => ({
+  AddGameReportButton: () => null,
+}))
 
 const byId = vi.fn(() => ({
   id: gameId,
@@ -27,7 +27,7 @@ const byId = vi.fn(() => ({
   status: ApprovalStatus.APPROVED,
   submittedBy: null,
   submitter: null,
-  system: { name: 'GameCube' },
+  system: { id: 'system-1', name: 'GameCube' },
 }))
 
 beforeEach(() => {

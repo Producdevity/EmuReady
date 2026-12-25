@@ -1,4 +1,5 @@
 import {
+  ANONYMOUS_VIEWER,
   approvedOrOwnPendingWhere,
   reportAuthorVisibilityWhere,
   reportStatusWhere,
@@ -124,6 +125,15 @@ export function handheldReportListWhere(
       ...(search ? [search] : []),
     ],
   }
+}
+
+/** The reports a visitor finds on the public Handheld Reports list. */
+export function publicHandheldReportsWhere(showNsfw?: boolean): Prisma.ListingWhereInput {
+  return handheldReportListWhere({
+    approvalStatus: ApprovalStatus.APPROVED,
+    viewer: ANONYMOUS_VIEWER,
+    showNsfw,
+  })
 }
 
 function gpuWhere(filters: PcReportFilters): Prisma.PcListingWhereInput {

@@ -50,7 +50,6 @@ export * from './VerifiedDeveloperBadge'
 
 export * from './charts'
 export * from './form'
-export * from './image-selectors'
 export * from './markdown'
 export * from './modals'
 export * from './table-buttons'

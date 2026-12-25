@@ -108,7 +108,7 @@ export const TGDB_GAME_IMAGE_TYPES = [
   'clearlogo',
   'titlescreen',
 ] as const
-export type TGDBGameImageType = (typeof TGDB_GAME_IMAGE_TYPES)[number]
+type TGDBGameImageType = (typeof TGDB_GAME_IMAGE_TYPES)[number]
 
 export interface GameImageOption {
   id: string

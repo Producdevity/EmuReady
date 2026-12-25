@@ -1,4 +1,5 @@
 import { PAGINATION } from '@/data/constants'
+import { publicReportsWhere } from '@/features/reports/server/report-visibility.policy'
 import { NOT_DELETED } from '@/server/persistence/soft-delete.prisma'
 import { adultGamesWhere } from '@/server/policies/game-visibility.policy'
 import { paginationResult, resolvePagination } from '@/server/utils/pagination'
@@ -36,6 +37,23 @@ export interface GameFilters {
   showNsfw?: boolean | null
 }
 
+/** Counts what the game's own page shows to a visitor. */
+function withPublicReportCounts() {
+  const where = publicReportsWhere()
+  return {
+    ...GamesRepository.selects.listingFields,
+    system: { select: { id: true, name: true } },
+    _count: { select: { listings: { where }, pcListings: { where } } },
+  } satisfies Prisma.GameSelect
+}
+
+function withSubmitter() {
+  return {
+    ...withPublicReportCounts(),
+    submitter: { select: { id: true, name: true } },
+  } satisfies Prisma.GameSelect
+}
+
 export class GamesRepository extends BaseRepository {
   static readonly includes = {
     minimal: {
@@ -62,51 +80,6 @@ export class GamesRepository extends BaseRepository {
       approvedBy: true,
       approvedAt: true,
       createdAt: true,
-    } satisfies Prisma.GameSelect,
-
-    withCounts: {
-      id: true,
-      title: true,
-      normalizedTitle: true,
-      systemId: true,
-      imageUrl: true,
-      boxartUrl: true,
-      bannerUrl: true,
-      tgdbGameId: true,
-      metadata: true,
-      isErotic: true,
-      ageRating: true,
-      status: true,
-      submittedBy: true,
-      submittedAt: true,
-      approvedBy: true,
-      approvedAt: true,
-      createdAt: true,
-      system: { select: { id: true, name: true } },
-      _count: { select: { listings: { where: NOT_DELETED }, pcListings: { where: NOT_DELETED } } },
-    } satisfies Prisma.GameSelect,
-
-    withSubmitter: {
-      id: true,
-      title: true,
-      normalizedTitle: true,
-      systemId: true,
-      imageUrl: true,
-      boxartUrl: true,
-      bannerUrl: true,
-      tgdbGameId: true,
-      metadata: true,
-      isErotic: true,
-      ageRating: true,
-      status: true,
-      submittedBy: true,
-      submittedAt: true,
-      approvedBy: true,
-      approvedAt: true,
-      createdAt: true,
-      system: { select: { id: true, name: true } },
-      submitter: { select: { id: true, name: true } },
-      _count: { select: { listings: { where: NOT_DELETED }, pcListings: { where: NOT_DELETED } } },
     } satisfies Prisma.GameSelect,
 
     details: {
@@ -164,8 +137,8 @@ export class GamesRepository extends BaseRepository {
 
   async list(filters: GameFilters): Promise<{
     games: (
-      | Prisma.GameGetPayload<{ select: typeof GamesRepository.selects.withSubmitter }>
-      | Prisma.GameGetPayload<{ select: typeof GamesRepository.selects.withCounts }>
+      | Prisma.GameGetPayload<{ select: ReturnType<typeof withSubmitter> }>
+      | Prisma.GameGetPayload<{ select: ReturnType<typeof withPublicReportCounts> }>
     )[]
     pagination: PaginationResult
   }> {
@@ -180,9 +153,7 @@ export class GamesRepository extends BaseRepository {
       this.prisma.game.count({ where }),
       this.prisma.game.findMany({
         where,
-        select: includeSubmitter
-          ? GamesRepository.selects.withSubmitter
-          : GamesRepository.selects.withCounts,
+        select: includeSubmitter ? withSubmitter() : withPublicReportCounts(),
         // The same title exists on several systems, so pages need a fixed order.
         orderBy: [orderBy, { id: Prisma.SortOrder.asc }],
         skip: pagination.skip,
@@ -341,11 +312,11 @@ export class GamesRepository extends BaseRepository {
     if (systemId) conditions.push({ systemId })
 
     if (listingFilter === 'withListings') {
-      conditions.push({
-        OR: [{ listings: { some: NOT_DELETED } }, { pcListings: { some: NOT_DELETED } }],
-      })
+      const some = publicReportsWhere()
+      conditions.push({ OR: [{ listings: { some } }, { pcListings: { some } }] })
     } else if (listingFilter === 'noListings') {
-      conditions.push({ listings: { none: NOT_DELETED } }, { pcListings: { none: NOT_DELETED } })
+      const none = publicReportsWhere()
+      conditions.push({ listings: { none } }, { pcListings: { none } })
     }
 
     if (roleIncludesRole(userRole, Role.ADMIN)) {

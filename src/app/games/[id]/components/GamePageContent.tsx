@@ -1,6 +1,6 @@
 import { notFound } from 'next/navigation'
 import { Suspense } from 'react'
-import GameDetailsPage from '@/app/games/[id]/GameDetailsPage'
+import { GameDetailsPage } from '@/app/games/[id]/GameDetailsPage'
 import { PageWithMetadata } from '@/components/seo/PageWithMetadata'
 import { generateStructuredData, generateBreadcrumbStructuredData } from '@/lib/seo/metadata'
 import { getGameForSEO } from '@/server/db/seo-queries'

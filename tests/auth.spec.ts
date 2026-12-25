@@ -73,7 +73,7 @@ test.describe('Unauthenticated User - Mobile', () => {
 test.describe('Protected Routes', () => {
   test('should require authentication for add game page', async ({ page }) => {
     await page.goto('/games/new')
-    await expect(page.getByRole('heading', { name: /please sign in to add a game/i })).toBeVisible()
+    await expect(page.getByRole('heading', { name: 'Sign in to add a game' })).toBeVisible()
     await expect(page.locator('main form')).toHaveCount(0)
   })
 

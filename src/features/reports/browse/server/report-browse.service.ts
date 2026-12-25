@@ -18,10 +18,10 @@ import {
   type ReportFilters,
   ReportFiltersSchema,
 } from '@/features/reports/browse/shared/report-filters.schemas'
+import { type ReportCountsRepository } from '@/features/reports/server/report-counts.repository'
 import { type ReportListService } from '@/features/reports/server/report-list.service'
 import { type ListViewer } from '@/features/reports/server/report-visibility.policy'
 import { subtractRatings, sumRatings, totalOf } from './rating-counts'
-import { type ReportCountsRepository } from './report-counts.repository'
 import { type ReportScopesService } from './report-scopes.service'
 import { type ReportSettingsRepository } from './report-settings.repository'
 

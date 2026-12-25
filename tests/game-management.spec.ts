@@ -12,19 +12,14 @@ test.describe('Game Management', () => {
 
       await expect(gameForm.pageHeading).toBeVisible()
 
-      await expect(page.getByRole('heading', { name: /igdb search/i, level: 3 })).toBeVisible()
-      await expect(page.getByRole('heading', { name: /thegamesdb/i, level: 3 })).toBeVisible()
-      await expect(page.getByRole('heading', { name: /^manual entry$/i, level: 3 })).toBeVisible()
-
-      await expect(page.getByText(/recommended/i)).toBeVisible()
+      await expect(page.getByRole('tab')).toHaveText(['IGDB', 'TheGamesDB', 'Fill in yourself'])
     })
 
-    test('should navigate to IGDB search from method card', async ({ page }) => {
+    test('should open the IGDB search', async ({ page }) => {
       const gameForm = new GameFormPage(page)
       await gameForm.goto()
 
-      const igdbLink = page.getByRole('link', { name: /use this method/i }).first()
-      await igdbLink.click()
+      await page.getByRole('tab', { name: 'IGDB' }).click()
 
       await expect(page).toHaveURL(/\/games\/new\/search\/v2/)
     })

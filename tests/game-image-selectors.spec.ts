@@ -95,34 +95,18 @@ async function withGameFixture(run: (game: GameFixture) => Promise<void>): Promi
   }
 }
 
-function imageInput(page: Page, placeholder: string): Locator {
-  return page.getByPlaceholder(placeholder)
+type ImageName = 'Cover' | 'Box art' | 'Banner'
+
+function imageInput(page: Page, name: ImageName): Locator {
+  return page.getByRole('textbox', { name: `${name} address`, exact: true })
 }
 
-function imageInputRow(input: Locator): Locator {
-  return input.locator(
-    'xpath=ancestor::div[contains(concat(" ", normalize-space(@class), " "), " flex ") and contains(concat(" ", normalize-space(@class), " "), " gap-2 ")][1]',
-  )
-}
-
-function applyButtonFor(input: Locator): Locator {
-  return imageInputRow(input).getByRole('button', { name: 'Apply' })
-}
-
-function clearButtonFor(input: Locator): Locator {
-  return imageInputRow(input).getByRole('button', { name: 'Clear image URL' })
-}
-
-async function setImageField(input: Locator, value: string): Promise<void> {
-  await input.fill(value)
-  await expect(applyButtonFor(input)).toBeEnabled()
-  await applyButtonFor(input).click()
-}
-
-async function clearImageField(input: Locator): Promise<void> {
-  await expect(clearButtonFor(input)).toBeVisible()
-  await clearButtonFor(input).click()
-  await expect(input).toHaveValue('')
+async function openEditDialog(page: Page): Promise<Locator> {
+  await page.getByRole('button', { name: 'More for this game' }).click()
+  await page.getByRole('button', { name: 'Edit game' }).click()
+  const dialog = page.getByRole('dialog', { name: 'Edit game' })
+  await expect(dialog).toBeVisible()
+  return dialog
 }
 
 test.describe('Game image selectors', () => {
@@ -134,19 +118,18 @@ test.describe('Game image selectors', () => {
         await page.goto(`/admin/games/${game.id}`, { waitUntil: 'domcontentloaded' })
         await expect(page.getByRole('heading', { name: `Edit Game: ${game.title}` })).toBeVisible()
 
-        const coverInput = imageInput(page, 'https://example.com/game-image.jpg')
-        const boxartInput = imageInput(page, 'https://example.com/boxart-image.jpg')
-        const bannerInput = imageInput(page, 'https://example.com/banner-image.jpg')
+        const coverInput = imageInput(page, 'Cover')
+        const boxartInput = imageInput(page, 'Box art')
+        const bannerInput = imageInput(page, 'Banner')
 
         await expect(coverInput).toHaveValue(ORIGINAL_COVER_URL)
 
         await coverInput.fill('http://example.com/not-allowed.jpg')
         await expect(page.getByText('Image URL must use HTTPS.')).toBeVisible()
-        await expect(applyButtonFor(coverInput)).toBeDisabled()
 
-        await setImageField(coverInput, STEAM_COVER_URL)
-        await setImageField(boxartInput, ARBITRARY_BOXART_URL)
-        await setImageField(bannerInput, GOG_BANNER_URL)
+        await coverInput.fill(STEAM_COVER_URL)
+        await boxartInput.fill(ARBITRARY_BOXART_URL)
+        await bannerInput.fill(GOG_BANNER_URL)
 
         await page.getByRole('button', { name: 'Save Changes' }).click()
 
@@ -163,8 +146,8 @@ test.describe('Game image selectors', () => {
         await expect(boxartInput).toHaveValue(ARBITRARY_BOXART_URL)
         await expect(bannerInput).toHaveValue(GOG_BANNER_URL)
 
-        await clearImageField(boxartInput)
-        await clearImageField(bannerInput)
+        await boxartInput.clear()
+        await bannerInput.clear()
         await page.getByRole('button', { name: 'Save Changes' }).click()
 
         await expect
@@ -189,16 +172,15 @@ test.describe('Game image selectors', () => {
         try {
           await page.goto(`/games/${game.id}`, { waitUntil: 'domcontentloaded' })
           await expect(page.getByRole('heading', { name: game.title })).toBeVisible()
-          await expect(page.getByRole('button', { name: /edit cover image/i })).toHaveCount(0)
-          await expect(page.getByRole('button', { name: /edit boxart/i })).toHaveCount(0)
-          await expect(page.getByRole('button', { name: /edit banner/i })).toHaveCount(0)
+          await expect(page.getByRole('button', { name: 'More for this game' })).toHaveCount(0)
+          await expect(page.getByText(ORIGINAL_COVER_URL)).toHaveCount(0)
         } finally {
           await context.close()
         }
       })
     })
 
-    test('shows manual and provider selectors to moderators', async ({ browser }) => {
+    test('shows the address and every image service to moderators', async ({ browser }) => {
       await withGameFixture(async (game) => {
         const context = await browser.newContext({ storageState: 'tests/.auth/moderator.json' })
         await registerCookieConsent(context)
@@ -209,17 +191,13 @@ test.describe('Game image selectors', () => {
           await page.goto(`/games/${game.id}`, { waitUntil: 'domcontentloaded' })
           await expect(page.getByRole('heading', { name: game.title })).toBeVisible()
 
-          const editButton = page.getByRole('button', { name: /edit cover image/i })
-          await expect(editButton).toBeAttached()
-          await editButton.click({ force: true })
+          const dialog = await openEditDialog(page)
+          await expect(dialog.getByLabel('Cover address')).toHaveValue(ORIGINAL_COVER_URL)
+          await dialog.getByRole('button', { name: 'Search images' }).click()
 
-          const dialog = page.locator('[role="dialog"]')
-          await expect(dialog).toBeVisible()
-          await expect(dialog.getByRole('button', { name: 'Manual URL' })).toBeVisible()
-          await expect(dialog.getByRole('button', { name: 'RAWG.io' })).toBeVisible()
-          await expect(dialog.getByRole('button', { name: 'TheGamesDB' })).toBeVisible()
-          await expect(dialog.getByRole('button', { name: /IGDB/i })).toBeVisible()
-          await expect(dialog.getByPlaceholder('https://example.com/image.jpg')).toBeVisible()
+          const search = page.getByRole('dialog', { name: 'Search images: Cover' })
+          await expect(search.getByRole('radio')).toHaveCount(3)
+          await expect(search.getByRole('radio', { name: 'IGDB' })).toBeVisible()
         } finally {
           await context.close()
         }
@@ -230,16 +208,16 @@ test.describe('Game image selectors', () => {
   test.describe('new game image selector access', () => {
     test.use({ storageState: 'tests/.auth/author.json' })
 
-    test('shows provider-only image selection to authors on manual game creation', async ({
-      page,
-    }) => {
+    test('shows authors only the image services they may use', async ({ page }) => {
       await page.goto('/games/new', { waitUntil: 'domcontentloaded' })
 
-      await expect(page.getByRole('textbox', { name: 'Game Title', exact: true })).toBeVisible()
-      await expect(page.getByRole('button', { name: 'RAWG.io' })).toBeVisible()
-      await expect(page.getByRole('button', { name: /TheGamesDB/ })).toBeVisible()
-      await expect(page.getByRole('button', { name: 'Manual URL' })).toHaveCount(0)
-      await expect(page.getByRole('button', { name: /IGDB/i })).toHaveCount(0)
+      await page.getByRole('textbox', { name: 'Title', exact: true }).fill('Mario')
+      await page.getByRole('button', { name: 'Search images' }).first().click()
+
+      const search = page.getByRole('dialog', { name: 'Search images: Cover' })
+      await expect(search.getByRole('radio', { name: 'TheGamesDB' })).toBeVisible()
+      await expect(search.getByRole('radio', { name: 'RAWG' })).toBeVisible()
+      await expect(search.getByRole('radio', { name: 'IGDB' })).toHaveCount(0)
     })
   })
 })

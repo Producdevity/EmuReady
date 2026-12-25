@@ -10,6 +10,7 @@ import { createReportBrowseRouter } from '@/features/reports/browse/server/repor
 import { createGameReportsRouter } from '@/features/reports/game-reports/server/game-reports.router'
 import { reportHistoryRouter } from '@/features/reports/history/server/history.router'
 import { createReportMuteRouter } from '@/features/reports/mute/server/report-mute.router'
+import { reportRatingsRouter } from '@/features/reports/ratings/server/report-ratings.router'
 import { createUsersRouter } from '@/features/users/server/user.router'
 import { gameReportLists, reportBrowsing, reportMutes } from '@/server/api/reports-composition'
 import { createTRPCRouter } from '@/server/api/trpc'
@@ -55,6 +56,7 @@ export const appRouter = createTRPCRouter({
   reportBrowse: createReportBrowseRouter(reportBrowsing),
   reportHistory: reportHistoryRouter,
   reportMute: createReportMuteRouter(reportMutes),
+  reportRatings: reportRatingsRouter,
   gameReports: createGameReportsRouter(gameReportLists),
   account: accountRouter,
   activity: activityRouter,

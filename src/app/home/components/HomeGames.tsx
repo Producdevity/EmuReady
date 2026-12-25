@@ -4,18 +4,18 @@ import Link from 'next/link'
 import { useHomeDevice } from '@/app/home/useHomeDevice'
 import { GameTile } from '@/components/games/GameTile'
 import { EmptyState, Section } from '@/components/ui'
-import { useReportRatings } from '@/features/reports/ratings/client/useReportRatings'
+import { useWellRatedGames } from '@/features/reports/ratings/client/useWellRatedGames'
 import { HomeGamesSkeleton } from './HomeGamesSkeleton'
 
 const GAME_COUNT = 7
 
 export function HomeGames() {
   const { device, isPending } = useHomeDevice()
-  const ratings = useReportRatings(device ? { deviceIds: [device.id] } : {}, !isPending)
+  const wellRated = useWellRatedGames({ deviceId: device?.id }, !isPending)
   const deviceName = device && `${device.brand.name} ${device.modelName}`
 
-  if (ratings.isError) return null
-  if (ratings.isPending) return <HomeGamesSkeleton />
+  if (wellRated.isError) return null
+  if (wellRated.isPending) return <HomeGamesSkeleton />
 
   return (
     <Section
@@ -26,9 +26,9 @@ export function HomeGames() {
         </Link>
       }
     >
-      {ratings.games.length > 0 ? (
+      {wellRated.games.length > 0 ? (
         <ul className="grid grid-cols-3 gap-x-3.5 gap-y-6 sm:grid-cols-6 desk:grid-cols-7 desk:gap-x-5.5">
-          {ratings.games.slice(0, GAME_COUNT).map((report) => (
+          {wellRated.games.slice(0, GAME_COUNT).map((report) => (
             <li key={report.game.id} className="min-w-0 max-desk:nth-7:hidden">
               <GameTile game={report.game} rating={report.performance} />
             </li>

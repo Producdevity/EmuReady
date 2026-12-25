@@ -1,5 +1,6 @@
 import { LRUCache } from 'lru-cache'
 import { CACHE_DURATIONS } from '@/data/constants'
+import type { ReportRatings } from '@/features/reports/ratings/shared/report-ratings.schemas'
 import type { ReportVerdict } from '@/features/reports/verdicts/shared/report-verdict.schemas'
 import type { ListingType } from '@/schemas/common'
 import type { BatchBySteamAppIdsResponse, DeviceCompatibilityResponse } from '@/schemas/mobile'
@@ -83,6 +84,11 @@ export function invalidateCatalogCompatibilityCacheForDevice(deviceId: string): 
 
   return deleted
 }
+
+export const reportRatingsCache = new LRUCache<string, ReportRatings>({
+  ttl: CACHE_DURATIONS.MEDIUM,
+  max: 1_000,
+})
 
 export const reportVerdictCache = new LRUCache<string, ReportVerdict>({
   ttl: CACHE_DURATIONS.MEDIUM,

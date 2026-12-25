@@ -8,8 +8,8 @@ test.describe('IGDB Search', () => {
     await page.goto('/games/new/search/v2')
     await page.waitForLoadState('domcontentloaded')
 
-    await expect(page.getByRole('heading', { name: /search game database/i })).toBeVisible()
-    await expect(page.getByText(/powered by igdb/i)).toBeVisible()
+    await expect(page.getByRole('heading', { name: 'Add game', exact: true })).toBeVisible()
+    await expect(page.getByRole('tab', { name: 'IGDB' })).toHaveAttribute('aria-selected', 'true')
   })
 
   test('should show system selection and search input', async ({ page }) => {
@@ -17,38 +17,33 @@ test.describe('IGDB Search', () => {
     await page.waitForLoadState('domcontentloaded')
 
     await expect(getPicker(page, 'System')).toBeVisible()
-    await expect(page.getByPlaceholder(/enter game title/i)).toBeVisible()
-    await expect(page.locator('button[type="submit"]').filter({ hasText: /search/i })).toBeVisible()
+    await expect(page.getByRole('searchbox', { name: 'Game title' })).toBeVisible()
+    await expect(page.getByRole('button', { name: 'Search', exact: true })).toBeVisible()
   })
 
   test('should require system selection before search', async ({ page }) => {
     await page.goto('/games/new/search/v2')
     await page.waitForLoadState('domcontentloaded')
 
-    await page.getByPlaceholder(/enter game title/i).fill('Mario')
-    await page
-      .locator('button[type="submit"]')
-      .filter({ hasText: /search/i })
-      .click()
+    await page.getByRole('searchbox', { name: 'Game title' }).fill('Mario')
+    await page.getByRole('button', { name: 'Search', exact: true }).click()
 
-    await expect(page.getByText(/please select a system/i)).toBeVisible()
+    await expect(page.getByText('Choose a system first')).toBeVisible()
   })
 
   test('should have search button disabled for empty query', async ({ page }) => {
     await page.goto('/games/new/search/v2')
     await page.waitForLoadState('domcontentloaded')
 
-    await expect(
-      page.locator('button[type="submit"]').filter({ hasText: /search/i }),
-    ).toBeDisabled()
+    await expect(page.getByRole('button', { name: 'Search', exact: true })).toBeDisabled()
   })
 
   test('should enable search button when query has 2+ characters', async ({ page }) => {
     await page.goto('/games/new/search/v2')
     await page.waitForLoadState('domcontentloaded')
 
-    await page.getByPlaceholder(/enter game title/i).fill('Ma')
+    await page.getByRole('searchbox', { name: 'Game title' }).fill('Ma')
 
-    await expect(page.locator('button[type="submit"]').filter({ hasText: /search/i })).toBeEnabled()
+    await expect(page.getByRole('button', { name: 'Search', exact: true })).toBeEnabled()
   })
 })

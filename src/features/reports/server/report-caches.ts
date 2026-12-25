@@ -4,6 +4,7 @@ import {
   invalidateCatalogCompatibilityCacheForDevice,
   invalidateReportVerdictsForGame,
   listingStatsCache,
+  reportRatingsCache,
   steamBatchQueryCache,
 } from '@/server/utils/cache/instances'
 import { ApprovalStatus } from '@orm'
@@ -26,6 +27,7 @@ export async function refreshReportCaches(reports: readonly ReportCacheTarget[])
   for (const report of reports) invalidateReportVerdictsForGame(report.reportType, report.gameId)
 
   steamBatchQueryCache.clear()
+  reportRatingsCache.clear()
 
   const published = reports.filter((report) => report.status === ApprovalStatus.APPROVED)
   if (published.length > 0) await invalidateReportsSeo(published)

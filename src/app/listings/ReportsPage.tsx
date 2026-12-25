@@ -35,13 +35,15 @@ export function ReportsPage(props: Props) {
           status={getBookmarkStatus(bookmarks, report.id)}
         />
       )}
-      banner={<CommunitySupportBanner variant="list" />}
       footer={
-        <div className="mt-8 flex justify-center">
-          <Button asChild variant="secondary" size="sm" icon={Plus}>
-            <Link href={`${kind.path}/new`}>{`Add a ${kind.label}`}</Link>
-          </Button>
-        </div>
+        <>
+          <div className="mt-8 flex justify-center">
+            <Button asChild variant="secondary" size="sm" icon={Plus}>
+              <Link href={`${kind.path}/new`}>{`Add a ${kind.label}`}</Link>
+            </Button>
+          </div>
+          <CommunitySupportBanner variant="list" />
+        </>
       }
     />
   )

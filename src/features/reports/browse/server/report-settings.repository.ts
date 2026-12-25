@@ -1,3 +1,4 @@
+import { type ReportScope } from '@/features/reports/server/report-counts.repository'
 import { EMULATOR_VERSION_FIELD_NAME } from '@/schemas/submissionRisk'
 import {
   PrismaRepository,
@@ -5,7 +6,6 @@ import {
 } from '@/server/persistence/prisma.repository'
 import { type Prisma } from '@orm/client'
 import { FILTERABLE_FIELD_WHERE, SETTING_FIELD_SELECT } from './persistence/report-settings.prisma'
-import { type ReportScope } from './report-counts.repository'
 
 export interface StoredAnswer {
   fieldId: string

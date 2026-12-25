@@ -16,7 +16,7 @@ import type { UserPcPresetsRepository } from '@/server/repositories/user-pc-pres
 
 const db = vi.hoisted(() => ({
   game: { findMany: vi.fn(), count: vi.fn() },
-  listing: { findMany: vi.fn(), count: vi.fn() },
+  listing: { findMany: vi.fn(), count: vi.fn(), groupBy: vi.fn() },
   pcListing: { findMany: vi.fn(), count: vi.fn() },
   device: { findMany: vi.fn(), count: vi.fn() },
   emulator: { findMany: vi.fn(), count: vi.fn() },
@@ -183,6 +183,7 @@ beforeEach(() => {
     catalog.findMany.mockResolvedValue([])
     catalog.count.mockResolvedValue(0)
   }
+  db.listing.groupBy.mockResolvedValue([])
   db.userPcPreset.findMany.mockResolvedValue([preset])
   db.userPcPreset.findFirst.mockResolvedValue(null)
   db.userPcPreset.findUnique.mockResolvedValue(preset)
@@ -305,13 +306,11 @@ describe.each([
   {
     name: 'devices',
     get: mobileDevicesRouter.createCaller(context).get,
-    read: db.device.findMany,
     maxLimit: 1000,
   },
   {
     name: 'emulators',
     get: mobileEmulatorsRouter.createCaller(context).get,
-    read: db.emulator.findMany,
     maxLimit: 100,
   },
 ])('mobile $name limits', (catalog) => {
@@ -322,15 +321,30 @@ describe.each([
       expectNoDatabaseCalls()
     },
   )
+})
 
-  it('preserves the default and maximum page sizes', async () => {
-    await catalog.get({})
-    expect(catalog.read).toHaveBeenCalledWith(expect.objectContaining({ skip: 0, take: 50 }))
-    await catalog.get({ limit: catalog.maxLimit })
-    expect(catalog.read).toHaveBeenCalledWith(
-      expect.objectContaining({ skip: 0, take: catalog.maxLimit }),
-    )
-  })
+it('preserves the default and maximum device page sizes', async () => {
+  const devices = mobileDevicesRouter.createCaller(context)
+  await devices.get({})
+  expect(db.device.findMany).toHaveBeenCalledWith(expect.objectContaining({ skip: 0, take: 50 }))
+  await devices.get({ limit: 1000 })
+  expect(db.device.findMany).toHaveBeenCalledWith(expect.objectContaining({ skip: 0, take: 1000 }))
+})
+
+it('preserves the default and maximum emulator page sizes', async () => {
+  const ids = Array.from({ length: 150 }, (_, index) => `emulator-${index}`)
+  db.emulator.findMany.mockImplementation(async (query: { orderBy?: unknown }) =>
+    query.orderBy ? ids.map((id) => ({ id })) : [],
+  )
+  const emulators = mobileEmulatorsRouter.createCaller(context)
+  await emulators.get({})
+  expect(db.emulator.findMany).toHaveBeenLastCalledWith(
+    expect.objectContaining({ where: { id: { in: ids.slice(0, 50) } } }),
+  )
+  await emulators.get({ limit: 100 })
+  expect(db.emulator.findMany).toHaveBeenLastCalledWith(
+    expect.objectContaining({ where: { id: { in: ids.slice(0, 100) } } }),
+  )
 })
 
 it.each([{ page: 1.5 }, { page: 0 }, { page: Number.MAX_SAFE_INTEGER, limit: 1000 }])(

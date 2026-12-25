@@ -4,6 +4,7 @@ import {
   type ReportFilters,
   type SettingFilter,
 } from '@/features/reports/browse/shared/report-filters.schemas'
+import { type ReportScope } from '@/features/reports/server/report-counts.repository'
 import {
   type HandheldListFilters,
   type PcListFilters,
@@ -14,7 +15,6 @@ import { INTEGRATED_GRAPHICS_ID } from '@/features/reports/shared/pc-graphics'
 import { toPrismaCustomFieldValue } from '@/server/utils/prisma-json'
 import { ApprovalStatus } from '@orm/client'
 import { type FilterOptionsRepository } from './filter-options.repository'
-import { type ReportScope } from './report-counts.repository'
 import { type ReportSettingsRepository } from './report-settings.repository'
 import { readAnswer } from './setting-answers'
 

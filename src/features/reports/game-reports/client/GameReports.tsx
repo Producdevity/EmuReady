@@ -1,9 +1,12 @@
 'use client'
 
 import { useEffect, useEffectEvent, useRef } from 'react'
-import { Button, Card } from '@/components/ui'
+import { Button, EmptyState, ListSkeleton, Skeleton } from '@/components/ui'
 import { api } from '@/lib/api'
-import { GameReportsTabs } from './GameReportsTabs'
+import { gameReportType } from './game-report-type'
+import { GameReportTypeTabs } from './GameReportTypeTabs'
+import { HandheldGameReports } from './HandheldGameReports'
+import { PcGameReports } from './PcGameReports'
 import { handheldReportsInput, pcReportsInput, useGameReportsState } from './useGameReportsState'
 
 interface Props {
@@ -12,7 +15,7 @@ interface Props {
 }
 
 export function GameReports(props: Props) {
-  const sectionRef = useRef<HTMLElement>(null)
+  const topRef = useRef<HTMLDivElement>(null)
   const state = useGameReportsState()
   const facetsQuery = api.gameReports.facets.useQuery({ gameId: props.gameId })
   const utils = api.useUtils()
@@ -25,48 +28,54 @@ export function GameReports(props: Props) {
   })
   useEffect(() => prefetchFirstPage(), [props.gameId])
 
+  if (facetsQuery.isPending) {
+    return (
+      <div aria-busy className="@container">
+        <output className="sr-only">Loading reports</output>
+        <div className="grid gap-x-9 gap-y-6 @min-[56rem]:grid-cols-[20.75rem_minmax(0,1fr)]">
+          <div className="space-y-4">
+            <Skeleton className="h-11.5 rounded-track" />
+            <Skeleton className="h-72 rounded-card" />
+          </div>
+          <div className="space-y-5">
+            <Skeleton className="h-9 w-64" />
+            <ListSkeleton rows={6} />
+          </div>
+        </div>
+      </div>
+    )
+  }
+
+  if (facetsQuery.isError) {
+    return (
+      <EmptyState title="The reports could not be loaded">
+        <Button variant="secondary" onClick={() => void facetsQuery.refetch()}>
+          Try again
+        </Button>
+      </EmptyState>
+    )
+  }
+
+  const type = gameReportType(state.type, facetsQuery.data)
+  const Reports = type === 'pc' ? PcGameReports : HandheldGameReports
+
   function handlePageChange(page: number) {
     state.setPage(page)
-    sectionRef.current?.scrollIntoView({ behavior: 'smooth', block: 'start' })
+    topRef.current?.scrollIntoView({ behavior: 'smooth', block: 'start' })
   }
 
   return (
-    <section ref={sectionRef} aria-labelledby="game-reports-heading">
-      <Card className="p-6">
-        <h2
-          id="game-reports-heading"
-          className="mb-4 text-2xl font-bold text-gray-900 dark:text-white"
-        >
-          Compatibility Reports
-        </h2>
-
-        {facetsQuery.isPending ? (
-          <div className="space-y-4" aria-busy>
-            <div className="h-11 animate-pulse rounded-xl bg-gray-100 dark:bg-gray-900/60" />
-            <div className="h-40 animate-pulse rounded-lg bg-gray-100 dark:bg-gray-900/60" />
-          </div>
-        ) : facetsQuery.isError ? (
-          <div className="py-8 text-center">
-            <p className="text-gray-600 dark:text-gray-400">Couldn&apos;t load the reports.</p>
-            <Button
-              variant="secondary"
-              size="sm"
-              className="mt-3"
-              onClick={() => facetsQuery.refetch()}
-            >
-              Try again
-            </Button>
-          </div>
-        ) : (
-          <GameReportsTabs
-            gameId={props.gameId}
-            canEdit={props.canEdit}
-            facets={facetsQuery.data}
-            state={state}
-            onPageChange={handlePageChange}
-          />
-        )}
-      </Card>
-    </section>
+    <div ref={topRef} className="@container scroll-mt-(--header-height)">
+      <Reports
+        gameId={props.gameId}
+        canEdit={props.canEdit}
+        facets={facetsQuery.data}
+        state={state}
+        onPageChange={handlePageChange}
+        tabs={
+          <GameReportTypeTabs type={type} facets={facetsQuery.data} onTypeChange={state.setType} />
+        }
+      />
+    </div>
   )
 }

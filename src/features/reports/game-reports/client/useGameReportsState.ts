@@ -37,7 +37,7 @@ export function useGameReportsState() {
   const pageParam = Math.floor(Number(params.get('page')))
 
   const update = useCallback(
-    (updates: Record<string, string | number | (string | number)[] | null>, push = false) => {
+    (updates: Record<string, string | number | (string | number)[] | null>, push = true) => {
       changeParams(
         (next) => {
           for (const [key, value] of Object.entries(updates)) {
@@ -55,6 +55,12 @@ export function useGameReportsState() {
 
   const setFilter = useCallback(
     (key: GameReportFilterKey, values: (string | number)[]) => update({ [key]: values }),
+    [update],
+  )
+
+  /** Changes the filter without a step in the history, for a default or a slider that moves. */
+  const adjustFilter = useCallback(
+    (key: GameReportFilterKey, values: (string | number)[]) => update({ [key]: values }, false),
     [update],
   )
 
@@ -78,13 +84,10 @@ export function useGameReportsState() {
     [update],
   )
 
-  const setPage = useCallback(
-    (page: number) => update({ page: page > 1 ? page : null }, true),
-    [update],
-  )
+  const setPage = useCallback((page: number) => update({ page: page > 1 ? page : null }), [update])
 
   const showLastPage = useCallback(
-    (lastPage: number) => update({ page: lastPage > 1 ? lastPage : null }),
+    (lastPage: number) => update({ page: lastPage > 1 ? lastPage : null }, false),
     [update],
   )
 
@@ -100,6 +103,7 @@ export function useGameReportsState() {
     performanceIds: parseNumberArrayParam(params.get('performanceIds')),
     setType,
     setFilter,
+    adjustFilter,
     clearFilters,
     setSort,
     setPage,

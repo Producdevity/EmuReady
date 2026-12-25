@@ -4,17 +4,19 @@ const ROWS = 10
 
 export function ReportSkeletons() {
   return (
-    <div className="inset-lines rounded-list bg-surface desk:mt-11">
-      {Array.from({ length: ROWS }, (_, index) => (
-        <div key={index} className="flex min-h-16.5 items-center gap-3.5 px-5 py-2.5">
-          <Skeleton className="h-11.25 w-8.5 rounded-tag" />
-          <div className="flex-1">
-            <Skeleton className="h-4 w-3/5" />
-            <Skeleton className="mt-2 h-3.5 w-2/5" />
+    <div className="desk:pt-11">
+      <div className="inset-lines rounded-list bg-surface">
+        {Array.from({ length: ROWS }, (_, index) => (
+          <div key={index} className="flex min-h-16.5 items-center gap-3.5 px-5 py-2.5">
+            <Skeleton className="h-11.25 w-8.5 rounded-tag" />
+            <div className="flex-1">
+              <Skeleton className="h-4 w-3/5" />
+              <Skeleton className="mt-2 h-3.5 w-2/5" />
+            </div>
+            <Skeleton className="h-4 w-24" />
           </div>
-          <Skeleton className="h-4 w-24" />
-        </div>
-      ))}
+        ))}
+      </div>
     </div>
   )
 }

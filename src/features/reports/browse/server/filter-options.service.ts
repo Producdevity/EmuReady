@@ -15,6 +15,11 @@ import {
   type ReportFilters,
   ReportFiltersSchema,
 } from '@/features/reports/browse/shared/report-filters.schemas'
+import {
+  type ReportCountsRepository,
+  type ReportGroup,
+  type ReportScope,
+} from '@/features/reports/server/report-counts.repository'
 import { type ListViewer } from '@/features/reports/server/report-visibility.policy'
 import { INTEGRATED_GRAPHICS_ID } from '@/features/reports/shared/pc-graphics'
 import { type ListingType } from '@/schemas/common'
@@ -24,11 +29,6 @@ import { PcOs } from '@orm/client'
 import { type BrowseGamesRepository } from './browse-games.repository'
 import { type FilterOptionsRepository } from './filter-options.repository'
 import { noRatings, ratingsPerOption, totalOf } from './rating-counts'
-import {
-  type ReportCountsRepository,
-  type ReportGroup,
-  type ReportScope,
-} from './report-counts.repository'
 import { type ReportScopesService } from './report-scopes.service'
 import { type ReportSettingsService } from './report-settings.service'
 

@@ -1,58 +1,39 @@
 'use client'
 
-import { useUser } from '@clerk/nextjs'
-import { Gamepad, MonitorSmartphone, Rocket, Settings2, UserCheck } from 'lucide-react'
-import Link from 'next/link'
+import { Gamepad, MonitorSmartphone } from 'lucide-react'
 import { useEffect, useEffectEvent, useMemo, useRef } from 'react'
-import { Button, MultiSelect } from '@/components/ui'
+import { MultiSelect } from '@/components/ui'
 import { type SelectOption } from '@/components/ui/form/combobox/types'
-import { CACHE_DURATIONS } from '@/data/constants'
-import { REPORT_KINDS, reportHref } from '@/data/report-kinds'
 import { filterAnalytics } from '@/lib/analytics/filterAnalytics'
 import { api } from '@/lib/api'
-import { cn } from '@/lib/utils'
 import { brandedName } from '@/utils/hardware-label'
-import { formatCountLabel } from '@/utils/text'
-import {
-  deviceFacetOptions,
-  emulatorFacetOptions,
-  namesOf,
-  performanceFacetOptions,
-} from './game-report-options'
+import { deviceFacetOptions, emulatorFacetOptions, namesOf } from './game-report-options'
+import { type GameReportsView } from './game-reports-view'
+import { GameRatingOverview } from './GameRatingOverview'
+import { GameReportFilters } from './GameReportFilters'
+import { GameReportsLayout } from './GameReportsLayout'
+import { GameReportsList } from './GameReportsList'
 import { GameReportsResults } from './GameReportsResults'
-import { GameReportsTable } from './GameReportsTable'
-import { handheldReportsInput, type GameReportsState } from './useGameReportsState'
-import type { GameReportFacets } from '@/features/reports/game-reports/shared/game-report-list.schemas'
+import { MyDevicesFilter } from './MyDevicesFilter'
+import { type GameRating } from './useGameRatings'
+import { handheldReportsInput } from './useGameReportsState'
+import { useMyDevices } from './useMyDevices'
 
-interface Props {
-  gameId: string
-  facets: GameReportFacets['handheld']
-  state: GameReportsState
-  canEdit: boolean
-  onPageChange: (page: number) => void
-}
-
-export function HandheldGameReports(props: Props) {
+export function HandheldGameReports(props: GameReportsView) {
   const state = props.state
-  const deviceOptions = useMemo(() => deviceFacetOptions(props.facets.devices), [props.facets])
-  const emulatorOptions = useMemo(
-    () => emulatorFacetOptions(props.facets.emulators),
-    [props.facets],
-  )
-  const performanceOptions = useMemo(
-    () => performanceFacetOptions(props.facets.performance),
-    [props.facets],
-  )
+  const facets = props.facets.handheld
+  const deviceOptions = useMemo(() => deviceFacetOptions(facets.devices), [facets])
+  const emulatorOptions = useMemo(() => emulatorFacetOptions(facets.emulators), [facets])
 
-  const myDevices = useMyDevices(props.facets.devices)
+  const myDevices = useMyDevices(facets.devices)
   const isMyDevicesOn = myDevices.ids.length > 0 && sameIds(state.deviceIds, myDevices.ids)
 
-  const hasActiveFilters =
-    state.deviceIds.length > 0 || state.emulatorIds.length > 0 || state.performanceIds.length > 0
+  const activeCount = [state.deviceIds, state.emulatorIds].filter((ids) => ids.length > 0).length
+  const hasActiveFilters = activeCount > 0 || state.performanceIds.length > 0
 
   const applyDefault = useEffectEvent(() => {
     if (hasActiveFilters || myDevices.ids.length === 0) return
-    state.setFilter('deviceIds', myDevices.ids)
+    state.adjustFilter('deviceIds', myDevices.ids)
   })
   const defaultChecked = useRef(false)
   useEffect(() => {
@@ -79,9 +60,16 @@ export function HandheldGameReports(props: Props) {
     filterAnalytics.select('handheld', 'emulator', namesOf(emulatorOptions, values))
   }
 
-  function handlePerformanceChange(values: string[]) {
-    state.setFilter('performanceIds', values.map(Number))
-    filterAnalytics.select('handheld', 'performance', namesOf(performanceOptions, values))
+  function handleMinimumChange(ratings: GameRating[]) {
+    state.adjustFilter(
+      'performanceIds',
+      ratings.map((rating) => rating.id),
+    )
+    filterAnalytics.select(
+      'handheld',
+      'performance',
+      ratings.map((rating) => rating.label),
+    )
   }
 
   function handleMyDevicesToggle() {
@@ -95,136 +83,83 @@ export function HandheldGameReports(props: Props) {
     filterAnalytics.clearAll('handheld')
   }
 
-  const addHref = `/listings/new?gameId=${props.gameId}`
-
   return (
-    <GameReportsResults
-      noun={REPORT_KINDS.handheld.label}
-      addHref={addHref}
-      total={props.facets.total}
-      hasActiveFilters={hasActiveFilters}
-      onClearFilters={handleClearFilters}
-      sort={state.sort}
-      onSortChange={state.setSort}
-      query={query}
-      page={state.page}
-      onPageChange={props.onPageChange}
-      onPageOutOfRange={state.showLastPage}
+    <GameReportsLayout
+      tabs={props.tabs}
+      overview={
+        <GameRatingOverview
+          performance={facets.performance}
+          total={facets.total}
+          selectedIds={state.performanceIds}
+          onMinimumChange={handleMinimumChange}
+        />
+      }
       filters={
-        <>
-          <MultiSelect
-            label="Devices"
-            leftIcon={<MonitorSmartphone className="h-4 w-4" />}
-            value={state.deviceIds}
-            onChange={handleDeviceChange}
-            options={deviceOptions}
-            placeholder="All devices"
-            maxDisplayed={1}
-          />
-          <MultiSelect
-            label="Emulators"
-            leftIcon={<Gamepad className="h-4 w-4" />}
-            value={state.emulatorIds}
-            onChange={handleEmulatorChange}
-            options={emulatorOptions}
-            color="orange"
-            placeholder="All emulators"
-            maxDisplayed={1}
-          />
-          <MultiSelect
-            label="Performance"
-            leftIcon={<Rocket className="h-4 w-4" />}
-            value={state.performanceIds.map(String)}
-            onChange={handlePerformanceChange}
-            options={performanceOptions}
-            color="red"
-            placeholder="All performance levels"
-            maxDisplayed={1}
-          />
-        </>
-      }
-      quickFilters={
-        myDevices.hasPreferences
-          ? myDevices.ids.length > 0 && (
-              <Button
-                variant={isMyDevicesOn ? 'primary' : 'secondary'}
-                size="sm"
-                aria-pressed={isMyDevicesOn}
-                onClick={handleMyDevicesToggle}
-              >
-                <UserCheck className="h-4 w-4" />
-                My devices
-                <span className={cn('text-xs', isMyDevicesOn ? 'opacity-90' : 'text-gray-500')}>
-                  {myDevices.reportCount}
-                </span>
-              </Button>
-            )
-          : myDevices.isSignedIn && (
-              <Button asChild variant="link" size="sm" className="px-0">
-                <Link href="/profile?tab=devices">
-                  <Settings2 className="h-4 w-4" />
-                  Save your devices to filter by them
-                </Link>
-              </Button>
-            )
-      }
-      notice={
-        myDevices.hasPreferences &&
-        myDevices.ids.length === 0 && (
-          <div className="flex flex-col gap-3 rounded-lg border border-blue-200 bg-blue-50 p-4 text-sm sm:flex-row sm:items-center sm:justify-between dark:border-blue-800 dark:bg-blue-900/20">
-            <p className="text-blue-900 dark:text-blue-100">
-              There are no Handheld Reports for this game on your saved devices yet. Have you tried
-              it on one of them?
-            </p>
-            <Button asChild variant="primary" size="sm">
-              <Link href={addHref}>Add a Handheld Report</Link>
-            </Button>
-          </div>
+        facets.total > 0 && (
+          <GameReportFilters
+            activeCount={activeCount}
+            canClear={hasActiveFilters}
+            onClear={handleClearFilters}
+          >
+            <MyDevicesFilter
+              myDevices={myDevices}
+              isOn={isMyDevicesOn}
+              onToggle={handleMyDevicesToggle}
+            />
+            <MultiSelect
+              label="Devices"
+              leftIcon={<MonitorSmartphone className="size-4" />}
+              value={state.deviceIds}
+              onChange={handleDeviceChange}
+              options={deviceOptions}
+              placeholder={`All ${deviceOptions.length}`}
+              maxDisplayed={1}
+            />
+            <MultiSelect
+              label="Emulators"
+              leftIcon={<Gamepad className="size-4" />}
+              value={state.emulatorIds}
+              onChange={handleEmulatorChange}
+              options={emulatorOptions}
+              placeholder={`All ${emulatorOptions.length}`}
+              maxDisplayed={1}
+            />
+          </GameReportFilters>
         )
       }
-    >
-      <GameReportsTable
-        hardwareLabel="Device"
-        reports={query.data?.items ?? []}
-        hardwareOf={(report) => ({
-          name: brandedName(report.device),
-          details: report.device.soc?.name ?? null,
-        })}
-        detailHref={(id) => reportHref('handheld', id)}
-        editHref={props.canEdit ? (id) => `/admin/listings/${id}/edit` : null}
-      />
-    </GameReportsResults>
+      results={
+        <GameReportsResults
+          gameId={props.gameId}
+          type="handheld"
+          total={facets.total}
+          state={state}
+          query={query}
+          hasActiveFilters={hasActiveFilters}
+          onClearFilters={handleClearFilters}
+          onPageChange={props.onPageChange}
+          notice={
+            myDevices.hasPreferences &&
+            myDevices.ids.length === 0 && (
+              <p className="rounded-card bg-well px-4.5 py-3.5 shadow-sunken">
+                There are no Handheld Reports for this game on your saved devices.
+              </p>
+            )
+          }
+        >
+          <GameReportsList
+            type="handheld"
+            hardwareLabel="Device"
+            reports={query.data?.items ?? []}
+            hardwareOf={(report) => ({
+              name: brandedName(report.device),
+              details: report.device.soc?.name ?? null,
+            })}
+            canEdit={props.canEdit}
+          />
+        </GameReportsResults>
+      }
+    />
   )
-}
-
-/** Devices with reports for this game that match the viewer's saved devices or SoCs. */
-function useMyDevices(devices: GameReportFacets['handheld']['devices']) {
-  const user = useUser()
-  const preferencesQuery = api.userPreferences.get.useQuery(undefined, {
-    enabled: user.isSignedIn === true,
-    staleTime: CACHE_DURATIONS.SHORT,
-    gcTime: CACHE_DURATIONS.MEDIUM,
-  })
-  const preferences = preferencesQuery.data
-
-  return useMemo(() => {
-    const deviceIds = new Set(preferences?.devicePreferences.map((pref) => pref.deviceId))
-    const socIds = new Set(preferences?.socPreferences.map((pref) => pref.socId))
-    const mine = devices.filter(
-      (device) => deviceIds.has(device.id) || (device.soc !== null && socIds.has(device.soc.id)),
-    )
-    return {
-      isSignedIn: user.isSignedIn === true,
-      isLoaded: user.isLoaded && (user.isSignedIn !== true || preferences !== undefined),
-      isDefault: Boolean(preferences?.defaultToUserDevices || preferences?.defaultToUserSocs),
-      hasPreferences: deviceIds.size > 0 || socIds.size > 0,
-      ids: mine.map((device) => device.id),
-      reportCount: formatCountLabel(
-        'report',
-        mine.reduce((sum, device) => sum + device.count, 0),
-      ),
-    }
-  }, [devices, preferences, user.isLoaded, user.isSignedIn])
 }
 
 function sameIds(a: string[], b: string[]): boolean {

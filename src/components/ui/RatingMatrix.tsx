@@ -3,7 +3,6 @@ import { cn } from '@/lib/utils'
 import { type PerformanceRank } from '@/types/api'
 import { formatCountLabel } from '@/utils/text'
 
-const DOTS_PER_ROW = 3
 const REPORTS_PER_DOT = [1, 2, 5, 10, 20, 50, 100, 200, 500, 1000, 2000, 5000]
 
 interface RatingTotal {
@@ -17,16 +16,18 @@ interface Props {
   /** Fades the ratings that are worse than this one. */
   minimumRank?: PerformanceRank
   rows?: number
+  dotsPerRow?: number
   className?: string
 }
 
 export function RatingMatrix(props: Props) {
   const rows = props.rows ?? 12
+  const dotsPerRow = props.dotsPerRow ?? 3
   const ratings = props.ratings.toSorted((a, b) => b.rank - a.rank)
   const highest = Math.max(0, ...ratings.map((rating) => rating.count))
   const reportsPerDot =
-    REPORTS_PER_DOT.find((size) => highest / size <= rows * DOTS_PER_ROW) ??
-    Math.ceil(highest / (rows * DOTS_PER_ROW))
+    REPORTS_PER_DOT.find((size) => highest / size <= rows * dotsPerRow) ??
+    Math.ceil(highest / (rows * dotsPerRow))
 
   return (
     <figure className={cn('@container', props.className)}>
@@ -41,12 +42,16 @@ export function RatingMatrix(props: Props) {
                 getRatingColors(rating.rank).fill,
               )}
               style={{
-                aspectRatio: `${DOTS_PER_ROW} / ${rows}`,
-                backgroundSize: `${100 / DOTS_PER_ROW}% ${100 / rows}%`,
+                aspectRatio: `${dotsPerRow} / ${rows}`,
+                backgroundSize: `${100 / dotsPerRow}% ${100 / rows}%`,
               }}
             >
               {Array.from({ length: getDotCount(rating.count, reportsPerDot) }, (_, index) => (
-                <span key={index} className="aspect-square w-1/3 p-[3.5%]">
+                <span
+                  key={index}
+                  className="aspect-square p-[3.5%]"
+                  style={{ width: `${100 / dotsPerRow}%` }}
+                >
                   <span className="block size-full rounded-full bg-current shadow-[inset_1px_1px_2px_rgb(255_255_255/0.5)]" />
                 </span>
               ))}
