@@ -1,5 +1,5 @@
 import { fireEvent, render, screen } from '@testing-library/react'
-import { describe, expect, it, vi } from 'vitest'
+import { describe, expect, it } from 'vitest'
 import { type GameWithImages } from './game-images'
 import { GameImageViewer } from './GameImageViewer'
 
@@ -10,57 +10,40 @@ const game: GameWithImages = {
   imageUrl: 'https://images.example.com/main.png',
 }
 
-function renderViewer(props: Partial<Parameters<typeof GameImageViewer>[0]> = {}) {
-  return render(<GameImageViewer game={game} heightClassName="h-64" {...props} />)
-}
-
 describe('GameImageViewer', () => {
-  it('switches between the images a game has', () => {
-    renderViewer()
+  it('switches between the images a game has and links to the full size', () => {
+    render(<GameImageViewer game={game} />)
 
-    expect(screen.getAllByRole('tab').map((tab) => tab.textContent)).toEqual([
-      'Box Art',
-      'Banner',
-      'Main Image',
-    ])
-    expect(screen.getByRole('img', { name: 'Okami - Box Art' })).toBeInTheDocument()
+    expect(screen.getAllByRole('radio')).toHaveLength(3)
+    expect(screen.getByRole('img', { name: 'Okami, box art' })).toBeInTheDocument()
 
-    fireEvent.click(screen.getByRole('tab', { name: 'Banner' }))
+    fireEvent.click(screen.getByRole('radio', { name: 'Banner' }))
 
-    expect(screen.getByRole('img', { name: 'Okami - Banner' })).toBeInTheDocument()
-    expect(screen.getByRole('link', { name: 'Open full size in a new tab' })).toHaveAttribute(
+    expect(screen.getByRole('img', { name: 'Okami, banner' })).toBeInTheDocument()
+    expect(screen.getByRole('link', { name: 'Open banner in a new tab' })).toHaveAttribute(
       'href',
       game.bannerUrl,
     )
   })
 
-  it('shows the only image without tabs, whichever one it is', () => {
-    renderViewer({ game: { title: 'Okami', bannerUrl: game.bannerUrl } })
+  it('shows the only image without a choice, whichever one it is', () => {
+    render(<GameImageViewer game={{ title: 'Okami', bannerUrl: game.bannerUrl }} />)
 
-    expect(screen.queryByRole('tab')).not.toBeInTheDocument()
-    expect(screen.getByRole('img', { name: 'Okami - Banner' })).toBeInTheDocument()
-  })
-
-  it('opens on the requested image and reports which one was clicked', () => {
-    const onImageClick = vi.fn()
-    renderViewer({ initialImageType: 'main', onImageClick })
-
-    fireEvent.click(screen.getByRole('button', { name: 'Enlarge Main Image' }))
-
-    expect(onImageClick).toHaveBeenCalledWith('main')
+    expect(screen.queryByRole('radio')).not.toBeInTheDocument()
+    expect(screen.getByRole('img', { name: 'Okami, banner' })).toBeInTheDocument()
   })
 
   it('moves on to the next image when one cannot be loaded', () => {
-    renderViewer({ game: { title: 'Okami', boxartUrl: game.boxartUrl, imageUrl: game.imageUrl } })
+    render(<GameImageViewer game={game} />)
 
-    fireEvent.error(screen.getByRole('img', { name: 'Okami - Box Art' }))
+    fireEvent.error(screen.getByRole('img', { name: 'Okami, box art' }))
 
-    expect(screen.getByRole('img', { name: 'Okami - Main Image' })).toBeInTheDocument()
+    expect(screen.getByRole('img', { name: 'Okami, banner' })).toBeInTheDocument()
   })
 
   it('says so when a game has no images', () => {
-    renderViewer({ game: { title: 'Okami' } })
+    render(<GameImageViewer game={{ title: 'Okami' }} />)
 
-    expect(screen.getByText('No images available')).toBeInTheDocument()
+    expect(screen.getByText('This game has no images')).toBeInTheDocument()
   })
 })

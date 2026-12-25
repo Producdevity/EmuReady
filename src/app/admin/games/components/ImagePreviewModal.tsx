@@ -20,11 +20,7 @@ export function ImagePreviewModal(props: Props) {
       title={`${props.game.title} - Images`}
       size="6xl"
     >
-      <GameImageViewer
-        game={props.game}
-        initialImageType={props.initialImageType}
-        heightClassName="h-96"
-      />
+      <GameImageViewer game={props.game} />
       <div className="mt-4 flex justify-end border-t border-gray-200 pt-4 dark:border-gray-700">
         <Button variant="ghost" onClick={props.onClose}>
           Close
