@@ -1,11 +1,13 @@
 'use client'
 
 import { useRouter, useSearchParams } from 'next/navigation'
-import { useRef } from 'react'
+import { useRef, useState } from 'react'
 import { useForm } from 'react-hook-form'
+import { type PcParts } from '@/app/listings/components/shared/fields/PcHardwareFields'
 import { reportFormResolver } from '@/app/listings/components/shared/reportFormResolver'
 import { useReportTarget } from '@/app/listings/hooks/useReportTarget'
 import { REPORT_KINDS, reportHref } from '@/data/report-kinds'
+import { type DeviceChoice } from '@/features/hardware/device/client/hooks/useDeviceOptions'
 import { useSubmitWithHumanVerification } from '@/features/human-verification/client'
 import {
   handheldReportFormSchema,
@@ -20,16 +22,22 @@ import toast from '@/lib/toast'
 import { type ListingType } from '@/schemas/common'
 import { type CustomFieldDefinitionWithOptions } from '@/utils/custom-field-validation'
 import getErrorMessage from '@/utils/getErrorMessage'
-import { DEFAULT_PC_HARDWARE } from './pc-hardware'
+import { type PcHardware } from './pc-hardware'
+import { type ReportDraft } from './report-draft.schemas'
+import { getStart } from './report-start'
+import { useDraftSaving } from './useDraftSaving'
 import { useEmulatorSettings } from './useEmulatorSettings'
+import { type LastReports } from './useLastReport'
 
 interface Params {
   reportType: ListingType
   userId: string
+  draft: ReportDraft | null
+  lastReports: LastReports
 }
 
 export function useReportCreate(params: Params) {
-  const { reportType } = params
+  const { reportType, draft, lastReports } = params
   const { label } = REPORT_KINDS[reportType]
   const router = useRouter()
   const searchParams = useSearchParams()
@@ -38,6 +46,10 @@ export function useReportCreate(params: Params) {
   const analytics = useReportFormAnalytics(reportType)
   const createHandheld = api.listings.create.useMutation()
   const createPc = api.pcListings.create.useMutation()
+  const lastReport = lastReports[reportType]
+  const start = draft ?? getStart(lastReports)
+  const [device, setDevice] = useState(start.device)
+  const [pcParts, setPcParts] = useState(start.pcParts)
 
   const settingFields = useRef<CustomFieldDefinitionWithOptions[]>([])
   const form = useForm<ReportFormValues, unknown, NewHandheldReport | NewPcReport>({
@@ -53,19 +65,16 @@ export function useReportCreate(params: Params) {
       )
     },
     shouldFocusError: false,
-    defaultValues: {
-      ...DEFAULT_PC_HARDWARE,
-      gameId: '',
-      deviceId: '',
-      emulatorId: '',
-      performanceId: undefined,
-      notes: '',
-      customFieldValues: [],
-    },
+    defaultValues: start.values,
   })
 
   const target = useReportTarget({
-    gameIdFromUrl: searchParams.get('gameId'),
+    gameIdFromUrl: draft ? null : searchParams.get('gameId'),
+    initial: draft ?? undefined,
+    getEmulatorFor: (game) =>
+      lastReport?.emulator.systems.some((system) => system.id === game.system.id)
+        ? lastReport.emulator
+        : null,
     onGameChange: (gameId) =>
       form.setValue('gameId', gameId, { shouldValidate: form.formState.isSubmitted }),
     onEmulatorChange: (emulatorId) => {
@@ -78,9 +87,36 @@ export function useReportCreate(params: Params) {
     form,
     userId: params.userId,
     emulatorName: target.emulator?.name ?? '',
+    reportType,
+    lastReports,
+    isDraft: draft !== null,
     onFieldsChange: (fields) => {
       settingFields.current = fields
     },
+  })
+
+  function chooseDevice(next: DeviceChoice | null) {
+    setDevice(next)
+    form.setValue('deviceId', next?.id ?? '', { shouldValidate: form.formState.isSubmitted })
+  }
+
+  function choosePc(hardware: PcHardware, parts: PcParts) {
+    const options = { shouldValidate: form.formState.isSubmitted }
+    form.setValue('cpuId', hardware.cpuId, options)
+    form.setValue('gpuId', hardware.gpuId, options)
+    form.setValue('memorySize', hardware.memorySize, options)
+    form.setValue('os', hardware.os, options)
+    form.setValue('osVersion', hardware.osVersion, options)
+    setPcParts(parts)
+  }
+
+  const draftSaving = useDraftSaving({
+    form,
+    reportType,
+    userId: params.userId,
+    openedDraft: draft,
+    choices: { game: target.game, emulator: target.emulator, device, pcParts },
+    hasChangedSettings: settings.isChanged,
   })
 
   async function submit(data: NewHandheldReport | NewPcReport) {
@@ -91,6 +127,7 @@ export function useReportCreate(params: Params) {
           ? createHandheld.mutateAsync({ ...data, humanVerificationToken })
           : createPc.mutateAsync({ ...data, humanVerificationToken }),
       )
+      draftSaving.finish()
       settings.remember(report.authorId, report.emulatorId, data.customFieldValues)
       analytics.trackCreate()
 
@@ -98,8 +135,7 @@ export function useReportCreate(params: Params) {
         (reportType === 'handheld' ? utils.listings : utils.pcListings).get.invalidate(),
         utils.games.byId.invalidate({ id: data.gameId }),
       ])
-      toast.success(`${label} submitted for review.`)
-      router.push(reportHref(reportType, report.id))
+      router.push(`${reportHref(reportType, report.id)}/added`)
     } catch (error) {
       analytics.trackServerError()
       toast.error(`Could not create the ${label}: ${getErrorMessage(error)}`)
@@ -110,6 +146,13 @@ export function useReportCreate(params: Params) {
     form,
     target,
     settings,
+    lastReport,
+    device,
+    chooseDevice,
+    pcParts,
+    setPcParts,
+    choosePc,
+    draftSaving,
     onFocus: analytics.handleFormFocus,
     onSubmit: form.handleSubmit(submit, analytics.trackValidationError),
   }

@@ -27,7 +27,12 @@ const KINDS = [
     kind: 'Handheld',
     router: 'listings',
     createSchema: CreateHandheldReportSchema,
-    missing: ['Choose a game', 'Choose an emulator', 'Choose a device', 'Choose a rating'],
+    missing: [
+      'Choose a game',
+      'Choose an emulator',
+      'Choose a device',
+      'The report needs a rating',
+    ],
     createReport: createPendingHandheldListingFixture,
     chooseHardware: (page: Page) => chooseOption(page, 'Device', 'ROG'),
   },
@@ -40,7 +45,7 @@ const KINDS = [
       'Choose an emulator',
       'Choose a processor',
       'Enter the version of the operating system',
-      'Choose a rating',
+      'The report needs a rating',
     ],
     createReport: createPendingPcListingFixture,
     chooseHardware: async (page: Page) => {
@@ -157,10 +162,27 @@ function submittedReport(kind: Kind, request: Request) {
 }
 
 function submitButton(page: Page) {
-  return page.getByRole('button', { name: 'Submit report' })
+  return page.getByRole('button', { name: 'Send report' })
+}
+
+/** Without a last report the form starts empty. */
+async function mockNoLastReport(page: Page) {
+  const lists = ['listings.get', 'pcListings.get']
+  await page.route(
+    (url) => procedures(url.href).some((procedure) => lists.includes(procedure)),
+    async (route) => {
+      const response = await route.fetch()
+      const results = BatchOutput.parse(await response.json())
+      for (const [index, procedure] of procedures(route.request().url()).entries()) {
+        if (lists.includes(procedure)) results[index] = success({ listings: [], pcListings: [] })
+      }
+      await route.fulfill({ response, json: results })
+    },
+  )
 }
 
 async function openCreateForm(page: Page, kind: Kind) {
+  await mockNoLastReport(page)
   await page.goto(kind.router === 'listings' ? '/listings/new' : '/pc-listings/new')
   await expect(page.getByRole('heading', { name: 'Add report' })).toBeVisible()
   await expect(page.getByRole('radio', { name: `${kind.kind} Report` })).toBeChecked()
@@ -319,7 +341,7 @@ for (const kind of KINDS) {
       await expect(page.getByRole('button', { name: 'Use my last settings' })).toHaveCount(0)
       await answerSettings(page)
       await submitButton(page).click()
-      await expect(page).toHaveURL(new RegExp(`/${CREATED_REPORT_ID}$`))
+      await expect(page).toHaveURL(new RegExp(`/${CREATED_REPORT_ID}/added$`))
 
       await fillReport(page, kind)
       await expect(page.getByLabel(/Driver Version/)).toHaveValue('')

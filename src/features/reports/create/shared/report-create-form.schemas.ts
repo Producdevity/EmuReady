@@ -9,7 +9,10 @@ import { CreateHandheldReportSchema, CreatePcReportSchema } from './report-creat
 const REPORT_FIELDS = {
   gameId: z.string().min(1, 'Choose a game'),
   emulatorId: z.string().min(1, 'Choose an emulator'),
-  performanceId: z.number({ error: 'Choose a rating' }).int().min(1, 'Choose a rating'),
+  performanceId: z
+    .number({ error: 'The report needs a rating' })
+    .int()
+    .min(1, 'The report needs a rating'),
   customFieldValues: createCustomFieldValuesSchema([]),
 }
 

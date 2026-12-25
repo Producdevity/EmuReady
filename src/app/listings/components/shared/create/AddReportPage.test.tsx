@@ -1,5 +1,6 @@
 import { act, fireEvent, render, screen, waitFor, within } from '@testing-library/react'
 import { beforeEach, describe, expect, it, vi } from 'vitest'
+import { AVERAGE_FPS_FIELD_NAME, EMULATOR_VERSION_FIELD_NAME } from '@/constants/customFields'
 import storageKeys from '@/data/storageKeys'
 import { createLastEmulatorSettings } from '@/features/reports/last-settings/shared/settings'
 import {
@@ -12,12 +13,13 @@ import {
 import toast from '@/lib/toast'
 import { type ApiAnswers, createApiWrapper, createTestQueryClient } from '@/test/api'
 import { type RouterInput, type RouterOutput } from '@/types/trpc'
-import { ApprovalStatus, CustomFieldType, PcOs } from '@orm'
+import { ApprovalStatus, CustomFieldType, PcOs, Role } from '@orm'
 import { AddReportPage } from './AddReportPage'
 import type * as Clerk from '@clerk/nextjs'
 
 const mocks = vi.hoisted(() => ({
   pathname: '/listings/new',
+  search: '',
   isAuthLoaded: true,
   push: vi.fn(),
   handheld:
@@ -56,7 +58,10 @@ const cpu = {
 }
 const performance = [{ id: 1, label: 'Perfect', rank: 5, description: null }]
 const fields = [
-  customField(10, CustomFieldType.TEXT, { label: 'Emulator Version' }),
+  customField(10, CustomFieldType.TEXT, {
+    name: EMULATOR_VERSION_FIELD_NAME,
+    label: 'Emulator Version',
+  }),
   customField(11, CustomFieldType.BOOLEAN, { label: 'Enable feature', defaultValue: true }),
   customField(12, CustomFieldType.RANGE, {
     label: 'Scale',
@@ -76,7 +81,7 @@ const settingsKey = `${storageKeys.newListing.lastUsedEmulatorSettings}:${userId
 vi.mock('next/navigation', () => ({
   useRouter: () => ({ push: mocks.push }),
   usePathname: () => mocks.pathname,
-  useSearchParams: () => new URLSearchParams('gameId=00000000-0000-4000-a000-000000000030'),
+  useSearchParams: () => new URLSearchParams(mocks.search),
 }))
 vi.mock('@clerk/nextjs', async (importOriginal) => ({
   ...(await importOriginal<typeof Clerk>()),
@@ -95,18 +100,24 @@ vi.mock('@/features/human-verification/client', () => ({
     },
 }))
 let presets: object[] = []
+let lastReport: object | null = null
 let myDevices: { deviceId: string; device: typeof device }[] = []
 
 function getAnswers(): ApiAnswers {
   const pagination = { hasNextPage: false }
   return {
-    'users.me': () => ({ id: userId }),
+    'users.me': () => ({ id: userId, role: Role.USER }),
     'games.byId': () => game,
     'games.get': () => ({ games: [game], pagination }),
     'emulators.get': () => ({
       emulators: otherEmulator ? [emulator, otherEmulator.emulator] : [emulator],
       pagination,
     }),
+    'emulators.byId': () => emulator,
+    'listings.get': () => ({ listings: lastReport ? [{ id: fieldId(70) }] : [] }),
+    'listings.byId': () => lastReport,
+    'pcListings.get': () => ({ pcListings: lastReport ? [{ id: fieldId(70) }] : [] }),
+    'pcListings.byId': () => lastReport,
     'devices.options': () => ({ devices: [device], hasMore: false }),
     'cpus.options': () => ({ cpus: [cpu], hasMore: false }),
     'gpus.options': () => ({ gpus: [], hasMore: false }),
@@ -130,6 +141,8 @@ beforeEach(() => {
   presets = []
   myDevices = []
   mocks.isAuthLoaded = true
+  mocks.search = `gameId=${game.id}`
+  lastReport = null
   otherEmulator = null
   definitions = fields.map((field) => ({ ...field, emulator, category: null }))
   mocks.handheld
@@ -157,6 +170,14 @@ function openPage(kind: 'handheld' | 'pc', queryClient = createTestQueryClient()
   return render(<AddReportPage />, { wrapper: createApiWrapper(getAnswers(), queryClient) })
 }
 
+function getNote() {
+  return screen.getByRole('textbox', { name: 'Note' })
+}
+
+async function showAllSettings() {
+  fireEvent.click(await screen.findByRole('radio', { name: /^All/ }))
+}
+
 async function prepareForm(kind: 'handheld' | 'pc') {
   const queryClient = createTestQueryClient()
   openPage(kind, queryClient)
@@ -165,6 +186,7 @@ async function prepareForm(kind: 'handheld' | 'pc') {
   )
   await chooseOption('Emulator', emulator.name, new RegExp(emulator.name))
   await screen.findByLabelText('Emulator Version')
+  await showAllSettings()
   if (kind === 'handheld') await chooseOption('Device', 'Test', /Test device/)
   else {
     await chooseOption('Processor', 'Test', /Test CPU/)
@@ -173,7 +195,7 @@ async function prepareForm(kind: 'handheld' | 'pc') {
     })
   }
   fireEvent.click(await screen.findByRole('slider', { name: 'Rating' }))
-  fireEvent.change(screen.getByLabelText('Note'), { target: { value: 'Keep these report notes' } })
+  fireEvent.change(getNote(), { target: { value: 'Keep these report notes' } })
   return { queryClient }
 }
 
@@ -183,14 +205,13 @@ function getFeature(choice: 'Not set' | 'Off' | 'On') {
 }
 
 it.each([
-  ['handheld', 'Handheld Report', `/listings/${fieldId(40)}`],
-  ['pc', 'PC Report', `/pc-listings/${fieldId(40)}`],
-] as const)('opens the new %s report after it is submitted', async (kind, label, href) => {
+  ['handheld', `/listings/${fieldId(40)}/added`],
+  ['pc', `/pc-listings/${fieldId(40)}/added`],
+] as const)('says what happens next after a %s report is sent', async (kind, href) => {
   await prepareForm(kind)
-  fireEvent.click(screen.getByRole('button', { name: 'Submit report' }))
+  fireEvent.click(screen.getByRole('button', { name: 'Send report' }))
 
   await waitFor(() => expect(mocks.push).toHaveBeenCalledExactlyOnceWith(href))
-  expect(toast.success).toHaveBeenCalledExactlyOnceWith(`${label} submitted for review.`)
 })
 
 describe.each(['handheld', 'pc'] as const)('%s last emulator settings', (kind) => {
@@ -204,8 +225,8 @@ describe.each(['handheld', 'pc'] as const)('%s last emulator settings', (kind) =
     expect(screen.getByLabelText('Emulator Version')).toHaveValue('1.2.3')
     expect(getFeature('Off')).toBeChecked()
     expect(screen.getByRole('slider', { name: 'Scale slider' })).toHaveValue('0')
-    expect(screen.getByLabelText('Note')).toHaveValue('Keep these report notes')
-    fireEvent.click(screen.getByRole('button', { name: 'Submit report' }))
+    expect(getNote()).toHaveValue('Keep these report notes')
+    fireEvent.click(screen.getByRole('button', { name: 'Send report' }))
     const mutation = kind === 'handheld' ? mocks.handheld : mocks.pc
     await waitFor(() => expect(mutation).toHaveBeenCalledOnce())
     expect(mutation).toHaveBeenCalledWith(
@@ -235,7 +256,7 @@ describe.each(['handheld', 'pc'] as const)('%s last emulator settings', (kind) =
     expect(screen.getByRole('spinbutton', { name: 'Scale' })).toHaveValue(null)
     expect(screen.getByRole('combobox', { name: 'Backend' })).toHaveDisplayValue('Not set')
     fireEvent.click(getFeature('Off'))
-    fireEvent.click(screen.getByRole('button', { name: 'Submit report' }))
+    fireEvent.click(screen.getByRole('button', { name: 'Send report' }))
     const mutation = kind === 'handheld' ? mocks.handheld : mocks.pc
     await waitFor(() => expect(mutation).toHaveBeenCalledOnce())
     expect(mutation).toHaveBeenCalledWith(
@@ -257,7 +278,7 @@ describe.each(['handheld', 'pc'] as const)('%s last emulator settings', (kind) =
     const group = screen.getByRole('radiogroup', { name: 'Enable feature' })
     expect(within(group).queryByRole('radio', { name: 'Not set' })).not.toBeInTheDocument()
     expect(within(group).queryByRole('radio', { checked: true })).not.toBeInTheDocument()
-    fireEvent.click(screen.getByRole('button', { name: 'Submit report' }))
+    fireEvent.click(screen.getByRole('button', { name: 'Send report' }))
     expect(await screen.findAllByText('Enable feature is required')).toHaveLength(2)
     expect(kind === 'handheld' ? mocks.handheld : mocks.pc).not.toHaveBeenCalled()
   })
@@ -288,6 +309,7 @@ describe.each(['handheld', 'pc'] as const)('%s last emulator settings', (kind) =
       },
     ]
     await act(() => queryClient.invalidateQueries())
+    await showAllSettings()
     await screen.findByLabelText('New field')
     expect(screen.getByLabelText('Emulator Version')).toHaveValue('Manual version')
     expect(screen.queryByRole('button', { name: 'Use my last settings' })).not.toBeInTheDocument()
@@ -305,9 +327,10 @@ describe.each(['handheld', 'pc'] as const)('%s last emulator settings', (kind) =
     await prepareForm(kind)
     fireEvent.change(screen.getByLabelText('Emulator Version'), { target: { value: '1.2.3' } })
     await chooseOption('Emulator', other.name, /Other Emulator/)
+    await showAllSettings()
     expect(await screen.findByLabelText('Other setting 21')).toHaveValue('')
     fireEvent.change(screen.getByLabelText('Other setting 24'), { target: { value: 'New' } })
-    fireEvent.click(screen.getByRole('button', { name: 'Submit report' }))
+    fireEvent.click(screen.getByRole('button', { name: 'Send report' }))
     const mutation = kind === 'handheld' ? mocks.handheld : mocks.pc
     await waitFor(() => expect(mutation).toHaveBeenCalledOnce())
     expect(mutation).toHaveBeenCalledWith(
@@ -331,7 +354,7 @@ describe.each(['handheld', 'pc'] as const)('%s last emulator settings', (kind) =
     fireEvent.change(screen.getByLabelText('Emulator Version'), {
       target: { value: 'Submitted version' },
     })
-    fireEvent.click(screen.getByRole('button', { name: 'Submit report' }))
+    fireEvent.click(screen.getByRole('button', { name: 'Send report' }))
     await waitFor(() => expect(mutation).toHaveBeenCalledOnce())
     expect(storage.getItem(settingsKey)).toBeNull()
     fireEvent.change(screen.getByLabelText('Emulator Version'), {
@@ -365,7 +388,7 @@ describe.each(['handheld', 'pc'] as const)('%s last emulator settings', (kind) =
     fireEvent.change(screen.getByLabelText('Emulator Version'), {
       target: { value: 'Failed version' },
     })
-    fireEvent.click(screen.getByRole('button', { name: 'Submit report' }))
+    fireEvent.click(screen.getByRole('button', { name: 'Send report' }))
     await waitFor(() => expect(toast.error).toHaveBeenCalled())
     expect(JSON.parse(storage.getItem(settingsKey) ?? '{}')).toEqual(previous)
     expect(mocks.push).not.toHaveBeenCalled()
@@ -378,9 +401,8 @@ describe.each(['handheld', 'pc'] as const)('%s last emulator settings', (kind) =
     })
     const warn = vi.spyOn(console, 'warn').mockImplementation(() => {})
     try {
-      fireEvent.click(screen.getByRole('button', { name: 'Submit report' }))
+      fireEvent.click(screen.getByRole('button', { name: 'Send report' }))
       await waitFor(() => expect(mocks.push).toHaveBeenCalled())
-      expect(toast.success).toHaveBeenCalled()
       expect(toast.error).not.toHaveBeenCalled()
       expect(toast.warning).toHaveBeenCalledWith(
         'Report submitted, but your last emulator settings could not be saved.',
@@ -432,6 +454,7 @@ describe.each(['handheld', 'pc'] as const)('%s configuration import', (kind) => 
     await importConfig(() => config.promise)
     await chooseOption('Emulator', 'Another', /Another/)
     await chooseOption('Emulator', 'Eden', /Eden/)
+    await showAllSettings()
     await screen.findByRole('radiogroup', { name: 'Enable feature' })
     await act(async () => config.resolve(shaderCacheOff))
     expect(getFeature('On')).toBeChecked()
@@ -502,7 +525,7 @@ it('keeps what is filled in when the kind of report changes', async () => {
   )
   await chooseOption('Emulator', emulator.name, new RegExp(emulator.name))
   await chooseOption('Device', 'Test', /Test device/)
-  fireEvent.change(screen.getByLabelText('Note'), { target: { value: 'Runs well' } })
+  fireEvent.change(getNote(), { target: { value: 'Runs well' } })
 
   fireEvent.click(screen.getByRole('radio', { name: 'PC Report' }))
   expect(replaceState).toHaveBeenLastCalledWith(null, '', '/pc-listings/new')
@@ -511,7 +534,7 @@ it('keeps what is filled in when the kind of report changes', async () => {
   expect(screen.getByRole('combobox', { name: 'Processor' })).toBeInTheDocument()
   expect(screen.queryByRole('combobox', { name: 'Device' })).toBeNull()
   expect(screen.getByRole('combobox', { name: 'Emulator' })).toHaveTextContent(emulator.name)
-  expect(screen.getByLabelText('Note')).toHaveValue('Runs well')
+  expect(getNote()).toHaveValue('Runs well')
 
   mocks.pathname = '/listings/new'
   view.rerender(<AddReportPage />)
@@ -560,7 +583,7 @@ it('lists what is missing, in the order of the page, with a way to each field', 
     expect(screen.getByRole('combobox', { name: 'Game' })).toHaveTextContent(game.title),
   )
   await screen.findByRole('slider', { name: 'Rating' })
-  fireEvent.click(screen.getByRole('button', { name: 'Submit report' }))
+  fireEvent.click(screen.getByRole('button', { name: 'Send report' }))
 
   const summary = await screen.findByRole('alert')
   await waitFor(() => expect(summary).toHaveFocus())
@@ -572,14 +595,164 @@ it('lists what is missing, in the order of the page, with a way to each field', 
     'Choose an emulator',
     'Choose a processor',
     'Enter the version of the operating system',
-    'Choose a rating',
+    'The report needs a rating',
   ])
 
-  fireEvent.click(within(summary).getByRole('button', { name: 'Choose a rating' }))
+  fireEvent.click(within(summary).getByRole('button', { name: 'The report needs a rating' }))
   expect(screen.getByRole('slider', { name: 'Rating' })).toHaveFocus()
 
   await chooseOption('Emulator', emulator.name, new RegExp(emulator.name))
   await waitFor(() =>
     expect(within(summary).queryByRole('button', { name: 'Choose an emulator' })).toBeNull(),
   )
+})
+
+describe('starting from the last report', () => {
+  const averageFps = customField(14, CustomFieldType.TEXT, {
+    name: AVERAGE_FPS_FIELD_NAME,
+    label: 'Average FPS',
+  })
+
+  beforeEach(() => {
+    definitions.push({ ...averageFps, emulator, category: null })
+    lastReport = {
+      id: fieldId(70),
+      createdAt: new Date('2026-11-12T12:00:00Z'),
+      emulatorId,
+      device,
+      customFieldValues: [
+        { customFieldDefinition: fields[0], value: '1.2.3' },
+        { customFieldDefinition: fields[1], value: false },
+        { customFieldDefinition: averageFps, value: '60' },
+      ],
+    }
+  })
+
+  it('needs only a rating, and never takes over how the last game ran', async () => {
+    openPage('handheld')
+    expect(await screen.findByText('Test brand Test device, Test Emulator 1.2.3')).toBeVisible()
+    expect(screen.getAllByText(/from your report of/i)).toHaveLength(2)
+    expect(screen.queryByRole('combobox', { name: 'Device' })).toBeNull()
+    expect(screen.getByLabelText('Average FPS')).toHaveValue('')
+    expect(screen.getByRole('slider', { name: 'Rating' })).toHaveAttribute(
+      'aria-valuetext',
+      'Not chosen',
+    )
+
+    fireEvent.click(screen.getByRole('button', { name: 'Send report' }))
+    await waitFor(() => expect(screen.getByRole('slider', { name: 'Rating' })).toHaveFocus())
+    expect(mocks.handheld).not.toHaveBeenCalled()
+
+    fireEvent.click(screen.getByRole('slider', { name: 'Rating' }))
+    fireEvent.click(screen.getByRole('button', { name: 'Send report' }))
+    await waitFor(() => expect(mocks.handheld).toHaveBeenCalledOnce())
+    expect(mocks.handheld).toHaveBeenCalledWith(
+      expect.objectContaining({
+        deviceId: device.id,
+        emulatorId,
+        customFieldValues: [
+          { customFieldDefinitionId: fieldId(10), value: '1.2.3' },
+          { customFieldDefinitionId: fieldId(11), value: false },
+          { customFieldDefinitionId: fieldId(12), value: 5 },
+          { customFieldDefinitionId: fieldId(14), value: null },
+        ],
+      }),
+    )
+  })
+
+  it('opens the fields on request', async () => {
+    openPage('handheld')
+    fireEvent.click(
+      await screen.findByRole('button', { name: 'Change the hardware or the emulator' }),
+    )
+    expect(screen.getByRole('combobox', { name: 'Device' })).toHaveTextContent('Test device')
+    expect(screen.getByLabelText('Emulator Version')).toHaveValue('1.2.3')
+  })
+
+  it('leaves the emulator open when it does not run the system of the game', async () => {
+    const { systems } = emulator
+    emulator.systems = [{ id: fieldId(36), name: 'Another system' }]
+    try {
+      openPage('handheld')
+      await waitFor(() =>
+        expect(screen.getByRole('combobox', { name: 'Device' })).toHaveTextContent('Test device'),
+      )
+      expect(screen.getByRole('combobox', { name: 'Emulator' })).not.toHaveTextContent(
+        emulator.name,
+      )
+    } finally {
+      emulator.systems = systems
+    }
+  })
+
+  it('does not keep a draft of what was only filled in', async () => {
+    openPage('handheld')
+    await screen.findByText('Test brand Test device, Test Emulator 1.2.3')
+    await new Promise((resolve) => setTimeout(resolve, 400))
+    expect(screen.queryByRole('button', { name: 'Discard draft' })).toBeNull()
+  })
+})
+
+describe('settings', () => {
+  it('lists changed settings, resets them and adds others', async () => {
+    openPage('handheld')
+    await waitFor(() =>
+      expect(screen.getByRole('combobox', { name: 'Game' })).toHaveTextContent(game.title),
+    )
+    await chooseOption('Emulator', emulator.name, new RegExp(emulator.name))
+    expect(await screen.findByRole('radio', { name: /^Changed/ })).toBeChecked()
+    expect(screen.queryByRole('radiogroup', { name: 'Enable feature' })).toBeNull()
+
+    await chooseOption('Add a changed setting', 'feature', /Enable feature/)
+    expect(getFeature('On')).toBeChecked()
+    fireEvent.click(getFeature('Off'))
+    fireEvent.click(screen.getByRole('button', { name: 'Set Enable feature to its default value' }))
+    expect(screen.queryByRole('radiogroup', { name: 'Enable feature' })).toBeNull()
+    await showAllSettings()
+    expect(getFeature('On')).toBeChecked()
+  })
+})
+
+describe('drafts', () => {
+  async function writeDraft() {
+    const view = openPage('handheld')
+    await waitFor(() =>
+      expect(screen.getByRole('combobox', { name: 'Game' })).toHaveTextContent(game.title),
+    )
+    fireEvent.change(getNote(), { target: { value: 'Half a report' } })
+    expect(await screen.findByText('Draft saved in this browser.')).toBeInTheDocument()
+    view.unmount()
+  }
+
+  it('opens again with what was filled in, until it is discarded', async () => {
+    await writeDraft()
+    mocks.search = ''
+    openPage('handheld')
+    expect(await screen.findByRole('textbox', { name: 'Note' })).toHaveValue('Half a report')
+    expect(screen.getByRole('combobox', { name: 'Game' })).toHaveTextContent(game.title)
+
+    fireEvent.click(screen.getByRole('button', { name: 'Discard draft' }))
+    expect(getNote()).toHaveValue('')
+    expect(screen.queryByRole('button', { name: 'Discard draft' })).toBeNull()
+  })
+
+  it('is offered, not opened, when the address asks for another game', async () => {
+    await writeDraft()
+    mocks.search = `gameId=${fieldId(39)}`
+    openPage('handheld')
+    expect(await screen.findByText(/You have a draft for Test game/)).toBeInTheDocument()
+    expect(getNote()).toHaveValue('')
+
+    fireEvent.click(screen.getByRole('button', { name: 'Open draft' }))
+    expect(getNote()).toHaveValue('Half a report')
+    expect(screen.queryByRole('button', { name: 'Open draft' })).toBeNull()
+  })
+
+  it('is gone once the report is sent', async () => {
+    await prepareForm('handheld')
+    await screen.findByRole('button', { name: 'Discard draft' })
+    fireEvent.click(screen.getByRole('button', { name: 'Send report' }))
+    await waitFor(() => expect(mocks.push).toHaveBeenCalled())
+    expect(storage.getItem(`${storageKeys.newListing.draft}:${userId}:handheld`)).toBe('null')
+  })
 })

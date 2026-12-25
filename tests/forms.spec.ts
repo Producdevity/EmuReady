@@ -72,7 +72,7 @@ test.describe('Listing Form - Authenticated User', () => {
   test('should display listing form fields', async ({ page }) => {
     await expect(getPicker(page, 'Game')).toBeVisible()
     await expect(getPicker(page, 'Device')).toBeVisible()
-    await expect(page.getByRole('button', { name: 'Submit report' })).toBeVisible()
+    await expect(page.getByRole('button', { name: 'Send report' })).toBeVisible()
   })
 
   test('should show the selected game and change it', async ({ page }) => {

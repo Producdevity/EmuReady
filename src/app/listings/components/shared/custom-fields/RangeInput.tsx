@@ -53,10 +53,9 @@ export function RangeInput(props: Props) {
   return (
     <div className="flex items-center gap-4">
       <span className={cn(sliderTrackClassName, 'min-w-0 flex-1')}>
-        <SliderKnob
-          position={`calc(1.3125rem + (100% - 2.625rem) * ${ratio})`}
-          isUnset={value === null}
-        />
+        {value !== null && (
+          <SliderKnob position={`calc(1.3125rem + (100% - 2.625rem) * ${ratio})`} />
+        )}
         <input
           type="range"
           aria-label={`${label} slider`}

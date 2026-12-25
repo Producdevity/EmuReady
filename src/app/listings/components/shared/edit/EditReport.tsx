@@ -2,12 +2,12 @@
 
 import { useUser } from '@clerk/nextjs'
 import { AddReportSkeleton } from '@/app/listings/components/shared/create/AddReportSkeleton'
+import { ReportLoadError } from '@/app/listings/components/shared/ReportLoadError'
 import { SignInPrompt } from '@/components/auth/SignInPrompt'
 import { api } from '@/lib/api'
 import { type ListingType } from '@/schemas/common'
 import { EditHandheldReport } from './EditHandheldReport'
 import { EditPcReport } from './EditPcReport'
-import { EditReportError } from './EditReportError'
 
 interface Props {
   reportType: ListingType
@@ -39,7 +39,7 @@ export function EditReport(props: Props) {
   if (!accessQuery.isError) return <AddReportSkeleton />
 
   return (
-    <EditReportError
+    <ReportLoadError
       reportType={props.reportType}
       reportId={props.reportId}
       message={accessQuery.error.message}

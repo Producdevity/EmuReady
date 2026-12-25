@@ -9,7 +9,7 @@ interface Props {
   message: string
 }
 
-export function EditReportError(props: Props) {
+export function ReportLoadError(props: Props) {
   return (
     <div role="alert">
       <EmptyState title="This report could not be loaded" detail={props.message} className="py-24">
