@@ -170,11 +170,53 @@ describe('API keys', () => {
     await expect(admin.adminCreate({ userId: user.id, isSystemKey: true })).rejects.toMatchObject({
       code: 'FORBIDDEN',
     })
-    expect(await keysOf(user.id)).toEqual([expect.objectContaining({ revokedAt: null })])
+    await expect(
+      admin.adminUpdateQuota({ id: key.id, expiresAt: '2030-01-01T00:00:00Z' }),
+    ).rejects.toMatchObject({ code: 'FORBIDDEN' })
+    expect(await keysOf(user.id)).toEqual([
+      expect.objectContaining({ revokedAt: null, expiresAt: null }),
+    ])
 
     await expect(superAdmin.adminRotate({ id: key.id })).resolves.toMatchObject({
       apiKey: { isSystemKey: true },
     })
+  })
+
+  it('changes only the limits that are given and keeps the expiry until it is cleared', async () => {
+    const { user, caller: admin } = await callerAs(Role.ADMIN)
+    const key = await createKey(user.id)
+    const expiresAt = '2030-01-01T00:00:00.000Z'
+
+    await admin.adminUpdateQuota({ id: key.id, expiresAt })
+    expect(await admin.adminUpdateQuota({ id: key.id, weeklyQuota: 3 })).toMatchObject({
+      monthlyQuota: 7,
+      weeklyQuota: 3,
+      expiresAt: new Date(expiresAt),
+    })
+    expect(
+      await admin.adminUpdateQuota({ id: key.id, monthlyQuota: null, expiresAt: null }),
+    ).toMatchObject({ monthlyQuota: 0, weeklyQuota: 3, expiresAt: null })
+  })
+
+  it('keeps every usage window when a short series is read', async () => {
+    const { user, caller } = await callerAs(Role.DEVELOPER)
+    const key = await createKey(user.id)
+    await db.apiKeyUsage.createMany({
+      data: [1, 2, 3].map((minute) => {
+        const at = new Date(Date.UTC(2026, 0, 1, 0, minute))
+        return {
+          apiKeyId: key.id,
+          period: 'MINUTE' as const,
+          windowStart: at,
+          requestCount: 1,
+          firstRequestAt: at,
+          lastRequestAt: at,
+        }
+      }),
+    })
+
+    expect(await caller.usage({ id: key.id, period: 'MINUTE', limit: 1 })).toHaveLength(1)
+    expect(await db.apiKeyUsage.count({ where: { apiKeyId: key.id } })).toBe(3)
   })
 
   it('lists every system key, including one older than a full page of other keys', async () => {

@@ -103,7 +103,8 @@ class ApiAccessService {
     await this.apiKeys.revoke(keyId)
   }
 
-  async updateQuota(input: UpdateApiKeyQuotaInput) {
+  async updateQuota(actor: RoleHolder, input: UpdateApiKeyQuotaInput) {
+    await this.writableKey(actor, input.id)
     return this.apiKeys.updateQuotas(input)
   }
 
@@ -121,14 +122,7 @@ class ApiAccessService {
   }
 
   async getUsageSeries(input: GetApiKeyUsageInput) {
-    const series = await this.usage.getSeries(input.id, input.period, input.limit)
-
-    const oldestWindow = series.at(-1)
-    if (oldestWindow) {
-      await this.usage.resetOlderThan(input.id, input.period, oldestWindow.windowStart)
-    }
-
-    return series
+    return this.usage.getSeries(input.id, input.period, input.limit)
   }
 
   async authorize(rawKey: string): Promise<ApiKeyWithUser | null> {
