@@ -13,7 +13,7 @@ vi.mock('@/server/cache/invalidation', () => ({
 }))
 vi.mock('@/server/utils/cache/instances', () => ({
   listingStatsCache: { delete: vi.fn() },
-  reportRatingsCache: { clear: vi.fn() },
+  clearRatingCaches: vi.fn(),
   steamBatchQueryCache: { clear: vi.fn() },
   invalidateCatalogCompatibilityCacheForDevice: vi.fn(),
   invalidateReportVerdictsForGame: vi.fn(),

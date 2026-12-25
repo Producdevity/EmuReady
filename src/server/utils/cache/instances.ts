@@ -1,6 +1,12 @@
 import { LRUCache } from 'lru-cache'
 import { CACHE_DURATIONS } from '@/data/constants'
-import type { ReportRatings } from '@/features/reports/ratings/shared/report-ratings.schemas'
+import type { GameAnswer } from '@/features/reports/game-reports/shared/game-answer.schemas'
+import type {
+  DeviceSystems,
+  EmulatorSettings,
+  ReportRatings,
+  WellRatedGames,
+} from '@/features/reports/ratings/shared/report-ratings.schemas'
 import type { ReportVerdict } from '@/features/reports/verdicts/shared/report-verdict.schemas'
 import type { ListingType } from '@/schemas/common'
 import type { BatchBySteamAppIdsResponse, DeviceCompatibilityResponse } from '@/schemas/mobile'
@@ -89,6 +95,34 @@ export const reportRatingsCache = new LRUCache<string, ReportRatings>({
   ttl: CACHE_DURATIONS.MEDIUM,
   max: 1_000,
 })
+
+export const wellRatedGamesCache = new LRUCache<string, WellRatedGames>({
+  ttl: CACHE_DURATIONS.MEDIUM,
+  max: 1_000,
+})
+
+export const deviceSystemsCache = new LRUCache<string, DeviceSystems>({
+  ttl: CACHE_DURATIONS.MEDIUM,
+  max: 1_000,
+})
+
+export const emulatorSettingsCache = new LRUCache<string, EmulatorSettings>({
+  ttl: CACHE_DURATIONS.MEDIUM,
+  max: 200,
+})
+
+export const gameAnswerCache = new LRUCache<string, { answer: GameAnswer | null }>({
+  ttl: CACHE_DURATIONS.MEDIUM,
+  max: 5_000,
+})
+
+export function clearRatingCaches(): void {
+  reportRatingsCache.clear()
+  wellRatedGamesCache.clear()
+  deviceSystemsCache.clear()
+  emulatorSettingsCache.clear()
+  gameAnswerCache.clear()
+}
 
 export const reportVerdictCache = new LRUCache<string, ReportVerdict>({
   ttl: CACHE_DURATIONS.MEDIUM,

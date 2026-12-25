@@ -6,12 +6,13 @@ import { customFieldDefinitionRouter } from '@/features/emulators/custom-field-d
 import { customFieldTemplateRouter } from '@/features/emulators/custom-field-templates/server/template.router'
 import { cpuRouter } from '@/features/hardware/cpu/server/cpu.router'
 import { gpuRouter } from '@/features/hardware/gpu/server/gpu.router'
+import { followedGamesRouter } from '@/features/reports/followed-games/server/followed-games.router'
 import { createGameReportsRouter } from '@/features/reports/game-reports/server/game-reports.router'
 import { reportHistoryRouter } from '@/features/reports/history/server/history.router'
 import { createReportMuteRouter } from '@/features/reports/mute/server/report-mute.router'
 import { reportRatingsRouter } from '@/features/reports/ratings/server/report-ratings.router'
 import { createUsersRouter } from '@/features/users/server/user.router'
-import { gameReportLists, reportMutes } from '@/server/api/reports-composition'
+import { gameAnswers, gameReportLists, reportMutes } from '@/server/api/reports-composition'
 import { createTRPCRouter } from '@/server/api/trpc'
 import { createUserService } from '@/server/api/users-composition'
 import { accountRouter } from './routers/account'
@@ -55,7 +56,7 @@ export const appRouter = createTRPCRouter({
   reportHistory: reportHistoryRouter,
   reportMute: createReportMuteRouter(reportMutes),
   reportRatings: reportRatingsRouter,
-  gameReports: createGameReportsRouter(gameReportLists),
+  gameReports: createGameReportsRouter(gameReportLists, gameAnswers),
   account: accountRouter,
   activity: activityRouter,
   listings: listingsRouter,
@@ -100,6 +101,7 @@ export const appRouter = createTRPCRouter({
   voteInvestigation: voteInvestigationRouter,
   social: socialRouter,
   bookmarks: bookmarksRouter,
+  followedGames: followedGamesRouter,
   gameFollows: gameFollowsRouter,
 })
 

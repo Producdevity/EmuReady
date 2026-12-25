@@ -1,4 +1,11 @@
 import { z } from 'zod'
+import {
+  HardwareScopeSchema,
+  RatedEmulatorSchema,
+  RatingSchema,
+  RatingShareSchema,
+  ReportCountSchema,
+} from '@/features/reports/shared/rated-hardware.schemas'
 
 export const GetReportRatingsSchema = z
   .object({ deviceId: z.uuid().optional(), emulatorId: z.uuid().optional() })
@@ -10,3 +17,61 @@ export const ReportRatingsSchema = z.array(
 
 export type ReportRatingFilters = z.output<typeof GetReportRatingsSchema>
 export type ReportRatings = z.output<typeof ReportRatingsSchema>
+
+export const GetWellRatedGamesSchema = z
+  .object({
+    deviceId: z.uuid().optional(),
+    emulatorId: z.uuid().optional(),
+    systemId: z.uuid().optional(),
+    limit: z.number().int().min(1).max(20).default(7),
+  })
+  .prefault({})
+
+export const WellRatedGamesSchema = z.object({
+  scope: HardwareScopeSchema,
+  hardwareName: z.string().nullable().describe('The device or chip of the scope'),
+  games: z.array(
+    z.object({
+      game: z.object({
+        id: z.uuid(),
+        title: z.string(),
+        imageUrl: z.string().nullable(),
+        boxartUrl: z.string().nullable(),
+        bannerUrl: z.string().nullable(),
+        system: z.object({ id: z.uuid(), name: z.string(), key: z.string().nullable() }),
+      }),
+      rating: RatingSchema,
+      reportCount: ReportCountSchema,
+    }),
+  ),
+})
+
+export const GetDeviceSystemsSchema = z.object({ deviceId: z.uuid() })
+
+export const DeviceSystemsSchema = z.array(
+  RatingShareSchema.extend({
+    id: z.uuid(),
+    name: z.string(),
+    bestEmulator: RatedEmulatorSchema.nullable(),
+  }),
+)
+
+export const GetEmulatorSettingsSchema = z.object({ emulatorId: z.uuid() })
+
+export const EmulatorSettingsSchema = z.object({
+  reportCount: ReportCountSchema.describe('Reports that say Great or better'),
+  settings: z.array(
+    z.object({
+      id: z.uuid(),
+      label: z.string(),
+      value: z.string(),
+      count: ReportCountSchema.describe('Reports with this value'),
+      total: ReportCountSchema.describe('Reports that answer this setting'),
+    }),
+  ),
+})
+
+export type WellRatedGamesInput = z.output<typeof GetWellRatedGamesSchema>
+export type WellRatedGames = z.output<typeof WellRatedGamesSchema>
+export type DeviceSystems = z.output<typeof DeviceSystemsSchema>
+export type EmulatorSettings = z.output<typeof EmulatorSettingsSchema>

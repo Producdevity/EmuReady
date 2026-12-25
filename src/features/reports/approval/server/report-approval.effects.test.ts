@@ -7,7 +7,7 @@ import { completeReportApproval } from './report-approval.effects'
 vi.mock('@/server/cache/invalidation', () => ({ invalidateReportsSeo: vi.fn() }))
 vi.mock('@/server/utils/cache/instances', () => ({
   listingStatsCache: { delete: vi.fn() },
-  reportRatingsCache: { clear: vi.fn() },
+  clearRatingCaches: vi.fn(),
   steamBatchQueryCache: { clear: vi.fn() },
   invalidateCatalogCompatibilityCacheForDevice: vi.fn(),
   invalidateReportVerdictsForGame: vi.fn(),

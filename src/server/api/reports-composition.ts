@@ -9,6 +9,8 @@ import {
   createReportFlagService,
   type FlagRejection,
 } from '@/features/reports/flag/server/report-flag.service'
+import { GameAnswerRepository } from '@/features/reports/game-reports/server/game-answer.repository'
+import { GameAnswerService } from '@/features/reports/game-reports/server/game-answer.service'
 import { GameReportFacetsRepository } from '@/features/reports/game-reports/server/game-report-facets.repository'
 import { GameReportListService } from '@/features/reports/game-reports/server/game-report-list.service'
 import { GameReportsService } from '@/features/reports/game-reports/server/game-reports.service'
@@ -27,6 +29,10 @@ export function reportLists(prisma: PrismaClient) {
 
 export function gameReportLists(prisma: PrismaClient) {
   return new GameReportListService(reportLists(prisma), new GameReportFacetsRepository(prisma))
+}
+
+export function gameAnswers(prisma: PrismaClient) {
+  return new GameAnswerService(new GameAnswerRepository(prisma), createUserBlockService(prisma))
 }
 
 export function mobileGameReports(prisma: PrismaClient) {

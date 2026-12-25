@@ -1,13 +1,13 @@
 import { afterAll, beforeAll, describe, expect, it, onTestFinished } from 'vitest'
 import { createGameReportsRouter } from '@/features/reports/game-reports/server/game-reports.router'
-import { gameReportLists } from '@/server/api/reports-composition'
+import { gameAnswers, gameReportLists } from '@/server/api/reports-composition'
 import { calculateWilsonScore } from '@/utils/wilson-score'
 import { ApprovalStatus, PcOs, Role, type User } from '@orm/client'
 import { createRepositoryFixtures } from './repository.fixtures'
 
 const fixtures = createRepositoryFixtures('game-report-list')
 const db = fixtures.db
-const router = createGameReportsRouter(gameReportLists)
+const router = createGameReportsRouter(gameReportLists, gameAnswers)
 
 type Caller = ReturnType<typeof router.createCaller>
 
