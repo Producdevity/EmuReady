@@ -41,7 +41,7 @@ function Main(props: PropsWithChildren) {
   }
 
   return (
-    <main ref={mainRef} className="flex flex-1 flex-col">
+    <main ref={mainRef} className="flex min-h-[calc(100dvh-var(--header-height))] flex-1 flex-col">
       <ErrorBoundary
         fallbackRender={isReloading ? renderReloading : renderCrash}
         onReset={handleReset}
