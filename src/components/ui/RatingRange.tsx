@@ -60,19 +60,18 @@ export function RatingRange(props: Props) {
       <h2 className="mb-3 flex items-center gap-3 leading-6 font-semibold">
         <span className="mr-auto">Rating</span>
         <span aria-live="polite">{shownRatingsText(shown, nameOf)}</span>
-        {shown.length > 0 && (
-          <button
-            type="button"
-            aria-label="Clear Rating"
-            onClick={() => {
-              change([])
-              finish()
-            }}
-            className="-my-2.5 -mr-3.5 -ml-3 grid size-11 shrink-0 cursor-pointer place-items-center rounded-control hover:text-accent focus-visible:-outline-offset-3"
-          >
-            <X aria-hidden className="size-4.5" />
-          </button>
-        )}
+        <button
+          type="button"
+          aria-label="Clear Rating"
+          disabled={shown.length === 0}
+          onClick={() => {
+            change([])
+            finish()
+          }}
+          className="-my-2.5 -mr-3.5 -ml-3 grid size-11 shrink-0 cursor-pointer place-items-center rounded-control hover:text-accent focus-visible:-outline-offset-3 disabled:pointer-events-none disabled:opacity-35"
+        >
+          <X aria-hidden className="size-4.5" />
+        </button>
       </h2>
       <RatingMatrix
         ratings={ratings}
