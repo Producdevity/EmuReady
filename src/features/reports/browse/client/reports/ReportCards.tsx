@@ -36,7 +36,12 @@ export function ReportCards(props: Props) {
             data-item={report.id}
             className="relative flex gap-3 px-3.5 py-3 first:rounded-t-[inherit] last:rounded-b-[inherit]"
           >
-            <Cover title={report.game.title} src={getGameImageUrl(report.game)} size="sm" />
+            <Cover
+              title={report.game.title}
+              src={getGameImageUrl(report.game)}
+              size="sm"
+              className="self-start"
+            />
             <div className="min-w-0 flex-1 text-sm leading-5 text-soft">
               <div className="flex gap-3">
                 <div className="min-w-0 flex-1">
