@@ -1,0 +1,103 @@
+import { useState } from 'react'
+import { type UserProfile } from '@/app/users/[id]/user-profile'
+import { Modal, RatingMatrix } from '@/components/ui'
+import { api } from '@/lib/api'
+import { formatCountLabel } from '@/utils/text'
+import { FollowedGames } from './FollowedGames'
+import { FollowList } from './FollowList'
+import { StatButton } from './StatButton'
+
+type OpenList = 'followers' | 'following' | 'games'
+
+interface Props {
+  user: UserProfile
+  /** The device the reports are narrowed to. */
+  deviceId?: string
+}
+
+export function UserStats(props: Props) {
+  const { user } = props
+  const [openList, setOpenList] = useState<OpenList | null>(null)
+  const followCountsQuery = api.social.getFollowCounts.useQuery({ userId: user.id })
+  const followedGamesQuery = api.gameFollows.getGameFollowCount.useQuery({ userId: user.id })
+
+  const followers = followCountsQuery.data?.followersCount ?? user._count.followers
+  const following = followCountsQuery.data?.followingCount ?? user._count.following
+  const games =
+    followedGamesQuery.data?.visibility === 'visible'
+      ? followedGamesQuery.data.counts.followedGames
+      : null
+  const { contributionSummary: contributions, voteSummary: votes } = user
+
+  const facts: string[] = []
+  if (votes && votes.total > 0) {
+    const helpful = Math.round((votes.upvotes / votes.total) * 100)
+    facts.push(`${formatCountLabel('vote', votes.total)} received, ${helpful}% helpful.`)
+  }
+  if (contributions && contributions.games > 0) {
+    facts.push(`${formatCountLabel('game', contributions.games)} added.`)
+  }
+
+  function close() {
+    setOpenList(null)
+  }
+
+  const deviceLabel = user.filterOptions.devices.find(({ id }) => id === props.deviceId)?.label
+
+  return (
+    <>
+      <div className="flex divide-x divide-line rounded-card bg-card-face shadow-raised">
+        <StatButton
+          label={followers === 1 ? 'Follower' : 'Followers'}
+          count={followers}
+          onClick={() => setOpenList('followers')}
+        />
+        <StatButton label="Following" count={following} onClick={() => setOpenList('following')} />
+        {games !== null && (
+          <StatButton
+            label={games === 1 ? 'Game' : 'Games'}
+            count={games}
+            onClick={() => setOpenList('games')}
+          />
+        )}
+      </div>
+
+      {user.ratings.some((rating) => rating.count > 0) && (
+        <section className="rounded-card bg-well px-4.5 pt-4 pb-4 shadow-sunken desk:px-6">
+          <h2 className="mb-4 font-semibold">
+            {deviceLabel ? `Handheld ratings, ${deviceLabel}` : 'Handheld ratings'}
+          </h2>
+          <RatingMatrix ratings={user.ratings} rows={8} dotsPerRow={3} className="max-w-100" />
+        </section>
+      )}
+
+      {facts.length > 0 && <p className="px-1 text-soft">{facts.join(' ')}</p>}
+
+      <Modal
+        isOpen={openList === 'followers'}
+        onClose={close}
+        title={followers === 1 ? '1 follower' : `${formatCount(followers)} followers`}
+      >
+        <FollowList userId={user.id} type="followers" />
+      </Modal>
+      <Modal
+        isOpen={openList === 'following'}
+        onClose={close}
+        title={`${formatCount(following)} following`}
+      >
+        <FollowList userId={user.id} type="following" />
+      </Modal>
+      <Modal
+        isOpen={openList === 'games'}
+        onClose={close}
+        title={games === 1 ? '1 game followed' : `${formatCount(games ?? 0)} games followed`}
+      >
+        <FollowedGames userId={user.id} />
+      </Modal>
+    </>
+  )
+}
+
+function formatCount(count = 0) {
+  return count.toLocaleString('en')
+}

@@ -1,4 +1,5 @@
 import { Button } from '@/components/ui'
+import { cn } from '@/lib/utils'
 import { USAGE_ROW_STYLES, type UsageLevel } from './usage-row.styles'
 
 interface Props {
@@ -12,16 +13,14 @@ interface Props {
 }
 
 export function UsageLimitRow(props: Props) {
-  const styles = USAGE_ROW_STYLES[props.level]
-
   return (
-    <tr className={styles.row}>
+    <tr className="border-t border-line">
       <td
         colSpan={3}
-        className={`py-2 pr-4 text-sm text-gray-500 dark:text-gray-400 ${styles.indent}`}
+        className={cn('py-3 pr-4 text-sm text-soft', USAGE_ROW_STYLES[props.level].indent)}
       >
         <div className="flex flex-wrap items-center gap-3">
-          <output>{`Showing ${props.shown.toLocaleString()} of ${props.total.toLocaleString()} ${props.noun}`}</output>
+          <output>{`Showing ${props.shown.toLocaleString('en')} of ${props.total.toLocaleString('en')} ${props.noun}`}</output>
           {props.canShowMore ? (
             <Button
               size="sm"

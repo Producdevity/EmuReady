@@ -1,4 +1,5 @@
 import { NOT_DELETED } from '@/server/persistence/soft-delete.prisma'
+import { activeBanWhere } from '@/server/persistence/user-bans.prisma'
 import { Prisma } from '@orm'
 import { type ProfileCountsWhere } from './user-query.prisma'
 
@@ -85,6 +86,14 @@ export function publicProfileSelect(counts: ProfileCountsWhere) {
   } satisfies Prisma.UserSelect
 }
 
+const PROFILE_GAME_SELECT = {
+  title: true,
+  imageUrl: true,
+  boxartUrl: true,
+  bannerUrl: true,
+  system: { select: { id: true, name: true, key: true } },
+} satisfies Prisma.GameSelect
+
 export const USER_PROFILE_REPORT_SELECT = {
   id: true,
   createdAt: true,
@@ -92,18 +101,14 @@ export const USER_PROFILE_REPORT_SELECT = {
   successRate: true,
   voteCount: true,
   device: { select: { brand: { select: { id: true, name: true } }, modelName: true } },
-  game: {
-    select: { title: true, system: { select: { id: true, name: true, key: true } } },
-  },
+  game: { select: PROFILE_GAME_SELECT },
   emulator: { select: { name: true } },
   performance: { select: { label: true, rank: true, description: true } },
 } satisfies Prisma.ListingSelect
 
 const PROFILE_VOTED_REPORT_FIELDS = {
   id: true,
-  game: {
-    select: { title: true, system: { select: { id: true, name: true, key: true } } },
-  },
+  game: { select: PROFILE_GAME_SELECT },
   emulator: { select: { name: true } },
   performance: { select: { label: true, rank: true, description: true } },
 } as const
@@ -146,18 +151,16 @@ export const USER_PROFILE_PC_REPORT_SELECT = {
   voteCount: true,
   cpu: { select: { modelName: true, brand: { select: { name: true } } } },
   gpu: { select: { modelName: true, brand: { select: { name: true } } } },
-  game: {
-    select: { title: true, system: { select: { id: true, name: true, key: true } } },
-  },
+  game: { select: PROFILE_GAME_SELECT },
   emulator: { select: { name: true } },
   performance: { select: { label: true, rank: true, description: true } },
 } satisfies Prisma.PcListingSelect
 
 export const USER_PROFILE_DEVICE_SELECT = {
-  device: {
-    select: { id: true, modelName: true, brand: { select: { name: true } } },
-  },
-} satisfies Prisma.ListingSelect
+  id: true,
+  modelName: true,
+  brand: { select: { name: true } },
+} satisfies Prisma.DeviceSelect
 
 export const USER_PROFILE_EMULATOR_SELECT = {
   emulator: { select: { name: true } },
@@ -178,26 +181,30 @@ export const USER_UPDATE_SOURCE_SELECT = {
 
 export const USER_UPDATE_RESULT_SELECT = { name: true, bio: true } satisfies Prisma.UserSelect
 
-export const USER_ADMIN_LIST_SELECT = {
-  id: true,
-  name: true,
-  email: true,
-  role: true,
-  trustScore: true,
-  createdAt: true,
-  _count: {
-    select: {
-      listings: { where: NOT_DELETED },
-      pcListings: { where: NOT_DELETED },
-      votes: true,
-      pcListingVotes: true,
-      comments: true,
-      pcListingComments: true,
-      followers: true,
-      following: true,
+export function userAdminListSelect() {
+  return {
+    id: true,
+    name: true,
+    email: true,
+    profileImage: true,
+    role: true,
+    trustScore: true,
+    createdAt: true,
+    userBans: { where: activeBanWhere(), select: { id: true }, take: 1 },
+    _count: {
+      select: {
+        listings: { where: NOT_DELETED },
+        pcListings: { where: NOT_DELETED },
+        votes: true,
+        pcListingVotes: true,
+        comments: true,
+        pcListingComments: true,
+        followers: true,
+        following: true,
+      },
     },
-  },
-} satisfies Prisma.UserSelect
+  } satisfies Prisma.UserSelect
+}
 
 export const USER_ROLE_TARGET_SELECT = { id: true, role: true } satisfies Prisma.UserSelect
 

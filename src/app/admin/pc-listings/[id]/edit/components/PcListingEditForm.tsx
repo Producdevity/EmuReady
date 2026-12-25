@@ -6,10 +6,11 @@ import { useController, useForm, useWatch } from 'react-hook-form'
 import { type z } from 'zod'
 import {
   AdminAutocompleteField,
-  AdminCustomFieldsSection,
   AdminNotesField,
   AdminReportEditLayout,
+  AdminSettingsFields,
   AdminStatusField,
+  countReportChanges,
   FormValidationSummary,
   keepAuthorAnswers,
 } from '@/app/admin/components/report-edit'
@@ -17,7 +18,6 @@ import { RatingField } from '@/app/listings/components/shared/fields/RatingField
 import { reportFormResolver } from '@/app/listings/components/shared/reportFormResolver'
 import { useEmulatorCustomFields } from '@/app/listings/hooks/useEmulatorCustomFields'
 import { PcSystemFields } from '@/app/pc-listings/components/PcSystemFields'
-import { REPORT_KINDS } from '@/data/report-kinds'
 import { useEmulatorOptions } from '@/features/emulators/client/hooks/useEmulatorOptions'
 import { toGameOption, useGameOptions } from '@/features/games/client/hooks/useGameOptions'
 import { toCpuOption, useCpuOptions } from '@/features/hardware/cpu/client/hooks/useCpuOptions'
@@ -25,21 +25,19 @@ import { toGpuOption, useGpuOptions } from '@/features/hardware/gpu/client/hooks
 import { UpdatePcReportAdminSchema } from '@/features/reports/approval/shared/report-admin-edit.schemas'
 import { PcMemoryFieldSchema } from '@/features/reports/shared/report-input.schemas'
 import { api } from '@/lib/api'
-import { logger } from '@/lib/logger'
-import toast from '@/lib/toast'
 import { type RouterOutput } from '@/types/trpc'
-import getErrorMessage from '@/utils/getErrorMessage'
+import { runWithToast } from '@/utils/runWithToast'
 
 const LIST_HREF = '/admin/pc-listings'
 const FIELD_LABELS: Record<string, string> = {
   gameId: 'Game',
-  cpuId: 'CPU',
-  gpuId: 'GPU',
+  cpuId: 'Processor',
+  gpuId: 'Graphics card',
   emulatorId: 'Emulator',
   performanceId: 'Rating',
-  memorySize: 'RAM',
-  os: 'Operating System',
-  osVersion: 'OS Version',
+  memorySize: 'Memory',
+  os: 'Operating system',
+  osVersion: 'Version of the operating system',
   status: 'Status',
   notes: 'Note',
 }
@@ -55,6 +53,7 @@ interface Props {
 }
 
 function PcListingEditForm(props: Props) {
+  const { pcListing: report } = props
   const router = useRouter()
   const utils = api.useUtils()
   const performanceScalesQuery = api.performanceScales.get.useQuery()
@@ -63,40 +62,28 @@ function PcListingEditForm(props: Props) {
   const gpuOptions = useGpuOptions()
   const emulatorOptions = useEmulatorOptions()
 
-  const updateMutation = api.pcListings.updateAdmin.useMutation({
-    onSuccess: async () => {
-      toast.success(`${REPORT_KINDS.pc.label} updated`)
-      await Promise.all([
-        utils.pcListings.getAll.invalidate(),
-        utils.pcListings.getForEdit.invalidate({ id: props.pcListing.id }),
-      ])
-      router.push(LIST_HREF)
-    },
-    onError: (error) => {
-      logger.error('Failed to update PC report:', error)
-      toast.error(`Failed to update the ${REPORT_KINDS.pc.label}: ${getErrorMessage(error)}`)
-    },
-  })
+  const updateMutation = api.pcListings.updateAdmin.useMutation()
 
+  const stored: Values = {
+    id: report.id,
+    gameId: report.gameId,
+    cpuId: report.cpuId,
+    gpuId: report.gpuId,
+    emulatorId: report.emulatorId,
+    performanceId: report.performanceId,
+    memorySize: report.memorySize,
+    os: report.os,
+    osVersion: report.osVersion,
+    notes: report.notes ?? '',
+    status: report.status,
+    customFieldValues: report.customFieldValues.map((answer) => ({
+      customFieldDefinitionId: answer.customFieldDefinition.id,
+      value: answer.value,
+    })),
+  }
   const form = useForm<Values, unknown, z.output<typeof FormSchema>>({
     resolver: reportFormResolver(FormSchema),
-    defaultValues: {
-      id: props.pcListing.id,
-      gameId: props.pcListing.gameId,
-      cpuId: props.pcListing.cpuId,
-      gpuId: props.pcListing.gpuId,
-      emulatorId: props.pcListing.emulatorId,
-      performanceId: props.pcListing.performanceId,
-      memorySize: props.pcListing.memorySize,
-      os: props.pcListing.os,
-      osVersion: props.pcListing.osVersion,
-      notes: props.pcListing.notes ?? '',
-      status: props.pcListing.status,
-      customFieldValues: props.pcListing.customFieldValues.map((answer) => ({
-        customFieldDefinitionId: answer.customFieldDefinition.id,
-        value: answer.value,
-      })),
-    },
+    defaultValues: stored,
   })
   const game = useController({ control: form.control, name: 'gameId' })
   const cpu = useController({ control: form.control, name: 'cpuId' })
@@ -109,8 +96,9 @@ function PcListingEditForm(props: Props) {
   const notes = useController({ control: form.control, name: 'notes' })
 
   const emulatorId = useWatch({ control: form.control, name: 'emulatorId' })
-  const { fields: customFields } = useEmulatorCustomFields(emulatorId)
-  const answers = useWatch({ control: form.control, name: 'customFieldValues' })
+  const settings = useEmulatorCustomFields(emulatorId)
+  const customFields = settings.fields
+  const values = useWatch({ control: form.control, compute: (current: Values) => current })
   const { getValues, setValue } = form
 
   useEffect(() => {
@@ -118,76 +106,88 @@ function PcListingEditForm(props: Props) {
     setValue('customFieldValues', keepAuthorAnswers(customFields, getValues('customFieldValues')))
   }, [customFields, getValues, setValue])
 
+  async function save(edited: Parameters<typeof updateMutation.mutateAsync>[0]) {
+    const isSaved = await runWithToast(async () => {
+      await updateMutation.mutateAsync(edited)
+      return 'Report saved.'
+    }, 'Failed to save the report')
+    if (!isSaved) return
+    await utils.pcListings.invalidate()
+    router.push(LIST_HREF)
+  }
+
   return (
     <AdminReportEditLayout
-      report={props.pcListing}
-      cancelHref={LIST_HREF}
-      isSubmitting={updateMutation.isPending}
-      isDirty={form.formState.isDirty}
-      onSubmit={form.handleSubmit((values) =>
-        updateMutation.mutate({ ...values, id: props.pcListing.id }),
-      )}
-    >
-      <AdminAutocompleteField
-        label="Game"
-        binding={game}
-        options={gameOptions}
-        selectedOption={toGameOption(props.pcListing.game)}
-        placeholder="Search for a game..."
-        required
-      />
+      changeCount={countReportChanges(stored, values)}
+      isSaving={updateMutation.isPending}
+      onSubmit={form.handleSubmit((edited) => save({ ...edited, id: report.id }))}
+      onCancel={() => router.push(LIST_HREF)}
+      facts={
+        <>
+          <AdminAutocompleteField
+            label="Game"
+            binding={game}
+            options={gameOptions}
+            selectedOption={toGameOption(report.game)}
+            placeholder="Search games"
+            required
+          />
 
-      <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
-        <AdminAutocompleteField
-          label="CPU"
-          binding={cpu}
-          options={cpuOptions}
-          selectedOption={toCpuOption(props.pcListing.cpu)}
-          placeholder="Search for a CPU..."
-          required
+          <AdminAutocompleteField
+            label="Processor"
+            binding={cpu}
+            options={cpuOptions}
+            selectedOption={toCpuOption(report.cpu)}
+            placeholder="Search processors"
+            required
+          />
+          <AdminAutocompleteField
+            label="Graphics card"
+            binding={gpu}
+            options={gpuOptions}
+            selectedOption={report.gpu ? toGpuOption(report.gpu) : null}
+            placeholder="Search graphics cards"
+          />
+          <AdminAutocompleteField
+            label="Emulator"
+            binding={emulator}
+            options={emulatorOptions}
+            selectedOption={{ id: report.emulator.id, name: report.emulator.name }}
+            placeholder="Search emulators"
+            hint="Answers with the same setting are kept when you change it."
+            required
+          />
+          <PcSystemFields memorySize={memorySize} os={os} osVersion={osVersion} />
+
+          <AdminStatusField binding={status} />
+        </>
+      }
+      rating={
+        <RatingField
+          control={form.control}
+          name="performanceId"
+          scales={performanceScalesQuery.data}
+          errorMessage={form.formState.errors.performanceId?.message}
         />
-        <AdminAutocompleteField
-          label="GPU (optional for integrated graphics)"
-          binding={gpu}
-          options={gpuOptions}
-          selectedOption={props.pcListing.gpu ? toGpuOption(props.pcListing.gpu) : null}
-          placeholder="Search for a GPU..."
+      }
+      note={<AdminNotesField binding={notes} />}
+      settings={
+        <AdminSettingsFields
+          settings={settings}
+          answers={values.customFieldValues}
+          control={form.control}
+          answerName={(index) => `customFieldValues.${index}.value` as const}
+          answerError={(index) => form.formState.errors.customFieldValues?.[index]?.value?.message}
         />
-        <AdminAutocompleteField
-          label="Emulator"
-          binding={emulator}
-          options={emulatorOptions}
-          selectedOption={{ id: props.pcListing.emulator.id, name: props.pcListing.emulator.name }}
-          placeholder="Search for an emulator..."
-          required
+      }
+      errorSummary={
+        <FormValidationSummary
+          errors={form.formState.errors}
+          customFieldDefinitions={customFields}
+          fieldLabels={FIELD_LABELS}
         />
-        <PcSystemFields memorySize={memorySize} os={os} osVersion={osVersion} />
-      </div>
-
-      <RatingField
-        control={form.control}
-        name="performanceId"
-        scales={performanceScalesQuery.data}
-        errorMessage={form.formState.errors.performanceId?.message}
-      />
-      <AdminStatusField binding={status} />
-
-      <AdminNotesField binding={notes} />
-
-      <AdminCustomFieldsSection
-        fields={customFields}
-        answers={answers}
-        control={form.control}
-        answerName={(index) => `customFieldValues.${index}.value` as const}
-        answerError={(index) => form.formState.errors.customFieldValues?.[index]?.value?.message}
-      />
-
-      <FormValidationSummary
-        errors={form.formState.errors}
-        customFieldDefinitions={customFields}
-        fieldLabels={FIELD_LABELS}
-      />
-    </AdminReportEditLayout>
+      }
+    />
   )
 }
 

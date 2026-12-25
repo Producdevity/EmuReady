@@ -10,8 +10,10 @@ import {
   VERIFIED_DEVELOPER_SUBJECT_SELECT,
   VERIFIED_EMULATOR_SELECT,
   VERIFIED_PAIR_SELECT,
+  verifiedDeveloperOrderBy,
   verifiedDeveloperWhere,
   type VerifiedDeveloperFilters,
+  type VerifiedDeveloperSort,
 } from '@/server/persistence/verified-developer.prisma'
 
 interface DeveloperEmulatorPair {
@@ -74,13 +76,17 @@ export class VerifiedDeveloperRepository extends PrismaRepository {
     return new VerifiedDeveloperPairs(rows)
   }
 
-  async page(filters: VerifiedDeveloperFilters, page: { skip: number; take: number }) {
+  async page(
+    filters: VerifiedDeveloperFilters,
+    sort: VerifiedDeveloperSort,
+    page: { skip: number; take: number },
+  ) {
     const where = verifiedDeveloperWhere(filters)
     const [records, total] = await Promise.all([
       this.prisma.verifiedDeveloper.findMany({
         where,
         select: VERIFIED_DEVELOPER_SELECT,
-        orderBy: VERIFIED_DEVELOPER_ORDER,
+        orderBy: verifiedDeveloperOrderBy(sort),
         skip: page.skip,
         take: page.take,
       }),

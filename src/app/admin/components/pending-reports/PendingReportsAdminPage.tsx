@@ -1,74 +1,50 @@
 'use client'
 
-import { Clock } from 'lucide-react'
+import { Gamepad2 } from 'lucide-react'
 import Link from 'next/link'
-import { useRouter } from 'next/navigation'
-import { useMemo, useState } from 'react'
-import {
-  type ReportHardwareColumn,
-  type ReportPagination,
-  type ReportStats,
-} from '@/app/admin/components/report-table.types'
+import { type ReactNode, useState } from 'react'
+import { BulkRejectDialog } from '@/app/admin/components/BulkRejectDialog'
+import { GameCover } from '@/app/admin/components/GameCover'
+import { type ReportStats } from '@/app/admin/components/report-stats'
+import { ADMIN_ROUTES } from '@/app/admin/config/routes'
 import { confirmBulkApproval } from '@/app/admin/utils'
 import {
-  AdminErrorState,
-  AdminNotificationBanner,
-  AdminPageLayout,
-  AdminSearchFilters,
-  AdminStatsDisplay,
-  AdminTableContainer,
-  AdminTableNoResults,
+  AdminNotice,
+  AdminPage,
+  type AdminListQuery,
+  type AdminPagination,
+  AdminToolbar,
+  BulkBar,
   ReviewRiskAutoRejectPanel,
-  ReviewRiskFilterButton,
-  ReviewRiskIndicator,
+  SplitList,
 } from '@/components/admin'
 import {
+  getHighestReviewRiskSeverity,
+  getReviewRiskGroups,
   type OpenReview,
   ReviewReportDialog,
   type ReviewSource,
 } from '@/components/compatibility/review'
-import { EmulatorIcon, SystemIcon } from '@/components/icons'
 import {
-  ApproveButton,
-  BulkActions,
-  Checkbox,
-  ColumnVisibilityControl,
-  DisplayToggleButton,
-  ImageRenderer,
-  LoadingSpinner,
-  Pagination,
-  RejectButton,
-  SortableHeader,
+  Button,
+  FilterSelect,
+  PerformanceBadge,
+  SegmentedControl,
   useConfirmDialog,
-  ViewButton,
-  ViewUserButton,
 } from '@/components/ui'
-import { REPORT_KINDS } from '@/data/report-kinds'
-import storageKeys from '@/data/storageKeys'
-import {
-  type ColumnDefinition,
-  useColumnVisibility,
-  useEmulatorLogos,
-  useLocalStorage,
-} from '@/hooks'
+import { REPORT_KINDS, reportHref } from '@/data/report-kinds'
+import { useOpenEntry, useSortSelect } from '@/hooks/admin'
 import { type ReportType } from '@/lib/analytics'
 import { api } from '@/lib/api'
-import { logger } from '@/lib/logger'
-import toast from '@/lib/toast'
-import { BooleanPreferenceSchema } from '@/schemas/preferences'
-import getErrorMessage from '@/utils/getErrorMessage'
-import getImageUrl from '@/utils/getImageUrl'
 import { hasPermission, PERMISSIONS } from '@/utils/permission-system'
+import { runWithToast } from '@/utils/runWithToast'
 import { formatCountLabel } from '@/utils/text'
 import { ApprovalStatus } from '@orm'
-import { SubmittedAt } from './SubmittedAt'
+import { PendingReportCard } from './PendingReportCard'
+import { RiskIcon } from './RiskIcon'
 import { type PendingReportsState } from './usePendingReportsState'
 
-type PendingReport = ReviewSource & {
-  id: string
-  game: { system: { key: string | null } }
-  emulator: { logo: string | null }
-}
+type PendingReport = ReviewSource & { id: string }
 
 interface ServerMessage {
   message: string
@@ -79,17 +55,17 @@ const RISK_SCOPES: Record<ReportType, 'handheld' | 'PC'> = { handheld: 'handheld
 interface Props<TReport extends PendingReport, THardwareSortField extends string> {
   reportType: ReportType
   state: PendingReportsState<THardwareSortField>
-  storageKey: string
-  hardwareColumns: ReportHardwareColumn<TReport, THardwareSortField>[]
-  reportHref: (reportId: string) => string
+  hardwareSorts: readonly { field: THardwareSortField; label: string }[]
+  getHardware: (report: TReport) => { label: string; value: string }[]
+  /** Facts of other reports that help with the decision. */
+  renderContext?: (report: TReport) => ReactNode
   queue: {
-    reports: TReport[]
-    pagination?: ReportPagination
-    isPending: boolean
-    errorMessage: string | null
-    onRetry: () => void
+    reports: TReport[] | undefined
+    pagination?: AdminPagination
+    query: AdminListQuery
   }
-  stats: { data?: ReportStats; isPending: boolean }
+  stats: ReportStats | undefined
+  riskCount: number | undefined
   autoRejectPreview: {
     eligibleCount?: number
     reviewRiskQueueCount?: number
@@ -106,67 +82,38 @@ interface Props<TReport extends PendingReport, THardwareSortField extends string
   refresh: () => Promise<unknown>
 }
 
-function buildColumns<TReport>(
-  hardwareColumns: ReportHardwareColumn<TReport, string>[],
-): ColumnDefinition[] {
-  return [
-    { key: 'thumbnail', label: 'Thumbnail', defaultVisible: true },
-    { key: 'game', label: 'Game', defaultVisible: true },
-    { key: 'system', label: 'System', defaultVisible: true },
-    { key: 'author', label: 'Author', defaultVisible: true },
-    ...hardwareColumns.map((column) => ({
-      key: column.key,
-      label: column.label,
-      defaultVisible: column.defaultVisible,
-    })),
-    { key: 'emulator', label: 'Emulator', defaultVisible: true },
-    { key: 'submittedAt', label: 'Submitted', defaultVisible: false },
-    { key: 'actions', label: 'Actions', alwaysVisible: true },
-  ]
-}
-
-function formatOptionalCountLabel(word: string, count: number | undefined): string {
-  return count === undefined ? 'Loading...' : formatCountLabel(word, count)
+function withCount(label: string, count: number | undefined) {
+  return count === undefined ? label : `${label} ${count.toLocaleString('en')}`
 }
 
 export function PendingReportsAdminPage<
   TReport extends PendingReport,
   THardwareSortField extends string,
 >(props: Props<TReport, THardwareSortField>) {
-  const router = useRouter()
-  const copy = REPORT_KINDS[props.reportType]
-  const table = props.state.table
-  const columns = useMemo(() => buildColumns(props.hardwareColumns), [props.hardwareColumns])
-  const columnVisibility = useColumnVisibility(columns, { storageKey: props.storageKey })
-  const [showSystemIcons, setShowSystemIcons, isSystemIconsHydrated] = useLocalStorage(
-    storageKeys.showSystemIcons,
-    true,
-    BooleanPreferenceSchema,
-  )
-  const emulatorLogos = useEmulatorLogos()
-  const gameStatsQuery = api.games.stats.useQuery()
+  const { reportType, state } = props
+  const { table, selection } = state
+  const { reports, pagination } = props.queue
+  const copy = REPORT_KINDS[reportType]
+  const { isRiskOnly } = state
+  const permissions = state.currentUser?.permissions
+  const canViewStatistics = hasPermission(permissions, PERMISSIONS.VIEW_STATISTICS)
+  const canEdit = hasPermission(permissions, PERMISSIONS.APPROVE_LISTINGS)
+  const canApproveGames = hasPermission(permissions, PERMISSIONS.APPROVE_GAMES)
+  const gameStatsQuery = api.games.stats.useQuery(undefined, {
+    enabled: canViewStatistics && canApproveGames,
+  })
+  const pendingGames = gameStatsQuery.data?.pending ?? 0
+  const sortSelect = useSortSelect(table, state.sortFields)
+  const openEntry = useOpenEntry(reports)
   const [review, setReview] = useState<OpenReview<TReport> | null>(null)
+  const [isRejecting, setIsRejecting] = useState(false)
+  const [isBulkRunning, setIsBulkRunning] = useState(false)
   const confirm = useConfirmDialog()
 
-  const permissions = props.state.currentUser?.permissions
-  const canApprove = hasPermission(permissions, PERMISSIONS.APPROVE_LISTINGS)
-  const canViewUsers = hasPermission(permissions, PERMISSIONS.MANAGE_USERS)
-  const reports = props.queue.reports
-  const selectedIds = props.state.selectedIds
-  const isRiskOnly = props.state.reviewRiskFilter.isRiskOnly
-
-  async function run(action: () => Promise<ServerMessage | string>, failure: string) {
-    try {
-      const result = await action()
-      toast.success(typeof result === 'string' ? result : result.message)
-      return true
-    } catch (error) {
-      logger.error(`${failure}:`, error)
-      toast.error(`${failure}: ${getErrorMessage(error)}`)
-      return false
-    } finally {
-      await props.refresh()
-    }
+  async function run(action: () => Promise<string>, failure: string) {
+    const succeeded = await runWithToast(action, failure)
+    await props.refresh()
+    return succeeded
   }
 
   async function submitReview({ report, decision }: OpenReview<TReport>, notes?: string) {
@@ -182,403 +129,228 @@ export function PendingReportsAdminPage<
           await props.reject(report.id, notes)
           return `${copy.label} rejected.`
         }, `Failed to reject ${copy.noun}`)
-    if (succeeded) setReview(null)
+    if (!succeeded) return
+    setReview(null)
+    openEntry.openNextAfter(report.id)
   }
 
-  async function bulkApprove(reportIds: string[]) {
-    const confirmed = await confirmBulkApproval(reports, reportIds, confirm, `${copy.noun}s`)
+  function approve(report: TReport) {
+    const approval = { report, decision: ApprovalStatus.APPROVED }
+    if (getHighestReviewRiskSeverity(getReviewRiskGroups(report))) setReview(approval)
+    else void submitReview(approval)
+  }
+
+  async function bulkApprove() {
+    const confirmed = await confirmBulkApproval(reports ?? [], selection.ids, confirm, copy.noun)
     if (!confirmed) return
+    setIsBulkRunning(true)
     const succeeded = await run(
-      () => props.bulkApprove(reportIds),
+      async () => (await props.bulkApprove(selection.ids)).message,
       `Failed to approve the selected ${copy.noun}s`,
     )
-    if (succeeded) props.state.setSelectedIds([])
+    setIsBulkRunning(false)
+    if (succeeded) selection.set([])
   }
 
-  async function bulkReject(reportIds: string[], notes?: string) {
+  async function bulkReject(notes: string | undefined) {
+    setIsBulkRunning(true)
     const succeeded = await run(
-      () => props.bulkReject(reportIds, notes),
+      async () => (await props.bulkReject(selection.ids, notes)).message,
       `Failed to reject the selected ${copy.noun}s`,
     )
-    if (succeeded) props.state.setSelectedIds([])
+    setIsBulkRunning(false)
+    if (!succeeded) return
+    selection.set([])
+    setIsRejecting(false)
   }
 
   async function autoRejectRiskyReports() {
-    if (props.autoRejectPreview.isError) {
-      toast.error('Failed to load the auto-reject count. Please refresh and try again.')
-      return
-    }
     const eligibleCount = props.autoRejectPreview.eligibleCount ?? 0
-    if (eligibleCount === 0) {
-      toast.warning(`No ${copy.noun}s currently match the auto-reject rule.`)
-      return
-    }
-
     const eligibleLabel = formatCountLabel(copy.noun, eligibleCount)
     const confirmed = await confirm({
       title: `Reject ${eligibleLabel}?`,
-      description: `This scans all pending ${copy.noun}s and rejects ${eligibleLabel} with high author risk, or with high submission risk and at least one author risk signal. Rejection notes will be generated automatically.`,
+      description: `This rejects every pending ${copy.noun} with a high author risk, or with a high submission risk and at least one author warning. Each report gets a note with the reason.`,
       details: [
-        { label: 'Will reject', value: eligibleLabel, tone: 'danger' },
-        { label: 'Scope', value: `All pending ${copy.noun}s` },
+        { label: 'Will be rejected', value: eligibleLabel, tone: 'danger' },
         {
-          label: 'All pending review-risk queue',
-          value: formatOptionalCountLabel(copy.noun, props.autoRejectPreview.reviewRiskQueueCount),
+          label: 'With a warning',
+          value: formatCountLabel(copy.noun, props.autoRejectPreview.reviewRiskQueueCount ?? 0),
         },
-        { label: 'Rule', value: 'High author risk, or high submission risk + author risk signal' },
       ],
-      confirmText: `Reject ${eligibleCount.toLocaleString()} Report${eligibleCount === 1 ? '' : 's'}`,
-      cancelText: 'Cancel',
+      confirmText: `Reject ${eligibleLabel}`,
       confirmVariant: 'danger',
     })
     if (!confirmed) return
-    const succeeded = await run(props.autoReject, `Failed to auto-reject review-risk ${copy.noun}s`)
-    if (succeeded) props.state.setSelectedIds([])
-  }
-
-  function selectAll(selected: boolean) {
-    props.state.setSelectedIds(selected ? reports.map((report) => report.id) : [])
-  }
-
-  function selectReport(reportId: string, selected: boolean) {
-    props.state.setSelectedIds((previous) =>
-      selected ? [...previous, reportId] : previous.filter((id) => id !== reportId),
+    const succeeded = await run(
+      async () => (await props.autoReject()).message,
+      `Failed to reject ${copy.noun}s with a warning`,
     )
+    if (succeeded) selection.set([])
   }
 
-  if (props.queue.errorMessage) {
-    return <AdminErrorState message={props.queue.errorMessage} onRetry={props.queue.onRetry} />
-  }
-
-  const pendingGames = gameStatsQuery.data?.pending ?? 0
+  const sorts = [
+    { value: 'createdAt:asc', label: 'Oldest first' },
+    { value: 'createdAt:desc', label: 'Newest first' },
+    { value: 'game.title:asc', label: 'Game' },
+    { value: 'game.system.name:asc', label: 'System' },
+    ...props.hardwareSorts.map((sort) => ({ value: `${sort.field}:asc`, label: sort.label })),
+    { value: 'author.name:asc', label: 'User' },
+    { value: 'emulator.name:asc', label: 'Emulator' },
+  ]
+  const { current } = openEntry
 
   return (
-    <AdminPageLayout
-      title={`${copy.label} Approvals`}
-      description={`Review and approve or reject pending ${copy.noun} submissions`}
-      headerActions={
-        <>
-          <DisplayToggleButton
-            showLogos={showSystemIcons}
-            onToggle={() => setShowSystemIcons(!showSystemIcons)}
-            isHydrated={isSystemIconsHydrated}
-            logoLabel="Show System Icons"
-            nameLabel="Show System Names"
-          />
-          <DisplayToggleButton
-            showLogos={emulatorLogos.showEmulatorLogos}
-            onToggle={emulatorLogos.toggleEmulatorLogos}
-            isHydrated={emulatorLogos.isHydrated}
-            logoLabel="Show Emulator Logos"
-            nameLabel="Show Emulator Names"
-          />
-          <ColumnVisibilityControl columns={columns} columnVisibility={columnVisibility} />
-        </>
+    <AdminPage
+      title={reportType === 'pc' ? 'PC approvals' : 'Handheld approvals'}
+      isHeaderHiddenOnPhone={openEntry.openId !== null}
+      facts={
+        canViewStatistics
+          ? [
+              { value: props.stats?.pending, label: 'pending' },
+              { value: props.stats?.approved, label: 'approved' },
+              { value: props.stats?.rejected, label: 'rejected' },
+            ]
+          : undefined
+      }
+      actions={
+        <SegmentedControl
+          label="Show"
+          options={[
+            { value: 'all', label: withCount('All', props.stats?.pending) },
+            { value: 'risky', label: withCount('With a warning', props.riskCount) },
+          ]}
+          value={isRiskOnly ? 'risky' : 'all'}
+          onChange={(value) => state.setIsRiskOnly(value === 'risky')}
+        />
       }
     >
-      <AdminStatsDisplay
-        stats={[
-          { label: 'Total', value: props.stats.data?.total, color: 'blue' },
-          { label: 'Pending', value: props.stats.data?.pending, color: 'yellow' },
-          { label: 'Approved', value: props.stats.data?.approved, color: 'green' },
-          { label: 'Rejected', value: props.stats.data?.rejected, color: 'red' },
-        ]}
-        isLoading={props.stats.isPending}
+      <SplitList
+        label={`Pending ${copy.noun}s`}
+        backLabel={reportType === 'pc' ? 'PC approvals' : 'Handheld approvals'}
+        entries={reports}
+        query={props.queue.query}
+        pagination={pagination}
+        onPageChange={table.setPage}
+        openEntry={openEntry}
+        selection={selection}
+        empty={
+          table.debouncedSearch || isRiskOnly
+            ? { title: 'No reports found', detail: 'Try another search, or show all reports.' }
+            : { title: 'Nothing is waiting', detail: 'New reports appear here.' }
+        }
+        toolbar={
+          <AdminToolbar
+            search={{ value: table.search, onChange: table.setSearch, label: 'Search reports' }}
+          >
+            <FilterSelect label="Sort" options={sorts} {...sortSelect} />
+          </AdminToolbar>
+        }
+        notice={
+          <>
+            {pendingGames > 0 && (
+              <AdminNotice
+                icon={Gamepad2}
+                title={`${formatCountLabel('game', pendingGames)} ${pendingGames === 1 ? 'waits' : 'wait'} for review`}
+                className="mb-4.5"
+                action={
+                  <Button asChild variant="secondary" size="sm">
+                    <Link href={ADMIN_ROUTES.GAME_APPROVALS}>View games</Link>
+                  </Button>
+                }
+              >
+                Approve the game before its reports.
+              </AdminNotice>
+            )}
+            {state.canAutoReject && isRiskOnly && (
+              <ReviewRiskAutoRejectPanel
+                reportLabel={RISK_SCOPES[reportType]}
+                eligibleCount={props.autoRejectPreview.eligibleCount}
+                reviewRiskQueueCount={props.autoRejectPreview.reviewRiskQueueCount}
+                isCountLoading={props.autoRejectPreview.isPending}
+                hasCountError={props.autoRejectPreview.isError}
+                isSubmitting={props.isAutoRejecting}
+                onAutoReject={() => void autoRejectRiskyReports()}
+              />
+            )}
+          </>
+        }
+        renderRow={(report) => ({
+          title: report.game.title,
+          detail: [
+            ...props.getHardware(report).map((part) => part.value),
+            report.author?.name ?? 'Deleted user',
+          ].join(', '),
+          leading: <GameCover game={report.game} className="max-sm:hidden" />,
+          trailing: (
+            <>
+              <RiskIcon report={report} />
+              {report.performance && (
+                <PerformanceBadge
+                  rank={report.performance.rank}
+                  label={report.performance.label}
+                  description={report.performance.description}
+                />
+              )}
+            </>
+          ),
+        })}
+        bulkBar={
+          <BulkBar
+            selectedIds={selection.ids}
+            pageIds={(reports ?? []).map((report) => report.id)}
+            onChange={selection.set}
+            getUrl={(id) => reportHref(reportType, id)}
+          >
+            <Button size="sm" onClick={() => void bulkApprove()} isLoading={isBulkRunning}>
+              Approve selected
+            </Button>
+            <Button
+              variant="danger"
+              size="sm"
+              onClick={() => setIsRejecting(true)}
+              disabled={isBulkRunning}
+            >
+              Reject selected
+            </Button>
+          </BulkBar>
+        }
+        detail={
+          current && (
+            <PendingReportCard
+              key={current.id}
+              report={current}
+              hardware={props.getHardware(current)}
+              reportHref={reportHref(reportType, current.id)}
+              editHref={canEdit ? `/admin${reportHref(reportType, current.id)}/edit` : undefined}
+              isDeciding={props.isDeciding}
+              onApprove={() => approve(current)}
+              onReject={() => setReview({ report: current, decision: ApprovalStatus.REJECTED })}
+            >
+              {props.renderContext?.(current)}
+            </PendingReportCard>
+          )
+        }
       />
-
-      {pendingGames > 0 && (
-        <AdminNotificationBanner
-          type="warning"
-          title="Pending Games Awaiting Approval"
-          message={`There ${pendingGames === 1 ? 'is' : 'are'} ${formatCountLabel('game', pendingGames)} waiting for admin approval.`}
-          actionLabel="Review Games"
-          actionUrl="/admin/games/approvals"
-        />
-      )}
-
-      <AdminSearchFilters table={table} searchPlaceholder={`Search ${copy.noun}s...`}>
-        <ReviewRiskFilterButton
-          isActive={isRiskOnly}
-          onToggle={props.state.reviewRiskFilter.toggleRiskFilter}
-        />
-      </AdminSearchFilters>
-
-      {props.state.canAutoReject && isRiskOnly && (
-        <ReviewRiskAutoRejectPanel
-          reportLabel={RISK_SCOPES[props.reportType]}
-          eligibleCount={props.autoRejectPreview.eligibleCount}
-          reviewRiskQueueCount={props.autoRejectPreview.reviewRiskQueueCount}
-          isCountLoading={props.autoRejectPreview.isPending}
-          hasCountError={props.autoRejectPreview.isError}
-          isSubmitting={props.isAutoRejecting}
-          onAutoReject={() => {
-            void autoRejectRiskyReports()
-          }}
-        />
-      )}
-
-      {reports.length > 0 && (
-        <BulkActions
-          selectedIds={selectedIds}
-          totalCount={reports.length}
-          onSelectAll={selectAll}
-          onClearSelection={() => props.state.setSelectedIds([])}
-          actions={{
-            openInTabs: { label: 'Open in Tabs', getUrl: props.reportHref },
-            approve: { label: 'Approve Selected', onAction: bulkApprove },
-            reject: { label: 'Reject Selected', onAction: bulkReject },
-          }}
-        />
-      )}
-
-      <AdminTableContainer>
-        {props.queue.isPending ? (
-          <LoadingSpinner text={`Loading pending ${copy.noun}s...`} />
-        ) : reports.length === 0 ? (
-          <AdminTableNoResults icon={Clock} hasQuery={!!table.search || isRiskOnly} />
-        ) : (
-          <div className="overflow-x-auto">
-            <table className="min-w-full">
-              <thead className="border-b">
-                <tr>
-                  <th className="px-6 py-3 text-left">
-                    <Checkbox
-                      aria-label="Select all reports"
-                      checked={selectedIds.length === reports.length}
-                      onChange={(event) => selectAll(event.target.checked)}
-                    />
-                  </th>
-                  {columnVisibility.isColumnVisible('thumbnail') && (
-                    <th className="px-6 py-3 text-left text-xs font-medium text-soft uppercase tracking-wider">
-                      Thumbnail
-                    </th>
-                  )}
-                  {columnVisibility.isColumnVisible('game') && (
-                    <SortableHeader
-                      label="Game"
-                      field="game.title"
-                      currentSortField={table.sortField}
-                      currentSortDirection={table.sortDirection}
-                      onSort={table.handleSort}
-                      className="px-6 py-3 text-left"
-                    />
-                  )}
-                  {columnVisibility.isColumnVisible('system') && (
-                    <SortableHeader
-                      label="System"
-                      field="game.system.name"
-                      currentSortField={table.sortField}
-                      currentSortDirection={table.sortDirection}
-                      onSort={table.handleSort}
-                      className="px-6 py-3 text-left"
-                    />
-                  )}
-                  {columnVisibility.isColumnVisible('author') && (
-                    <SortableHeader
-                      label="Author"
-                      field="author.name"
-                      currentSortField={table.sortField}
-                      currentSortDirection={table.sortDirection}
-                      onSort={table.handleSort}
-                      className="px-6 py-3 text-left"
-                    />
-                  )}
-                  {props.hardwareColumns.map(
-                    (column) =>
-                      columnVisibility.isColumnVisible(column.key) && (
-                        <SortableHeader
-                          key={column.key}
-                          label={column.label}
-                          field={column.sortField}
-                          currentSortField={table.sortField}
-                          currentSortDirection={table.sortDirection}
-                          onSort={table.handleSort}
-                          className="px-6 py-3 text-left"
-                        />
-                      ),
-                  )}
-                  {columnVisibility.isColumnVisible('emulator') && (
-                    <SortableHeader
-                      label="Emulator"
-                      field="emulator.name"
-                      currentSortField={table.sortField}
-                      currentSortDirection={table.sortDirection}
-                      onSort={table.handleSort}
-                      className="px-6 py-3 text-left"
-                    />
-                  )}
-                  {columnVisibility.isColumnVisible('submittedAt') && (
-                    <SortableHeader
-                      label="Submitted"
-                      field="createdAt"
-                      currentSortField={table.sortField}
-                      currentSortDirection={table.sortDirection}
-                      onSort={table.handleSort}
-                      className="px-6 py-3 text-left"
-                    />
-                  )}
-                  <th className="px-6 py-3 text-right text-xs font-medium text-soft uppercase tracking-wider">
-                    Actions
-                  </th>
-                </tr>
-              </thead>
-              <tbody className="divide-y">
-                {reports.map((report) => (
-                  <tr key={report.id} className="hover:bg-accent/5">
-                    <td className="px-6 py-4">
-                      <Checkbox
-                        aria-label={`Select ${report.game.title}`}
-                        checked={selectedIds.includes(report.id)}
-                        onChange={(event) => selectReport(report.id, event.target.checked)}
-                      />
-                    </td>
-                    {columnVisibility.isColumnVisible('thumbnail') && (
-                      <td className="px-6 py-4">
-                        {report.game.imageUrl ? (
-                          <ImageRenderer
-                            src={getImageUrl(report.game.imageUrl, report.game.title)}
-                            alt={report.game.title}
-                            width={40}
-                            height={40}
-                            className="object-cover rounded"
-                            unoptimized
-                          />
-                        ) : (
-                          <span className="sr-only">No image</span>
-                        )}
-                      </td>
-                    )}
-                    {columnVisibility.isColumnVisible('game') && (
-                      <td className="px-6 py-4">
-                        <Link
-                          href={props.reportHref(report.id)}
-                          target="_blank"
-                          rel="noopener noreferrer"
-                          className="text-sm font-medium text-accent hover:underline"
-                        >
-                          {report.game.title}
-                        </Link>
-                      </td>
-                    )}
-                    {columnVisibility.isColumnVisible('system') && (
-                      <td className="px-6 py-4 text-sm">
-                        {isSystemIconsHydrated && showSystemIcons && report.game.system.key ? (
-                          <SystemIcon
-                            name={report.game.system.name}
-                            systemKey={report.game.system.key}
-                            size="md"
-                          />
-                        ) : (
-                          report.game.system.name
-                        )}
-                      </td>
-                    )}
-                    {columnVisibility.isColumnVisible('author') && (
-                      <td className="px-6 py-4 text-sm">
-                        <div className="flex items-center gap-2">
-                          {report.author ? (
-                            <Link
-                              href={`/admin/users?userId=${report.author.id}`}
-                              className="text-accent hover:underline"
-                              title="View user details"
-                            >
-                              {report.author.name ?? 'Unknown'}
-                            </Link>
-                          ) : (
-                            'Anonymous'
-                          )}
-                          <ReviewRiskIndicator
-                            authorRiskProfile={report.authorRiskProfile}
-                            submissionRiskProfile={report.submissionRiskProfile}
-                            size="sm"
-                            onInvestigate={(authorId) =>
-                              router.push(`/admin/users?userId=${authorId}&tab=reports`)
-                            }
-                          />
-                        </div>
-                      </td>
-                    )}
-                    {props.hardwareColumns.map(
-                      (column) =>
-                        columnVisibility.isColumnVisible(column.key) && (
-                          <td key={column.key} className="px-6 py-4 text-sm">
-                            {column.render(report)}
-                          </td>
-                        ),
-                    )}
-                    {columnVisibility.isColumnVisible('emulator') && (
-                      <td className="px-6 py-4 text-sm">
-                        <EmulatorIcon
-                          name={report.emulator.name}
-                          logo={report.emulator.logo}
-                          showLogo={emulatorLogos.isHydrated && emulatorLogos.showEmulatorLogos}
-                          size="sm"
-                        />
-                      </td>
-                    )}
-                    {columnVisibility.isColumnVisible('submittedAt') && (
-                      <td className="px-6 py-4 text-sm text-soft">
-                        <SubmittedAt date={report.createdAt} />
-                      </td>
-                    )}
-                    <td className="px-6 py-4 text-right">
-                      <div className="flex items-center justify-end gap-1.5">
-                        {canApprove && (
-                          <ApproveButton
-                            title={`Approve ${copy.label}`}
-                            onClick={() => setReview({ report, decision: ApprovalStatus.APPROVED })}
-                            disabled={props.isDeciding}
-                          />
-                        )}
-                        {canApprove && (
-                          <RejectButton
-                            title={`Reject ${copy.label}`}
-                            onClick={() => setReview({ report, decision: ApprovalStatus.REJECTED })}
-                            disabled={props.isDeciding}
-                          />
-                        )}
-                        {report.author && canViewUsers && (
-                          <ViewUserButton
-                            title="View User Details"
-                            href={`/admin/users?userId=${report.author.id}`}
-                          />
-                        )}
-                        <ViewButton
-                          title={`View ${copy.label}`}
-                          href={props.reportHref(report.id)}
-                        />
-                      </div>
-                    </td>
-                  </tr>
-                ))}
-              </tbody>
-            </table>
-          </div>
-        )}
-      </AdminTableContainer>
-
-      {props.queue.pagination && props.queue.pagination.pages > 1 && (
-        <div className="px-6 py-4 border-t">
-          <Pagination
-            page={table.page}
-            totalPages={props.queue.pagination.pages}
-            totalItems={props.queue.pagination.total}
-            itemsPerPage={props.queue.pagination.limit}
-            onPageChange={table.setPage}
-          />
-        </div>
-      )}
 
       {review && (
         <ReviewReportDialog
-          reportType={props.reportType}
+          reportType={reportType}
           report={review.report}
           decision={review.decision}
+          isSubmitting={props.isDeciding}
           onClose={() => setReview(null)}
           onSubmit={(notes) => void submitReview(review, notes)}
-          isSubmitting={props.isDeciding}
         />
       )}
-    </AdminPageLayout>
+      {isRejecting && (
+        <BulkRejectDialog
+          count={selection.ids.length}
+          noun={copy.noun}
+          isSaving={isBulkRunning}
+          onClose={() => setIsRejecting(false)}
+          onReject={(notes) => void bulkReject(notes)}
+        />
+      )}
+    </AdminPage>
   )
 }

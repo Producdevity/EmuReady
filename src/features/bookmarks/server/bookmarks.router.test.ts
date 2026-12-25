@@ -26,6 +26,9 @@ const report = {
   game: {
     id: userId,
     title: 'Mario',
+    imageUrl: null,
+    boxartUrl: null,
+    bannerUrl: null,
     system: { id: userId, name: 'Nintendo Switch 2', key: 'nintendo_switch_2' },
   },
   emulator: { id: userId, name: 'NX', logo: null },

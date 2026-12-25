@@ -174,6 +174,26 @@ describe('API keys', () => {
     expect(listed.map((key) => key.id)).toEqual([systemKey.id])
   })
 
+  it('searches working keys by the name of the key and of its user', async () => {
+    const { user, caller } = await callerAs(Role.DEVELOPER)
+    const { caller: admin } = await callerAs(Role.ADMIN)
+    const bot = await createKey(user.id)
+    await db.apiKey.update({ where: { id: bot.id }, data: { name: 'Discord bot' } })
+    const other = await createKey(user.id)
+    const expired = await createKey(user.id)
+    await db.apiKey.update({
+      where: { id: expired.id },
+      data: { name: 'Discord bot', expiresAt: new Date('2020-01-01') },
+    })
+
+    const mine = await caller.listMine({ search: 'discord' })
+    expect(mine.keys.map((key) => key.id)).toEqual([bot.id])
+
+    const ofUser = await admin.adminList({ search: user.name ?? user.email })
+    expect(ofUser.keys.map((key) => key.id)).toEqual(expect.arrayContaining([bot.id, other.id]))
+    expect(ofUser.keys.map((key) => key.id)).not.toContain(expired.id)
+  })
+
   it('reports a missing key', async () => {
     const { caller } = await callerAs(Role.ADMIN)
 

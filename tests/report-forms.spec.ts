@@ -240,6 +240,9 @@ function errorSummary(page: Page) {
   return page.getByRole('alert').filter({ hasText: 'The report is not complete' })
 }
 
+// A settings request can still be on its way when a test ends.
+test.afterEach(({ page }) => page.unrouteAll({ behavior: 'ignoreErrors' }))
+
 for (const kind of KINDS) {
   test.describe(`${kind.kind} report create form`, () => {
     test.use({ storageState: 'tests/.auth/user.json' })
@@ -312,7 +315,10 @@ for (const kind of KINDS) {
       await expect(page.getByRole('heading', { name: / settings$/ })).toHaveCount(0)
       await submitButton(page).click()
 
-      const sending = page.locator('form').getByRole('button', { name: 'Loading...' })
+      const sending = page
+        .getByRole('main')
+        .locator('form')
+        .getByRole('button', { name: 'Loading...' })
       await expect(sending).toBeDisabled()
       answer.resolve()
       await expect(submitButton(page)).toBeEnabled()
@@ -417,13 +423,15 @@ for (const kind of KINDS) {
       )
       await openEditForm(page, report.path)
       await fillAllRequiredCustomFields(page)
-      await page.getByLabel('Note', { exact: true }).fill('Runs well after an edit')
+      await page.getByRole('textbox', { name: 'Note', exact: true }).fill('Runs well after an edit')
       await page.getByRole('button', { name: 'Save changes' }).click()
 
       await expect(page.getByRole('button', { name: 'Loading...' })).toBeDisabled()
       saving.resolve()
       await expect(page).toHaveURL(new RegExp(`${report.path}$`))
-      await expect(page.getByText('Runs well after an edit')).toBeVisible()
+      await expect(
+        page.getByRole('region', { name: 'Note' }).getByText('Runs well after an edit'),
+      ).toBeVisible()
     })
   })
 }

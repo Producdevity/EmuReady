@@ -1,0 +1,44 @@
+import { ChevronRight, type LucideIcon } from 'lucide-react'
+import { IconTile } from '@/components/admin'
+import { ListRow } from '@/components/ui'
+import { useLocalizedDate } from '@/utils/date'
+
+interface Props {
+  href: string
+  title: string
+  icon: LucideIcon
+  count: number | undefined
+  oldest: Date | undefined
+  riskCount?: number
+  hasError: boolean
+}
+
+export function WaitingRow(props: Props) {
+  const { formatTimeAgo } = useLocalizedDate()
+  const facts = [
+    props.oldest && `Oldest: ${formatTimeAgo(props.oldest)}.`,
+    props.riskCount ? `${props.riskCount} with a risk warning.` : undefined,
+  ].filter(Boolean)
+  const detail = props.hasError
+    ? 'Could not be loaded'
+    : props.count === 0
+      ? 'Nothing is waiting.'
+      : facts.join(' ')
+
+  return (
+    <ListRow
+      href={props.href}
+      title={props.title}
+      detail={detail}
+      leading={<IconTile icon={props.icon} />}
+      trailing={
+        <>
+          <span className="text-xl font-semibold tabular-nums">
+            {props.count?.toLocaleString('en') ?? (props.hasError ? '?' : '...')}
+          </span>
+          <ChevronRight aria-hidden className="size-5" />
+        </>
+      }
+    />
+  )
+}

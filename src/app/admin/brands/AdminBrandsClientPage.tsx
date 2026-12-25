@@ -1,239 +1,75 @@
 'use client'
 
-import { useState } from 'react'
-import { isEmpty } from 'remeda'
-import {
-  AdminPageLayout,
-  AdminTableContainer,
-  AdminSearchFilters,
-  AdminStatsDisplay,
-  AdminTableNoResults,
-} from '@/components/admin'
-import {
-  Button,
-  ColumnVisibilityControl,
-  SortableHeader,
-  useConfirmDialog,
-  LoadingSpinner,
-  DeleteButton,
-  EditButton,
-} from '@/components/ui'
-import storageKeys from '@/data/storageKeys'
-import { useColumnVisibility, type ColumnDefinition } from '@/hooks'
+import { CatalogPage } from '@/app/admin/components/catalog'
+import { LOOKUP_PAGINATION } from '@/data/constants'
 import { useAdminTable } from '@/hooks/admin'
 import { api } from '@/lib/api'
-import toast from '@/lib/toast'
 import { DeviceBrandSortField } from '@/schemas/deviceBrand'
-import { type RouterInput } from '@/types/trpc'
-import getErrorMessage from '@/utils/getErrorMessage'
-import { hasPermission, PERMISSIONS } from '@/utils/permission-system'
-import BrandModal from './components/BrandModal'
+import { formatCountLabel } from '@/utils/text'
+import { Prisma } from '@orm'
+import { BrandForm } from './components/BrandForm'
 
-const BRANDS_COLUMNS: ColumnDefinition[] = [
-  { key: 'name', label: 'Brand Name', defaultVisible: true },
-  { key: 'devicesCount', label: 'Devices', defaultVisible: true },
-  { key: 'actions', label: 'Actions', alwaysVisible: true },
+const SORTS = [
+  { value: 'name:asc', label: 'Name' },
+  { value: 'devicesCount:desc', label: 'Most devices' },
+  { value: 'devicesCount:asc', label: 'Fewest devices' },
 ]
 
-function AdminBrandsClientPage() {
-  const table = useAdminTable({ sortFields: DeviceBrandSortField.options })
-  const columnVisibility = useColumnVisibility(BRANDS_COLUMNS, {
-    storageKey: storageKeys.columnVisibility.adminBrands,
+export default function AdminBrandsClientPage() {
+  const table = useAdminTable({
+    sortFields: DeviceBrandSortField.options,
+    defaultSortField: 'name',
+    defaultSortDirection: Prisma.SortOrder.asc,
   })
-
-  const brandsQuery = api.deviceBrands.get.useQuery({
-    search: isEmpty(table.debouncedSearch) ? undefined : table.debouncedSearch,
-    sortField: table.sortField ?? undefined,
-    sortDirection: table.sortDirection ?? undefined,
-    limit: table.limit,
-  })
-  const brandsStatsQuery = api.deviceBrands.stats.useQuery()
-  const deleteBrand = api.deviceBrands.delete.useMutation()
-  const confirm = useConfirmDialog()
-
-  const userQuery = api.users.me.useQuery()
-  const canManageDevices = hasPermission(userQuery.data?.permissions, PERMISSIONS.MANAGE_DEVICES)
-
-  const [modalOpen, setModalOpen] = useState(false)
-  const [editId, setEditId] = useState<string | null>(null)
-  const [brandName, setBrandName] = useState('')
-
-  const openModal = (brand?: { id: string; name: string }) => {
-    setEditId(brand?.id ?? null)
-    setBrandName(brand?.name ?? '')
-    setModalOpen(true)
-  }
-
-  const closeModal = () => {
-    setModalOpen(false)
-    setEditId(null)
-    setBrandName('')
-  }
-
   const utils = api.useUtils()
+  const query = api.deviceBrands.get.useQuery(
+    {
+      search: table.debouncedSearch || undefined,
+      sortField: table.sortField ?? undefined,
+      sortDirection: table.sortDirection ?? undefined,
+      limit: LOOKUP_PAGINATION.MAX_LIMIT,
+    },
+    { placeholderData: (previous) => previous },
+  )
+  const stats = api.deviceBrands.stats.useQuery()
+  const deleteBrand = api.deviceBrands.delete.useMutation()
 
-  const invalidateBrandQueries = () => {
-    utils.deviceBrands.get.invalidate().catch(console.error)
-    utils.deviceBrands.stats.invalidate().catch(console.error)
-    utils.devices.get.invalidate().catch(console.error)
-    utils.devices.options.invalidate().catch(console.error)
-    utils.cpus.get.invalidate().catch(console.error)
-    utils.cpus.options.invalidate().catch(console.error)
-    utils.gpus.get.invalidate().catch(console.error)
-    utils.gpus.options.invalidate().catch(console.error)
-  }
-
-  const handleModalSuccess = () => {
-    invalidateBrandQueries()
-  }
-
-  const handleDelete = async (id: string) => {
-    const confirmed = await confirm({
-      title: 'Delete Brand',
-      description: 'Are you sure you want to delete this brand? This action cannot be undone.',
-    })
-
-    if (!confirmed) return
-
-    try {
-      await deleteBrand.mutateAsync({
-        id,
-      } satisfies RouterInput['deviceBrands']['delete'])
-      invalidateBrandQueries()
-    } catch (err) {
-      toast.error(`Failed to delete brand: ${getErrorMessage(err)}`)
-    }
+  function refresh() {
+    return Promise.all([
+      utils.deviceBrands.invalidate(),
+      utils.devices.invalidate(),
+      utils.cpus.invalidate(),
+      utils.gpus.invalidate(),
+    ])
   }
 
   return (
-    <AdminPageLayout
-      title="Device Brands"
-      description="Manage all device brands in the system"
-      headerActions={
-        <>
-          <ColumnVisibilityControl columns={BRANDS_COLUMNS} columnVisibility={columnVisibility} />
-          {canManageDevices && <Button onClick={() => openModal()}>Add Brand</Button>}
-        </>
+    <CatalogPage
+      title="Brands"
+      noun="brand"
+      facts={
+        stats.isError
+          ? undefined
+          : [
+              { value: stats.data?.total, label: 'brands' },
+              { value: stats.data?.withDevices, label: 'with devices' },
+              { value: stats.data?.withoutDevices, label: 'without devices' },
+            ]
       }
-    >
-      {brandsStatsQuery.data && (
-        <AdminStatsDisplay
-          stats={[
-            {
-              label: 'Total',
-              value: brandsStatsQuery.data.total,
-              color: 'blue',
-            },
-            {
-              label: 'With Devices',
-              value: brandsStatsQuery.data.withDevices,
-              color: 'green',
-            },
-            {
-              label: 'No Devices',
-              value: brandsStatsQuery.data.withoutDevices,
-              color: 'gray',
-            },
-          ]}
-          isLoading={brandsStatsQuery.isPending}
-        />
-      )}
-
-      <AdminSearchFilters<DeviceBrandSortField>
-        table={table}
-        searchPlaceholder="Search brands..."
-      />
-
-      <AdminTableContainer>
-        {brandsQuery.isPending ? (
-          <LoadingSpinner text="Loading brands..." />
-        ) : (
-          <table className="min-w-full divide-y divide-gray-200 dark:divide-gray-700">
-            <thead className="bg-gray-50 dark:bg-gray-700/50">
-              <tr>
-                {columnVisibility.isColumnVisible('name') && (
-                  <SortableHeader
-                    label="Brand Name"
-                    field="name"
-                    currentSortField={table.sortField}
-                    currentSortDirection={table.sortDirection}
-                    onSort={table.handleSort}
-                  />
-                )}
-                {columnVisibility.isColumnVisible('devicesCount') && (
-                  <SortableHeader
-                    label="Devices"
-                    field="devicesCount"
-                    currentSortField={table.sortField}
-                    currentSortDirection={table.sortDirection}
-                    onSort={table.handleSort}
-                  />
-                )}
-                {columnVisibility.isColumnVisible('actions') && (
-                  <th className="px-6 py-3 text-left text-xs font-medium text-gray-500 dark:text-gray-300 uppercase tracking-wider">
-                    Actions
-                  </th>
-                )}
-              </tr>
-            </thead>
-            <tbody className="bg-white dark:bg-gray-800 divide-y divide-gray-200 dark:divide-gray-700">
-              {brandsQuery.data?.map((brand) => (
-                <tr
-                  key={brand.id}
-                  className="hover:bg-gray-50 dark:hover:bg-gray-700/30 transition-colors"
-                >
-                  {columnVisibility.isColumnVisible('name') && (
-                    <td className="px-6 py-4 whitespace-nowrap text-sm text-gray-900 dark:text-white">
-                      {brand.name}
-                    </td>
-                  )}
-                  {columnVisibility.isColumnVisible('devicesCount') && (
-                    <td className="px-6 py-4 whitespace-nowrap text-sm text-gray-500 dark:text-gray-400">
-                      {brand._count.devices} devices
-                    </td>
-                  )}
-                  {columnVisibility.isColumnVisible('actions') && (
-                    <td className="px-6 py-4 whitespace-nowrap text-sm font-medium">
-                      <div className="flex items-center gap-2">
-                        {canManageDevices && (
-                          <EditButton onClick={() => openModal(brand)} title="Edit Brand" />
-                        )}
-                        {canManageDevices && (
-                          <DeleteButton
-                            onClick={() => handleDelete(brand.id)}
-                            title="Delete Brand"
-                            isLoading={deleteBrand.isPending}
-                            disabled={deleteBrand.isPending}
-                          />
-                        )}
-                      </div>
-                    </td>
-                  )}
-                </tr>
-              ))}
-              {!brandsQuery.isPending && brandsQuery.data?.length === 0 && (
-                <tr>
-                  <td colSpan={3}>
-                    <AdminTableNoResults
-                      hasQuery={!!table.search}
-                      queryTitle="No brands found matching your search."
-                      title="No brands found. Add your first brand."
-                    />
-                  </td>
-                </tr>
-              )}
-            </tbody>
-          </table>
-        )}
-      </AdminTableContainer>
-      <BrandModal
-        isOpen={modalOpen}
-        onClose={closeModal}
-        editId={editId}
-        brandName={brandName}
-        onSuccess={handleModalSuccess}
-      />
-    </AdminPageLayout>
+      entries={query.data}
+      query={query}
+      table={table}
+      sortFields={DeviceBrandSortField.options}
+      sorts={SORTS}
+      searchLabel="Search brands"
+      renderRow={(brand) => ({
+        title: brand.name,
+        count: formatCountLabel('device', brand._count.devices),
+      })}
+      isInUse={(brand) => brand._count.devices > 0}
+      remove={(brand) => deleteBrand.mutateAsync({ id: brand.id })}
+      refresh={refresh}
+      renderForm={(control) => <BrandForm key={control.entry?.id ?? 'new'} control={control} />}
+    />
   )
 }
-export default AdminBrandsClientPage

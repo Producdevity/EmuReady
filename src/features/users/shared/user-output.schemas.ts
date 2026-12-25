@@ -18,6 +18,9 @@ const device = z.object({
 })
 const game = z.object({
   title: z.string(),
+  imageUrl: z.string().nullable(),
+  boxartUrl: z.string().nullable(),
+  bannerUrl: z.string().nullable(),
   system: z.object({ id: z.uuid(), name: z.string(), key: z.string().nullable() }),
 })
 const emulator = z.object({ name: z.string() })
@@ -168,9 +171,15 @@ export const PublicUserProfileOutputSchema = profileIdentity
       pagination,
     }),
     filterOptions: z.object({
-      devices: z.array(z.object({ id: z.uuid(), label: z.string() })),
+      /** With the number of Handheld Reports, the most used first. */
+      devices: z.array(z.object({ id: z.uuid(), label: z.string(), count: z.number().int() })),
       emulators: z.array(z.string()),
+      systems: z.array(z.object({ id: z.uuid(), name: z.string() })),
     }),
+    /** Handheld Reports per rating, best first, for one device when that filter is set. */
+    ratings: z.array(
+      z.object({ rank: z.number().int(), label: z.string(), count: z.number().int() }),
+    ),
     contributionSummary: contribution.nullable(),
     voteSummary: z
       .object({ total: z.number(), upvotes: z.number(), downvotes: z.number() })
@@ -204,9 +213,10 @@ export const TopContributorsOutputSchema = z.object({
 
 export const AdminUsersOutputSchema = z.object({
   users: z.array(
-    userIdentity.omit({ profileImage: true }).extend({
+    userIdentity.extend({
       email: z.string(),
       createdAt: z.date(),
+      isBanned: z.boolean(),
       _count: z.object({
         listings: z.number(),
         votes: z.number(),

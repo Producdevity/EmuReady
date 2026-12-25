@@ -126,6 +126,11 @@ export function createRepositoryFixtures(name: string) {
     return db.cpu.create({ data: { brandId: brand.id, modelName: nextName('cpu') } })
   }
 
+  async function createGpu() {
+    const brand = await createBrand()
+    return db.gpu.create({ data: { brandId: brand.id, modelName: nextName('gpu') } })
+  }
+
   /** For a test that must change rows it does not own: other sessions never see the changes. */
   async function rollback(run: (tx: Prisma.TransactionClient) => Promise<void>) {
     const done = new Error('Rolled back')
@@ -202,6 +207,7 @@ export function createRepositoryFixtures(name: string) {
     createSoc,
     createDevice,
     createCpu,
+    createGpu,
     createReportCatalog,
     createListing,
     createPcListing,

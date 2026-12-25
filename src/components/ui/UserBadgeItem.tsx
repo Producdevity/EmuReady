@@ -21,9 +21,8 @@ export function UserBadgeItem(props: Props) {
   return (
     <div
       className={cn(
-        'flex items-center gap-1.5 px-2.5 py-1 rounded-full shadow-sm border transition-shadow duration-200 hover:shadow-md',
-        'bg-white dark:bg-gray-700 border-gray-200 dark:border-gray-600',
-        size === 'md' && 'gap-2 px-3 py-1.5 dark:bg-gray-800 dark:border-gray-700',
+        'inline-flex items-center gap-1.5 rounded-full bg-well py-1 pr-2.5 pl-1.5',
+        size === 'md' && 'gap-2 pr-3',
       )}
       title={props.description || props.name}
     >
@@ -36,9 +35,7 @@ export function UserBadgeItem(props: Props) {
       >
         {props.icon?.charAt(0) || props.name.charAt(0).toUpperCase()}
       </div>
-      <span className={cn('font-medium text-gray-700 dark:text-gray-300', config.text)}>
-        {props.name}
-      </span>
+      <span className={cn('font-medium text-soft', config.text)}>{props.name}</span>
     </div>
   )
 }

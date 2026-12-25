@@ -8,8 +8,15 @@ export function isTRPCNotFoundError(error: unknown): boolean {
   return isTRPCClientError<AppRouter>(error) && error.data?.code === NOT_FOUND_ERROR_CODE
 }
 
+function isFinalError(error: unknown): boolean {
+  return (
+    isTRPCNotFoundError(error) ||
+    (isTRPCClientError<AppRouter>(error) && error.data?.code === 'FORBIDDEN')
+  )
+}
+
 export function shouldRetryTRPCQuery(failureCount: number, error: Error): boolean {
-  return !isTRPCNotFoundError(error) && failureCount < MAX_QUERY_RETRIES
+  return !isFinalError(error) && failureCount < MAX_QUERY_RETRIES
 }
 
 export function getAppErrorData(error: unknown): Record<string, unknown> | null {

@@ -1,4 +1,5 @@
 import { afterAll, describe, expect, it, vi } from 'vitest'
+import { type UserBanStatus } from '@/schemas/userBan'
 import { userBansRouter } from '@/server/api/routers/userBans'
 import { PERMISSIONS } from '@/utils/permission-system'
 import { AuditAction, NotificationEventType, Role } from '@orm/client'
@@ -268,5 +269,34 @@ describe('web user bans', () => {
 
     await caller.lift({ id: expired.id })
     expect(await nullifiedVoteCount(target.id)).toBe(0)
+  })
+
+  it('filters the list by what is true of a ban right now', async () => {
+    const { caller } = await staffCaller()
+    const reason = `${fixtures.prefix} status`
+    const banned = async (expiresAt: Date | null, isActive = true) => {
+      const target = await fixtures.createUser()
+      const ban = await db.userBan.create({
+        data: { userId: target.id, reason, expiresAt, isActive },
+        select: { id: true },
+      })
+      return ban.id
+    }
+    const DAY = 86_400_000
+    const permanent = await banned(null)
+    const temporary = await banned(new Date(Date.now() + DAY))
+    const expired = await banned(new Date(Date.now() - DAY))
+    const lifted = await banned(null, false)
+
+    const idsWith = async (status: UserBanStatus) => {
+      const result = await caller.get({ search: reason, status })
+      return new Set(result.bans.map((ban) => ban.id))
+    }
+
+    expect(await idsWith('active')).toEqual(new Set([permanent, temporary]))
+    expect(await idsWith('permanent')).toEqual(new Set([permanent]))
+    expect(await idsWith('temporary')).toEqual(new Set([temporary]))
+    expect(await idsWith('expired')).toEqual(new Set([expired]))
+    expect(await idsWith('lifted')).toEqual(new Set([lifted]))
   })
 })

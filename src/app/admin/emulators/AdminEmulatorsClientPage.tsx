@@ -1,382 +1,196 @@
 'use client'
 
-import Link from 'next/link'
-import { useState } from 'react'
-import EmulatorModal from '@/app/admin/emulators/components/EmulatorModal'
-import { UrlIndicator } from '@/app/admin/emulators/components/UrlIndicator'
+import { Pencil, Plus, SlidersHorizontal, Trash2 } from 'lucide-react'
+import { useMemo, useState } from 'react'
+import { ADMIN_ROUTES } from '@/app/admin/config/routes'
 import {
-  AdminPageLayout,
-  AdminSearchFilters,
-  AdminStatsDisplay,
-  AdminTableContainer,
-  AdminTableNoResults,
+  type AdminColumn,
+  AdminPage,
+  AdminTableView,
+  type AdminTitleColumn,
+  CannotDeleteDialog,
 } from '@/components/admin'
-import { EmulatorIcon } from '@/components/icons'
-import {
-  Button,
-  ColumnVisibilityControl,
-  DeleteButton,
-  DisplayToggleButton,
-  EditButton,
-  LoadingSpinner,
-  Pagination,
-  QuickEditButton,
-  SettingsButton,
-  SortableHeader,
-  useConfirmDialog,
-} from '@/components/ui'
+import { EmulatorLogo } from '@/components/icons'
+import { ActionMenuItem, ActionMenuLink, Button, useConfirmDialog } from '@/components/ui'
 import storageKeys from '@/data/storageKeys'
-import { type ColumnDefinition, useColumnVisibility, useEmulatorLogos } from '@/hooks'
 import { useAdminTable } from '@/hooks/admin'
 import { api } from '@/lib/api'
-import toast from '@/lib/toast'
 import { EmulatorSortField } from '@/schemas/emulator'
-import { type RouterInput, type RouterOutput } from '@/types/trpc'
-import getErrorMessage from '@/utils/getErrorMessage'
+import { type RouterOutput } from '@/types/trpc'
 import { hasPermission, PERMISSIONS, roleIncludesRole } from '@/utils/permission-system'
+import { runWithToast } from '@/utils/runWithToast'
+import { formatCountLabel } from '@/utils/text'
 import { Role } from '@orm'
+import { AddEmulatorDialog } from './components/AddEmulatorDialog'
+import { EmulatorAddresses } from './components/EmulatorAddresses'
 
 type AdminEmulator = RouterOutput['emulators']['getForAdmin']['emulators'][number]
 
-const EMULATORS_COLUMNS: ColumnDefinition[] = [
-  { key: 'name', label: 'Name', defaultVisible: true },
-  { key: 'systemCount', label: 'Systems', defaultVisible: true },
-  { key: 'listingCount', label: 'Handheld Reports', defaultVisible: true },
-  { key: 'repoUrl', label: 'Repo', defaultVisible: true },
-  { key: 'officialUrl', label: 'Official', defaultVisible: true },
-  { key: 'androidGithubRepoUrl', label: 'Android', defaultVisible: true },
-  { key: 'actions', label: 'Actions', alwaysVisible: true },
+const COLUMNS: AdminColumn<AdminEmulator>[] = [
+  {
+    key: 'systemCount',
+    label: 'Systems',
+    width: 12,
+    grow: 1.2,
+    sortField: 'systemCount',
+    inRow: 'detail',
+    render: (emulator) => emulator.systems.map((system) => system.name).join(', '),
+  },
+  {
+    key: 'listingCount',
+    label: 'Handheld Reports',
+    width: 9.5,
+    sortField: 'listingCount',
+    render: (emulator) => emulator._count.listings.toLocaleString('en'),
+  },
+  {
+    key: 'addresses',
+    label: 'Links',
+    width: 9,
+    render: (emulator) => <EmulatorAddresses emulator={emulator} />,
+  },
 ]
 
-function AdminEmulatorsClientPage() {
-  const table = useAdminTable({ sortFields: EmulatorSortField.options, defaultLimit: 20 })
+const recordHref = (emulator: AdminEmulator) => `${ADMIN_ROUTES.EMULATORS}/${emulator.id}`
+const settingsHref = (emulator: AdminEmulator) => `${recordHref(emulator)}/custom-fields`
+
+export default function AdminEmulatorsClientPage() {
+  const table = useAdminTable({ sortFields: EmulatorSortField.options })
   const utils = api.useUtils()
-  const emulatorLogos = useEmulatorLogos()
-  const columnVisibility = useColumnVisibility(EMULATORS_COLUMNS, {
-    storageKey: storageKeys.columnVisibility.adminEmulators,
-  })
-
-  const userQuery = api.users.me.useQuery()
-  const currentUserRole = userQuery.data?.role
-  const currentUserId = userQuery.data?.id
-  const userPermissions = userQuery.data?.permissions
-  const isAdminOrHigher = roleIncludesRole(currentUserRole, Role.ADMIN)
-  const isDeveloper = currentUserRole === Role.DEVELOPER
-  const hasManageEmulatorsPermission = hasPermission(userPermissions, PERMISSIONS.MANAGE_EMULATORS)
-  const hasManageCustomFieldsPermission = hasPermission(
-    userPermissions,
-    PERMISSIONS.MANAGE_CUSTOM_FIELDS,
-  )
-  const canDeleteEmulators = isAdminOrHigher && hasManageEmulatorsPermission
-  const canViewStatistics = hasPermission(userPermissions, PERMISSIONS.VIEW_STATISTICS)
-
-  const emulatorsStatsQuery = api.emulators.stats.useQuery(undefined, {
-    enabled: canViewStatistics,
-  })
-  const emulatorsQuery = api.emulators.getForAdmin.useQuery({
-    search: table.debouncedSearch || undefined,
-    sortField: table.sortField ?? undefined,
-    sortDirection: table.sortDirection ?? undefined,
-    page: table.page,
-    limit: table.limit,
-  })
-
-  const pagination = emulatorsQuery.data?.pagination
-
-  const deleteEmulator = api.emulators.delete.useMutation({
-    onSuccess: () => {
-      toast.success('Emulator deleted successfully!')
-      utils.emulators.getForAdmin.invalidate().catch(console.error)
-      utils.emulators.stats.invalidate().catch(console.error)
-    },
-    onError: (err) => {
-      toast.error(`Failed to delete emulator: ${getErrorMessage(err)}`)
-    },
-  })
   const confirm = useConfirmDialog()
+  const viewer = api.users.me.useQuery().data
+  const isDeveloper = viewer?.role === Role.DEVELOPER
+  const canManage =
+    hasPermission(viewer?.permissions, PERMISSIONS.MANAGE_EMULATORS) &&
+    roleIncludesRole(viewer?.role, Role.ADMIN)
+  const canManageSettings = hasPermission(viewer?.permissions, PERMISSIONS.MANAGE_CUSTOM_FIELDS)
+  const canViewStatistics = hasPermission(viewer?.permissions, PERMISSIONS.VIEW_STATISTICS)
 
-  const [modalOpen, setModalOpen] = useState(false)
-  const [editId, setEditId] = useState<string | null>(null)
-  const [emulatorName, setEmulatorName] = useState('')
+  const stats = api.emulators.stats.useQuery(undefined, { enabled: canViewStatistics })
+  const query = api.emulators.getForAdmin.useQuery(
+    {
+      search: table.debouncedSearch || undefined,
+      sortField: table.sortField ?? undefined,
+      sortDirection: table.sortDirection ?? undefined,
+      page: table.page,
+      limit: table.limit,
+    },
+    { placeholderData: (previous) => previous },
+  )
+  const deleteEmulator = api.emulators.delete.useMutation()
+  const [isAdding, setIsAdding] = useState(false)
+  const [emulatorInUse, setEmulatorInUse] = useState<AdminEmulator | null>(null)
 
-  const openModal = (emulator?: { id: string; name: string }) => {
-    setEditId(emulator?.id ?? null)
-    setEmulatorName(emulator?.name ?? '')
-    setModalOpen(true)
-  }
+  const titleColumn = useMemo<AdminTitleColumn<AdminEmulator>>(
+    () => ({
+      key: 'name',
+      label: 'Emulator',
+      width: 12,
+      grow: 1,
+      sortField: 'name',
+      getTitle: (emulator) => ({
+        title: emulator.name,
+        leading: <EmulatorLogo name={emulator.name} logo={emulator.logo} />,
+        href: canManage
+          ? recordHref(emulator)
+          : canManageSettings
+            ? settingsHref(emulator)
+            : undefined,
+      }),
+    }),
+    [canManage, canManageSettings],
+  )
 
-  const closeModal = () => {
-    setModalOpen(false)
-    setEditId(null)
-    setEmulatorName('')
-  }
-
-  const handleDelete = async (id: string) => {
+  async function remove(emulator: AdminEmulator) {
+    if (emulator._count.listings > 0) return setEmulatorInUse(emulator)
     const confirmed = await confirm({
-      title: 'Delete Emulator',
-      description: 'Are you sure you want to delete this emulator? This action cannot be undone.',
+      title: `Delete ${emulator.name}?`,
+      description: 'Its settings are deleted too. You cannot undo this.',
+      confirmText: 'Delete emulator',
+      cancelText: 'Keep emulator',
+      confirmVariant: 'danger',
     })
-
     if (!confirmed) return
-
-    deleteEmulator.mutate({
-      id,
-    } satisfies RouterInput['emulators']['delete'])
+    await runWithToast(async () => {
+      await deleteEmulator.mutateAsync({ id: emulator.id })
+      return `${emulator.name} deleted`
+    }, 'Failed to delete the emulator')
+    await Promise.all([
+      utils.emulators.getForAdmin.invalidate(),
+      utils.emulators.stats.invalidate(),
+    ])
   }
-
-  const isVerifiedForEmulator = (emulator: AdminEmulator) =>
-    emulator.verifiedDevelopers?.some(
-      (vd) => vd.userId === currentUserId || vd.user?.id === currentUserId,
-    ) ?? false
-
-  const canEditEmulator = () => hasManageEmulatorsPermission && isAdminOrHigher
-
-  const canManageCustomFields = (emulator: AdminEmulator) =>
-    hasManageCustomFieldsPermission && (!isDeveloper || isVerifiedForEmulator(emulator))
 
   return (
-    <AdminPageLayout
-      title="Manage Emulators"
-      description="Manage emulator software for various gaming systems"
-      headerActions={
-        <>
-          <DisplayToggleButton
-            showLogos={emulatorLogos.showEmulatorLogos}
-            onToggle={emulatorLogos.toggleEmulatorLogos}
-            isHydrated={emulatorLogos.isHydrated}
-            logoLabel="Show Emulator Logos"
-            nameLabel="Show Emulator Names"
-          />
-          <ColumnVisibilityControl
-            columns={EMULATORS_COLUMNS}
-            columnVisibility={columnVisibility}
-          />
-          {canDeleteEmulators && <Button onClick={() => openModal()}>Add Emulator</Button>}
-        </>
+    <AdminPage
+      title={isDeveloper ? 'My emulators' : 'Emulators'}
+      actions={
+        canManage && (
+          <Button icon={Plus} onClick={() => setIsAdding(true)}>
+            Add emulator
+          </Button>
+        )
+      }
+      facts={
+        !canViewStatistics || stats.isError
+          ? undefined
+          : [
+              { value: stats.data?.total, label: 'emulators' },
+              { value: stats.data?.withListings, label: 'with Handheld Reports' },
+              { value: stats.data?.withSystems, label: 'with systems' },
+            ]
       }
     >
-      {canViewStatistics && emulatorsStatsQuery.data && (
-        <AdminStatsDisplay
-          stats={[
-            {
-              label: 'Total Emulators',
-              value: emulatorsStatsQuery.data.total,
-              color: 'blue',
-            },
-            {
-              label: 'With Handheld Reports',
-              value: emulatorsStatsQuery.data.withListings,
-              color: 'green',
-            },
-            {
-              label: 'With Systems',
-              value: emulatorsStatsQuery.data.withSystems,
-              color: 'purple',
-            },
-          ]}
-          isLoading={emulatorsStatsQuery.isPending}
-        />
-      )}
-
-      <AdminSearchFilters<EmulatorSortField>
+      <AdminTableView
+        label="Emulators"
         table={table}
-        searchPlaceholder="Search emulators by name..."
+        titleColumn={titleColumn}
+        columns={COLUMNS}
+        columnsStorageKey={storageKeys.columnVisibility.adminEmulators}
+        searchLabel="Search emulators"
+        rows={query.data?.emulators}
+        getKey={(emulator) => emulator.id}
+        query={query}
+        pagination={query.data?.pagination}
+        empty={
+          table.debouncedSearch
+            ? { title: 'No emulators found', detail: 'Try another name.' }
+            : { title: 'No emulators yet' }
+        }
+        getMenuLabel={(emulator) => `Actions for ${emulator.name}`}
+        renderMenu={
+          canManage || canManageSettings
+            ? (emulator) => (
+                <>
+                  {canManage && (
+                    <ActionMenuLink icon={Pencil} label="Edit" href={recordHref(emulator)} />
+                  )}
+                  {canManageSettings && (
+                    <ActionMenuLink
+                      icon={SlidersHorizontal}
+                      label="Settings"
+                      href={settingsHref(emulator)}
+                    />
+                  )}
+                  {canManage && (
+                    <ActionMenuItem
+                      icon={Trash2}
+                      label="Delete"
+                      isDanger
+                      onSelect={() => void remove(emulator)}
+                    />
+                  )}
+                </>
+              )
+            : undefined
+        }
       />
-
-      <AdminTableContainer>
-        {emulatorsQuery.isPending ? (
-          <LoadingSpinner text="Loading emulators..." />
-        ) : emulatorsQuery.data?.emulators.length === 0 ? (
-          <AdminTableNoResults hasQuery={!!table.search} />
-        ) : (
-          <>
-            <div className="overflow-x-auto">
-              <table className="min-w-full">
-                <thead className="bg-gray-50 dark:bg-gray-700">
-                  <tr>
-                    {columnVisibility.isColumnVisible('name') && (
-                      <SortableHeader
-                        label="Name"
-                        field="name"
-                        currentSortField={table.sortField}
-                        currentSortDirection={table.sortDirection}
-                        onSort={table.handleSort}
-                        className="px-6 py-3 text-left"
-                      />
-                    )}
-                    {columnVisibility.isColumnVisible('systemCount') && (
-                      <SortableHeader
-                        label="Systems"
-                        field="systemCount"
-                        currentSortField={table.sortField}
-                        currentSortDirection={table.sortDirection}
-                        onSort={table.handleSort}
-                        className="px-6 py-3 text-left"
-                      />
-                    )}
-                    {columnVisibility.isColumnVisible('listingCount') && (
-                      <SortableHeader
-                        label="Handheld Reports"
-                        field="listingCount"
-                        currentSortField={table.sortField}
-                        currentSortDirection={table.sortDirection}
-                        onSort={table.handleSort}
-                        className="px-6 py-3 text-left"
-                      />
-                    )}
-                    {columnVisibility.isColumnVisible('repoUrl') && (
-                      <th className="px-6 py-3 text-left text-xs font-medium text-gray-500 dark:text-gray-400 uppercase tracking-wider">
-                        Repo
-                      </th>
-                    )}
-                    {columnVisibility.isColumnVisible('officialUrl') && (
-                      <th className="px-6 py-3 text-left text-xs font-medium text-gray-500 dark:text-gray-400 uppercase tracking-wider">
-                        Official
-                      </th>
-                    )}
-                    {columnVisibility.isColumnVisible('androidGithubRepoUrl') && (
-                      <th className="px-6 py-3 text-left text-xs font-medium text-gray-500 dark:text-gray-400 uppercase tracking-wider">
-                        Android
-                      </th>
-                    )}
-                    {columnVisibility.isColumnVisible('actions') && (
-                      <th className="px-6 py-3 text-right text-xs font-medium text-gray-500 dark:text-gray-400 uppercase tracking-wider">
-                        Actions
-                      </th>
-                    )}
-                  </tr>
-                </thead>
-                <tbody className="bg-white dark:bg-gray-800 divide-y divide-gray-200 dark:divide-gray-700">
-                  {emulatorsQuery.data?.emulators?.map((emulator) => (
-                    <tr key={emulator.id} className="hover:bg-gray-50 dark:hover:bg-gray-700">
-                      {columnVisibility.isColumnVisible('name') && (
-                        <td className="px-6 py-4">
-                          {canEditEmulator() ? (
-                            <Link
-                              href={`/admin/emulators/${emulator.id}`}
-                              className="text-blue-600 hover:text-blue-800 dark:text-blue-400 dark:hover:text-blue-300 font-medium flex items-center gap-2"
-                            >
-                              <EmulatorIcon
-                                name={emulator.name}
-                                logo={emulator.logo}
-                                showLogo={
-                                  emulatorLogos.isHydrated && emulatorLogos.showEmulatorLogos
-                                }
-                              />
-                            </Link>
-                          ) : (
-                            <div className="font-medium flex items-center gap-2">
-                              <EmulatorIcon
-                                name={emulator.name}
-                                logo={emulator.logo}
-                                showLogo={
-                                  emulatorLogos.isHydrated && emulatorLogos.showEmulatorLogos
-                                }
-                              />
-                            </div>
-                          )}
-                        </td>
-                      )}
-                      {columnVisibility.isColumnVisible('systemCount') && (
-                        <td className="px-6 py-4 text-sm text-gray-900 dark:text-gray-100">
-                          {emulator._count.systems}
-                        </td>
-                      )}
-                      {columnVisibility.isColumnVisible('listingCount') && (
-                        <td className="px-6 py-4 text-sm text-gray-900 dark:text-gray-100">
-                          {emulator._count.listings}
-                        </td>
-                      )}
-                      {columnVisibility.isColumnVisible('repoUrl') && (
-                        <td className="px-6 py-4">
-                          <UrlIndicator url={emulator.repositoryUrl} label="Repository URL" />
-                        </td>
-                      )}
-                      {columnVisibility.isColumnVisible('officialUrl') && (
-                        <td className="px-6 py-4">
-                          <UrlIndicator url={emulator.officialUrl} label="Official URL" />
-                        </td>
-                      )}
-                      {columnVisibility.isColumnVisible('androidGithubRepoUrl') && (
-                        <td className="px-6 py-4">
-                          <UrlIndicator
-                            url={emulator.androidGithubRepoUrl}
-                            label="Android GitHub Repo URL"
-                          />
-                        </td>
-                      )}
-                      {columnVisibility.isColumnVisible('actions') && (
-                        <td className="px-6 py-4 text-right">
-                          <div className="flex items-center justify-end gap-2">
-                            {canManageCustomFields(emulator) && (
-                              <SettingsButton
-                                href={`/admin/emulators/${emulator.id}/custom-fields`}
-                                disabled={deleteEmulator.isPending}
-                                title={`Manage Custom Fields for ${emulator.name}`}
-                              />
-                            )}
-
-                            {canEditEmulator() && (
-                              <EditButton
-                                href={`/admin/emulators/${emulator.id}`}
-                                disabled={deleteEmulator.isPending}
-                                title={`Edit Emulator ${emulator.name}`}
-                              />
-                            )}
-                            {canEditEmulator() && (
-                              <QuickEditButton
-                                title={`Quick Edit Emulator ${emulator.name}`}
-                                disabled={deleteEmulator.isPending || modalOpen}
-                                onClick={() => openModal(emulator)}
-                              />
-                            )}
-
-                            {canDeleteEmulators && (
-                              <DeleteButton
-                                onClick={() => handleDelete(emulator.id)}
-                                title={`Delete Emulator ${emulator.name}`}
-                                isLoading={deleteEmulator.isPending}
-                                disabled={deleteEmulator.isPending}
-                              />
-                            )}
-                          </div>
-                        </td>
-                      )}
-                    </tr>
-                  ))}
-                </tbody>
-              </table>
-            </div>
-
-            {pagination && pagination.pages > 1 && (
-              <div className="px-6 py-4 border-t border-gray-200 dark:border-gray-700">
-                <Pagination
-                  page={pagination.page}
-                  totalPages={pagination.pages}
-                  totalItems={pagination.total}
-                  itemsPerPage={pagination.limit}
-                  onPageChange={table.setPage}
-                />
-              </div>
-            )}
-          </>
-        )}
-      </AdminTableContainer>
-
-      {modalOpen && (
-        <EmulatorModal
-          editId={editId}
-          emulatorName={emulatorName}
-          onClose={closeModal}
-          onSuccess={() => {
-            utils.emulators.getForAdmin.invalidate().catch(console.error)
-            utils.emulators.stats.invalidate().catch(console.error)
-            closeModal()
-          }}
-        />
+      {isAdding && <AddEmulatorDialog onClose={() => setIsAdding(false)} />}
+      {emulatorInUse && (
+        <CannotDeleteDialog name={emulatorInUse.name} onClose={() => setEmulatorInUse(null)}>
+          {`${formatCountLabel('Handheld Report', emulatorInUse._count.listings)} use this emulator. An emulator with reports stays.`}
+        </CannotDeleteDialog>
       )}
-    </AdminPageLayout>
+    </AdminPage>
   )
 }
-
-export default AdminEmulatorsClientPage

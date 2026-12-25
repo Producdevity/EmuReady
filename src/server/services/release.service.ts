@@ -89,6 +89,8 @@ class ReleaseService {
         apkUrl: publicApkUrl(release.fileKey),
         sha256: release.fileSha256,
         sizeBytes: Number(release.sizeBytes),
+        createdAt: release.createdAt,
+        notes: release.notes,
       }
     }
     return null

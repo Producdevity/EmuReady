@@ -68,13 +68,13 @@ function renderPage(answers: Record<string, (input: unknown) => unknown> = {}) {
 it('saves corrected PC hardware without answering settings for the author', async () => {
   const user = userEvent.setup()
   renderPage()
-  await screen.findByText('Emulator settings')
-  expect(screen.getByRole('heading', { name: 'Edit PC Report' })).toBeInTheDocument()
+  await screen.findByText('Test Emulator settings')
+  expect(screen.getByRole('heading', { name: 'Edit report' })).toBeInTheDocument()
 
   const memory = screen.getByLabelText('Memory in GB')
   await user.clear(memory)
   await user.type(memory, '32')
-  await user.click(screen.getByRole('button', { name: 'Save Changes' }))
+  await user.click(screen.getByRole('button', { name: 'Save changes' }))
 
   await waitFor(() =>
     expect(update).toHaveBeenCalledExactlyOnceWith(

@@ -8,8 +8,8 @@ import {
 import { CustomFieldType } from '@orm'
 
 const templateOptionSchema = CustomFieldOptionSchema.extend({
-  value: z.string().trim().min(1).max(50),
-  label: z.string().trim().min(1).max(100),
+  value: z.string().trim().min(1, 'Enter a value.').max(50),
+  label: z.string().trim().min(1, 'Enter a label.').max(100),
 })
 const orderSchema = z.number().int().min(0).max(2_147_483_647)
 
@@ -17,10 +17,10 @@ export const TemplateFieldSchema = CustomFieldAttributesSchema.extend({
   name: z
     .string()
     .trim()
-    .min(1)
+    .min(1, 'Enter a name.')
     .max(50)
-    .regex(/^[a-z0-9_]+$/, 'Name must be lowercase alphanumeric with underscores only.'),
-  label: z.string().trim().min(1).max(100),
+    .regex(/^[a-z0-9_]*$/, 'Use only lowercase letters, numbers and underscores.'),
+  label: z.string().trim().min(1, 'Enter a label.').max(100),
   options: z.array(templateOptionSchema).max(50).default([]),
   placeholder: z.string().max(200).nullable().default(null),
   rangeUnit: z.string().max(10).nullable().default(null),
@@ -40,7 +40,7 @@ export const TemplateFieldSchema = CustomFieldAttributesSchema.extend({
 
 const fieldsSchema = z
   .array(TemplateFieldSchema)
-  .min(1)
+  .min(1, 'Add at least one setting.')
   .max(50)
   .superRefine((fields, ctx) => {
     const names = new Set<string>()
@@ -49,13 +49,13 @@ const fieldsSchema = z
         ctx.addIssue({
           code: 'custom',
           path: [index, 'name'],
-          message: 'Field names must be unique within a template.',
+          message: 'Another setting of this template has this name.',
         })
       names.add(field.name)
     })
   })
 export const TEMPLATE_NAME_MAX_LENGTH = 100
-const templateNameSchema = z.string().trim().min(1).max(TEMPLATE_NAME_MAX_LENGTH)
+const templateNameSchema = z.string().trim().min(1, 'Enter a name.').max(TEMPLATE_NAME_MAX_LENGTH)
 const descriptionSchema = z.string().trim().max(500).nullable()
 
 export const CreateCustomFieldTemplateSchema = z

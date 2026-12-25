@@ -2,10 +2,9 @@
 
 import { Download } from 'lucide-react'
 import { Button, Card } from '@/components/ui'
+import { EMUREADY_LITE_PLAY_URL } from '@/data/app-links'
 import { type AnalyticsEventParams, trackEvent } from '@/lib/analytics'
 import { env } from '@/lib/env'
-
-const PLAY_STORE_URL = 'https://play.google.com/store/apps/details?id=com.producdevity.emureadylite'
 
 function trackDownload(appName: AnalyticsEventParams<'app_download_click'>['app_name']) {
   trackEvent('app_download_click', {
@@ -33,7 +32,7 @@ export function HomeAndroidApp() {
           </a>
         </Button>
         <Button asChild variant="secondary">
-          <a href={PLAY_STORE_URL} target="_blank" rel="noopener noreferrer">
+          <a href={EMUREADY_LITE_PLAY_URL} target="_blank" rel="noopener noreferrer">
             Google Play
           </a>
         </Button>

@@ -3,6 +3,7 @@
 import { type LucideIcon } from 'lucide-react'
 import { PopoverClose } from '@/components/ui/Popover'
 import { cn } from '@/lib/utils'
+import { actionMenuItemClassName } from './action-menu-item-class'
 
 interface Props {
   icon: LucideIcon
@@ -20,10 +21,7 @@ export function ActionMenuItem(props: Props) {
       type="button"
       onClick={props.onSelect}
       disabled={props.disabled}
-      className={cn(
-        'flex min-h-11 w-full cursor-pointer items-center gap-3 rounded-xl px-3 text-left font-medium hover:bg-accent-soft disabled:cursor-not-allowed disabled:text-soft disabled:hover:bg-transparent',
-        props.isDanger && 'text-danger',
-      )}
+      className={cn(actionMenuItemClassName, props.isDanger && 'text-danger')}
     >
       <Icon aria-hidden className="size-4.5 shrink-0" />
       {props.label}

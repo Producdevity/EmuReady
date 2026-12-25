@@ -21,6 +21,9 @@ const ReportSchema = z.object({
   game: z.object({
     id: z.string(),
     title: z.string(),
+    imageUrl: z.string().nullable(),
+    boxartUrl: z.string().nullable(),
+    bannerUrl: z.string().nullable(),
     system: NamedEntitySchema.extend({ key: z.string().nullable() }),
   }),
   emulator: NamedEntitySchema.extend({ logo: z.string().nullable() }),

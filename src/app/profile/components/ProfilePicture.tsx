@@ -1,35 +1,25 @@
-'use client'
-
-import { useClerk } from '@clerk/nextjs'
+import { useClerk, useUser } from '@clerk/nextjs'
 import { Pencil } from 'lucide-react'
-import Image from 'next/image'
+import { Avatar } from '@/components/ui'
 
 interface Props {
-  imageUrl: string
+  name: string | null
 }
 
 export function ProfilePicture(props: Props) {
+  const { user } = useUser()
   const { openUserProfile } = useClerk()
 
   return (
     <button
       type="button"
-      onClick={() => openUserProfile()}
       aria-label="Change profile picture"
-      className="group relative block size-24 rounded-full focus-visible:ring-2 focus-visible:ring-white focus-visible:outline-none lg:size-32"
+      onClick={() => openUserProfile()}
+      className="group relative shrink-0 cursor-pointer rounded-full"
     >
-      <span className="relative block size-full overflow-hidden rounded-full bg-white/20">
-        <Image
-          src={props.imageUrl}
-          alt=""
-          fill
-          sizes="128px"
-          className="object-cover"
-          unoptimized
-        />
-      </span>
-      <span className="absolute right-0 bottom-0 flex size-8 items-center justify-center rounded-full bg-white text-blue-700 shadow-lg transition-colors group-hover:bg-blue-100">
-        <Pencil className="size-4" />
+      <Avatar name={props.name} src={user?.imageUrl} size="lg" />
+      <span className="absolute -right-1 -bottom-1 grid size-9 place-items-center rounded-full bg-card-face shadow-raised group-hover:shadow-floating">
+        <Pencil aria-hidden className="size-4" />
       </span>
     </button>
   )

@@ -1,145 +1,145 @@
 'use client'
 
 import { zodResolver } from '@hookform/resolvers/zod'
-import { useRouter } from 'next/navigation'
-import { useState } from 'react'
+import { useId, useState } from 'react'
 import { useForm, useWatch } from 'react-hook-form'
 import updateGameSchema from '@/app/admin/games/[id]/form-schemas/updateGameSchema'
-import { GAME_IMAGE_KEYS, GAME_IMAGE_LABELS } from '@/components/games/images/game-image'
+import { SaveBar } from '@/components/admin'
+import { AdultContentField } from '@/components/games/AdultContentField'
+import {
+  GAME_IMAGE_KEYS,
+  GAME_IMAGE_LABELS,
+  type GameImageKey,
+} from '@/components/games/images/game-image'
 import { GameImageField } from '@/components/games/images/GameImageField'
-import { Autocomplete, Button, Checkbox, Input } from '@/components/ui'
+import { Autocomplete, Card, FormField, Input, SegmentedControl } from '@/components/ui'
 import { api } from '@/lib/api'
-import toast from '@/lib/toast'
 import { type RouterOutput } from '@/types/trpc'
-import getErrorMessage from '@/utils/getErrorMessage'
+import { runWithToast } from '@/utils/runWithToast'
 import type { z } from 'zod'
 
-type Game = NonNullable<RouterOutput['games']['byId']>
+type FormInput = z.input<typeof updateGameSchema>
+type FormOutput = z.output<typeof updateGameSchema>
 
-type UpdateGameFormInput = z.input<typeof updateGameSchema>
-type UpdateGameInput = z.output<typeof updateGameSchema>
+const EDITED = { shouldDirty: true, shouldValidate: true } as const
 
 interface Props {
-  game: Game
+  game: RouterOutput['games']['byId']
 }
 
 export function GameEditForm(props: Props) {
-  const router = useRouter()
-  const [isSubmitting, setIsSubmitting] = useState(false)
+  const { game } = props
+  const formId = useId()
   const utils = api.useUtils()
+  const systems = api.systems.get.useQuery().data ?? []
+  const updateGame = api.games.update.useMutation()
+  const [shownImage, setShownImage] = useState<GameImageKey>('imageUrl')
 
-  const systemsQuery = api.systems.get.useQuery()
-
-  const updateGame = api.games.update.useMutation({
-    onSuccess: async () => {
-      toast.success('Game updated successfully')
-      utils.games.getPendingGames.invalidate().catch(console.error)
-      try {
-        await utils.games.byId.invalidate({ id: props.game.id })
-      } catch (error) {
-        console.error('Error invalidating game cache:', error)
-        router.refresh()
-      } finally {
-        setIsSubmitting(false)
-      }
-    },
-    onError: (error) => {
-      toast.error(`Failed to update game: ${getErrorMessage(error)}`)
-      console.error('Error updating game:', error)
-      setIsSubmitting(false)
-    },
-  })
-
-  const { register, handleSubmit, formState, setValue, control } = useForm<
-    UpdateGameFormInput,
+  const { register, handleSubmit, formState, setValue, control, reset, getValues } = useForm<
+    FormInput,
     unknown,
-    UpdateGameInput
+    FormOutput
   >({
     resolver: zodResolver(updateGameSchema),
     defaultValues: {
-      title: props.game.title,
-      systemId: props.game.systemId,
-      imageUrl: props.game.imageUrl || '',
-      boxartUrl: props.game.boxartUrl || '',
-      bannerUrl: props.game.bannerUrl || '',
-      isErotic: props.game.isErotic ?? false,
+      title: game.title,
+      systemId: game.systemId,
+      imageUrl: game.imageUrl ?? '',
+      boxartUrl: game.boxartUrl ?? '',
+      bannerUrl: game.bannerUrl ?? '',
+      isErotic: game.isErotic,
     },
     mode: 'onChange',
   })
-
-  const [systemId, gameTitle, imageUrl, boxartUrl, bannerUrl] = useWatch({
+  const { errors, dirtyFields } = formState
+  const [systemId, title, imageUrl, boxartUrl, bannerUrl, isErotic] = useWatch({
     control,
-    name: ['systemId', 'title', 'imageUrl', 'boxartUrl', 'bannerUrl'] as const,
+    name: ['systemId', 'title', 'imageUrl', 'boxartUrl', 'bannerUrl', 'isErotic'] as const,
   })
   const images = { imageUrl, boxartUrl, bannerUrl }
-  const selectedSystem = systemsQuery.data?.find((system) => system.id === systemId)
 
-  const onSubmit = (data: UpdateGameInput) => {
-    setIsSubmitting(true)
-    updateGame.mutate({ id: props.game.id, ...data })
+  async function save(data: FormOutput) {
+    const succeeded = await runWithToast(async () => {
+      await updateGame.mutateAsync({ id: game.id, ...data })
+      return 'Game saved'
+    }, 'Failed to save the game')
+    if (!succeeded) return
+    reset(getValues())
+    await Promise.all([
+      utils.games.byId.invalidate({ id: game.id }),
+      utils.games.get.invalidate(),
+      utils.games.getPendingGames.invalidate(),
+    ])
   }
 
   return (
-    <form onSubmit={handleSubmit(onSubmit)} className="space-y-6">
-      <div>
-        <label htmlFor="title" className="mb-2 block font-medium">
-          Title
-        </label>
-        <Input id="title" {...register('title')} placeholder="Enter game title" />
-        {formState.errors.title && (
-          <p className="mt-1 text-sm text-danger">{formState.errors.title.message}</p>
-        )}
-      </div>
-
-      <div>
-        <label htmlFor="systemId" className="mb-2 block font-medium">
-          System
-        </label>
-        <Autocomplete
-          id="systemId"
-          aria-label="System"
-          value={systemId}
-          onChange={(value) => setValue('systemId', value ?? '')}
-          options={systemsQuery.data ?? []}
-          placeholder="Select a system"
-          searchPlaceholder="Search systems..."
-        />
-        {formState.errors.systemId && (
-          <p className="mt-1 text-sm text-danger">{formState.errors.systemId.message}</p>
-        )}
-      </div>
-
-      {GAME_IMAGE_KEYS.map((key) => (
-        <GameImageField
-          key={key}
-          name={GAME_IMAGE_LABELS[key]}
-          gameTitle={gameTitle}
-          system={selectedSystem}
-          isWide={key === 'bannerUrl'}
-          value={images[key] ?? ''}
-          onChange={(address) => setValue(key, address, { shouldValidate: true })}
-          canUseAnyAddress
-          canSearchIgdb
-        />
-      ))}
-
-      <div className="flex items-center gap-2">
-        <Checkbox label="Erotic 18+" {...register('isErotic')} />
-      </div>
-
-      <div className="flex justify-end gap-3 pt-4">
-        <Button
-          type="button"
-          variant="secondary"
-          onClick={() => router.push('/admin/games')}
-          disabled={isSubmitting}
-        >
-          Cancel
-        </Button>
-        <Button type="submit" isLoading={isSubmitting} disabled={isSubmitting}>
-          Save Changes
-        </Button>
-      </div>
-    </form>
+    <>
+      <form
+        id={formId}
+        noValidate
+        onSubmit={(event) => {
+          void handleSubmit(save, (invalid) => {
+            const faultyImage = GAME_IMAGE_KEYS.find((key) => invalid[key])
+            if (faultyImage) setShownImage(faultyImage)
+          })(event)
+        }}
+        className="space-y-4.5"
+      >
+        <Card className="space-y-5">
+          <div className="grid gap-5 sm:grid-cols-2">
+            <FormField label="Title" error={errors.title?.message} isRequired>
+              {(field) => <Input {...field} {...register('title')} />}
+            </FormField>
+            <FormField label="System" error={errors.systemId?.message} isRequired>
+              {(field) => (
+                <Autocomplete
+                  {...field}
+                  aria-label="System"
+                  value={systemId}
+                  onChange={(value) => setValue('systemId', value ?? '', EDITED)}
+                  options={systems}
+                  placeholder="Choose a system"
+                  searchPlaceholder="Search systems"
+                />
+              )}
+            </FormField>
+          </div>
+          <AdultContentField
+            checked={isErotic ?? false}
+            onChange={(value) => setValue('isErotic', value, EDITED)}
+          />
+        </Card>
+        <Card>
+          <h2 className="mb-4 text-section">Images</h2>
+          <SegmentedControl
+            label="Image to edit"
+            options={GAME_IMAGE_KEYS.map((key) => ({ value: key, label: GAME_IMAGE_LABELS[key] }))}
+            value={shownImage}
+            onChange={setShownImage}
+            className="mb-5"
+          />
+          <GameImageField
+            key={shownImage}
+            name={GAME_IMAGE_LABELS[shownImage]}
+            gameTitle={title}
+            system={systems.find((system) => system.id === systemId)}
+            isWide={shownImage === 'bannerUrl'}
+            value={images[shownImage] ?? ''}
+            onChange={(address) => setValue(shownImage, address, EDITED)}
+            onUseForAll={() => {
+              for (const key of GAME_IMAGE_KEYS) setValue(key, images[shownImage], EDITED)
+            }}
+            canUseAnyAddress
+            canSearchIgdb
+          />
+        </Card>
+      </form>
+      <SaveBar
+        formId={formId}
+        changeCount={Object.keys(dirtyFields).length}
+        isSaving={formState.isSubmitting}
+        onCancel={() => reset()}
+      />
+    </>
   )
 }

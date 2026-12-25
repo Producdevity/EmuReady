@@ -6,17 +6,17 @@ import { useController, useForm, useWatch } from 'react-hook-form'
 import { type z } from 'zod'
 import {
   AdminAutocompleteField,
-  AdminCustomFieldsSection,
   AdminNotesField,
   AdminReportEditLayout,
+  AdminSettingsFields,
   AdminStatusField,
+  countReportChanges,
   FormValidationSummary,
   keepAuthorAnswers,
 } from '@/app/admin/components/report-edit'
 import { RatingField } from '@/app/listings/components/shared/fields/RatingField'
 import { reportFormResolver } from '@/app/listings/components/shared/reportFormResolver'
 import { useEmulatorCustomFields } from '@/app/listings/hooks/useEmulatorCustomFields'
-import { REPORT_KINDS } from '@/data/report-kinds'
 import { useEmulatorOptions } from '@/features/emulators/client/hooks/useEmulatorOptions'
 import { toGameOption, useGameOptions } from '@/features/games/client/hooks/useGameOptions'
 import {
@@ -25,10 +25,8 @@ import {
 } from '@/features/hardware/device/client/hooks/useDeviceOptions'
 import { UpdateHandheldReportAdminSchema } from '@/features/reports/approval/shared/report-admin-edit.schemas'
 import { api } from '@/lib/api'
-import { logger } from '@/lib/logger'
-import toast from '@/lib/toast'
 import { type RouterOutput } from '@/types/trpc'
-import getErrorMessage from '@/utils/getErrorMessage'
+import { runWithToast } from '@/utils/runWithToast'
 
 const LIST_HREF = '/admin/listings'
 const FIELD_LABELS: Record<string, string> = {
@@ -47,6 +45,7 @@ interface Props {
 }
 
 function ListingEditForm(props: Props) {
+  const { listing: report } = props
   const router = useRouter()
   const utils = api.useUtils()
   const performanceScalesQuery = api.performanceScales.get.useQuery()
@@ -54,36 +53,24 @@ function ListingEditForm(props: Props) {
   const deviceOptions = useDeviceOptions()
   const emulatorOptions = useEmulatorOptions()
 
-  const updateMutation = api.listings.updateAdmin.useMutation({
-    onSuccess: async () => {
-      toast.success(`${REPORT_KINDS.handheld.label} updated`)
-      await Promise.all([
-        utils.listings.getAll.invalidate(),
-        utils.listings.getForEdit.invalidate({ id: props.listing.id }),
-      ])
-      router.push(LIST_HREF)
-    },
-    onError: (error) => {
-      logger.error('Failed to update handheld report:', error)
-      toast.error(`Failed to update the ${REPORT_KINDS.handheld.label}: ${getErrorMessage(error)}`)
-    },
-  })
+  const updateMutation = api.listings.updateAdmin.useMutation()
 
+  const stored: Values = {
+    id: report.id,
+    gameId: report.gameId,
+    deviceId: report.deviceId,
+    emulatorId: report.emulatorId,
+    performanceId: report.performanceId,
+    notes: report.notes ?? '',
+    status: report.status,
+    customFieldValues: report.customFieldValues.map((answer) => ({
+      customFieldDefinitionId: answer.customFieldDefinition.id,
+      value: answer.value,
+    })),
+  }
   const form = useForm<Values>({
     resolver: reportFormResolver(UpdateHandheldReportAdminSchema),
-    defaultValues: {
-      id: props.listing.id,
-      gameId: props.listing.gameId,
-      deviceId: props.listing.deviceId,
-      emulatorId: props.listing.emulatorId,
-      performanceId: props.listing.performanceId,
-      notes: props.listing.notes ?? '',
-      status: props.listing.status,
-      customFieldValues: props.listing.customFieldValues.map((answer) => ({
-        customFieldDefinitionId: answer.customFieldDefinition.id,
-        value: answer.value,
-      })),
-    },
+    defaultValues: stored,
   })
   const game = useController({ control: form.control, name: 'gameId' })
   const device = useController({ control: form.control, name: 'deviceId' })
@@ -92,8 +79,9 @@ function ListingEditForm(props: Props) {
   const notes = useController({ control: form.control, name: 'notes' })
 
   const emulatorId = useWatch({ control: form.control, name: 'emulatorId' })
-  const { fields: customFields } = useEmulatorCustomFields(emulatorId)
-  const answers = useWatch({ control: form.control, name: 'customFieldValues' })
+  const settings = useEmulatorCustomFields(emulatorId)
+  const customFields = settings.fields
+  const values = useWatch({ control: form.control, compute: (current: Values) => current })
   const { getValues, setValue } = form
 
   useEffect(() => {
@@ -101,68 +89,80 @@ function ListingEditForm(props: Props) {
     setValue('customFieldValues', keepAuthorAnswers(customFields, getValues('customFieldValues')))
   }, [customFields, getValues, setValue])
 
+  async function save(edited: Parameters<typeof updateMutation.mutateAsync>[0]) {
+    const isSaved = await runWithToast(async () => {
+      await updateMutation.mutateAsync(edited)
+      return 'Report saved.'
+    }, 'Failed to save the report')
+    if (!isSaved) return
+    await utils.listings.invalidate()
+    router.push(LIST_HREF)
+  }
+
   return (
     <AdminReportEditLayout
-      report={props.listing}
-      cancelHref={LIST_HREF}
-      isSubmitting={updateMutation.isPending}
-      isDirty={form.formState.isDirty}
-      onSubmit={form.handleSubmit((values) =>
-        updateMutation.mutate({ ...values, id: props.listing.id }),
-      )}
-    >
-      <AdminAutocompleteField
-        label="Game"
-        binding={game}
-        options={gameOptions}
-        selectedOption={toGameOption(props.listing.game)}
-        placeholder="Search for a game..."
-        required
-      />
+      changeCount={countReportChanges(stored, values)}
+      isSaving={updateMutation.isPending}
+      onSubmit={form.handleSubmit((edited) => save({ ...edited, id: report.id }))}
+      onCancel={() => router.push(LIST_HREF)}
+      facts={
+        <>
+          <AdminAutocompleteField
+            label="Game"
+            binding={game}
+            options={gameOptions}
+            selectedOption={toGameOption(report.game)}
+            placeholder="Search games"
+            required
+          />
 
-      <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
-        <AdminAutocompleteField
-          label="Device"
-          binding={device}
-          options={deviceOptions}
-          selectedOption={toDeviceOption(props.listing.device)}
-          placeholder="Search for a device..."
-          required
+          <AdminAutocompleteField
+            label="Device"
+            binding={device}
+            options={deviceOptions}
+            selectedOption={toDeviceOption(report.device)}
+            placeholder="Search devices"
+            required
+          />
+          <AdminAutocompleteField
+            label="Emulator"
+            binding={emulator}
+            options={emulatorOptions}
+            selectedOption={{ id: report.emulator.id, name: report.emulator.name }}
+            placeholder="Search emulators"
+            hint="Answers with the same setting are kept when you change it."
+            required
+          />
+
+          <AdminStatusField binding={status} />
+        </>
+      }
+      rating={
+        <RatingField
+          control={form.control}
+          name="performanceId"
+          scales={performanceScalesQuery.data}
+          errorMessage={form.formState.errors.performanceId?.message}
         />
-        <AdminAutocompleteField
-          label="Emulator"
-          binding={emulator}
-          options={emulatorOptions}
-          selectedOption={{ id: props.listing.emulator.id, name: props.listing.emulator.name }}
-          placeholder="Search for an emulator..."
-          required
+      }
+      note={<AdminNotesField binding={notes} />}
+      settings={
+        <AdminSettingsFields
+          settings={settings}
+          answers={values.customFieldValues}
+          control={form.control}
+          answerName={(index) => `customFieldValues.${index}.value` as const}
+          answerError={(index) => form.formState.errors.customFieldValues?.[index]?.value?.message}
         />
-      </div>
-
-      <RatingField
-        control={form.control}
-        name="performanceId"
-        scales={performanceScalesQuery.data}
-        errorMessage={form.formState.errors.performanceId?.message}
-      />
-      <AdminStatusField binding={status} />
-
-      <AdminNotesField binding={notes} />
-
-      <AdminCustomFieldsSection
-        fields={customFields}
-        answers={answers}
-        control={form.control}
-        answerName={(index) => `customFieldValues.${index}.value` as const}
-        answerError={(index) => form.formState.errors.customFieldValues?.[index]?.value?.message}
-      />
-
-      <FormValidationSummary
-        errors={form.formState.errors}
-        customFieldDefinitions={customFields}
-        fieldLabels={FIELD_LABELS}
-      />
-    </AdminReportEditLayout>
+      }
+      errorSummary={
+        <FormValidationSummary
+          errors={form.formState.errors}
+          customFieldDefinitions={customFields}
+          fieldLabels={FIELD_LABELS}
+        />
+      }
+    />
   )
 }
 

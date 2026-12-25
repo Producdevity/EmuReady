@@ -16,6 +16,7 @@ export function useReportEdit(reportType: ListingType, reportId: string) {
       onSuccess: () => {
         toast.success(`${REPORT_KINDS[reportType].label} updated`)
         void cache.byId.invalidate({ id: reportId })
+        void utils.reportHistory.invalidate()
         router.push(reportHref(reportType, reportId))
       },
       onError: (error: { message: string }) => {

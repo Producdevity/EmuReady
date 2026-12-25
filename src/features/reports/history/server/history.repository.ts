@@ -11,15 +11,17 @@ import {
 } from '@/server/persistence/prisma.repository'
 import { paginationResult, resolvePagination } from '@/server/utils/pagination'
 import { andWhere } from '@/server/utils/user-block-filters'
-import { type ApprovalStatus, Prisma } from '@orm/client'
+import { ApprovalStatus, NotificationType, Prisma } from '@orm/client'
 import {
   HANDHELD_REPORT_HISTORY_SELECT,
   OWN_HANDHELD_REPORT_SELECT,
   OWN_PC_REPORT_SELECT,
   PC_REPORT_HISTORY_SELECT,
+  countByStatus,
   mapHandheldReport,
   mapPcReport,
   ownReportsWhere,
+  rejectionReasonsByReport,
 } from './persistence/history.prisma'
 import type { GetReportHistorySchema } from '@/features/reports/history/shared/history.schemas'
 
@@ -55,7 +57,10 @@ export class ReportHistoryRepository extends PrismaRepository {
         }),
         this.prisma.pcListing.count({ where }),
       ])
-      return { items: reports.map(mapPcReport), pagination: paginationResult(total, pagination) }
+      return {
+        items: await this.withRejectionReasons(userId, reports.map(mapPcReport)),
+        pagination: paginationResult(total, pagination),
+      }
     }
 
     const [reports, total] = await Promise.all([
@@ -69,9 +74,44 @@ export class ReportHistoryRepository extends PrismaRepository {
       this.prisma.listing.count({ where }),
     ])
     return {
-      items: reports.map(mapHandheldReport),
+      items: await this.withRejectionReasons(userId, reports.map(mapHandheldReport)),
       pagination: paginationResult(total, pagination),
     }
+  }
+
+  async counts(userId: string) {
+    const where = ownReportsWhere(userId)
+    const [handheld, pc] = await Promise.all([
+      this.prisma.listing.groupBy({ by: ['status'], where, _count: true }),
+      this.prisma.pcListing.groupBy({ by: ['status'], where, _count: true }),
+    ])
+    return { handheld: countByStatus(handheld), pc: countByStatus(pc) }
+  }
+
+  /** From the notice the author got: the notes of a report can hold remarks for staff only. */
+  private async withRejectionReasons<Report extends { id: string; status: ApprovalStatus }>(
+    userId: string,
+    reports: Report[],
+  ) {
+    const rejected = reports.filter((report) => report.status === ApprovalStatus.REJECTED)
+    const notices =
+      rejected.length === 0
+        ? []
+        : await this.prisma.notification.findMany({
+            where: {
+              userId,
+              type: NotificationType.LISTING_REJECTED,
+              OR: rejected.map(({ id }) => ({ params: { path: ['report', 'id'], equals: id } })),
+            },
+            orderBy: { lastEventAt: 'asc' },
+            select: { params: true },
+          })
+    const reasons = rejectionReasonsByReport(notices)
+    return reports.map((report) => ({
+      ...report,
+      rejectionReason:
+        report.status === ApprovalStatus.REJECTED ? (reasons.get(report.id) ?? null) : null,
+    }))
   }
 
   ownHandheldReports({ authorId, status, after, take }: OwnReportsQuery) {

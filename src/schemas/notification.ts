@@ -16,6 +16,7 @@ export const GetNotificationsSchema = z
     page: z.number().int().min(1).optional(),
     isRead: z.boolean().optional(),
     category: z.enum(NotificationCategory).optional(),
+    search: z.string().trim().max(100).optional(),
   })
   .superRefine(refinePaginationOffset)
 

@@ -25,7 +25,7 @@ export function ApiClientUsageByApp(props: Props) {
       noun="apps"
       level="client"
       query={query}
-      emptyTitle="No API calls counted yet."
+      emptyTitle="No API calls counted yet"
       canShowMore={canShowMore}
       onShowMore={showMore}
       renderRow={(usage) => (

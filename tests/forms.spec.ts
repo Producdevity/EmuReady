@@ -125,7 +125,7 @@ test.describe('Listing Form - Authenticated User', () => {
 
     const isHeaderOnTop = await surface.evaluate((list) => {
       const { left, width, top } = list.getBoundingClientRect()
-      return Boolean(document.elementFromPoint(left + width / 2, top + 20)?.closest('nav'))
+      return Boolean(document.elementFromPoint(left + width / 2, top + 20)?.closest('header'))
     })
     expect(isHeaderOnTop).toBe(true)
 

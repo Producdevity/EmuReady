@@ -1,10 +1,18 @@
+import { sum, sumBy } from 'remeda'
 import { type ListingType, type Severity } from '@/schemas/common'
 import {
   type GetUserVotesInput,
   type GetVotesOnAuthorListingsInput,
 } from '@/schemas/voteInvestigation'
 import { paginationResult, resolvePagination } from '@/server/utils/pagination'
+import { buildSearchFilter } from '@/server/utils/query-builders'
 import { Prisma, type PrismaClient } from '@orm/client'
+
+const VOTED_GAME_SELECT = {
+  select: { title: true, boxartUrl: true, imageUrl: true, bannerUrl: true },
+} satisfies Prisma.GameDefaultArgs
+
+type VotedGame = Prisma.GameGetPayload<typeof VOTED_GAME_SELECT>
 
 interface UnifiedVote {
   id: string
@@ -13,7 +21,7 @@ interface UnifiedVote {
   nullifiedAt: Date | null
   type: ListingType
   listingId: string
-  listingTitle: string
+  game: VotedGame
   authorId: string | null
   authorName: string | null
 }
@@ -40,6 +48,8 @@ export interface VotePatternAnalysis {
     totalVotes: number
     upvotes: number
     downvotes: number
+    /** Votes of any kind that are not counted. */
+    nullifiedVotes: number
     downvotePercentage: number
     votesLast24h: number
     votesLast7d: number
@@ -65,6 +75,11 @@ export async function getUserVotes(prisma: PrismaClient, params: GetUserVotesInp
       userId,
       ...(valueFilter !== undefined ? { value: valueFilter } : {}),
       ...nullifiedFilter,
+      OR: buildSearchFilter(params.search, [
+        'listing.game.title',
+        'listing.device.modelName',
+        'listing.emulator.name',
+      ]),
     }
 
     const [count, votes] = await Promise.all([
@@ -76,7 +91,7 @@ export async function getUserVotes(prisma: PrismaClient, params: GetUserVotesInp
             select: {
               id: true,
               authorId: true,
-              game: { select: { title: true } },
+              game: VOTED_GAME_SELECT,
               author: { select: { name: true } },
             },
           },
@@ -101,7 +116,7 @@ export async function getUserVotes(prisma: PrismaClient, params: GetUserVotesInp
         nullifiedAt: v.nullifiedAt,
         type: 'handheld',
         listingId: v.listingId,
-        listingTitle: v.listing.game.title,
+        game: v.listing.game,
         authorId: v.listing.authorId,
         authorName: v.listing.author?.name ?? null,
       })
@@ -113,6 +128,12 @@ export async function getUserVotes(prisma: PrismaClient, params: GetUserVotesInp
       userId,
       ...(valueFilter !== undefined ? { value: valueFilter } : {}),
       ...nullifiedFilter,
+      OR: buildSearchFilter(params.search, [
+        'pcListing.game.title',
+        'pcListing.cpu.modelName',
+        'pcListing.gpu.modelName',
+        'pcListing.emulator.name',
+      ]),
     }
 
     const [count, votes] = await Promise.all([
@@ -124,7 +145,7 @@ export async function getUserVotes(prisma: PrismaClient, params: GetUserVotesInp
             select: {
               id: true,
               authorId: true,
-              game: { select: { title: true } },
+              game: VOTED_GAME_SELECT,
               author: { select: { name: true } },
             },
           },
@@ -149,7 +170,7 @@ export async function getUserVotes(prisma: PrismaClient, params: GetUserVotesInp
         nullifiedAt: v.nullifiedAt,
         type: 'pc',
         listingId: v.pcListingId,
-        listingTitle: v.pcListing.game.title,
+        game: v.pcListing.game,
         authorId: v.pcListing.authorId,
         authorName: v.pcListing.author?.name ?? null,
       })
@@ -159,7 +180,7 @@ export async function getUserVotes(prisma: PrismaClient, params: GetUserVotesInp
   results.sort((a, b) => {
     const dir = sortDirection === Prisma.SortOrder.asc ? 1 : -1
     if (sortField === 'listingTitle') {
-      return a.listingTitle.localeCompare(b.listingTitle) * dir
+      return a.game.title.localeCompare(b.game.title) * dir
     }
     if (sortField === 'value') {
       return (Number(a.value) - Number(b.value)) * dir
@@ -206,7 +227,7 @@ export async function getVotesOnAuthorListings(
         listing: {
           select: {
             id: true,
-            game: { select: { title: true } },
+            game: VOTED_GAME_SELECT,
           },
         },
       },
@@ -223,7 +244,7 @@ export async function getVotesOnAuthorListings(
         pcListing: {
           select: {
             id: true,
-            game: { select: { title: true } },
+            game: VOTED_GAME_SELECT,
           },
         },
       },
@@ -244,7 +265,8 @@ export async function getVotesOnAuthorListings(
         value: boolean
         createdAt: Date
         type: ListingType
-        listingTitle: string
+        listingId: string
+        game: VotedGame
       }[]
     }
   >()
@@ -266,7 +288,8 @@ export async function getVotesOnAuthorListings(
       value: v.value,
       createdAt: v.createdAt,
       type: 'handheld',
-      listingTitle: v.listing.game.title,
+      listingId: v.listingId,
+      game: v.listing.game,
     })
     voterMap.set(v.userId, existing)
   }
@@ -288,7 +311,8 @@ export async function getVotesOnAuthorListings(
       value: v.value,
       createdAt: v.createdAt,
       type: 'pc',
-      listingTitle: v.pcListing.game.title,
+      listingId: v.pcListingId,
+      game: v.pcListing.game,
     })
     voterMap.set(v.userId, existing)
   }
@@ -297,8 +321,18 @@ export async function getVotesOnAuthorListings(
   const total = allVoters.length
   const paginatedVoters = allVoters.slice(pagination.skip, pagination.skip + pagination.take)
 
+  const totalVotes = handheldVotes.length + pcVotes.length
+  const upvotes = sumBy(allVoters, (voter) => voter.upvotes)
+
   return {
     items: paginatedVoters,
+    summary: {
+      totalVotes,
+      upvotes,
+      downvotes: totalVotes - upvotes,
+      /** The votes of the person who voted most. */
+      largestVoterVotes: Math.max(0, ...allVoters.map((voter) => voter.totalVotes)),
+    },
     pagination: paginationResult(total, pagination),
   }
 }
@@ -307,7 +341,8 @@ export async function analyzeVotePatterns(
   prisma: PrismaClient,
   userId: string,
 ): Promise<VotePatternAnalysis> {
-  const [handheldVotes, pcVotes] = await Promise.all([
+  const nullified = { userId, nullifiedAt: { not: null } }
+  const [handheldVotes, pcVotes, ...nullifiedCounts] = await Promise.all([
     prisma.vote.findMany({
       where: { userId, nullifiedAt: null },
       include: {
@@ -332,6 +367,10 @@ export async function analyzeVotePatterns(
       },
       orderBy: { createdAt: Prisma.SortOrder.asc },
     }),
+    prisma.vote.count({ where: nullified }),
+    prisma.pcListingVote.count({ where: nullified }),
+    prisma.commentVote.count({ where: nullified }),
+    prisma.pcListingCommentVote.count({ where: nullified }),
   ])
 
   const allVotes: {
@@ -421,7 +460,7 @@ export async function analyzeVotePatterns(
         flags.push({
           type: 'RAPID_VOTING',
           severity: count > 20 ? 'high' : 'medium',
-          description: `${count} votes within a 5-minute window`,
+          description: `${count} votes within 5 minutes`,
         })
         break
       }
@@ -435,7 +474,7 @@ export async function analyzeVotePatterns(
         flags.push({
           type: 'SINGLE_AUTHOR_TARGETING',
           severity: downvoteConcentration > 0.8 ? 'high' : 'medium',
-          description: `${Math.round(downvoteConcentration * 100)}% of downvotes target ${author.authorName ?? 'unknown user'} (${author.downvotes}/${downvotes})`,
+          description: `${Math.round(downvoteConcentration * 100)}% of the No votes are on reports by ${author.authorName ?? 'a user without a name'} (${author.downvotes} of ${downvotes})`,
         })
         break
       }
@@ -448,7 +487,7 @@ export async function analyzeVotePatterns(
       flags.push({
         type: 'ALL_DOWNVOTES',
         severity: downvotePercentage > 0.95 ? 'high' : 'medium',
-        description: `${Math.round(downvotePercentage * 100)}% of all votes are downvotes (${downvotes}/${totalVotes})`,
+        description: `${Math.round(downvotePercentage * 100)}% of all votes are No (${downvotes} of ${totalVotes})`,
       })
     }
   }
@@ -466,6 +505,7 @@ export async function analyzeVotePatterns(
       totalVotes,
       upvotes,
       downvotes,
+      nullifiedVotes: sum(nullifiedCounts),
       downvotePercentage: totalVotes > 0 ? Math.round((downvotes / totalVotes) * 10000) / 100 : 0,
       votesLast24h,
       votesLast7d,

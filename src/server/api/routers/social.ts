@@ -21,6 +21,7 @@ import {
   IsFollowingOutputSchema,
   RelationshipStatusOutputSchema,
   RemoveFollowerSchema,
+  RemoveFriendSchema,
   RespondFriendRequestSchema,
   SendFriendRequestSchema,
   UnblockUserSchema,
@@ -139,6 +140,15 @@ export const socialRouter = createTRPCRouter({
       return createMutationSuccess()
     }),
 
+  removeFriend: protectedProcedure
+    .input(RemoveFriendSchema)
+    .output(MutationSuccessSchema)
+    .mutation(async ({ ctx, input }) => {
+      const repo = new SocialRepository(ctx.prisma)
+      await repo.removeFriend(ctx.session.user.id, input.userId)
+      return createMutationSuccess()
+    }),
+
   getFriendRequests: protectedProcedure
     .input(GetFriendRequestsSchema)
     .output(FriendRequestsOutputSchema)
@@ -210,6 +220,7 @@ export const socialRouter = createTRPCRouter({
       return repo.getActivityFeed(ctx.session.user.id, input.page, input.limit, {
         scope: input.scope,
         type: input.type,
+        isOwnHardware: input.isOwnHardware,
       })
     }),
 })

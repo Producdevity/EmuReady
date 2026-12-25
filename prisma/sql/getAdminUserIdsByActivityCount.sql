@@ -7,6 +7,8 @@
 -- @param {String} $3:direction asc or desc
 -- @param {Int} $4:offset
 -- @param {Int} $5:limit
+-- @param {String} $6:role? only users with this role
+-- @param {Boolean} $7:isBanned? only users with, or without, an active ban
 
 SELECT u.id
 FROM "User" u
@@ -24,7 +26,18 @@ CROSS JOIN LATERAL (
         + (SELECT COUNT(*) FROM "pc_listing_comments" pc WHERE pc."userId" = u.id)
     END AS total
 ) activity
-WHERE u.name ILIKE ALL ($1::text[]) OR u.email ILIKE ALL ($1::text[])
+WHERE (u.name ILIKE ALL ($1::text[]) OR u.email ILIKE ALL ($1::text[]))
+  AND ($6::text IS NULL OR u.role::text = $6)
+  AND (
+    $7::boolean IS NULL
+    OR $7 = EXISTS (
+      SELECT 1
+      FROM "user_bans" b
+      WHERE b."userId" = u.id
+        AND b."isActive"
+        AND (b."expiresAt" IS NULL OR b."expiresAt" > NOW() AT TIME ZONE 'UTC')
+    )
+  )
 ORDER BY
   CASE WHEN $3 = 'asc' THEN activity.total END ASC,
   CASE WHEN $3 = 'desc' THEN activity.total END DESC,

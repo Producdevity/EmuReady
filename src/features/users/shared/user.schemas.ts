@@ -19,7 +19,10 @@ export const UserSortField = z.enum([
 export type UserSortField = z.output<typeof UserSortField>
 export const GetAllUsersSchema = z
   .object({
+    /** Part of a name or an email, or a whole user ID. */
     search: z.string().nullable().optional(),
+    role: z.enum(Role).optional(),
+    isBanned: z.boolean().optional(),
     sortField: UserSortField.nullable().optional(),
     sortDirection: SortDirectionSchema.nullable().optional(),
     page: z.number().int().min(1).default(1),
@@ -35,6 +38,9 @@ const UserByIdBaseSchema = z.object({
   listingsSearch: z.string().optional(),
   listingsDevice: z.string().optional(),
   listingsEmulator: z.string().optional(),
+  listingsSystem: z.uuid().optional(),
+  /** The rank of a performance rating. */
+  listingsRating: z.number().int().optional(),
   pcListingsPage: z.number().int().min(1).default(1),
   pcListingsLimit: z.number().int().min(1).max(50).default(12),
   pcListingsSearch: z.string().optional(),

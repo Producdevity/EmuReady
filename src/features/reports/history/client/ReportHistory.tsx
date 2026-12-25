@@ -1,52 +1,46 @@
 'use client'
 
 import { Search } from 'lucide-react'
-import { useState } from 'react'
-import { type z } from 'zod'
+import Link from 'next/link'
+import { type ReactNode, useState } from 'react'
+import { ReportListRow } from '@/components/listings/ReportListRow'
 import {
   Badge,
   Button,
-  Card,
+  EmptyState,
   Input,
-  LoadingSpinner,
-  LocalizedDate,
+  List,
+  ListSkeleton,
+  LoadError,
   Pagination,
   SegmentedTabs,
-  Select,
-  type SelectChoice,
 } from '@/components/ui'
-import { REPORT_KINDS } from '@/data/report-kinds'
+import { REPORT_KINDS, reportHref } from '@/data/report-kinds'
 import useDebouncedValue from '@/hooks/useDebouncedValue'
 import { api } from '@/lib/api'
-import { ListingType } from '@/schemas/common'
-import { getApprovalStatusVariant } from '@/utils/badge-colors'
+import { type ListingType } from '@/schemas/common'
 import { ApprovalStatus } from '@orm'
 
-const statusLabels: Record<ApprovalStatus, string> = {
-  [ApprovalStatus.APPROVED]: 'Approved',
-  [ApprovalStatus.PENDING]: 'Pending',
-  [ApprovalStatus.REJECTED]: 'Rejected',
-}
-
-const statusOptions: SelectChoice<ApprovalStatus | ''>[] = [
-  { value: '', label: 'All statuses' },
-  ...Object.values(ApprovalStatus).map((value) => ({ value, label: statusLabels[value] })),
+const STATUS_FILTERS = [
+  { status: undefined, label: 'All' },
+  { status: ApprovalStatus.PENDING, label: 'Waiting for review' },
+  { status: ApprovalStatus.REJECTED, label: 'Rejected' },
 ]
 
-export function ReportHistory() {
-  const [kind, setKind] = useState<z.output<typeof ListingType>>('handheld')
+interface Props {
+  renderEdit: (report: { type: ListingType; id: string }) => ReactNode
+}
+
+/** The reports of the signed-in user, whatever their status. */
+export function ReportHistory(props: Props) {
+  const [kind, setKind] = useState<ListingType>('handheld')
   const [status, setStatus] = useState<ApprovalStatus>()
   const [search, setSearch] = useState('')
   const [page, setPage] = useState(1)
   const debouncedSearch = useDebouncedValue(search, 300)
+  const counts = api.reportHistory.counts.useQuery().data
   const history = api.reportHistory.get.useQuery(
-    {
-      kind,
-      status,
-      search: debouncedSearch,
-      page,
-      limit: 20,
-    },
+    { kind, status, search: debouncedSearch, page, limit: 10 },
     { placeholderData: (previous) => previous },
   )
   if (!history.isFetching && !history.error && history.data?.pagination.page === page) {
@@ -55,32 +49,24 @@ export function ReportHistory() {
   }
 
   return (
-    <Card className="space-y-6">
-      <div>
-        <h2 className="text-xl font-bold text-gray-900 dark:text-white">My Reports</h2>
-        <p className="mt-1 text-sm text-gray-600 dark:text-gray-400">
-          Your submitted compatibility reports and their approval status. Only you can see this
-          history.
-        </p>
-      </div>
-
-      <SegmentedTabs
-        tabs={[
-          { id: 'handheld', label: `${REPORT_KINDS.handheld.label}s` },
-          { id: 'pc', label: `${REPORT_KINDS.pc.label}s` },
-        ]}
-        activeTab={kind}
-        onTabChange={(value) => {
-          setKind(ListingType.parse(value))
-          setPage(1)
-        }}
-      />
-
-      <div className="grid gap-4 sm:grid-cols-2">
+    <>
+      <div className="grid gap-3 sm:grid-cols-[auto_minmax(0,1fr)]">
+        <SegmentedTabs
+          tabs={[
+            { id: 'handheld', label: 'Handheld', count: counts?.handheld.total },
+            { id: 'pc', label: 'PC', count: counts?.pc.total },
+          ]}
+          activeTab={kind}
+          onTabChange={(value) => {
+            setKind(value)
+            setPage(1)
+          }}
+        />
         <Input
-          aria-label="Search your reports by game title"
-          placeholder="Search game titles"
-          leftIcon={<Search className="h-4 w-4" />}
+          type="search"
+          aria-label="Search titles"
+          placeholder="Search titles"
+          leftIcon={<Search aria-hidden className="size-4.5" />}
           maxLength={100}
           value={search}
           onChange={(event) => {
@@ -88,62 +74,85 @@ export function ReportHistory() {
             setPage(1)
           }}
         />
-        <Select
-          label="Approval status"
-          hideLabel
-          options={statusOptions}
-          value={status ?? ''}
-          onChange={(value) => {
-            setStatus(value || undefined)
-            setPage(1)
-          }}
-        />
       </div>
+      <fieldset
+        aria-label="Status"
+        className="-mx-(--page-side) flex min-w-0 scrollbar-hide gap-2.5 overflow-x-auto px-(--page-side) py-3 desk:mx-0 desk:px-0"
+      >
+        {STATUS_FILTERS.map((filter) => {
+          const count = filter.status
+            ? counts?.[kind].byStatus[filter.status]
+            : counts?.[kind].total
+          return (
+            <Button
+              key={filter.label}
+              variant="secondary"
+              size="sm"
+              aria-pressed={status === filter.status}
+              onClick={() => {
+                setStatus(filter.status)
+                setPage(1)
+              }}
+            >
+              {filter.label}{' '}
+              <span className="font-medium text-soft tabular-nums">
+                {count?.toLocaleString('en')}
+              </span>
+            </Button>
+          )
+        })}
+      </fieldset>
 
       {history.isPending ? (
-        <LoadingSpinner text="Loading your reports…" />
+        <ListSkeleton rows={6} />
       ) : history.error ? (
-        <div role="alert" className="space-y-3">
-          <p className="text-red-600 dark:text-red-400">Couldn&apos;t load your report history.</p>
-          <Button variant="secondary" onClick={() => void history.refetch()}>
-            Try again
-          </Button>
-        </div>
+        <LoadError title="Your reports could not be loaded" onRetry={() => history.refetch()} />
       ) : history.data.items.length === 0 ? (
-        <p className="py-8 text-center text-gray-600 dark:text-gray-400">
-          No reports match these filters.
-        </p>
+        <EmptyState title={status || search ? 'No reports found' : 'No reports yet'} />
       ) : (
-        <ul
-          aria-busy={history.isFetching}
-          className="divide-y divide-gray-200 dark:divide-gray-700"
-        >
-          {history.data.items.map((report) => (
-            <li key={report.id} className="flex flex-col gap-3 py-4 sm:flex-row sm:justify-between">
-              <div className="min-w-0 space-y-1">
-                <h3 className="break-words font-semibold text-gray-900 dark:text-white">
-                  {report.title}
-                </h3>
-                <p className="text-sm text-gray-600 dark:text-gray-400">
-                  {report.systemName} · {report.emulatorName}
-                </p>
-                <p className="break-words text-sm text-gray-600 dark:text-gray-400">
-                  {report.hardwareLabel}
-                </p>
-              </div>
-              <div className="flex shrink-0 items-center gap-3 sm:flex-col sm:items-end">
-                <Badge variant={getApprovalStatusVariant(report.status)}>
-                  {statusLabels[report.status]}
-                </Badge>
-                <LocalizedDate
-                  date={report.createdAt}
-                  format="date"
-                  className="text-xs text-gray-500 dark:text-gray-400"
-                />
-              </div>
-            </li>
-          ))}
-        </ul>
+        <div aria-busy={history.isFetching}>
+          <List>
+            {history.data.items.map((report) => (
+              <ReportListRow
+                key={report.id}
+                // Nobody can open the page of a rejected report, not even its author.
+                href={
+                  report.status === ApprovalStatus.REJECTED
+                    ? undefined
+                    : reportHref(kind, report.id)
+                }
+                game={report.game}
+                detail={`${report.hardwareLabel}, ${report.emulatorName}`}
+                performance={
+                  report.status === ApprovalStatus.APPROVED ? report.performance : undefined
+                }
+                note={
+                  report.status === ApprovalStatus.REJECTED && (
+                    <span className="text-danger">
+                      {report.rejectionReason ? `Rejected: ${report.rejectionReason}` : 'Rejected'}
+                    </span>
+                  )
+                }
+                actions={
+                  report.status === ApprovalStatus.PENDING ? (
+                    <>
+                      <Badge variant="warning">Waiting for review</Badge>
+                      {props.renderEdit({ type: kind, id: report.id })}
+                    </>
+                  ) : (
+                    report.status === ApprovalStatus.REJECTED && (
+                      <Button asChild variant="secondary" size="sm">
+                        <Link href={`${REPORT_KINDS[kind].path}/new?gameId=${report.game.id}`}>
+                          Add a corrected report
+                        </Link>
+                      </Button>
+                    )
+                  )
+                }
+              />
+            ))}
+          </List>
+        </div>
       )}
 
       {history.data && !history.error && search === debouncedSearch && (
@@ -155,6 +164,6 @@ export function ReportHistory() {
           onPageChange={setPage}
         />
       )}
-    </Card>
+    </>
   )
 }

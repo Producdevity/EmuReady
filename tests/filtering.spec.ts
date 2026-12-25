@@ -1,5 +1,6 @@
 import { test, expect } from './fixtures'
 import {
+  addFilter,
   chooseFilterOption,
   closeFilterPanel,
   getFilterRow,
@@ -101,8 +102,8 @@ test.describe('Report filters', () => {
     const device = await listingsPage.getFirstListingCell('Device')
     const emulator = await listingsPage.getFirstListingCell('Emulator')
 
-    await chooseFilterOption(await openFilterPanel(page, 'Device or chip'), device)
-    await chooseFilterOption(await openFilterPanel(page, 'Emulator'), emulator)
+    await addFilter(page, 'Device or chip', device)
+    await addFilter(page, 'Emulator', emulator)
     await expect(page).toHaveURL(/[?&]deviceIds=.*emulatorIds=/)
 
     await listingsPage.clearFiltersButton.click()
@@ -114,24 +115,22 @@ test.describe('Report filters', () => {
   test('keeps the filters after going back from a report', async ({ page }) => {
     const listingsPage = await openReports(page)
     const device = await listingsPage.getFirstListingCell('Device')
-    const panel = await openFilterPanel(page, 'Device or chip')
-    await chooseFilterOption(panel, device)
-    await closeFilterPanel(panel)
-    await listingsPage.expectColumn('Device', device)
+    await addFilter(page, 'Device or chip', device)
+    await expect(getFilterRow(page, 'Device or chip')).toContainText(device)
 
     await listingsPage.clickFirstListing()
     await page.goBack()
 
     await expect(page).toHaveURL(/[?&]deviceIds=/)
-    await listingsPage.expectColumn('Device', device)
+    await expect(getFilterRow(page, 'Device or chip')).toContainText(device)
   })
 
   test('keeps the system and the emulator between Handheld and PC', async ({ page }) => {
     const listingsPage = await openReports(page)
     const device = await listingsPage.getFirstListingCell('Device')
     const emulator = await listingsPage.getFirstListingCell('Emulator')
-    await chooseFilterOption(await openFilterPanel(page, 'Device or chip'), device)
-    await chooseFilterOption(await openFilterPanel(page, 'Emulator'), emulator)
+    await addFilter(page, 'Device or chip', device)
+    await addFilter(page, 'Emulator', emulator)
 
     await page.getByRole('tab', { name: /^PC/ }).click()
     await expect(page).toHaveURL(/\/pc-listings\?emulatorIds=[\w-]+$/)

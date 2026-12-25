@@ -19,6 +19,9 @@ const BOOKMARKED_REPORT_SELECT = {
     select: {
       id: true,
       title: true,
+      imageUrl: true,
+      boxartUrl: true,
+      bannerUrl: true,
       system: { select: { id: true, name: true, key: true } },
     },
   },

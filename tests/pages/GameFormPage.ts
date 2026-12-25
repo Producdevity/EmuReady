@@ -27,7 +27,7 @@ export class GameFormPage extends BasePage {
   }
 
   get form() {
-    return this.page.locator('form')
+    return this.page.getByRole('main').locator('form')
   }
 
   async goto() {

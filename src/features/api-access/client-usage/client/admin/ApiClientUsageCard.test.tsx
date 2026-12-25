@@ -101,13 +101,13 @@ describe('ApiClientUsageCard', () => {
   it('says so when nothing has been counted', () => {
     mocks.clients.mockReturnValue({ data: { items: [], total: 0 } })
     render(<ApiClientUsageCard />)
-    expect(screen.getByText('No API calls counted yet.')).toBeVisible()
+    expect(screen.getByText('No API calls counted yet')).toBeVisible()
   })
 
   it('says so when the totals could not load', () => {
     mocks.clients.mockReturnValue({ isError: true })
     render(<ApiClientUsageCard />)
-    expect(screen.getByText("Couldn't load the API usage.")).toBeVisible()
+    expect(screen.getByText('The API usage could not be loaded')).toBeVisible()
   })
 
   it('dims the rows of the previous selection until the new ones arrive', () => {
@@ -120,8 +120,8 @@ describe('ApiClientUsageCard', () => {
   it('does not call the new selection empty because the previous one was', () => {
     mocks.clients.mockReturnValue({ data: { items: [], total: 0 }, isPlaceholderData: true })
     render(<ApiClientUsageCard />)
-    expect(screen.queryByText('No API calls counted yet.')).not.toBeInTheDocument()
-    expect(screen.getByText('Loading API usage...')).toBeVisible()
+    expect(screen.queryByText('No API calls counted yet')).not.toBeInTheDocument()
+    expect(screen.queryByRole('table')).not.toBeInTheDocument()
   })
 
   it('says how many apps are shown and loads more on request', () => {
@@ -149,7 +149,9 @@ describe('ApiClientUsageCard', () => {
     expect(mocks.clients).toHaveBeenLastCalledWith({ period: 90, limit: 100 }, expect.anything())
     expect(screen.getByText(/^API calls in the last 90 days/)).toBeVisible()
 
-    fireEvent.click(screen.getByRole('radio', { name: '365 days' }))
+    fireEvent.change(screen.getByRole('combobox', { name: 'Period' }), {
+      target: { value: '365' },
+    })
     expect(mocks.changeParams).toHaveBeenCalledOnce()
     const next = new URLSearchParams(mocks.params)
     mocks.changeParams.mock.calls[0][0](next)
@@ -228,7 +230,7 @@ describe('ApiClientUsageCard', () => {
       fireEvent.change(screen.getByRole('searchbox', { name: 'Search endpoints' }), {
         target: { value: 'nope' },
       })
-      expect(await screen.findByText('No endpoints match your search.')).toBeVisible()
+      expect(await screen.findByText('No endpoints found')).toBeVisible()
     })
 
     it('says how many endpoints are shown', () => {

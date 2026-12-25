@@ -4,11 +4,10 @@ test.describe('Trust System', () => {
   test.describe('Trust Score Display', () => {
     test.use({ storageState: 'tests/.auth/user.json' })
 
-    test('should display trust info in profile stats', async ({ page }) => {
-      await page.goto('/profile', { waitUntil: 'domcontentloaded' })
+    test('should display trust info on the profile', async ({ page }) => {
+      await page.goto('/profile?tab=profile', { waitUntil: 'domcontentloaded' })
 
-      await expect(page.getByText(/trust level/i)).toBeVisible()
-      await expect(page.getByText(/newcomer/i)).toBeVisible()
+      await expect(page.getByText(/^newcomer, trust \d/i)).toBeVisible()
     })
   })
 

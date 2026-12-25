@@ -3,19 +3,21 @@ import { describe, expect, it } from 'vitest'
 import { isTRPCNotFoundError, shouldRetryTRPCQuery } from './trpc-client-errors'
 import type { AppRouter } from '@/types/trpc'
 
-type TestTRPCErrorCode = 'NOT_FOUND' | 'INTERNAL_SERVER_ERROR'
+const ERRORS = {
+  NOT_FOUND: { code: -32004, httpStatus: 404 },
+  FORBIDDEN: { code: -32003, httpStatus: 403 },
+  INTERNAL_SERVER_ERROR: { code: -32603, httpStatus: 500 },
+} as const
 
-function createTRPCError(code: TestTRPCErrorCode): TRPCClientError<AppRouter> {
-  const httpStatus = code === 'NOT_FOUND' ? 404 : 500
-
+function createTRPCError(code: keyof typeof ERRORS): TRPCClientError<AppRouter> {
   return new TRPCClientError<AppRouter>('Request failed', {
     result: {
       error: {
         message: 'Request failed',
-        code: code === 'NOT_FOUND' ? -32004 : -32603,
+        code: ERRORS[code].code,
         data: {
           code,
-          httpStatus,
+          httpStatus: ERRORS[code].httpStatus,
           path: 'test.procedure',
           appError: null,
           zodError: null,
@@ -32,8 +34,9 @@ describe('tRPC client error helpers', () => {
     expect(isTRPCNotFoundError(new Error('plain error'))).toBe(false)
   })
 
-  it('does not retry NOT_FOUND errors', () => {
+  it('does not retry an answer that stays the same', () => {
     expect(shouldRetryTRPCQuery(0, createTRPCError('NOT_FOUND'))).toBe(false)
+    expect(shouldRetryTRPCQuery(0, createTRPCError('FORBIDDEN'))).toBe(false)
   })
 
   it('keeps the default three-attempt retry policy for retryable errors', () => {

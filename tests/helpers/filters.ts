@@ -38,3 +38,10 @@ export async function chooseFilterOption(panel: Locator, name: string) {
     .first()
   await option.check()
 }
+
+/** Chooses one option of a filter and closes its panel, so that the next filter can be opened. */
+export async function addFilter(page: Page, name: string, option: string) {
+  const panel = await openFilterPanel(page, name)
+  await chooseFilterOption(panel, option)
+  await closeFilterPanel(panel)
+}

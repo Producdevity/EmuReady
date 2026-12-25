@@ -47,6 +47,10 @@ export const RespondFriendRequestSchema = z.object({
   accept: z.boolean(),
 })
 
+export const RemoveFriendSchema = z.object({
+  userId: z.uuid(),
+})
+
 export const GetFriendRequestsSchema = z
   .object({
     direction: z.enum(['sent', 'received']),
@@ -78,6 +82,7 @@ export const GetActivityFeedSchema = z
     limit: z.number().int().min(1).max(50).default(20),
     scope: z.enum(['following', 'community']).default('following'),
     type: z.enum(['all', 'listing', 'pcListing']).default('all'),
+    isOwnHardware: z.boolean().default(false),
   })
   .refine((input) => Number.isSafeInteger(getPaginationOffset(input) + input.limit), {
     error: 'Pagination fetch count exceeds the supported range',
@@ -157,6 +162,9 @@ export const FriendsOutputSchema = FriendshipListOutputSchema
 
 const FeedGameSchema = z.object({
   title: z.string(),
+  imageUrl: z.string().nullable(),
+  boxartUrl: z.string().nullable(),
+  bannerUrl: z.string().nullable(),
   system: z.object({ id: z.string(), name: z.string(), key: z.string().nullable() }),
 })
 
@@ -183,7 +191,9 @@ export const ActivityFeedOutputSchema = z.object({
     z.discriminatedUnion('type', [
       z.object({
         type: z.literal('listing'),
-        data: FeedReportBaseSchema.extend({ device: FeedHardwareSchema }),
+        data: FeedReportBaseSchema.extend({
+          device: FeedHardwareSchema.extend({ id: z.string(), socId: z.string().nullable() }),
+        }),
       }),
       z.object({
         type: z.literal('pcListing'),

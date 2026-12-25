@@ -7,7 +7,7 @@ import { useRouter } from 'next/navigation'
 import { useState } from 'react'
 import { Button, Popover, PopoverClose, PopoverContent, PopoverTrigger } from '@/components/ui'
 import { CACHE_DURATIONS, POLLING_INTERVALS } from '@/data/constants'
-import { LegacyNotificationMetadataSchema } from '@/features/notifications/shared/notifications.schemas'
+import { getNotificationHref } from '@/features/notifications/shared/notification-href'
 import { api } from '@/lib/api'
 import toast from '@/lib/toast'
 import { type RouterOutput } from '@/types/trpc'
@@ -15,16 +15,6 @@ import getErrorMessage from '@/utils/getErrorMessage'
 import NotificationList from './NotificationList'
 
 type Notification = RouterOutput['notifications']['get']['notifications'][number]
-
-function getNotificationHref(notification: Notification) {
-  if (notification.actionUrl) return notification.actionUrl
-
-  const metadata = LegacyNotificationMetadataSchema.parse(notification.metadata)
-  if (metadata.listingId !== undefined) return `/listings/${metadata.listingId}`
-  if (metadata.gameId !== undefined) return `/games/${metadata.gameId}`
-  if (metadata.userId !== undefined) return `/users/${metadata.userId}`
-  return '/notifications'
-}
 
 function NotificationCenter() {
   const { user } = useUser()
@@ -96,7 +86,7 @@ function NotificationCenter() {
   function handleNotificationClick(notification: Notification) {
     if (!notification.isRead) markAsRead.mutate({ notificationId: notification.id })
     setIsOpen(false)
-    router.push(getNotificationHref(notification))
+    router.push(getNotificationHref(notification) ?? '/notifications')
   }
 
   return (

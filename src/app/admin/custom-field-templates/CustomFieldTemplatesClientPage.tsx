@@ -1,143 +1,90 @@
 'use client'
 
-import { PlusCircle } from 'lucide-react'
-import { useMemo, useState } from 'react'
-import {
-  AdminPageLayout,
-  AdminSearchFilters,
-  AdminStatsDisplay,
-  AdminTableNoResults,
-} from '@/components/admin'
-import { Button, LoadingSpinner } from '@/components/ui'
+import { CatalogPage } from '@/app/admin/components/catalog'
 import { useAdminTable } from '@/hooks/admin'
 import { api } from '@/lib/api'
-import { type RouterOutput } from '@/types/trpc'
-import CustomFieldTemplateFormModal from './components/CustomFieldTemplateFormModal'
-import CustomFieldTemplateList from './components/CustomFieldTemplateList'
+import { roleIncludesRole } from '@/utils/permission-system'
+import { formatCountLabel } from '@/utils/text'
+import { Prisma, Role } from '@orm'
+import { type Template } from './components/template-draft'
+import { TemplateDetails } from './components/TemplateDetails'
+import { TemplateForm } from './components/TemplateForm'
 
-type CustomFieldTemplate = RouterOutput['customFieldTemplates']['get'][number]
-const SORT_FIELDS = ['name'] as const
+const SORT_FIELDS = ['name', 'settings', 'created'] as const
+const SORTS = [
+  { value: 'name:asc', label: 'Name' },
+  { value: 'settings:desc', label: 'Most settings' },
+  { value: 'created:desc', label: 'Newest' },
+]
 
-const EMPTY_TEMPLATES: CustomFieldTemplate[] = []
+const COMPARE: Record<(typeof SORT_FIELDS)[number], (a: Template, b: Template) => number> = {
+  name: (a, b) => a.name.localeCompare(b.name),
+  settings: (a, b) => a.fields.length - b.fields.length,
+  created: (a, b) => a.createdAt.getTime() - b.createdAt.getTime(),
+}
 
-function customFieldTemplateMatchesSearch(template: CustomFieldTemplate, searchTerm: string) {
-  if (!searchTerm) return true
-
-  const searchableValues = [
+function matches(template: Template, search: string) {
+  return [
     template.name,
     template.description ?? '',
     ...template.fields.flatMap((field) => [field.name, field.label]),
-  ]
-
-  return searchableValues.some((value) => value.toLowerCase().includes(searchTerm))
+  ].some((value) => value.toLowerCase().includes(search))
 }
 
-function CustomFieldTemplatesClientPage() {
-  const table = useAdminTable({ sortFields: SORT_FIELDS })
-  const [isFormModalOpen, setIsFormModalOpen] = useState(false)
-  const [editingTemplateId, setEditingTemplateId] = useState<string | null>(null)
+export default function CustomFieldTemplatesClientPage() {
+  const table = useAdminTable({
+    sortFields: SORT_FIELDS,
+    defaultSortField: 'name',
+    defaultSortDirection: Prisma.SortOrder.asc,
+  })
+  const utils = api.useUtils()
+  const viewer = api.users.me.useQuery().data
+  const canChange = roleIncludesRole(viewer?.role, Role.SUPER_ADMIN)
+  const query = api.customFieldTemplates.get.useQuery()
+  const deleteTemplate = api.customFieldTemplates.delete.useMutation()
 
-  const customFieldTemplatesQuery = api.customFieldTemplates.get.useQuery()
-  const templates = customFieldTemplatesQuery.data ?? EMPTY_TEMPLATES
-  const totalTemplates = templates.length
-  const templatesWithFields = templates.filter((t) => t.fields.length > 0).length
-  const templatesWithoutFields = totalTemplates - templatesWithFields
-  const searchTerm = table.search.trim().toLowerCase()
-  const filteredTemplates = useMemo(
-    () => templates.filter((template) => customFieldTemplateMatchesSearch(template, searchTerm)),
-    [templates, searchTerm],
-  )
-  const hasActiveSearch = searchTerm.length > 0
-
-  function handleOpenCreateModal() {
-    setEditingTemplateId(null)
-    setIsFormModalOpen(true)
-  }
-
-  function handleOpenEditModal(templateId: string) {
-    setEditingTemplateId(templateId)
-    setIsFormModalOpen(true)
-  }
-
-  function handleCloseModal() {
-    setIsFormModalOpen(false)
-    setEditingTemplateId(null)
-  }
-
-  if (customFieldTemplatesQuery.isPending) {
-    return <LoadingSpinner text="Loading templates..." />
-  }
-
-  if (customFieldTemplatesQuery.error) {
-    return (
-      <div className="container mx-auto py-8">
-        <div className="text-center py-12">
-          <p className="text-red-600 dark:text-red-400 text-lg">
-            Error loading templates: {customFieldTemplatesQuery.error.message}
-          </p>
-          <Button onClick={() => customFieldTemplatesQuery.refetch()} className="mt-4">
-            Try Again
-          </Button>
-        </div>
-      </div>
-    )
-  }
+  // The form starts from the list, so it waits for the current one.
+  const templates = query.isFetchedAfterMount ? query.data : undefined
+  const search = table.search.trim().toLowerCase()
+  const compare = COMPARE[table.sortField ?? 'name']
+  const direction = table.sortDirection === Prisma.SortOrder.desc ? -1 : 1
 
   return (
-    <AdminPageLayout
-      title="Custom Field Templates"
-      description="Create reusable templates for custom fields that can be applied to multiple emulators"
-      headerActions={
-        <Button icon={PlusCircle} onClick={handleOpenCreateModal}>
-          Create Template
-        </Button>
+    <CatalogPage
+      title="Field templates"
+      noun="template"
+      facts={[
+        { value: templates?.length, label: 'templates' },
+        {
+          value: templates?.reduce((sum, template) => sum + template.fields.length, 0),
+          label: 'settings',
+        },
+      ]}
+      entries={templates
+        ?.filter((template) => matches(template, search))
+        .sort((a, b) => compare(a, b) * direction)}
+      query={query}
+      table={table}
+      sortFields={SORT_FIELDS}
+      sorts={SORTS}
+      searchLabel="Search templates or settings"
+      isFiltered={search !== ''}
+      renderRow={(template) => ({
+        title: template.name,
+        detail: template.description,
+        count: formatCountLabel('setting', template.fields.length),
+      })}
+      isInUse={() => false}
+      remove={(template) => deleteTemplate.mutateAsync({ id: template.id })}
+      refresh={() => utils.customFieldTemplates.invalidate()}
+      canChange={canChange}
+      renderForm={(control) =>
+        canChange ? (
+          <TemplateForm key={control.entry?.id ?? 'new'} control={control} />
+        ) : (
+          control.entry && <TemplateDetails template={control.entry} />
+        )
       }
-    >
-      <AdminStatsDisplay
-        stats={[
-          { label: 'Total Templates', value: totalTemplates, color: 'blue' },
-          { label: 'With Fields', value: templatesWithFields, color: 'green' },
-          {
-            label: 'Empty Templates',
-            value: templatesWithoutFields,
-            color: 'gray',
-          },
-        ]}
-        isLoading={customFieldTemplatesQuery.isPending}
-      />
-
-      <AdminSearchFilters table={table} searchPlaceholder="Search templates..." />
-
-      {filteredTemplates.length > 0 ? (
-        <CustomFieldTemplateList
-          templates={filteredTemplates}
-          onEdit={handleOpenEditModal}
-          onDeleteSuccess={customFieldTemplatesQuery.refetch}
-        />
-      ) : (
-        <AdminTableNoResults
-          hasQuery={hasActiveSearch}
-          queryTitle="No custom field templates match your search."
-          queryDescription="Try a different template name, description, or field label."
-          title="No custom field templates created yet."
-          description="Create your first template to get started."
-          action={
-            !hasActiveSearch ? (
-              <Button icon={PlusCircle} onClick={handleOpenCreateModal}>
-                Create Your First Template
-              </Button>
-            ) : undefined
-          }
-        />
-      )}
-
-      <CustomFieldTemplateFormModal
-        templateIdToEdit={editingTemplateId}
-        isOpen={isFormModalOpen}
-        onClose={handleCloseModal}
-      />
-    </AdminPageLayout>
+    />
   )
 }
-
-export default CustomFieldTemplatesClientPage
