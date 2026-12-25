@@ -2,10 +2,16 @@ import { render } from '@testing-library/react'
 import { expect, it } from 'vitest'
 import { RatingRail } from './RatingRail'
 
-it.each([
-  { rank: 1, left: '93.75%' },
-  { rank: 8, left: '6.25%' },
-] as const)('puts rating $rank at $left of the rail', ({ rank, left }) => {
+function renderDot(rank: 1 | 8 | null) {
   const { container } = render(<RatingRail rank={rank} />)
-  expect(container.firstElementChild?.firstElementChild).toHaveStyle({ left })
+  return container.querySelector<HTMLElement>('[style]')
+}
+
+it('puts the worst rating in the first hole and the best in the last', () => {
+  expect(renderDot(8)?.style.getPropertyValue('--position')).toBe('0')
+  expect(renderDot(1)?.style.getPropertyValue('--position')).toBe('7')
+})
+
+it('leaves the holes empty without a rating', () => {
+  expect(renderDot(null)).toBeNull()
 })

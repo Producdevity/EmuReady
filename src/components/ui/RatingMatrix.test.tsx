@@ -1,6 +1,33 @@
 import { render, screen } from '@testing-library/react'
 import { expect, it } from 'vitest'
 import { RatingMatrix } from './RatingMatrix'
+import dots from './rating-dots.module.css'
+
+function countDots(container: HTMLElement, state: string) {
+  return container.querySelectorAll(`.${dots.matrixDot}${state}`).length
+}
+
+it('keeps its holes and dots and only changes which of them show', () => {
+  const show = (perfect: number, shownRatings: number[] = []) => (
+    <RatingMatrix
+      rows={2}
+      shownRatings={shownRatings}
+      ratings={[
+        { rank: 1, label: 'Perfect', count: perfect },
+        { rank: 2, label: 'Great', count: 1 },
+      ]}
+    />
+  )
+  const { container, rerender } = render(show(0))
+  const holes = container.querySelector('[data-holes]')
+  expect(countDots(container, '')).toBe(12)
+  expect(countDots(container, `:not(.${dots.away})`)).toBe(1)
+
+  rerender(show(4, [1]))
+  expect(container.querySelector('[data-holes]')).toBe(holes)
+  expect(countDots(container, `:not(.${dots.away})`)).toBe(5)
+  expect(countDots(container, `.${dots.sunk}:not(.${dots.away})`)).toBe(1)
+})
 
 it('lists the ratings from the worst to the best with their counts', () => {
   render(
