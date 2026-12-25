@@ -44,7 +44,7 @@ export function HeaderSearch() {
           location="navbar"
           results="floating"
           onEscape={returnFocus}
-          className="ml-auto w-full max-w-115 max-xl:hidden"
+          className="ml-auto w-full max-w-115 max-[90rem]:hidden"
         />
       )}
       <Button
@@ -53,7 +53,7 @@ export function HeaderSearch() {
         aria-label="Search"
         aria-keyshortcuts="Control+K Meta+K"
         onClick={() => setIsDialogOpen(true)}
-        className={cn('desk:ml-auto', hasField && 'xl:hidden')}
+        className={cn('desk:ml-auto', hasField && 'min-[90rem]:hidden')}
       >
         <Search aria-hidden />
       </Button>
