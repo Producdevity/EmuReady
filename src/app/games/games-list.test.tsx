@@ -204,7 +204,8 @@ describe('games list', () => {
     openPage(`systemIds=${id(6)}`)
     await screen.findByText('Test Game')
 
-    await user.click(screen.getByRole('tab', { name: 'PC 3' }))
+    const filters = screen.getByRole('complementary', { name: 'Filters' })
+    await user.click(within(filters).getByRole('tab', { name: 'PC 3' }))
 
     await waitFor(() =>
       expect(lastInput().filters).toMatchObject({ type: 'pc', systemIds: [id(6)] }),

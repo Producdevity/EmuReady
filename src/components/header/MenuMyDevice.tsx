@@ -14,7 +14,7 @@ export function MenuMyDevice() {
     <>
       <List>
         <ListRow
-          title={names ? 'My devices' : 'Choose my device'}
+          title={names ? 'My devices' : 'Choose your device'}
           detail={names}
           trailing={<ChevronRight aria-hidden className="size-5 text-soft" />}
           onClick={() => setIsOpen(true)}

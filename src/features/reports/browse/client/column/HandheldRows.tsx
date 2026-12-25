@@ -45,7 +45,7 @@ export function HandheldRows(props: Props) {
           className="flex min-h-12.5 w-full cursor-pointer items-center py-2 pl-5 text-left focus-visible:-outline-offset-3"
         >
           <span className="min-w-0 flex-1">
-            <span className="block text-[0.9375rem] leading-5 font-medium">Choose my device</span>
+            <span className="block text-[0.9375rem] leading-5 font-medium">Choose your device</span>
             <span className="block text-sm leading-5 text-soft">
               Shows results for it on every page
             </span>

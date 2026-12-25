@@ -1,5 +1,4 @@
 import { type ReactNode, useRef, useState } from 'react'
-import { SegmentedTabs } from '@/components/ui'
 import { getActiveGroups } from '@/features/reports/browse/client/filters/active-filters'
 import { type FilterSummary } from '@/features/reports/browse/client/filters/useFilterSummary'
 import { type ReportFilterControls } from '@/features/reports/browse/client/filters/useReportFilters'
@@ -12,6 +11,7 @@ import { HandheldRows } from './HandheldRows'
 import { OptionFilterRow } from './OptionFilterRow'
 import { PcRows } from './PcRows'
 import { RatingFilter } from './RatingFilter'
+import { ReportTypeTabs } from './ReportTypeTabs'
 import { SettingsRow } from './SettingsRow'
 
 export interface FilterColumnProps {
@@ -37,25 +37,7 @@ export function FilterColumn(props: FilterColumnProps) {
 
   return (
     <div className="grid gap-4">
-      <SegmentedTabs
-        tabs={[
-          {
-            id: 'handheld',
-            label: 'Handheld',
-            count: type === 'handheld' ? summary.matching : summary.otherMatching,
-          },
-          {
-            id: 'pc',
-            label: 'PC',
-            count: type === 'pc' ? summary.matching : summary.otherMatching,
-          },
-        ]}
-        activeTab={type}
-        onTabChange={(next) => {
-          if (next !== type) controls.switchType()
-        }}
-        className="grid w-full auto-cols-fr"
-      />
+      <ReportTypeTabs controls={controls} summary={summary} />
       {props.search}
       <RatingFilter controls={controls} summary={summary} />
       <section
