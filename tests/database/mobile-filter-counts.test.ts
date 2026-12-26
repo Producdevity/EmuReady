@@ -263,7 +263,7 @@ describe('games.filterCounts', () => {
     )
   })
 
-  it('leaves out what the viewer does not see and what the search does not find', async () => {
+  it('leaves out games the viewer does not see and what the search does not find', async () => {
     const [viewer, blocked] = await Promise.all([fixtures.createUser(), fixtures.createUser()])
     await db.userBlock.create({ data: { blockerId: viewer.id, blockedId: blocked.id } })
     const system = await fixtures.createSystem()
@@ -286,8 +286,10 @@ describe('games.filterCounts', () => {
       (await games(user, showNsfw).filterCounts({ deviceId: device.id, search })).systems[system.id]
 
     expect(await ask(null, false)).toEqual({ total: 1, ratings: counts(1) })
-    expect(await ask(viewer, false)).toEqual({ total: 1, ratings: counts(0) })
-    expect(await ask(viewer, true)).toEqual({ total: 2, ratings: counts(0) })
+    expect(await ask(viewer, false)).toEqual({ total: 1, ratings: counts(1) })
+    expect(await ask(viewer, true)).toEqual({ total: 2, ratings: counts(1) })
+    const { verdicts } = await games(viewer).verdicts({ gameIds: [zelda.id], deviceId: device.id })
+    expect(verdicts.map(({ rank }) => rank)).toEqual([1])
     expect(await ask(null, false, 'Drágon zel')).toEqual({ total: 1, ratings: counts(1) })
     expect(await ask(null, false, 'metal')).toBeUndefined()
   })

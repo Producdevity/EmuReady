@@ -96,7 +96,7 @@ export class BrowseGamesService {
     }
   }
 
-  /** The games of every system, and how many of them have each rating on the device. */
+  /** The games of every system, and how many of them have each rating on the device. The ratings are the public ones, as in `games.verdicts`. */
   async filterCounts(
     { deviceId, search }: z.output<typeof GetGameFilterCountsSchema>,
     viewer: ListViewer,
@@ -106,13 +106,11 @@ export class BrowseGamesService {
       deviceIds: deviceId ? [deviceId] : [],
       search,
     })
+    const everyone = { ...ANONYMOUS_VIEWER, showNsfw: viewer.showNsfw }
     const [ratings, systemIds] = await Promise.all([
-      this.ratingsPerGame(filters, viewer),
+      this.ratingsPerGame(filters, everyone),
       this.games.systemIdsByGame(
-        browseGamesWhere(
-          { type: 'handheld', systemIds: [], title: search },
-          { ...ANONYMOUS_VIEWER, showNsfw: viewer.showNsfw },
-        ),
+        browseGamesWhere({ type: 'handheld', systemIds: [], title: search }, everyone),
       ),
     ])
     const systems: z.output<typeof GameFilterCountsSchema>['systems'] = {}
