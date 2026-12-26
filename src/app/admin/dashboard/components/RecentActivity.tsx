@@ -98,9 +98,9 @@ export function RecentActivity(props: Props) {
               leading={<Avatar name={ban.userName} />}
               trailing={
                 ban.expiresAt ? (
-                  <Badge variant="warning">Temporary</Badge>
+                  <Badge state="waiting">Temporary</Badge>
                 ) : (
-                  <Badge variant="danger">Permanent</Badge>
+                  <Badge state="bad">Permanent</Badge>
                 )
               }
             />

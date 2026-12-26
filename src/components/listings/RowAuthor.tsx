@@ -14,10 +14,10 @@ export function RowAuthor(props: Props) {
       <Link href={`/users/${author.id}`} className="relative z-1 hover:text-accent hover:underline">
         {author.name ?? 'Anonymous'}
       </Link>{' '}
-      {props.isVerifiedDeveloper && <VerifiedDeveloperBadge size="sm" className="align-middle" />}{' '}
+      {props.isVerifiedDeveloper && <VerifiedDeveloperBadge className="align-middle" />}{' '}
       <BannedUserBadge
         isBanned={author.isBanned}
-        label="BANNED"
+        label="Banned"
         tooltip="This user has been banned"
       />
     </span>

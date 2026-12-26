@@ -113,7 +113,7 @@ export default function DeveloperApiAccessClientPage() {
             title: getKeyName(key),
             detail: getKeyStart(key),
             leading: <IconTile icon={Code2} />,
-            trailing: <Badge variant={status.variant}>{status.label}</Badge>,
+            trailing: <Badge state={status.state}>{status.label}</Badge>,
           }
         }}
         query={query}

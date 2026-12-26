@@ -72,9 +72,9 @@ export function SavePermissionsDialog(props: Props) {
             detail={change.label}
             trailing={
               change.isAllowed ? (
-                <Badge variant="success">Allowed</Badge>
+                <Badge state="good">Allowed</Badge>
               ) : (
-                <Badge variant="danger">Removed</Badge>
+                <Badge state="bad">Removed</Badge>
               )
             }
           />

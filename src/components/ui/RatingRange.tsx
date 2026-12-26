@@ -71,7 +71,7 @@ export function RatingRange(props: Props) {
             finish()
             sectionRef.current?.querySelector('input')?.focus()
           }}
-          className="-my-2.5 -mr-3.5 -ml-3 grid size-11 shrink-0 cursor-pointer place-items-center rounded-control hover:text-accent focus-visible:-outline-offset-3 disabled:invisible"
+          className="-my-2.5 -mr-3.5 -ml-3 grid size-11 shrink-0 cursor-pointer place-items-center rounded-button hover:text-accent focus-visible:-outline-offset-3 disabled:invisible"
         >
           <X aria-hidden className="size-4.5" />
         </button>

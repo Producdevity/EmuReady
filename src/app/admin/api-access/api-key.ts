@@ -1,4 +1,4 @@
-import { type BadgeVariant } from '@/components/ui'
+import { type BadgeState } from '@/components/ui'
 import { type RouterOutput } from '@/types/trpc'
 
 export type AdminApiKey = RouterOutput['apiKeys']['adminList']['keys'][number]
@@ -20,10 +20,10 @@ export const formatLimit = (limit: number) => (limit > 0 ? limit.toLocaleString(
 
 export function getKeyStatus(key: Pick<AdminApiKey, 'isSystemKey' | 'revokedAt' | 'expiresAt'>): {
   label: string
-  variant: BadgeVariant
+  state?: BadgeState
 } {
-  if (key.revokedAt) return { label: 'Revoked', variant: 'default' }
-  if (key.expiresAt && key.expiresAt < new Date()) return { label: 'Expired', variant: 'warning' }
-  if (key.isSystemKey) return { label: 'System', variant: 'primary' }
-  return { label: 'Active', variant: 'success' }
+  if (key.revokedAt) return { label: 'Revoked', state: 'off' }
+  if (key.expiresAt && key.expiresAt < new Date()) return { label: 'Expired', state: 'waiting' }
+  if (key.isSystemKey) return { label: 'System' }
+  return { label: 'Active', state: 'good' }
 }

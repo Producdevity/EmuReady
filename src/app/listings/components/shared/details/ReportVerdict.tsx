@@ -19,11 +19,7 @@ export function ReportVerdict(props: Props) {
     <div className="rounded-card bg-well p-4 shadow-sunken desk:p-5">
       <p className="flex flex-wrap items-center gap-x-2.5 gap-y-1">
         <span className="text-[1.0625rem] font-semibold wrap-anywhere">{props.hardwareName}</span>
-        {props.ownHardwareText && (
-          <Badge variant="primary" className="bg-pad shadow-pad">
-            {props.ownHardwareText}
-          </Badge>
-        )}
+        {props.ownHardwareText && <Badge className="text-accent">{props.ownHardwareText}</Badge>}
       </p>
       <div className="mt-0.5 flex flex-wrap items-center gap-x-3 gap-y-0.5 text-sm text-soft">
         {props.hardwareDetail}

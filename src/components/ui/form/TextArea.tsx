@@ -12,7 +12,7 @@ export function TextArea(props: Props) {
   const { size, className, inputClassName, ...textAreaProps } = props
 
   return (
-    <FieldShell className={className}>
+    <FieldShell className={cn('rounded-field', className)}>
       <textarea
         {...textAreaProps}
         className={cn(getFieldControlClassName({ size }), 'resize-y', inputClassName)}

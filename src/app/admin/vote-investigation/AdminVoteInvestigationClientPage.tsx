@@ -82,7 +82,7 @@ export default function AdminVoteInvestigationClientPage() {
         </div>
         {user && (
           <>
-            {user.isBanned && <Badge variant="danger">Banned</Badge>}
+            {user.isBanned && <Badge state="bad">Banned</Badge>}
             <Button asChild variant="secondary">
               <Link href={`${ADMIN_ROUTES.USERS}/${user.id}`}>
                 <User aria-hidden />

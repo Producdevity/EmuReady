@@ -36,7 +36,7 @@ export function EntitlementDialog(props: Props) {
         </DetailRow>
         <DetailRow label="Source">{SOURCE_NAMES[entitlement.source]}</DetailRow>
         <DetailRow label="Status">
-          <Badge variant={status.variant}>{status.label}</Badge>
+          <Badge state={status.state}>{status.label}</Badge>
         </DetailRow>
         {entitlement.referenceId && (
           <DetailRow label="Reference">

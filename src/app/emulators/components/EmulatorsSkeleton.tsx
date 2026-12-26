@@ -9,7 +9,7 @@ export function EmulatorsSkeleton() {
           <h1 className="text-title">Emulators</h1>
           <Skeleton className="mt-1.5 h-5 w-52" />
         </div>
-        <Skeleton className="h-12 w-full rounded-field desk:w-105" />
+        <Skeleton className="h-12 w-full rounded-input desk:w-105" />
       </div>
       <div className="mt-4 mb-4.5 flex flex-wrap gap-3 desk:mt-6 desk:mb-7">
         <Skeleton className="h-11.5 flex-[1_1_18rem] rounded-track desk:mr-auto desk:max-w-56" />

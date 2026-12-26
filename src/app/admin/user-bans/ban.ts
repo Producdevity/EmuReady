@@ -1,16 +1,16 @@
 import { isPast } from 'date-fns'
-import { type BadgeVariant } from '@/components/ui'
+import { type BadgeState } from '@/components/ui'
 import { type UserBanStatus } from '@/schemas/userBan'
 import { type RouterOutput } from '@/types/trpc'
 
 export type UserBan = RouterOutput['userBans']['get']['bans'][number]
 type BanState = Exclude<UserBanStatus, 'active'>
 
-export const BAN_STATES: Record<BanState, { label: string; variant: BadgeVariant }> = {
-  permanent: { label: 'Permanent', variant: 'danger' },
-  temporary: { label: 'Temporary', variant: 'warning' },
-  expired: { label: 'Expired', variant: 'default' },
-  lifted: { label: 'Lifted', variant: 'default' },
+export const BAN_STATES: Record<BanState, { label: string; state: BadgeState }> = {
+  permanent: { label: 'Permanent', state: 'bad' },
+  temporary: { label: 'Temporary', state: 'waiting' },
+  expired: { label: 'Expired', state: 'off' },
+  lifted: { label: 'Lifted', state: 'off' },
 }
 
 export function getBanState(ban: Pick<UserBan, 'isActive' | 'expiresAt'>): BanState {

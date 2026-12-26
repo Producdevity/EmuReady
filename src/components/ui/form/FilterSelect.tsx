@@ -20,7 +20,7 @@ export function FilterSelect<TValue extends string>(props: Props<TValue>) {
     <span
       className={cn(
         buttonVariants({ variant: 'secondary' }),
-        'relative min-w-0 max-w-full justify-start gap-2 px-4 has-focus-visible:outline-3 has-focus-visible:outline-offset-3 has-focus-visible:outline-accent',
+        'relative min-w-0 max-w-full justify-start gap-2 has-focus-visible:outline-3 has-focus-visible:outline-offset-3 has-focus-visible:outline-accent',
         props.className,
       )}
     >

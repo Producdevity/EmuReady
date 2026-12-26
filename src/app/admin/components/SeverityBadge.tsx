@@ -1,4 +1,4 @@
-import { Badge, severityBadgeVariant } from '@/components/ui'
+import { Badge, severityStates } from '@/components/ui'
 import { type Severity } from '@/schemas/common'
 
 const LABELS: Record<Severity, string> = {
@@ -12,9 +12,5 @@ interface Props {
 }
 
 export function SeverityBadge(props: Props) {
-  return (
-    <Badge variant={severityBadgeVariant[props.severity]} size="sm">
-      {LABELS[props.severity]}
-    </Badge>
-  )
+  return <Badge state={severityStates[props.severity]}>{LABELS[props.severity]}</Badge>
 }

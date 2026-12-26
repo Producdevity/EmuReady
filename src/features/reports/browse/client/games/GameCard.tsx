@@ -41,7 +41,7 @@ export function GameCard(props: Props) {
         </span>
       )}
       {game.isPending && (
-        <Badge variant="warning" size="sm" className="mt-1.5">
+        <Badge state="waiting" className="mt-1.5">
           Under review
         </Badge>
       )}

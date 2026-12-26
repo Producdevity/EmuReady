@@ -29,7 +29,7 @@ export function DateRangeFilter(props: Props) {
   return (
     <Popover>
       <PopoverTrigger asChild>
-        <Button variant="secondary" className="max-w-full gap-2 px-4">
+        <Button variant="secondary" className="max-w-full">
           <span className="font-normal text-soft">Dates</span>
           <span className="truncate">{choice}</span>
           <ChevronDown aria-hidden className="size-4.5" />

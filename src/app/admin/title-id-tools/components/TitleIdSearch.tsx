@@ -133,7 +133,7 @@ export function TitleIdSearch() {
                 .join(', ')}
               trailing={
                 <span className="flex shrink-0 items-center gap-3">
-                  {result.titleId === bestId && <Badge variant="success">Best match</Badge>}
+                  {result.titleId === bestId && <Badge>Best match</Badge>}
                   <span className="font-semibold tabular-nums">{`${Math.round(result.score)}%`}</span>
                 </span>
               }

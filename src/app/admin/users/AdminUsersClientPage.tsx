@@ -138,11 +138,7 @@ const COLUMNS: AdminColumn<AdminUser>[] = [
     width: 6,
     inRow: 'trailing',
     render: (user) =>
-      user.isBanned ? (
-        <Badge variant="danger">Banned</Badge>
-      ) : (
-        <span className="text-soft">Active</span>
-      ),
+      user.isBanned ? <Badge state="bad">Banned</Badge> : <span className="text-soft">Active</span>,
   },
 ]
 

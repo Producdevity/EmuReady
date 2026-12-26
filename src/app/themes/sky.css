@@ -31,6 +31,10 @@
   --side-shade: rgb(92 126 176 / 0.27);
   --side-shade-soft: rgb(92 126 176 / 0.18);
   --side-shade-far: rgb(92 126 176 / 0.14);
+  --button-from: rgb(183 204 230 / 0.82);
+  --button-to: #f9fbfe;
+  --main-from: #1733bf;
+  --main-to: #3351e9;
   --main-top: var(--fill);
   --main-light: #7b8ff0;
   --main-shade: #11268f;

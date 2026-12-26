@@ -31,7 +31,7 @@ export function GameReviewCard(props: Props) {
     <Card className="flex flex-col duration-220 motion-safe:animate-in motion-safe:fade-in motion-safe:slide-in-from-bottom-2">
       <div className="flex flex-wrap items-center gap-3">
         <h2 className="mr-auto text-section wrap-anywhere">{game.title}</h2>
-        {game.isErotic && <Badge variant="danger">18+</Badge>}
+        {game.isErotic && <Badge>18+</Badge>}
         <StatusBadge status={game.status} />
       </div>
       <DecisionBar title={game.title} status={game.status} bar={props.bar}>

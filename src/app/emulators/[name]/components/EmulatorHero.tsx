@@ -59,7 +59,7 @@ export function EmulatorHero(props: Props) {
         </div>
       )}
       {hasReports === undefined ? (
-        <Skeleton className="mt-5 h-11.5 w-full max-w-80 rounded-control" />
+        <Skeleton className="mt-5 h-11.5 w-full max-w-80 rounded-button" />
       ) : (
         <div className="mt-5 flex flex-wrap gap-3 max-sm:*:flex-auto">
           {hasReports && (

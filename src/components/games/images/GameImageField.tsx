@@ -36,13 +36,13 @@ export function GameImageField(props: Props) {
   const error = getImageAddressError(props.value, props.canUseAnyAddress)
 
   return (
-    <div className="flex items-start gap-4 large-text:flex-col">
+    <div className="flex flex-wrap items-start gap-4">
       <Cover
         title={props.gameTitle}
         src={error ? null : props.value.trim()}
         className={cn('w-25', props.isWide && 'aspect-video w-34')}
       />
-      <div className="min-w-0 flex-1 space-y-2.5 large-text:w-full">
+      <div className="min-w-40 flex-1 space-y-2.5 large-text:min-w-full">
         <label htmlFor={id} className="block font-medium">
           {`${props.name} address`}
         </label>

@@ -35,11 +35,7 @@ export function GameHeading(props: Props) {
           >
             {game.system.name}
           </Link>
-          {game.isErotic && (
-            <Badge variant="danger" size="sm">
-              18+
-            </Badge>
-          )}
+          {game.isErotic && <Badge>18+</Badge>}
           <span className="text-sm">
             {'Added by '}
             {game.submitter ? (

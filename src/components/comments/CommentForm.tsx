@@ -61,7 +61,7 @@ export function CommentForm(props: Props) {
         ref={hasClosed ? focusElement : undefined}
         type="button"
         onClick={() => setIsOpen(true)}
-        className="flex h-13 w-full cursor-text items-center gap-3 rounded-field bg-well px-4.5 text-left text-soft shadow-sunken"
+        className="flex h-13 w-full cursor-text items-center gap-3 rounded-input bg-well px-4.5 text-left text-soft shadow-sunken"
       >
         <MessageSquare aria-hidden className="size-5" />
         Write a comment

@@ -11,27 +11,30 @@ const filledSurface = 'contrast-line active:shadow-filled-pressed'
 export const buttonVariants = cva(
   cn(
     pressMotionClassName,
-    "relative inline-flex shrink-0 touch-area cursor-pointer items-center justify-center font-semibold whitespace-nowrap large-text:max-w-full large-text:whitespace-normal unavailable:scale-100 unavailable:cursor-not-allowed unavailable:bg-ink/5 unavailable:text-soft unavailable:shadow-none [&_svg]:pointer-events-none [&_svg]:shrink-0 [&_svg:not([class*='size-'])]:size-5",
+    "relative inline-flex shrink-0 touch-area cursor-pointer items-center justify-center font-semibold whitespace-nowrap large-text:max-w-full large-text:whitespace-normal unavailable:scale-100 unavailable:cursor-not-allowed unavailable:bg-ink/5 unavailable:bg-none unavailable:text-soft unavailable:shadow-none [&_svg]:pointer-events-none [&_svg]:shrink-0 [&_svg:not([class*='size-'])]:size-5",
   ),
   {
     variants: {
       variant: {
-        primary: cn(filledSurface, 'bg-main-top text-on-fill shadow-main active:bg-main-shade'),
+        primary: cn(
+          filledSurface,
+          'bg-main-face text-on-fill shadow-main hover:shadow-main-hover active:bg-main-shade active:bg-none',
+        ),
         secondary: buttonSurfaceClassName,
         danger: cn(buttonSurfaceClassName, 'text-danger'),
         /** Confirms in a dialog what cannot be undone. */
         destructive: cn(
           filledSurface,
-          'bg-delete-top text-white shadow-delete active:bg-delete-shade',
+          'bg-delete-face text-white shadow-delete hover:shadow-delete-hover active:bg-delete-shade active:bg-none',
         ),
         ghost: 'contrast-line hover:bg-accent-soft active:bg-accent-soft aria-pressed:text-accent',
         link: 'text-left text-accent underline-offset-4 hover:underline unavailable:bg-transparent',
       },
       size: {
-        sm: "h-10 gap-1.5 rounded-lg px-3.5 text-[0.9375rem] large-text:h-auto large-text:min-h-10 [&_svg:not([class*='size-'])]:size-4",
-        md: 'h-11.5 large-text:h-auto large-text:min-h-11.5 gap-2 rounded-control px-4.5 text-base',
-        lg: 'h-13.5 large-text:h-auto large-text:min-h-13.5 gap-2.5 rounded-[1.25rem] px-6 text-base',
-        icon: 'size-11.5 rounded-control',
+        sm: "h-10 gap-1.5 rounded-button-sm px-3.5 text-[0.9375rem] large-text:h-auto large-text:min-h-10 [&_svg:not([class*='size-'])]:size-4",
+        md: 'h-11.5 large-text:h-auto large-text:min-h-11.5 gap-2 rounded-button px-5 text-base',
+        lg: 'h-13.5 large-text:h-auto large-text:min-h-13.5 gap-2.5 rounded-button-lg px-6 text-base',
+        icon: 'size-11.5 rounded-button',
       },
     },
     defaultVariants: {

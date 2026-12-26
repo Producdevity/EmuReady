@@ -50,7 +50,7 @@ export function DeviceHero(props: Props) {
       <div className="mt-5 flex flex-wrap gap-3 max-sm:*:flex-auto">
         <OwnDeviceButton device={{ id: device.id, name: device.name }} />
         {hasOwnReports === undefined ? (
-          <Skeleton className="h-11.5 w-32 rounded-control" />
+          <Skeleton className="h-11.5 w-32 rounded-button" />
         ) : hasOwnReports ? (
           <Button asChild variant="secondary">
             <Link href={`/listings?deviceIds=${device.id}`}>View reports</Link>

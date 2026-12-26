@@ -73,7 +73,7 @@ export function AccountSessions() {
                 }
                 trailing={
                   isCurrent ? (
-                    <Badge variant="success">Current</Badge>
+                    <Badge state="good">Current</Badge>
                   ) : (
                     <Button
                       variant="secondary"

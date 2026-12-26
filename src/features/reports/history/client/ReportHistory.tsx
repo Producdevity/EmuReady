@@ -161,7 +161,7 @@ export function ReportHistory(props: Props) {
                 actions={
                   report.status === ApprovalStatus.PENDING ? (
                     <>
-                      <Badge variant="warning">Waiting for review</Badge>
+                      <Badge state="waiting">Waiting for review</Badge>
                       {props.renderEdit({ type: kind, id: report.id })}
                     </>
                   ) : (

@@ -65,7 +65,7 @@ export function FilterRow(props: Props) {
             openButtonRef.current?.focus()
             props.onClear()
           }}
-          className="grid size-11.5 shrink-0 cursor-pointer place-items-center rounded-control hover:text-accent focus-visible:-outline-offset-3"
+          className="grid size-11.5 shrink-0 cursor-pointer place-items-center rounded-button hover:text-accent focus-visible:-outline-offset-3"
         >
           <X aria-hidden className="size-4.5" />
         </button>

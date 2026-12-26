@@ -1,13 +1,13 @@
-import { Badge, type BadgeVariant } from '@/components/ui'
+import { Badge, type BadgeState } from '@/components/ui'
 import { ApprovalStatus, ReportStatus } from '@orm'
 
-const STATUSES: Record<ApprovalStatus | ReportStatus, { label: string; variant: BadgeVariant }> = {
-  [ApprovalStatus.PENDING]: { label: 'Pending', variant: 'warning' },
-  [ApprovalStatus.APPROVED]: { label: 'Approved', variant: 'success' },
-  [ApprovalStatus.REJECTED]: { label: 'Rejected', variant: 'danger' },
-  [ReportStatus.UNDER_REVIEW]: { label: 'In review', variant: 'primary' },
-  [ReportStatus.RESOLVED]: { label: 'Resolved', variant: 'success' },
-  [ReportStatus.DISMISSED]: { label: 'Dismissed', variant: 'default' },
+const STATUSES: Record<ApprovalStatus | ReportStatus, { label: string; state: BadgeState }> = {
+  [ApprovalStatus.PENDING]: { label: 'Pending', state: 'waiting' },
+  [ApprovalStatus.APPROVED]: { label: 'Approved', state: 'good' },
+  [ApprovalStatus.REJECTED]: { label: 'Rejected', state: 'bad' },
+  [ReportStatus.UNDER_REVIEW]: { label: 'In review', state: 'waiting' },
+  [ReportStatus.RESOLVED]: { label: 'Resolved', state: 'good' },
+  [ReportStatus.DISMISSED]: { label: 'Dismissed', state: 'off' },
 }
 
 interface Props {
@@ -15,6 +15,6 @@ interface Props {
 }
 
 export function StatusBadge(props: Props) {
-  const { label, variant } = STATUSES[props.status]
-  return <Badge variant={variant}>{label}</Badge>
+  const { label, state } = STATUSES[props.status]
+  return <Badge state={state}>{label}</Badge>
 }

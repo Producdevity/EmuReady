@@ -106,9 +106,7 @@ const COLUMNS: AdminColumn<Entitlement>[] = [
     width: 7,
     sortField: 'status',
     inRow: 'trailing',
-    render: ({ status }) => (
-      <Badge variant={STATUSES[status].variant}>{STATUSES[status].label}</Badge>
-    ),
+    render: ({ status }) => <Badge state={STATUSES[status].state}>{STATUSES[status].label}</Badge>,
   },
 ]
 

@@ -99,13 +99,9 @@ export function CommentItem(props: Props) {
                   >
                     {author.name ?? 'Anonymous'}
                   </Link>
-                  {context.ownerId === author.id && (
-                    <Badge size="sm" variant="primary">
-                      OP
-                    </Badge>
-                  )}
+                  {context.ownerId === author.id && <Badge>OP</Badge>}
                   {author.role && <RoleBadge role={author.role} />}
-                  {isPinned && !props.isPinnedCopy && <Badge size="sm">Pinned</Badge>}
+                  {isPinned && !props.isPinnedCopy && <Badge>Pinned</Badge>}
                   <span className="text-soft">
                     <LocalizedDate date={comment.createdAt} format="timeAgo" />
                   </span>

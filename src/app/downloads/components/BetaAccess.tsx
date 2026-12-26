@@ -30,7 +30,7 @@ export function BetaAccess(props: Props) {
   const playDate = grantedAt(EntitlementSource.PLAY)
   const patreonDate = grantedAt(EntitlementSource.PATREON)
   const manualDate = grantedAt(EntitlementSource.MANUAL)
-  const active = <Badge variant="success">Active</Badge>
+  const active = <Badge state="good">Active</Badge>
 
   return (
     <>

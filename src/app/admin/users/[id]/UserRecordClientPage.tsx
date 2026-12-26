@@ -96,7 +96,7 @@ export default function UserRecordClientPage(props: Props) {
           {user.email}, joined <LocalizedDate date={user.createdAt} format="monthYear" />
         </>
       }
-      badge={user.isBanned && <Badge variant="danger">Banned</Badge>}
+      badge={user.isBanned && <Badge state="bad">Banned</Badge>}
       actions={
         <>
           <Button

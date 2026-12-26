@@ -16,7 +16,7 @@ export function ApprovalSection(props: Props) {
     <div className="space-y-2">
       <h3 className="font-semibold">Approval</h3>
       <div className="flex flex-wrap items-center gap-3 text-soft">
-        <ApprovalStatusBadge status={status} showText />
+        <ApprovalStatusBadge status={status} />
         {processedBy && (
           <span>
             by <AdminUserLink userId={processedBy.id} name={processedBy.name} />

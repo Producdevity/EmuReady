@@ -1,34 +1,9 @@
-import { ApprovalStatus, Role, TailwindColor } from '@orm'
-import type { BadgeVariant } from '@/components/ui/Badge'
+import { TailwindColor } from '@orm'
 
 const tailwindColors = new Set<string>(Object.values(TailwindColor))
 
 export function getBadgeColor(color: string): string {
   return tailwindColors.has(color) ? `var(--color-${color}-500)` : color
-}
-
-const approvalStatusVariantsMap: Record<ApprovalStatus, BadgeVariant> = {
-  [ApprovalStatus.APPROVED]: 'success',
-  [ApprovalStatus.PENDING]: 'warning',
-  [ApprovalStatus.REJECTED]: 'danger',
-}
-
-export function getApprovalStatusVariant(status: ApprovalStatus | null) {
-  return status ? (approvalStatusVariantsMap[status] ?? 'default') : 'default'
-}
-
-const roleVariantsMap: Record<Role, BadgeVariant> = {
-  [Role.SUPER_ADMIN]: 'primary',
-  [Role.ADMIN]: 'primary',
-  [Role.DEVELOPER]: 'info',
-  [Role.MODERATOR]: 'warning',
-  [Role.AUTHOR]: 'success',
-  [Role.USER]: 'default',
-}
-
-export function getRoleVariant(role?: Role): BadgeVariant {
-  if (!role) return 'default'
-  return roleVariantsMap[role] || 'default'
 }
 
 export function getSuccessRateBarColor(rate: number): string {

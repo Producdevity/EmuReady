@@ -60,7 +60,7 @@ const COLUMNS: AdminColumn<AdminApiKey>[] = [
     inRow: 'trailing',
     render: (key) => {
       const status = getKeyStatus(key)
-      return <Badge variant={status.variant}>{status.label}</Badge>
+      return <Badge state={status.state}>{status.label}</Badge>
     },
   },
   {

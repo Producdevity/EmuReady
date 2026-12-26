@@ -75,11 +75,7 @@ export function IgdbImages(props: Props) {
           leading={<Cover title={game.name} src={game.boxartUrl} size="sm" />}
           trailing={
             <>
-              {game.isErotic && (
-                <Badge variant="danger" size="sm">
-                  18+
-                </Badge>
-              )}
+              {game.isErotic && <Badge>18+</Badge>}
               <ChevronRight aria-hidden className="size-4.5 text-soft" />
             </>
           }

@@ -76,7 +76,7 @@ export const GAME_COLUMNS: AdminColumn<ListedGame>[] = [
     label: '18+',
     width: 4,
     isOptional: true,
-    render: (game) => game.isErotic && <Badge variant="danger">18+</Badge>,
+    render: (game) => game.isErotic && <Badge>18+</Badge>,
   },
   {
     key: 'submitter',

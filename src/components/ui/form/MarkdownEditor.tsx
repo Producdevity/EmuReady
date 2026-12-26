@@ -143,7 +143,7 @@ export function MarkdownEditor(props: Props) {
         </label>
       )}
 
-      <FieldShell className="flex-col items-stretch overflow-hidden">
+      <FieldShell className="flex-col items-stretch overflow-hidden rounded-field">
         <div
           hidden={props.isToolbarHidden}
           className="flex items-center gap-1 border-b px-2 py-1 transition-[opacity,translate] duration-220 ease-spring starting:translate-y-2.5 starting:opacity-0"

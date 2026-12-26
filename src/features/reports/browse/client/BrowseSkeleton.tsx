@@ -15,7 +15,7 @@ export function BrowseSkeleton(props: Props) {
     >
       <div className="grid gap-4 pt-1.5 max-desk:hidden">
         <Skeleton className="h-11.5 rounded-track" />
-        <Skeleton className="h-12 rounded-field" />
+        <Skeleton className="h-12 rounded-input" />
         <Skeleton className="h-72 rounded-card" />
         <Skeleton className="h-90 rounded-card" />
       </div>

@@ -9,7 +9,7 @@ export function DevicesSkeleton() {
           <h1 className="text-title">Devices</h1>
           <Skeleton className="mt-1.5 h-5 w-52" />
         </div>
-        <Skeleton className="h-12 w-full rounded-field desk:w-105" />
+        <Skeleton className="h-12 w-full rounded-input desk:w-105" />
       </div>
       <Skeleton className="mt-6 h-24 rounded-card" />
       <div className="mt-8 grid grid-cols-1 items-start gap-x-7 gap-y-5 desk:mt-10 desk:grid-cols-[14rem_minmax(0,1fr)] xl:grid-cols-[14.75rem_minmax(0,1fr)] xl:gap-x-10">

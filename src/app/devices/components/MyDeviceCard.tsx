@@ -40,13 +40,15 @@ export function MyDeviceCard(props: Props) {
         <Skeleton className="h-26 rounded-control sm:h-11 sm:w-60 xl:col-span-3 xl:w-auto" />
       ) : hasReports ? (
         <>
-          <span className="flex justify-between gap-x-6.5 max-sm:order-last sm:max-xl:hidden">
+          <span className="flex justify-between gap-x-3 xl:gap-x-6.5 max-sm:order-last sm:max-xl:hidden">
             {data.own.systems.slice(0, SYSTEMS_SHOWN).map((system) => (
               <span key={system.id} className="min-w-0 leading-5 tabular-nums">
                 <span className="block truncate text-sm text-soft">
                   {getShortSystemName(system.name)}
                 </span>
-                <span className="font-semibold">{goodPercentage(system.ratings)}</span>
+                <span className="font-semibold whitespace-nowrap">
+                  {goodPercentage(system.ratings)}
+                </span>
                 <span className="sr-only"> Great or better, </span>
               </span>
             ))}

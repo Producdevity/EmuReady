@@ -31,7 +31,7 @@ export function UserHeading(props: Props) {
       {!user.limitedProfile && (
         <div className="mt-4 flex flex-wrap items-center gap-2">
           <RoleBadge role={user.role} />
-          <Badge size="sm" pill>
+          <Badge>
             {`${getTrustLevel(user.trustScore).name}, trust ${user.trustScore.toLocaleString('en')}`}
           </Badge>
           {user.userBadges.map((item) => (

@@ -22,35 +22,10 @@ const TRUST_LEVEL_ICONS: Record<TrustLevelName, LucideIcon> = {
   'Trusted+++': Star,
 }
 
-const TRUST_LEVEL_COLORS: Record<
-  TrustLevelName,
-  'default' | 'primary' | 'success' | 'warning' | 'danger' | 'info'
-> = {
-  Newcomer: 'default',
-  Contributor: 'primary',
-  Trusted: 'success',
-  'Trusted+': 'info',
-  'Trusted++': 'warning',
-  'Trusted+++': 'danger',
-}
-
-const sizeClasses = {
-  sm: 'text-xs px-2 py-1',
-  md: 'text-sm px-3 py-1.5',
-  lg: 'text-base px-4 py-2',
-}
-
-const iconSizes = {
-  sm: 'h-3 w-3',
-  md: 'h-4 w-4',
-  lg: 'h-5 w-5',
-}
-
 interface Props {
   trustScore?: number
   showProgress?: boolean
   className?: string
-  size?: 'sm' | 'md' | 'lg'
 }
 
 export function TrustLevelBadge(props: Props): JSX.Element {
@@ -61,14 +36,12 @@ export function TrustLevelBadge(props: Props): JSX.Element {
 
   const levelName = trustLevel.name
   const Icon = TRUST_LEVEL_ICONS[levelName]
-  const color = TRUST_LEVEL_COLORS[levelName]
-  const size = props.size ?? 'md'
 
   return (
     <div className={cn('flex flex-col gap-2', props.className)}>
-      <Badge variant={color} className={cn('flex items-center gap-1.5 w-fit', sizeClasses[size])}>
-        <Icon className={iconSizes[size]} />
-        <span className="font-medium">{levelName}</span>
+      <Badge className="w-fit">
+        <Icon aria-hidden />
+        {levelName}
       </Badge>
 
       {props.showProgress && nextLevel && (

@@ -112,7 +112,7 @@ export function PickerContent<TOption extends SelectOption>(
             props.onSearchChange(event.target.value)
             if (listRef.current) listRef.current.scrollTop = 0
           }}
-          className="h-12 w-full rounded-field bg-well pr-12 pl-11.5 font-medium shadow-sunken outline-none contrast-line placeholder:text-soft"
+          className="h-12 w-full rounded-input bg-well pr-12 pl-11.5 font-medium shadow-sunken outline-none contrast-line placeholder:text-soft"
         />
         {props.search && (
           <button

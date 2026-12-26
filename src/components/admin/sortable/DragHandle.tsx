@@ -14,7 +14,7 @@ export function DragHandle(props: Props) {
       {...props.sortable.attributes}
       {...props.sortable.listeners}
       aria-label={props.label}
-      className="grid size-9 shrink-0 cursor-grab touch-none place-items-center rounded-control text-soft hover:text-ink active:cursor-grabbing pointer-coarse:size-11"
+      className="grid size-9 shrink-0 cursor-grab touch-none place-items-center rounded-button text-soft hover:text-ink active:cursor-grabbing pointer-coarse:size-11"
     >
       <GripVertical aria-hidden className="size-5" />
     </button>

@@ -15,7 +15,7 @@ export function CatalogPageSkeleton(props: Props) {
         <div className="min-w-0">
           <Skeleton className="mb-4 h-5 w-24" />
           {props.children}
-          <Skeleton className="mt-5 h-11.5 max-w-80 rounded-control" />
+          <Skeleton className="mt-5 h-11.5 max-w-80 rounded-button" />
         </div>
         <Skeleton className="h-104 rounded-card" />
       </div>

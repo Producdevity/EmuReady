@@ -68,15 +68,9 @@ export function FoundGames(props: Props) {
               leading={<Cover title={game.title} src={game.coverUrl} size="sm" />}
               trailing={
                 <>
-                  {game.isErotic && (
-                    <Badge variant="danger" size="sm">
-                      18+
-                    </Badge>
-                  )}
+                  {game.isErotic && <Badge>18+</Badge>}
                   {props.getKnownGameId(game.title) && (
-                    <Badge size="sm" className="shrink-0">
-                      Already here
-                    </Badge>
+                    <Badge className="shrink-0">Already here</Badge>
                   )}
                   <ChevronRight aria-hidden className="size-4.5 shrink-0 text-soft" />
                 </>

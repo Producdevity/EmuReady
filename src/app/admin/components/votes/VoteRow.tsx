@@ -36,7 +36,7 @@ export function VoteRow(props: Props) {
       }
       trailing={
         <>
-          {vote.nullifiedAt && <Badge variant="warning">Not counted</Badge>}
+          {vote.nullifiedAt && <Badge state="waiting">Not counted</Badge>}
           <span className="font-semibold">{vote.value ? 'Yes' : 'No'}</span>
         </>
       }

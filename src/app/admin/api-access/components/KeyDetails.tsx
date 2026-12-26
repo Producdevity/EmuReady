@@ -51,7 +51,7 @@ export function KeyDetails(props: Props) {
     <Card>
       <header className="flex flex-wrap items-center gap-3">
         <h2 className="mr-auto min-w-0 text-section wrap-anywhere">{getKeyName(apiKey)}</h2>
-        <Badge variant={status.variant}>{status.label}</Badge>
+        <Badge state={status.state}>{status.label}</Badge>
       </header>
       {isCounted && (
         <section className="mt-4.5">

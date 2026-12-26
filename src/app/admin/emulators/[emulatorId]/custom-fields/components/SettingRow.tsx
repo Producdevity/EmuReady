@@ -41,7 +41,7 @@ export function SettingRow(props: Props) {
       >
         {setting.label}
       </button>
-      {setting.isRequired && <Badge variant="primary">Required</Badge>}
+      {setting.isRequired && <Badge>Required</Badge>}
       <span className="shrink-0 pl-2 text-soft">{CUSTOM_FIELD_TYPE_LABELS[setting.type]}</span>
     </li>
   )

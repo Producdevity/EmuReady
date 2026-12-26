@@ -59,7 +59,7 @@ function NotificationList(props: Props) {
             <span className="line-clamp-2 text-sm text-soft">{notification.message}</span>
             <span className="mt-1.5 flex items-center gap-2 text-sm text-soft">
               <LocalizedDate date={notification.createdAt} format="date" />
-              <Badge size="sm">{notification.category}</Badge>
+              <Badge>{notification.category}</Badge>
             </span>
           </button>
           {!notification.isRead && (

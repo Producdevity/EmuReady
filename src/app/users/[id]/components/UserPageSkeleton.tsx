@@ -13,13 +13,13 @@ export function UserPageSkeleton() {
           <Skeleton className="size-21 rounded-full" />
           <Skeleton className="h-10 w-48" />
         </div>
-        <Skeleton className="h-11.5 w-64 rounded-control" />
+        <Skeleton className="h-11.5 w-64 rounded-button" />
         <Skeleton className="h-60 rounded-card" />
         <Skeleton className="h-80 rounded-card" />
       </div>
       <div className="space-y-4">
-        <Skeleton className="h-11.5 rounded-track" />
-        <Skeleton className="h-11.5 rounded-control" />
+        <Skeleton className="h-11.5 rounded-full" />
+        <Skeleton className="h-11.5 rounded-button" />
         <ListSkeleton rows={8} hasCovers />
       </div>
     </output>

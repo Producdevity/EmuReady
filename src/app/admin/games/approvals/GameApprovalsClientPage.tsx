@@ -235,7 +235,7 @@ export default function GameApprovalsClientPage() {
           leading: <GameCover game={game} />,
           trailing: (
             <>
-              {game.isErotic && <Badge variant="danger">18+</Badge>}
+              {game.isErotic && <Badge>18+</Badge>}
               {game.submittedAt && (
                 <span className="text-sm text-soft max-sm:hidden">
                   <LocalizedDate date={game.submittedAt} format="timeAgo" />

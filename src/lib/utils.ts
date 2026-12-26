@@ -6,7 +6,19 @@ const twMerge = extendTailwindMerge({
     theme: {
       breakpoint: ['desk'],
       ease: ['spring'],
-      radius: ['tag', 'cover', 'control', 'field', 'track', 'list', 'card'],
+      radius: [
+        'tag',
+        'cover',
+        'control',
+        'button',
+        'button-sm',
+        'button-lg',
+        'input',
+        'field',
+        'track',
+        'list',
+        'card',
+      ],
       shadow: [
         'raised',
         'floating',
@@ -17,7 +29,9 @@ const twMerge = extendTailwindMerge({
         'button-hover',
         'button-pressed',
         'main',
+        'main-hover',
         'delete',
+        'delete-hover',
         'filled-pressed',
         'pad',
         'toast',
@@ -25,6 +39,13 @@ const twMerge = extendTailwindMerge({
         'knob',
       ],
       text: ['hero', 'title', 'section', 'verdict'],
+    },
+    classGroups: {
+      'bg-image': [
+        {
+          bg: ['button-face', 'main-face', 'delete-face', 'card-face', 'knob-face', 'fill-face'],
+        },
+      ],
     },
   },
 })

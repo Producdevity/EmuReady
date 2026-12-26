@@ -108,7 +108,7 @@ export function FilterChips(props: Props) {
                   className={cn(
                     buttonSurfaceClassName,
                     pressMotionClassName,
-                    'inline-flex cursor-pointer items-center gap-2 rounded-lg pr-2.5 pl-3.5 text-[0.9375rem] font-medium whitespace-nowrap',
+                    'inline-flex cursor-pointer items-center gap-2 rounded-button-sm pr-2.5 pl-3.5 text-[0.9375rem] font-medium whitespace-nowrap',
                     group.values.length > 1 ? 'h-9' : 'h-11',
                   )}
                 >

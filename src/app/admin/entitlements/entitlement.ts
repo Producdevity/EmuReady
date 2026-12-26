@@ -1,4 +1,4 @@
-import { type BadgeVariant } from '@/components/ui'
+import { type BadgeState } from '@/components/ui'
 import { type RouterOutput } from '@/types/trpc'
 import { EntitlementSource, EntitlementStatus } from '@orm'
 
@@ -10,7 +10,7 @@ export const SOURCE_NAMES: Record<EntitlementSource, string> = {
   [EntitlementSource.MANUAL]: 'Added by EmuReady',
 }
 
-export const STATUSES: Record<EntitlementStatus, { label: string; variant: BadgeVariant }> = {
-  [EntitlementStatus.ACTIVE]: { label: 'Active', variant: 'success' },
-  [EntitlementStatus.REVOKED]: { label: 'Revoked', variant: 'default' },
+export const STATUSES: Record<EntitlementStatus, { label: string; state: BadgeState }> = {
+  [EntitlementStatus.ACTIVE]: { label: 'Active', state: 'good' },
+  [EntitlementStatus.REVOKED]: { label: 'Revoked', state: 'off' },
 }

@@ -24,7 +24,7 @@ export function HeaderAccount() {
           <VisitorButtons />
         </div>
         <div className="hidden in-data-account:contents">
-          <Skeleton className="size-11.5 rounded-control" />
+          <Skeleton className="size-11.5 rounded-button" />
           <Skeleton className="size-9.5 rounded-full max-desk:hidden" />
         </div>
       </>

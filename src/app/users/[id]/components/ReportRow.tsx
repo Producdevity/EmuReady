@@ -23,9 +23,7 @@ export function ReportRow(props: Props) {
       detail={detail.join(', ')}
       performance={report.performance}
       note={
-        report.status !== ApprovalStatus.APPROVED && (
-          <ApprovalStatusBadge status={report.status} showText />
-        )
+        report.status !== ApprovalStatus.APPROVED && <ApprovalStatusBadge status={report.status} />
       }
       hasMetaOnPhones
       meta={

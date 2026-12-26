@@ -67,8 +67,8 @@ export function ProfileForm(props: Props) {
             Member since <LocalizedDate date={profile.createdAt} format="monthYear" />
           </p>
           <div className="mt-2 flex flex-wrap gap-2">
-            <Badge size="sm">{formatUserRole(profile.role)}</Badge>
-            <Badge size="sm">
+            <Badge>{formatUserRole(profile.role)}</Badge>
+            <Badge>
               {`${getTrustLevel(profile.trustScore).name}, trust ${profile.trustScore.toLocaleString('en')}`}
             </Badge>
           </div>

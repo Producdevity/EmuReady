@@ -23,18 +23,12 @@ export function VoteRow(props: Props) {
         <AdminUserLink userId={props.vote.user.id} name={props.vote.user.name} />
       </td>
       <td className="py-2 pr-3">
-        <TrustLevelBadge trustScore={props.vote.user.trustScore} size="sm" />
+        <TrustLevelBadge trustScore={props.vote.user.trustScore} />
       </td>
       <td className="py-2 pr-3 text-soft">
         <LocalizedDate date={props.vote.createdAt} format="timeAgo" />
       </td>
-      <td className="py-2">
-        {isNullified && (
-          <Badge variant="warning" size="sm">
-            Nullified
-          </Badge>
-        )}
-      </td>
+      <td className="py-2">{isNullified && <Badge state="waiting">Nullified</Badge>}</td>
     </tr>
   )
 }

@@ -11,7 +11,7 @@ export function OwnDeviceButton(props: Props) {
   const { devices, isPending, isSaving, save } = useMyDevices()
   const isOwn = devices.some((own) => own.id === device.id)
 
-  if (isPending) return <Skeleton className="h-11.5 w-50 rounded-control" />
+  if (isPending) return <Skeleton className="h-11.5 w-50 rounded-button" />
 
   function toggle() {
     const next = isOwn ? devices.filter((own) => own.id !== device.id) : [...devices, device]

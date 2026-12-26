@@ -44,7 +44,7 @@ export function ReportHeading(props: Props) {
         verifications={props.report.developerVerifications}
       />
       {props.isStatusShown && status !== ApprovalStatus.PENDING && (
-        <ApprovalStatusBadge status={status} showText />
+        <ApprovalStatusBadge status={status} />
       )}
     </ReportHeadingLayout>
   )

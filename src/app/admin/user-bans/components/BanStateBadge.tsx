@@ -6,7 +6,7 @@ interface Props {
 }
 
 export function BanStateBadge(props: Props) {
-  const { label, variant } = BAN_STATES[getBanState(props.ban)]
+  const { label, state } = BAN_STATES[getBanState(props.ban)]
 
-  return <Badge variant={variant}>{label}</Badge>
+  return <Badge state={state}>{label}</Badge>
 }

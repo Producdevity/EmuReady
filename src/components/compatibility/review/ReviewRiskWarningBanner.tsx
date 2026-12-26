@@ -1,4 +1,4 @@
-import { Badge, severityBadgeVariant, severityIconConfig } from '@/components/ui'
+import { Badge, severityStates, severityIconConfig } from '@/components/ui'
 import { cn } from '@/lib/utils'
 import { type AuthorRiskProfile } from '@/schemas/authorRisk'
 import { type SubmissionRiskProfile } from '@/schemas/submissionRisk'
@@ -29,9 +29,7 @@ export function ReviewRiskWarningBanner(props: Props) {
           <ul className="mt-1 space-y-1.5">
             {group.signals.map((signal) => (
               <li key={signal.label} className="flex flex-wrap items-center gap-x-2 gap-y-1">
-                <Badge variant={severityBadgeVariant[signal.severity]} size="sm">
-                  {signal.severity}
-                </Badge>
+                <Badge state={severityStates[signal.severity]}>{signal.severity}</Badge>
                 <span className="font-medium">{signal.label}</span>
                 <span className="text-soft">{signal.description}</span>
               </li>

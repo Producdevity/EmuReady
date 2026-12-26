@@ -36,9 +36,9 @@ export function SocialActivity(props: Props) {
           <DetailRow key={row.label} label={row.label}>
             <span className="inline-flex flex-wrap items-center justify-end gap-x-3 gap-y-1">
               {row.day >= SPAM_PER_DAY ? (
-                <Badge variant="danger">Possible spam</Badge>
+                <Badge state="bad">Possible spam</Badge>
               ) : (
-                row.day >= HIGH_PER_DAY && <Badge variant="warning">Many</Badge>
+                row.day >= HIGH_PER_DAY && <Badge state="waiting">Many</Badge>
               )}
               {`${row.day.toLocaleString('en')} in 24 hours, ${row.week.toLocaleString('en')} in 7 days`}
             </span>
