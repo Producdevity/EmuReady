@@ -20,7 +20,7 @@ export function CompareControl(props: Props) {
           variant="secondary"
           size="sm"
           icon={Gamepad2}
-          disabled={isPending}
+          isBusy={isPending}
           onClick={() => setIsChoosing(true)}
           className="min-w-0 shrink"
         >

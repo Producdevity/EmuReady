@@ -62,8 +62,6 @@ export function FollowGameButton(props: Props) {
   const isPending = followMutation.isPending || unfollowMutation.isPending
 
   const handleToggle = () => {
-    if (isPending) return
-
     setOptimisticFollowing(!isFollowing)
 
     if (isFollowing) {
@@ -82,7 +80,8 @@ export function FollowGameButton(props: Props) {
           icon={Bell}
           className="max-desk:justify-start"
           onClick={handleToggle}
-          disabled={isPending || statusQuery.isPending}
+          disabled={statusQuery.isPending}
+          isBusy={isPending}
           aria-pressed={isFollowing}
         >
           <StableLabel

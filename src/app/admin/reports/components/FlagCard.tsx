@@ -132,7 +132,7 @@ export function FlagCard(props: Props) {
                 Delete report
               </Button>
             )}
-            <Button variant="secondary" onClick={props.onDelete} disabled={props.isSaving}>
+            <Button variant="secondary" onClick={props.onDelete} isBusy={props.isSaving}>
               Delete flag
             </Button>
           </div>

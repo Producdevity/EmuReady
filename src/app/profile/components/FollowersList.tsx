@@ -49,7 +49,7 @@ export function FollowersList(props: Props) {
             <UserRowButton
               label="Remove"
               userName={follower.name}
-              disabled={remove.isPending}
+              isBusy={remove.isPending}
               onClick={() => void confirmRemoval(follower.id, follower.name)}
             />
           </UserListRow>

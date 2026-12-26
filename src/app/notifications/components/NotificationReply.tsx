@@ -76,7 +76,7 @@ export function NotificationReply(props: Props) {
             onChange={(event) => setContent(event.target.value)}
             rows={3}
             maxLength={CHAR_LIMITS.COMMENT}
-            disabled={createComment.isPending}
+            readOnly={createComment.isPending}
           />
           <div className="mt-2.5 flex justify-end gap-3">
             <Button

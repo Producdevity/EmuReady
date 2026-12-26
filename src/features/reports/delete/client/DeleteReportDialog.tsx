@@ -80,7 +80,7 @@ export function DeleteReportDialog(props: Props) {
           <Button variant="secondary" onClick={props.onClose} disabled={props.isDeleting}>
             Cancel
           </Button>
-          <Button type="submit" disabled={!reason || props.isDeleting} isLoading={props.isDeleting}>
+          <Button type="submit" disabled={!reason} isLoading={props.isDeleting}>
             Delete
           </Button>
         </div>

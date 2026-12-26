@@ -43,6 +43,8 @@ export const buttonVariants = cva(
 
 interface Props {
   isLoading?: boolean
+  /** Ignores presses and keeps the focus, for example while a press is saved. */
+  isBusy?: boolean
   loadingText?: string
   isFullWidth?: boolean
   asChild?: boolean
@@ -61,11 +63,13 @@ export function Button(props: ButtonProps) {
     type,
     asChild,
     isLoading,
+    isBusy = isLoading,
     loadingText,
     isFullWidth,
     icon: Icon,
     children,
-    disabled,
+    onClick,
+    'aria-disabled': ariaDisabled,
     ...rest
   } = props
 
@@ -79,7 +83,13 @@ export function Button(props: ButtonProps) {
 
   if (asChild) {
     return (
-      <Slot data-slot="button" className={buttonClassName} {...rest}>
+      <Slot
+        data-slot="button"
+        className={buttonClassName}
+        onClick={onClick}
+        aria-disabled={ariaDisabled}
+        {...rest}
+      >
         {Icon ? <Icon aria-hidden /> : null}
         <Slottable>{children}</Slottable>
       </Slot>
@@ -90,8 +100,9 @@ export function Button(props: ButtonProps) {
     <button
       data-slot="button"
       className={buttonClassName}
-      disabled={isLoading || disabled}
       type={type ?? 'button'}
+      aria-disabled={isBusy || ariaDisabled}
+      onClick={isBusy ? (event) => event.preventDefault() : onClick}
       {...rest}
     >
       {isLoading && (

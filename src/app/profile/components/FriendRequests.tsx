@@ -48,14 +48,14 @@ export function FriendRequests() {
             <UserRowButton
               label="Decline"
               userName={request.sender.name}
-              disabled={respond.isPending}
+              isBusy={respond.isPending}
               onClick={() => respond.mutate({ requestId: request.id, accept: false })}
             />
             <UserRowButton
               label="Accept"
               variant="primary"
               userName={request.sender.name}
-              disabled={respond.isPending}
+              isBusy={respond.isPending}
               onClick={() => respond.mutate({ requestId: request.id, accept: true })}
             />
           </UserListRow>

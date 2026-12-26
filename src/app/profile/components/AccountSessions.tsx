@@ -78,7 +78,7 @@ export function AccountSessions() {
                     <Button
                       variant="secondary"
                       size="sm"
-                      disabled={revoke.isPending}
+                      isBusy={revoke.isPending}
                       onClick={() => void signOut(session.id, name)}
                     >
                       Sign out <span className="sr-only">{name}</span>

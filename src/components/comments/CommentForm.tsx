@@ -121,7 +121,7 @@ export function CommentForm(props: Props) {
         isGrowing
         isToolbarHidden={!isFormatting}
         maxLength={props.maxLength}
-        disabled={isSaving}
+        readOnly={isSaving}
         size={parentId ? 'sm' : undefined}
         onKeyDown={handleKeyDown}
       />

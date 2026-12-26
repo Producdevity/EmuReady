@@ -1,6 +1,6 @@
-import { render, screen } from '@testing-library/react'
+import { fireEvent, render, screen } from '@testing-library/react'
 import { Flag } from 'lucide-react'
-import { describe, it, expect } from 'vitest'
+import { describe, it, expect, vi } from 'vitest'
 import { Button } from './Button'
 
 describe('Button', () => {
@@ -16,7 +16,33 @@ describe('Button', () => {
     render(<Button isLoading>Submit</Button>)
 
     expect(screen.getByText('Loading...')).toBeInTheDocument()
-    expect(screen.getByRole('button')).toBeDisabled()
+    expect(screen.getByRole('button')).toHaveAttribute('aria-disabled', 'true')
+  })
+
+  it.each(['isBusy', 'isLoading'])('keeps the focus and ignores presses with %s', (state) => {
+    const onClick = vi.fn()
+    const onSubmit = vi.fn((event) => event.preventDefault())
+    const renderForm = (props: object) => (
+      <form onSubmit={onSubmit}>
+        <Button type="submit" onClick={onClick} {...props}>
+          Save
+        </Button>
+      </form>
+    )
+    const { rerender } = render(renderForm({}))
+    const button = screen.getByRole('button')
+    button.focus()
+
+    rerender(renderForm({ [state]: true }))
+    fireEvent.click(button)
+    expect(button).toHaveFocus()
+    expect(onClick).not.toHaveBeenCalled()
+    expect(onSubmit).not.toHaveBeenCalled()
+
+    rerender(renderForm({}))
+    fireEvent.click(button)
+    expect(onClick).toHaveBeenCalledOnce()
+    expect(onSubmit).toHaveBeenCalledOnce()
   })
 
   it('styles the whole link and keeps the icon inside it with asChild', () => {

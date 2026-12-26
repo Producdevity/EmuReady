@@ -38,7 +38,7 @@ export function FollowingList(props: Props) {
             <UserRowButton
               label="Unfollow"
               userName={following.name}
-              disabled={unfollow.isPending}
+              isBusy={unfollow.isPending}
               onClick={() => unfollow.mutate({ userId: following.id })}
             />
           </UserListRow>

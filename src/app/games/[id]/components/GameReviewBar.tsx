@@ -68,7 +68,7 @@ export function GameReviewBar(props: Props) {
             variant="secondary"
             size="sm"
             className="text-danger"
-            disabled={review.isPending}
+            isBusy={review.isPending}
             onClick={() => void handleReject()}
           >
             Reject

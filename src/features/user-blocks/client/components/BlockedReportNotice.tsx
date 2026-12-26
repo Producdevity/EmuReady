@@ -32,7 +32,7 @@ export function BlockedReportNotice(props: Props) {
           onClick={() => {
             actions.unblock({ id: blockedUserId, name: null }).catch(console.error)
           }}
-          disabled={actions.isPending}
+          isBusy={actions.isPending}
         >
           Unblock author
         </Button>

@@ -1,6 +1,6 @@
 import { Button, type ButtonProps } from '@/components/ui'
 
-interface Props extends Pick<ButtonProps, 'variant' | 'disabled' | 'onClick'> {
+interface Props extends Pick<ButtonProps, 'variant' | 'isBusy' | 'onClick'> {
   label: string
   userName: string | null
 }

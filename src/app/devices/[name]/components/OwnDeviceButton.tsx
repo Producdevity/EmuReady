@@ -23,7 +23,7 @@ export function OwnDeviceButton(props: Props) {
       variant={isOwn ? 'secondary' : 'primary'}
       icon={isOwn ? Check : Plus}
       aria-pressed={isOwn}
-      disabled={isSaving}
+      isBusy={isSaving}
       onClick={toggle}
       className="w-50"
     >

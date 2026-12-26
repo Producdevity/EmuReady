@@ -48,7 +48,7 @@ export function HomeDevicePicker(props: Props) {
                 <Button
                   variant="link"
                   className="h-auto p-0"
-                  disabled={myDevices.isSaving}
+                  isBusy={myDevices.isSaving}
                   onClick={() => {
                     myDevices.save([{ id: device.id, name: device.name }]).catch(() => undefined)
                   }}

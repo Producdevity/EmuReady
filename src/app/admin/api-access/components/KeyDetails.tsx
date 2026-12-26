@@ -109,10 +109,10 @@ export function KeyDetails(props: Props) {
       </PlainDetails>
       {!apiKey.revokedAt && (
         <div className="mt-5 flex flex-wrap gap-3">
-          <Button variant="secondary" disabled={props.isBusy} onClick={props.onReplace}>
+          <Button variant="secondary" isBusy={props.isBusy} onClick={props.onReplace}>
             Replace key
           </Button>
-          <Button variant="danger" disabled={props.isBusy} onClick={props.onRevoke}>
+          <Button variant="danger" isBusy={props.isBusy} onClick={props.onRevoke}>
             Revoke key
           </Button>
         </div>
