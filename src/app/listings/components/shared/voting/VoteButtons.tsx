@@ -111,7 +111,8 @@ export function VoteButtons(props: Props) {
               variant="secondary"
               icon={ThumbsUp}
               onClick={() => handleVote(true)}
-              disabled={!user || props.isLoading}
+              disabled={!user}
+              isBusy={props.isLoading}
               aria-pressed={votes.vote === true}
               className="max-desk:flex-1"
             >
@@ -121,7 +122,8 @@ export function VoteButtons(props: Props) {
               variant="secondary"
               icon={ThumbsDown}
               onClick={() => handleVote(false)}
-              disabled={!user || props.isLoading}
+              disabled={!user}
+              isBusy={props.isLoading}
               aria-pressed={votes.vote === false}
               className="max-desk:flex-1"
             >

@@ -12,6 +12,9 @@
 /* A button with `aria-disabled` keeps the focus, so it can say why. */
 @custom-variant unavailable (&:is(:disabled, [aria-disabled='true']));
 
+/* A phone with text of about 150% or more: `rem` in a media query follows the text size. */
+@custom-variant large-text (@media (width < 16rem));
+
 @theme inline {
   --font-sans: var(--font-host-grotesk), ui-sans-serif, system-ui, sans-serif;
   /* Host Grotesk draws the X in 7800X3D as a multiplication sign. */
@@ -126,6 +129,18 @@
 @theme {
   --breakpoint-desk: 62.5rem;
 
+  /* Large text on a phone needs the room, so the space around it stops growing with it. */
+  --spacing: min(0.25rem, 1.25vw);
+  --leading-4: 1rem;
+  --leading-4_5: 1.125rem;
+  --leading-5: 1.25rem;
+  --leading-5_5: 1.375rem;
+  --leading-6: 1.5rem;
+  --leading-7: 1.75rem;
+  --leading-8_5: 2.125rem;
+  --leading-10: 2.5rem;
+  --leading-12_5: 3.125rem;
+
   --radius-sm: 0.5rem;
   --radius-md: 0.6875rem;
   --radius-lg: 0.875rem;
@@ -213,8 +228,8 @@
 }
 
 :root {
-  --page-side: 1rem;
-  --header-height: 4.5rem;
+  --page-side: calc(var(--spacing) * 4);
+  --header-height: calc(var(--spacing) * 18);
   /* The sides of a button: lit at the top left, in shade at the bottom right. */
   --button-slope:
     -1px -1px 1.5px var(--side-light), -3px -3px 5px var(--side-light-soft),
@@ -311,8 +326,8 @@
       position: absolute;
       top: 50%;
       left: 50%;
-      width: max(100%, 2.75rem);
-      height: max(100%, 2.75rem);
+      width: max(100%, calc(var(--spacing) * 11));
+      height: max(100%, calc(var(--spacing) * 11));
       translate: -50% -50%;
     }
   }

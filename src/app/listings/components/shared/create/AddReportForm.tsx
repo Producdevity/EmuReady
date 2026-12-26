@@ -93,7 +93,7 @@ export function AddReportForm(props: Props) {
               {setup.summary ? (
                 <ReportSetup {...setup.summary} onChange={setup.open} />
               ) : (
-                <div className="grid items-start gap-5 sm:grid-cols-2">
+                <div className="grid grid-cols-1 items-start gap-5 sm:grid-cols-2">
                   {reportType === 'handheld' ? (
                     <HandheldSection device={device} onChange={report.chooseDevice} />
                   ) : (

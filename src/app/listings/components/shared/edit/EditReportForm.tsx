@@ -64,7 +64,7 @@ export function EditReportForm(props: Props) {
           <p className="text-soft">
             To change the game, the hardware or the emulator, add a new report.
           </p>
-          <div className="grid items-start gap-5 empty:hidden sm:grid-cols-2">
+          <div className="grid grid-cols-1 items-start gap-5 empty:hidden sm:grid-cols-2">
             {props.hardwareFields}
             <ReportDetailFields names={VERSION_FIELD_NAMES} settings={settings} />
           </div>

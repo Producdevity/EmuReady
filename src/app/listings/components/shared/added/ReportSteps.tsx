@@ -32,12 +32,12 @@ export function ReportSteps(props: Props) {
   const current = steps.findIndex((step) => !step.isDone)
 
   return (
-    <ol className="grid grid-cols-3">
+    <ol className="grid grid-cols-3 large-text:grid-cols-1 large-text:gap-y-5">
       {steps.map((step, index) => (
         <li
           key={step.name}
           aria-current={index === current ? 'step' : undefined}
-          className="relative px-1 not-first:before:absolute not-first:before:top-4 not-first:before:right-1/2 not-first:before:h-0.5 not-first:before:w-full not-first:before:bg-line"
+          className="relative px-1 not-first:before:absolute not-first:before:top-4 not-first:before:right-1/2 not-first:before:h-0.5 not-first:before:w-full not-first:before:bg-line large-text:before:hidden"
         >
           <span
             aria-hidden

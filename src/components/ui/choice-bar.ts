@@ -3,7 +3,7 @@ import { cn } from '@/lib/utils'
 export type ChoiceSize = 'sm' | 'md'
 
 export const choiceBarClassName =
-  'inline-grid max-w-full auto-cols-[minmax(max-content,1fr)] grid-flow-col scrollbar-hide overflow-x-auto rounded-track bg-well p-1 shadow-sunken contrast-line'
+  'inline-grid max-w-full auto-cols-[minmax(max-content,1fr)] grid-flow-col scrollbar-hide overflow-x-auto rounded-track bg-well p-1 shadow-sunken contrast-line large-text:w-full large-text:grid-flow-row'
 
 const itemSizes: Record<ChoiceSize, string> = {
   sm: 'h-8 px-3 text-sm pointer-coarse:h-9.5',

@@ -28,7 +28,7 @@ export function AsideLayout(props: Props) {
   const layout = LAYOUTS[props.from ?? 'desk']
 
   return (
-    <div className={cn('grid items-start gap-x-7 gap-y-6', layout.grid)}>
+    <div className={cn('grid grid-cols-1 items-start gap-x-7 gap-y-6', layout.grid)}>
       <div className={cn('min-w-0 space-y-4', props.isAsideAtBottom && 'max-desk:**:scroll-mb-40')}>
         {props.children}
       </div>

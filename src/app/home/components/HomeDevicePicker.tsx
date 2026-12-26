@@ -48,7 +48,7 @@ export function HomeDevicePicker(props: Props) {
                 <Button
                   variant="link"
                   className="h-auto p-0"
-                  disabled={myDevices.isSaving}
+                  isBusy={myDevices.isSaving}
                   onClick={() => {
                     myDevices.save([{ id: device.id, name: device.name }]).catch(() => undefined)
                   }}
@@ -71,7 +71,7 @@ export function HomeDevicePicker(props: Props) {
           )}
         </div>
       </div>
-      <ul className="grid grid-cols-2 gap-3 sm:grid-cols-3 desk:grid-cols-2 desk:gap-4 xl:grid-cols-3">
+      <ul className="grid grid-cols-2 large-text:grid-cols-1 gap-3 sm:grid-cols-3 desk:grid-cols-2 desk:gap-4 xl:grid-cols-3">
         {devices?.map((entry) => {
           const isChosen = entry.id === device?.id
           return (

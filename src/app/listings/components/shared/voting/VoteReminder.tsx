@@ -57,7 +57,7 @@ export function VoteReminder(props: Props) {
             variant="secondary"
             icon={upVote.Icon}
             onClick={() => props.onVote(true)}
-            disabled={props.isVoting}
+            isBusy={props.isVoting}
             className="h-auto min-h-11.5 py-2 whitespace-normal"
           >
             {upVote.label}
@@ -66,7 +66,7 @@ export function VoteReminder(props: Props) {
             variant="secondary"
             icon={downVote.Icon}
             onClick={() => props.onVote(false)}
-            disabled={props.isVoting}
+            isBusy={props.isVoting}
             className="h-auto min-h-11.5 py-2 whitespace-normal"
           >
             {downVote.label}

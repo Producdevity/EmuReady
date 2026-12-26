@@ -96,7 +96,7 @@ export function ConfirmDialogProvider(props: PropsWithChildren) {
               {options.details.map((detail, index) => (
                 <div
                   key={`${detail.label}-${index}`}
-                  className="grid gap-1 sm:grid-cols-[max-content_minmax(0,1fr)] sm:gap-4"
+                  className="grid grid-cols-1 gap-1 sm:grid-cols-[max-content_minmax(0,1fr)] sm:gap-4"
                 >
                   <dt className="text-soft">{detail.label}</dt>
                   <dd

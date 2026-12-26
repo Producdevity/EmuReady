@@ -81,7 +81,7 @@ const EXPANDED_HEIGHT = '37.5rem'
 
 interface Props extends Pick<
   ComponentProps<'textarea'>,
-  'name' | 'placeholder' | 'maxLength' | 'disabled' | 'onBlur' | 'onKeyDown'
+  'name' | 'placeholder' | 'maxLength' | 'readOnly' | 'onBlur' | 'onKeyDown'
 > {
   ref?: Ref<{ focus: () => void }>
   id?: string
@@ -159,7 +159,7 @@ export function MarkdownEditor(props: Props) {
                 key={format.title}
                 title={format.title}
                 icon={format.icon}
-                disabled={props.disabled || isPreview}
+                disabled={props.readOnly || isPreview}
                 onClick={() => applyFormat(format)}
                 className={cn(format.startsGroup && 'ml-2')}
               />
@@ -218,7 +218,7 @@ export function MarkdownEditor(props: Props) {
             onKeyDown={props.onKeyDown}
             placeholder={props.placeholder ?? 'Write your comment...'}
             maxLength={props.maxLength}
-            disabled={props.disabled}
+            readOnly={props.readOnly}
             aria-label={props['aria-label']}
             aria-invalid={props.error ? true : undefined}
             aria-describedby={props.error ? errorId : undefined}

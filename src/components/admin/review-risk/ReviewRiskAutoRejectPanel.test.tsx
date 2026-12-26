@@ -41,7 +41,7 @@ describe('ReviewRiskAutoRejectPanel', () => {
       />,
     )
 
-    expect(screen.getByRole('button')).toBeDisabled()
+    expect(screen.getByRole('button')).toHaveAttribute('aria-disabled', 'true')
     expect(screen.getByText('2 of 4 handheld reports with a warning match.')).toBeInTheDocument()
   })
 

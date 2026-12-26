@@ -97,7 +97,7 @@ export function ManualGame(props: Props) {
       <Card>
         <form id={formId} noValidate onSubmit={handleSubmit}>
           <fieldset disabled={props.adding.isPending} className="min-w-0 space-y-6">
-            <div className="grid gap-4 sm:grid-cols-2">
+            <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
               <div>
                 <label htmlFor={`${formId}-title`} className="mb-2 block font-medium">
                   Title

@@ -42,7 +42,7 @@ export function DeletedReportBanner(props: Props) {
           icon={RotateCcw}
           onClick={() => void deletion.restore(props.reportId)}
           isLoading={deletion.isRestoring}
-          disabled={isBusy}
+          isBusy={isBusy}
         >
           Restore
         </Button>
@@ -53,7 +53,7 @@ export function DeletedReportBanner(props: Props) {
             icon={Trash2}
             onClick={() => void handleErase()}
             isLoading={deletion.isErasing}
-            disabled={isBusy}
+            isBusy={isBusy}
           >
             Erase
           </Button>

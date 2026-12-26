@@ -17,7 +17,7 @@ export function GameAnswerCard(props: Props) {
   const isEmulatorShown = filters.emulatorIds.length === 1 && filters.emulatorIds[0] === emulator.id
 
   return (
-    <Card className="grid divide-line max-desk:divide-y desk:grid-cols-3 desk:divide-x [&>*]:max-desk:py-5 [&>*]:max-desk:first:pt-0 [&>*]:max-desk:last:pb-0 [&>*]:desk:px-6 [&>*]:desk:first:pl-0 [&>*]:desk:last:pr-0">
+    <Card className="grid grid-cols-1 divide-line max-desk:divide-y desk:grid-cols-3 desk:divide-x [&>*]:max-desk:py-5 [&>*]:max-desk:first:pt-0 [&>*]:max-desk:last:pb-0 [&>*]:desk:px-6 [&>*]:desk:first:pl-0 [&>*]:desk:last:pr-0">
       <DeviceVerdict
         answer={answer}
         type={type}

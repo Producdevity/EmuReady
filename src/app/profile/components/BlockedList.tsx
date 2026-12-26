@@ -34,7 +34,7 @@ export function BlockedList() {
           <UserRowButton
             label="Unblock"
             userName={receiver.name}
-            disabled={blockActions.isPending}
+            isBusy={blockActions.isPending}
             onClick={() => void blockActions.unblock(receiver)}
           />
         </UserListRow>

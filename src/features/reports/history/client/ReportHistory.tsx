@@ -68,7 +68,7 @@ export function ReportHistory(props: Props) {
 
   return (
     <>
-      <div className="grid gap-3 sm:grid-cols-[auto_minmax(0,1fr)]">
+      <div className="grid grid-cols-1 gap-3 sm:grid-cols-[auto_minmax(0,1fr)]">
         <SegmentedTabs
           tabs={[
             { id: 'handheld', label: 'Handheld', count: counts?.handheld.total },

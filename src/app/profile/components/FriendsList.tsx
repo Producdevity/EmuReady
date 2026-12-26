@@ -45,7 +45,7 @@ export function FriendsList(props: Props) {
             <UserRowButton
               label="Remove"
               userName={friend.name}
-              disabled={remove.isPending}
+              isBusy={remove.isPending}
               onClick={() => void confirmRemoval(friend.id, friend.name)}
             />
           </UserListRow>

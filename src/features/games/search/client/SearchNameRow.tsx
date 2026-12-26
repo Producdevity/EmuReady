@@ -13,7 +13,7 @@ export function SearchNameRow(props: Props) {
   return (
     <>
       {props.picture}
-      <span className="min-w-0 flex-1">
+      <span className="min-w-0 flex-1 large-text:min-w-1/2">
         <span className="line-clamp-2 leading-5 font-semibold">{props.name}</span>
         {props.detail && (
           <span className="block truncate text-sm leading-5 text-soft">{props.detail}</span>

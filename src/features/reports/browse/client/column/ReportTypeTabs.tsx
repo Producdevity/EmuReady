@@ -29,7 +29,7 @@ export function ReportTypeTabs(props: Props) {
       onTabChange={(next) => {
         if (next !== type) controls.switchType()
       }}
-      className="grid w-full auto-cols-fr"
+      className="grid w-full"
     />
   )
 }

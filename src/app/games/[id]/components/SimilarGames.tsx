@@ -37,7 +37,7 @@ export function SimilarGames(props: Props) {
       <WellRatedGames
         games={data.games}
         deviceId={deviceId}
-        className="grid-cols-3 sm:grid-cols-5 md:grid-cols-7 desk:grid-cols-7 desk:gap-x-5.5"
+        className="grid-cols-3 large-text:grid-cols-2 sm:grid-cols-5 md:grid-cols-7 desk:grid-cols-7 desk:gap-x-5.5"
       />
     </Section>
   )

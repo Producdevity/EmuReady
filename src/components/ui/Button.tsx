@@ -11,7 +11,7 @@ const filledSurface = 'contrast-line active:shadow-filled-pressed'
 export const buttonVariants = cva(
   cn(
     pressMotionClassName,
-    "relative inline-flex shrink-0 touch-area cursor-pointer items-center justify-center font-semibold whitespace-nowrap unavailable:scale-100 unavailable:cursor-not-allowed unavailable:bg-ink/5 unavailable:text-soft unavailable:shadow-none [&_svg]:pointer-events-none [&_svg]:shrink-0 [&_svg:not([class*='size-'])]:size-5",
+    "relative inline-flex shrink-0 touch-area cursor-pointer items-center justify-center font-semibold whitespace-nowrap large-text:max-w-full large-text:whitespace-normal unavailable:scale-100 unavailable:cursor-not-allowed unavailable:bg-ink/5 unavailable:text-soft unavailable:shadow-none [&_svg]:pointer-events-none [&_svg]:shrink-0 [&_svg:not([class*='size-'])]:size-5",
   ),
   {
     variants: {
@@ -28,9 +28,9 @@ export const buttonVariants = cva(
         link: 'text-accent underline-offset-4 hover:underline unavailable:bg-transparent',
       },
       size: {
-        sm: "h-10 gap-1.5 rounded-lg px-3.5 text-[15px] [&_svg:not([class*='size-'])]:size-4",
-        md: 'h-11.5 gap-2 rounded-control px-4.5 text-base',
-        lg: 'h-13.5 gap-2.5 rounded-[1.25rem] px-6 text-base',
+        sm: "h-10 gap-1.5 rounded-lg px-3.5 text-[0.9375rem] large-text:h-auto large-text:min-h-10 [&_svg:not([class*='size-'])]:size-4",
+        md: 'h-11.5 large-text:h-auto large-text:min-h-11.5 gap-2 rounded-control px-4.5 text-base',
+        lg: 'h-13.5 large-text:h-auto large-text:min-h-13.5 gap-2.5 rounded-[1.25rem] px-6 text-base',
         icon: 'size-11.5 rounded-control',
       },
     },
@@ -43,6 +43,8 @@ export const buttonVariants = cva(
 
 interface Props {
   isLoading?: boolean
+  /** Ignores presses and keeps the focus, for example while a press is saved. */
+  isBusy?: boolean
   loadingText?: string
   isFullWidth?: boolean
   asChild?: boolean
@@ -61,11 +63,13 @@ export function Button(props: ButtonProps) {
     type,
     asChild,
     isLoading,
+    isBusy = isLoading,
     loadingText,
     isFullWidth,
     icon: Icon,
     children,
-    disabled,
+    onClick,
+    'aria-disabled': ariaDisabled,
     ...rest
   } = props
 
@@ -79,7 +83,13 @@ export function Button(props: ButtonProps) {
 
   if (asChild) {
     return (
-      <Slot data-slot="button" className={buttonClassName} {...rest}>
+      <Slot
+        data-slot="button"
+        className={buttonClassName}
+        onClick={onClick}
+        aria-disabled={ariaDisabled}
+        {...rest}
+      >
         {Icon ? <Icon aria-hidden /> : null}
         <Slottable>{children}</Slottable>
       </Slot>
@@ -90,8 +100,9 @@ export function Button(props: ButtonProps) {
     <button
       data-slot="button"
       className={buttonClassName}
-      disabled={isLoading || disabled}
       type={type ?? 'button'}
+      aria-disabled={isBusy || ariaDisabled}
+      onClick={isBusy ? (event) => event.preventDefault() : onClick}
       {...rest}
     >
       {isLoading && (

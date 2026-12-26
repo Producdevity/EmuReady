@@ -11,7 +11,7 @@ export function BrowseSkeleton(props: Props) {
   return (
     <div
       aria-busy
-      className="page-width grid items-start gap-6.5 pt-5 pb-16 desk:grid-cols-[20rem_minmax(0,1fr)] desk:pt-5.5 xl:grid-cols-[20.75rem_minmax(0,1fr)] xl:gap-9"
+      className="page-width grid grid-cols-1 items-start gap-6.5 pt-5 pb-16 desk:grid-cols-[20rem_minmax(0,1fr)] desk:pt-5.5 xl:grid-cols-[20.75rem_minmax(0,1fr)] xl:gap-9"
     >
       <div className="grid gap-4 pt-1.5 max-desk:hidden">
         <Skeleton className="h-11.5 rounded-track" />

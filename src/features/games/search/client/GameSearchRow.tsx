@@ -19,7 +19,7 @@ export function GameSearchRow(props: Props) {
           className="object-cover"
         />
       </span>
-      <span className="min-w-0 flex-1">
+      <span className="min-w-0 flex-1 large-text:min-w-1/2">
         <span className="line-clamp-2 font-semibold">{props.game.title}</span>
         <span className="block truncate text-sm text-soft">{props.game.systemName}</span>
       </span>

@@ -63,7 +63,7 @@ export function DeviceGroups(props: Props) {
   const label = grouping === 'chip' ? 'Chip' : 'Brand'
 
   return (
-    <div className="grid gap-3.5 sm:max-desk:grid-cols-2 desk:sticky desk:top-[calc(var(--header-height)+1rem)] desk:h-[calc(100dvh-var(--header-height)-2rem)] desk:grid-rows-[auto_minmax(0,1fr)]">
+    <div className="grid grid-cols-1 gap-3.5 sm:max-desk:grid-cols-2 desk:sticky desk:top-[calc(var(--header-height)+1rem)] desk:h-[calc(100dvh-var(--header-height)-2rem)] desk:grid-rows-[auto_minmax(0,1fr)]">
       <SegmentedControl
         label="List by"
         options={GROUPINGS}

@@ -30,7 +30,7 @@ export function ReportListRow(props: Props) {
   return (
     <li className="relative flex flex-wrap items-center gap-3 px-4 py-3 first:rounded-t-[inherit] last:rounded-b-[inherit] has-[a]:hover:bg-accent/5 sm:flex-nowrap desk:gap-3.5 desk:px-5">
       <Cover title={game.title} src={getGameCoverUrl(game)} size="sm" />
-      <div className="min-w-0 flex-1">
+      <div className="min-w-0 flex-1 large-text:min-w-1/2">
         {props.href ? (
           <Link
             href={props.href}

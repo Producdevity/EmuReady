@@ -52,7 +52,7 @@ export function ReportNoteField(props: Props) {
           isToolbarHidden={!isFormatting}
           error={fieldState.error?.message}
         />
-        <div className="mt-3 grid items-start gap-5 empty:hidden sm:grid-cols-2">
+        <div className="mt-3 grid grid-cols-1 items-start gap-5 empty:hidden sm:grid-cols-2">
           <ReportDetailFields names={RESULT_FIELD_NAMES} settings={props.settings} />
         </div>
       </Card>

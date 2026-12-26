@@ -121,7 +121,7 @@ export function EditGameDialog(props: Props) {
         </DialogHeader>
         <form onSubmit={handleSubmit}>
           <fieldset disabled={mutation.isPending} className="min-w-0 space-y-6">
-            <div className="grid gap-4 sm:grid-cols-2">
+            <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
               <div className="space-y-2">
                 <label htmlFor={`${formId}-title`} className="block font-medium">
                   Title

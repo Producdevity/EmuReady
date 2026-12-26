@@ -78,7 +78,7 @@ export function UserPage(props: Props) {
   if (user.limitedProfile) return <LimitedUser user={user} viewer={viewer} />
 
   return (
-    <div className="page-width grid gap-x-8 gap-y-7 pt-5 pb-16 desk:grid-cols-[minmax(0,26.25rem)_minmax(0,1fr)] desk:pt-7">
+    <div className="page-width grid grid-cols-1 gap-x-8 gap-y-7 pt-5 pb-16 desk:grid-cols-[minmax(0,26.25rem)_minmax(0,1fr)] desk:pt-7">
       <div className="space-y-4">
         <UserHeading user={user} />
         <UserActions user={user} viewer={viewer} />

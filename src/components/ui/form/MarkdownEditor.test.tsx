@@ -84,9 +84,9 @@ describe('MarkdownEditor', () => {
     expect(screen.getByText('11/10')).toBeInTheDocument()
   })
 
-  it('cannot be changed when disabled', () => {
-    render(<Harness value="Read only" disabled />)
-    expect(getText()).toBeDisabled()
+  it('cannot be changed when it is read-only', () => {
+    render(<Harness value="Read only" readOnly />)
+    expect(getText()).toHaveAttribute('readonly')
     expect(screen.getByRole('button', { name: 'Bold' })).toBeDisabled()
   })
 
