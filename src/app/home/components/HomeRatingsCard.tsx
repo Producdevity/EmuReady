@@ -5,7 +5,7 @@ import { RatingOverview } from '@/features/reports/ratings/client/RatingOverview
 import { type useReportRatings } from '@/features/reports/ratings/client/useReportRatings'
 import { formatCountLabel } from '@/utils/text'
 
-const LOADING = { counts: undefined, summary: undefined, total: undefined, isError: false }
+const LOADING = { counts: undefined, total: undefined, isError: false }
 
 interface Props {
   deviceName?: string
@@ -21,8 +21,8 @@ export function HomeRatingsCard(props: Props) {
       aria-label="Handheld Reports by rating"
       className="rounded-card bg-well p-4.5 shadow-sunken-deep desk:p-6"
     >
-      <h2 className="font-semibold">{deviceName ?? 'All devices'}</h2>
-      <p className="min-h-6 text-soft tabular-nums">
+      <h2 className="text-sm leading-5 text-soft">{deviceName ?? 'All devices'}</h2>
+      <p className="min-h-6 font-semibold tabular-nums">
         {ratings.total !== undefined && formatCountLabel('Handheld Report', ratings.total)}
       </p>
       <RatingOverview ratings={ratings} rows={9} dotsPerRow={3} className="mt-5" />

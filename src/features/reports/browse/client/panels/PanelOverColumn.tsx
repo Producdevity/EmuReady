@@ -25,7 +25,7 @@ export function PanelOverColumn(props: Props) {
   }, [openedAt])
 
   return (
-    <div ref={ref} className="absolute inset-x-0 top-0 bottom-0 flex flex-col px-1.5 pt-1.5 pb-5">
+    <div ref={ref} className="absolute inset-x-0 top-0 bottom-0 flex flex-col px-4.5 pt-1.5 pb-5">
       {props.children}
     </div>
   )

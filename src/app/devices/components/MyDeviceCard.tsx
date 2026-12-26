@@ -3,7 +3,7 @@ import { goodPercentage, reportCountOf } from '@/components/catalog/good-share'
 import { GoodShare } from '@/components/catalog/GoodShare'
 import { Skeleton } from '@/components/ui'
 import { keySurfaceClassName, pressMotionClassName } from '@/components/ui/key-surface'
-import { RatingDots } from '@/features/reports/browse/client/panels/RatingDots'
+import { ReportDots } from '@/components/ui/ReportDots'
 import { type MyDevice } from '@/hooks/useMyDevices'
 import { api } from '@/lib/api'
 import { cn } from '@/lib/utils'
@@ -52,7 +52,7 @@ export function MyDeviceCard(props: Props) {
             ))}
           </span>
           <span className="sm:max-xl:hidden">
-            <RatingDots ratings={data.own.ratings} shownRatings={[]} />
+            <ReportDots counts={data.own.ratings} holes={16} />
           </span>
           <GoodShare ratings={data.own.ratings} className="max-sm:text-left" />
         </>

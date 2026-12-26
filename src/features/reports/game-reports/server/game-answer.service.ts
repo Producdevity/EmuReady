@@ -3,6 +3,7 @@ import {
   type GameAnswer,
   type GameAnswerInput,
 } from '@/features/reports/game-reports/shared/game-answer.schemas'
+import { sumRatings } from '@/features/reports/server/rating-counts'
 import { type ReportCountsRepository } from '@/features/reports/server/report-counts.repository'
 import { type ListViewer } from '@/features/reports/server/report-visibility.policy'
 import { findVerdict } from '@/features/reports/shared/find-verdict'
@@ -144,6 +145,7 @@ function verdictOf(tallies: AnswerTally[], scales: Scale[]): GameAnswer['verdict
     verdict && {
       ...verdict,
       total: countReports(tallies),
+      ratings: sumRatings(tallies, new Map(scales.map((scale) => [scale.id, scale.rank]))),
       newestAt: newestDate(tallies.map((tally) => tally.newestAt)),
     }
   )

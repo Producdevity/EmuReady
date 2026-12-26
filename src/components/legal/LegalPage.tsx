@@ -35,7 +35,7 @@ export function LegalPage(props: Props) {
           <section
             key={section.id}
             id={section.id}
-            className="mt-8 space-y-3 leading-relaxed [&_a]:font-semibold [&_a]:wrap-anywhere [&_a]:text-accent [&_a:hover]:underline [&_h3]:mt-6 [&_h3]:font-semibold [&_ul]:list-disc [&_ul]:space-y-2 [&_ul]:pl-5"
+            className="mt-8 space-y-3 leading-relaxed [&_a]:font-semibold [&_a]:wrap-anywhere [&_a]:text-accent [&_a]:hover:underline [&_h3]:mt-6 [&_h3]:font-semibold [&_ul]:list-disc [&_ul]:space-y-2 [&_ul]:pl-5"
           >
             <h2 className="text-section">{section.title}</h2>
             {section.content}

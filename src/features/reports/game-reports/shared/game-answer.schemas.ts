@@ -5,6 +5,7 @@ import {
   RatingSchema,
   ReportCountSchema,
 } from '@/features/reports/shared/rated-hardware.schemas'
+import { RatingCountsSchema } from '@/features/reports/shared/rating-counts.schemas'
 import { ListingType } from '@/schemas/common'
 
 export const GetGameAnswerSchema = z
@@ -21,6 +22,7 @@ export const GetGameAnswerSchema = z
 const VerdictSchema = RatingSchema.extend({
   count: ReportCountSchema.describe('Reports that give this rating'),
   total: ReportCountSchema,
+  ratings: RatingCountsSchema,
   newestAt: z.date().nullable().describe('When the newest report was added'),
 })
 

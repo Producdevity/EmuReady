@@ -223,11 +223,7 @@ export function NotificationInbox() {
             ) : shown.length === 0 ? (
               <EmptyState
                 title={isFiltered ? 'No notifications match your filters' : 'No notifications'}
-                detail={
-                  isFiltered
-                    ? undefined
-                    : 'New comments, votes and reports for your games appear here.'
-                }
+                detail={isFiltered ? undefined : 'New comments, votes and reports for your games.'}
                 className="rounded-card bg-card-face shadow-raised"
               />
             ) : (

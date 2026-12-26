@@ -38,6 +38,7 @@ export function HomeContributors() {
           options={TIME_RANGES}
           value={timeRange}
           onChange={setTimeRange}
+          className="grid basis-full"
         />
       }
     >

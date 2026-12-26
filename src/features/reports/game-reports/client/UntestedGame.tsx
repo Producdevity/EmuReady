@@ -2,16 +2,16 @@ import { Plus } from 'lucide-react'
 import Link from 'next/link'
 import { Button, Card, Verdict } from '@/components/ui'
 import { REPORT_KINDS } from '@/data/report-kinds'
-import { type GameReportFacets } from '@/features/reports/game-reports/shared/game-report-list.schemas'
+import { type GameReportFacets } from '@/features/reports/game-reports/shared/game-facets.schemas'
+import { type ListingType } from '@/schemas/common'
 import { formatCountLabel } from '@/utils/text'
 import { addReportHref } from './add-report-href'
-import { type GameReportType } from './useGameReportsState'
 
 interface Props {
   gameId: string
-  type: GameReportType
+  type: ListingType
   facets: GameReportFacets
-  onTypeChange: (type: GameReportType) => void
+  onTypeChange: () => void
 }
 
 export function UntestedGame(props: Props) {
@@ -27,7 +27,7 @@ export function UntestedGame(props: Props) {
           <Link href={addReportHref(props.type, props.gameId)}>Add report</Link>
         </Button>
         {otherCount > 0 && (
-          <Button variant="secondary" onClick={() => props.onTypeChange(otherType)}>
+          <Button variant="secondary" onClick={props.onTypeChange}>
             {`View ${formatCountLabel(REPORT_KINDS[otherType].label, otherCount)}`}
           </Button>
         )}

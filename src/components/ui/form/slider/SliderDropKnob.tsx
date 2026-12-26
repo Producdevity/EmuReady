@@ -1,6 +1,6 @@
 import { useId, useLayoutEffect, useRef } from 'react'
 import { cn } from '@/lib/utils'
-import { type DropGeometry, getPathWidth } from './drop-geometry'
+import { type DropGeometry } from './drop-geometry'
 import { CHANNEL_HEIGHT, type SliderKnob } from './slider-parts'
 
 /** Between the dot and the edge of the dish it lies in. */
@@ -23,7 +23,7 @@ export function SliderDropKnob(props: Props) {
   const dishRef = useRef<SVGRectElement>(null)
   const dotRef = useRef<SVGRectElement>(null)
   const glossRef = useRef<SVGRectElement>(null)
-  const boxWidth = getPathWidth(geometry)
+  const boxWidth = 2 * geometry.knobRadius
   const boxHeight = CHANNEL_HEIGHT + 8
 
   useLayoutEffect(() => {

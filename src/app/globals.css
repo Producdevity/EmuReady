@@ -290,7 +290,7 @@
 
 @utility page-width {
   width: 100%;
-  max-width: calc(85rem + 2 * var(--page-side));
+  max-width: 85rem;
   margin-inline: auto;
   padding-inline: var(--page-side);
 }
@@ -331,7 +331,7 @@
     background-image: linear-gradient(var(--line), var(--line));
     background-position: top;
     background-repeat: no-repeat;
-    background-size: calc(100% - 2.5rem) 1px;
+    background-size: calc(100% - 2 * var(--line-inset, 1.25rem)) 1px;
   }
 }
 

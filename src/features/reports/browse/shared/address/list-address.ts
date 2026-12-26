@@ -7,7 +7,7 @@ import {
   ReportSortSchema,
 } from '@/features/reports/browse/shared/report-browse.schemas'
 import { readWholeNumber, writeParam } from '@/features/reports/shared/address-params'
-import { type ListingType } from '@/schemas/common'
+import { ListingType } from '@/schemas/common'
 import { type SortDirection } from '@/types/api'
 
 export type ReportsPerPage = (typeof REPORTS_PER_PAGE_OPTIONS)[number]
@@ -25,8 +25,9 @@ export interface ReportListAddress {
   limit: ReportsPerPage
 }
 
-/** `sortField` in older addresses. */
+/** `sortField` in older addresses, and `sort` in those of a game. */
 const OLD_REPORT_SORTS = new Map<string | null, ReportSort>([
+  ['performance', 'rating'],
   ['game.title', 'game'],
   ['game.system.name', 'system'],
   ['device', 'device'],
@@ -57,6 +58,11 @@ export function isReportsPerPage(value: number | null): value is ReportsPerPage 
 
 export function readGamesType(params: URLSearchParams): ListingType {
   return params.get('type') === 'pc' ? 'pc' : 'handheld'
+}
+
+/** The kind of reports that the page of a game shows, or null for the one that has some. */
+export function readGameReportType(params: URLSearchParams): ListingType | null {
+  return ListingType.nullable().catch(null).parse(params.get('reports'))
 }
 
 export function readGameList(params: URLSearchParams): GameListAddress {
@@ -99,7 +105,9 @@ export function readReportList(
   savedLimit: ReportsPerPage,
 ): ReportListAddress {
   const parsed = ReportSortSchema.safeParse(params.get('sort'))
-  const sort = parsed.success ? parsed.data : OLD_REPORT_SORTS.get(params.get('sortField'))
+  const sort = parsed.success
+    ? parsed.data
+    : (OLD_REPORT_SORTS.get(params.get('sort')) ?? OLD_REPORT_SORTS.get(params.get('sortField')))
   const direction = params.get('sortDirection')
   const limit = readWholeNumber(params, 'limit')
   return {

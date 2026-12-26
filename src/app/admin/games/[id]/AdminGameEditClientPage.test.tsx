@@ -11,7 +11,10 @@ vi.mock('next/navigation', () => ({
   usePathname: () => '/admin/games/game',
   useRouter: () => ({ push: vi.fn(), replace: vi.fn() }),
 }))
-vi.mock('@/features/reports/game-reports/client/GameReports', () => ({ GameReports: () => null }))
+vi.mock('@/app/games/[id]/useGameReports', () => ({
+  useGameReports: () => ({ browser: {}, isUntested: false }),
+}))
+vi.mock('@/app/listings/ReportList', () => ({ ReportList: () => null }))
 vi.mock('@/lib/toast', () => ({ default: { success: vi.fn(), error: vi.fn() } }))
 
 const gameId = '00000000-0000-4000-a000-000000000001'

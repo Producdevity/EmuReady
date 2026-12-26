@@ -1,16 +1,19 @@
 import { fireEvent, render, screen, waitFor } from '@testing-library/react'
 import { type PropsWithChildren } from 'react'
 import { beforeEach, describe, expect, it, vi } from 'vitest'
+import { ReportList } from '@/app/listings/ReportList'
 import { CACHE_DURATIONS } from '@/data/constants'
-import { type GameAnswer as GameAnswerOutput } from '@/features/reports/game-reports/shared/game-answer.schemas'
 import {
-  GetGameHandheldReportsSchema,
-  type GameReportFacets,
-} from '@/features/reports/game-reports/shared/game-report-list.schemas'
-import { createApiWrapper, createTestQueryClient } from '@/test/api'
+  BrowseReportsInputSchema,
+  GetReportSummarySchema,
+} from '@/features/reports/browse/shared/report-browse.schemas'
+import { GameAnswer } from '@/features/reports/game-reports/client/GameAnswer'
+import { type GameAnswer as GameAnswerOutput } from '@/features/reports/game-reports/shared/game-answer.schemas'
+import { type GameReportFacets } from '@/features/reports/game-reports/shared/game-facets.schemas'
+import { type ApiAnswers, createApiWrapper, createTestQueryClient } from '@/test/api'
 import { UrlProvider } from '@/test/navigation'
-import { GameAnswer } from './GameAnswer'
-import { GameReports } from './GameReports'
+import { getAnswerFilters } from './answer-filters'
+import { useGameReports } from './useGameReports'
 import type * as Clerk from '@clerk/nextjs'
 
 const user = vi.hoisted(() => ({ isLoaded: true, isSignedIn: false }))
@@ -33,10 +36,6 @@ const SCALES = [
   { id: 13, label: 'Playable', rank: 3, description: null },
 ]
 
-function ratings(total: number) {
-  return total === 0 ? [] : [{ id: 12, label: 'Great', rank: 2, count: total }]
-}
-
 function facets(handheldTotal: number, pcTotal: number): GameReportFacets {
   return {
     handheld: {
@@ -45,27 +44,11 @@ function facets(handheldTotal: number, pcTotal: number): GameReportFacets {
         handheldTotal === 0
           ? []
           : [
-              {
-                id: odinId,
-                modelName: 'Odin 2',
-                brand: { name: 'AYN' },
-                soc: { id: snapdragonId, name: 'Snapdragon 8 Gen 2' },
-                count: handheldTotal - 1,
-              },
-              { id: deckId, modelName: 'Deck', brand: { name: 'Valve' }, soc: null, count: 1 },
+              { id: odinId, socId: snapdragonId, count: handheldTotal - 1 },
+              { id: deckId, socId: null, count: 1 },
             ],
-      emulators: [],
-      performance: ratings(handheldTotal),
     },
-    pc: {
-      total: pcTotal,
-      cpus: [],
-      gpus: [],
-      integratedGraphicsCount: 0,
-      os: [],
-      emulators: [],
-      performance: ratings(pcTotal),
-    },
+    pc: { total: pcTotal },
   }
 }
 
@@ -78,14 +61,22 @@ function appQueryClient() {
   return queryClient
 }
 
+const NO_RATINGS = [0, 0, 0, 0, 0, 0, 0, 0]
 const newestAt = new Date(2024, 0, 11)
 
 function answer(overrides: Partial<GameAnswerOutput> = {}): GameAnswerOutput {
   return {
     device: { id: odinId, name: 'AYN Odin 2', chip: 'Snapdragon 8 Gen 2' },
     scope: 'device',
-    verdict: { rank: 1, label: 'Perfect', count: 3, total: 5, newestAt },
-    allDevices: { rank: 2, label: 'Great', count: 80, total: 192, newestAt },
+    verdict: {
+      rank: 1,
+      label: 'Perfect',
+      count: 3,
+      total: 5,
+      ratings: [3, 2, 0, 0, 0, 0, 0, 0],
+      newestAt,
+    },
+    allDevices: { rank: 2, label: 'Great', count: 80, total: 192, ratings: NO_RATINGS, newestAt },
     emulator: {
       id: edenId,
       name: 'Eden',
@@ -106,81 +97,94 @@ function answer(overrides: Partial<GameAnswerOutput> = {}): GameAnswerOutput {
   }
 }
 
-const emptyPage = {
-  items: [],
-  pagination: {
-    total: 0,
-    pages: 0,
-    page: 1,
-    offset: 0,
-    limit: 20,
-    hasNextPage: false,
-    hasPreviousPage: false,
-  },
+function reportPage(total = 0) {
+  return (input: unknown) => {
+    const { filters, page, limit } = BrowseReportsInputSchema.parse(input)
+    return {
+      type: filters.type,
+      reports: [],
+      pagination: {
+        total,
+        pages: Math.ceil(total / limit),
+        page,
+        offset: 0,
+        limit,
+        hasNextPage: false,
+        hasPreviousPage: false,
+      },
+    }
+  }
 }
 
-function renderGameReports(
-  answers: Parameters<typeof createApiWrapper>[0],
-  search = '',
-  queryClient = createTestQueryClient(),
-) {
+function TestPage() {
+  const { browser, isUntested } = useGameReports(gameId)
+  return (
+    <>
+      <GameAnswer gameId={gameId} filters={getAnswerFilters(browser)} />
+      {isUntested ? 'No reports yet.' : <ReportList browser={browser} isEmbedded />}
+    </>
+  )
+}
+
+function renderGameReports(answers: ApiAnswers, search = '', queryClient = appQueryClient()) {
   window.history.replaceState(null, '', `/games/${gameId}${search}`)
   const ApiWrapper = createApiWrapper(
     {
       'performanceScales.get': () => SCALES,
       'gameReports.answer': () => null,
+      'reportBrowse.reports': reportPage(),
+      'reportBrowse.summary': (input: unknown) => {
+        const { filters } = GetReportSummarySchema.parse(input)
+        const handheld = [0, 42, 0, 0, 0, 0, 0, 0]
+        const pc = [0, 7, 0, 0, 0, 0, 0, 0]
+        return filters.type === 'pc'
+          ? { ratings: pc, otherType: handheld, sameChip: null }
+          : { ratings: handheld, otherType: pc, sameChip: null }
+      },
+      'reportBrowse.optionTotals': () => ({ options: {}, memorySizes: [] }),
+      'reportBrowse.filterChanges': () => [],
+      'reportBrowse.selectedOptions': () => ({ options: {}, settings: [] }),
       ...answers,
     },
     queryClient,
   )
-  return render(
-    <>
-      <GameAnswer gameId={gameId} />
-      <GameReports gameId={gameId} canEdit={false} empty="No reports yet." />
-    </>,
-    {
-      wrapper: (props: PropsWithChildren) => (
-        <UrlProvider>
-          <ApiWrapper>{props.children}</ApiWrapper>
-        </UrlProvider>
-      ),
-    },
-  )
+  return render(<TestPage />, {
+    wrapper: (props: PropsWithChildren) => (
+      <UrlProvider>
+        <ApiWrapper>{props.children}</ApiWrapper>
+      </UrlProvider>
+    ),
+  })
 }
 
-describe('GameReports', () => {
+describe('the reports of a game', () => {
   beforeEach(() => {
     user.isSignedIn = false
   })
 
-  it('shows the real totals of both report types', async () => {
-    renderGameReports({
-      'gameReports.facets': () => facets(42, 7),
-      'gameReports.handheld': () => emptyPage,
-    })
+  it('shows the totals of both kinds of reports', async () => {
+    renderGameReports({ 'gameReports.facets': () => facets(42, 7) })
 
-    expect(await screen.findByRole('tab', { name: /Handheld\s*42/ })).toHaveAttribute(
-      'aria-selected',
-      'true',
-    )
-    expect(screen.getByRole('tab', { name: /PC\s*7/ })).toBeInTheDocument()
+    // The column of a wide screen and the page of a phone each have the tabs.
+    const [handheld] = await screen.findAllByRole('tab', { name: /Handheld\s*42/ })
+    expect(handheld).toHaveAttribute('aria-selected', 'true')
+    expect(screen.getAllByRole('tab', { name: /PC\s*7/ })).not.toHaveLength(0)
   })
 
   it.each(['handheld', 'pc'] as const)(
-    'loads the first %s page together with the facets, once',
+    'loads the first %s page together with the totals, once',
     async (type) => {
       const facetsAnswer = Promise.withResolvers<GameReportFacets>()
-      const list = vi.fn(() => emptyPage)
+      const list = vi.fn(reportPage(3))
       renderGameReports(
-        {
-          'gameReports.facets': () => facetsAnswer.promise,
-          [`gameReports.${type}`]: list,
-        },
+        { 'gameReports.facets': () => facetsAnswer.promise, 'reportBrowse.reports': list },
         type === 'pc' ? '?reports=pc' : '',
-        appQueryClient(),
       )
 
       await waitFor(() => expect(list).toHaveBeenCalledOnce())
+      expect(list).toHaveBeenCalledWith(
+        expect.objectContaining({ filters: expect.objectContaining({ gameId, type }) }),
+      )
       facetsAnswer.resolve(facets(3, 3))
       expect(
         await screen.findByRole('heading', { name: /^3 (Handheld|PC) Reports$/ }),
@@ -190,19 +194,27 @@ describe('GameReports', () => {
   )
 
   it('opens on PC Reports when the game has only those', async () => {
-    const pc = vi.fn(() => emptyPage)
-    renderGameReports({ 'gameReports.facets': () => facets(0, 3), 'gameReports.pc': pc })
+    renderGameReports({ 'gameReports.facets': () => facets(0, 3) })
 
-    expect(await screen.findByRole('tab', { name: /PC/ })).toHaveAttribute('aria-selected', 'true')
-    await waitFor(() => expect(pc).toHaveBeenCalled())
+    await waitFor(() =>
+      expect(screen.getAllByRole('tab', { name: /PC/ })[0]).toHaveAttribute(
+        'aria-selected',
+        'true',
+      ),
+    )
   })
 
-  it('filters to the saved devices, matched by device or SoC, when the viewer asked for that', async () => {
+  it('starts with the saved chips when the viewer asked for that and the game has reports on them', async () => {
     user.isSignedIn = true
-    const handheld = vi.fn((_input: unknown) => emptyPage)
+    const list = vi.fn(reportPage(10))
     renderGameReports({
       'gameReports.facets': () => facets(10, 0),
-      'gameReports.handheld': handheld,
+      'reportBrowse.reports': list,
+      'reportBrowse.selectedOptions': () => ({
+        options: { socIds: [{ id: snapdragonId, name: 'Snapdragon 8 Gen 2', detail: null }] },
+        settings: [],
+      }),
+      'users.me': () => null,
       'userPreferences.get': () => ({
         devicePreferences: [],
         socPreferences: [{ socId: snapdragonId }],
@@ -211,60 +223,45 @@ describe('GameReports', () => {
       }),
     })
 
-    fireEvent.click(await screen.findByRole('button', { name: 'Filters (1)' }))
-    expect(screen.getByRole('switch', { name: /My devices/ })).toBeChecked()
     await waitFor(() =>
-      expect(handheld).toHaveBeenLastCalledWith(expect.objectContaining({ deviceIds: [odinId] })),
+      expect(new URLSearchParams(window.location.search).get('socIds')).toBe(snapdragonId),
+    )
+    await waitFor(() =>
+      expect(list).toHaveBeenLastCalledWith(
+        expect.objectContaining({ filters: expect.objectContaining({ socIds: [snapdragonId] }) }),
+      ),
     )
   })
 
   it('moves an address past the last page to the last page', async () => {
-    const handheld = vi.fn((input: unknown) => ({
-      items: [],
-      pagination: {
-        ...emptyPage.pagination,
-        total: 25,
-        pages: 2,
-        page: GetGameHandheldReportsSchema.parse(input).page,
-      },
-    }))
+    const list = vi.fn(reportPage(40))
     renderGameReports(
-      { 'gameReports.facets': () => facets(25, 0), 'gameReports.handheld': handheld },
+      { 'gameReports.facets': () => facets(40, 0), 'reportBrowse.reports': list },
       '?page=5',
     )
 
-    await waitFor(() =>
-      expect(handheld).toHaveBeenLastCalledWith(expect.objectContaining({ page: 2 })),
-    )
+    await waitFor(() => expect(list).toHaveBeenLastCalledWith(expect.objectContaining({ page: 2 })))
     expect(window.location.search).toBe('?page=2')
   })
 
-  it('shows only reports between the two chosen ratings', async () => {
-    const handheld = vi.fn((_input: unknown) => emptyPage)
-    renderGameReports({
-      'gameReports.facets': () => facets(10, 0),
-      'gameReports.handheld': handheld,
-    })
-    const slider = await screen.findByRole('slider', { name: 'Lowest rating' })
-    expect(slider).toHaveAttribute('aria-valuetext', 'Playable')
-
-    fireEvent.change(slider, { target: { value: '1' } })
-    await waitFor(() =>
-      expect(handheld).toHaveBeenLastCalledWith(
-        expect.objectContaining({ performanceIds: [11, 12] }),
-      ),
+  it.each([
+    { address: '?sort=performance', sort: 'rating', sortDirection: 'asc' },
+    { address: '?sort=successRate', sort: 'helpful', sortDirection: 'desc' },
+    { address: '?sort=newest', sort: 'date', sortDirection: 'desc' },
+  ])('keeps the order of an older address, $address', async ({ address, sort, sortDirection }) => {
+    const list = vi.fn(reportPage(3))
+    renderGameReports(
+      { 'gameReports.facets': () => facets(3, 0), 'reportBrowse.reports': list },
+      address,
     )
-    expect(slider).toHaveAttribute('aria-valuetext', 'Great')
 
-    fireEvent.change(slider, { target: { value: '0' } })
-    await waitFor(() => expect(window.location.search).toBe(''))
+    await waitFor(() =>
+      expect(list).toHaveBeenLastCalledWith(expect.objectContaining({ sort, sortDirection })),
+    )
   })
 
   it('says that a game without reports is untested, with one button for the first report', async () => {
-    renderGameReports({
-      'gameReports.facets': () => facets(0, 0),
-      'gameReports.handheld': () => emptyPage,
-    })
+    renderGameReports({ 'gameReports.facets': () => facets(0, 0) })
 
     expect(await screen.findByText('Untested')).toBeVisible()
     expect(screen.getByText('No Compatibility Reports for this game.')).toBeVisible()
@@ -274,18 +271,10 @@ describe('GameReports', () => {
       `/listings/new?gameId=${gameId}`,
     )
     expect(screen.queryByRole('tab')).toBeNull()
-    expect(screen.queryByRole('slider')).toBeNull()
   })
 
   it('leads from the empty kind of report to the other one', async () => {
-    renderGameReports(
-      {
-        'gameReports.facets': () => facets(4, 0),
-        'gameReports.handheld': () => emptyPage,
-        'gameReports.pc': () => emptyPage,
-      },
-      '?reports=pc',
-    )
+    renderGameReports({ 'gameReports.facets': () => facets(4, 0) }, '?reports=pc')
 
     expect(await screen.findByText('No PC Reports for this game.')).toBeVisible()
     fireEvent.click(screen.getByRole('button', { name: 'View 4 Handheld Reports' }))
@@ -300,7 +289,13 @@ describe('GameAnswer', () => {
 
   const page = {
     'gameReports.facets': () => facets(10, 0),
-    'gameReports.handheld': () => emptyPage,
+    'reportBrowse.selectedOptions': () => ({
+      options: {
+        deviceIds: [{ id: odinId, name: 'AYN Odin 2', detail: null }],
+        emulatorIds: [{ id: edenId, name: 'Eden', detail: null }],
+      },
+      settings: [],
+    }),
   }
 
   it('answers for the device in the address and filters by its best emulator', async () => {

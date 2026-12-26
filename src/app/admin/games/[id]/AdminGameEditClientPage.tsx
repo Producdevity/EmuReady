@@ -1,12 +1,12 @@
 'use client'
 
 import { ADMIN_ROUTES } from '@/app/admin/config/routes'
+import { useGameReports } from '@/app/games/[id]/useGameReports'
+import { ReportList } from '@/app/listings/ReportList'
 import { AdminErrorState, AdminPage, StatusBadge } from '@/components/admin'
 import { AsideLayout, ListSkeleton } from '@/components/ui'
-import { GameReports } from '@/features/reports/game-reports/client/GameReports'
 import { api } from '@/lib/api'
 import { isTRPCNotFoundError } from '@/lib/trpc-client-errors'
-import { hasPermission, PERMISSIONS } from '@/utils/permission-system'
 import { GameEditForm } from './components/GameEditForm'
 import { GameLinks } from './components/GameLinks'
 
@@ -16,7 +16,7 @@ interface Props {
 
 export default function AdminGameEditClientPage(props: Props) {
   const query = api.games.byId.useQuery({ id: props.gameId })
-  const viewer = api.users.me.useQuery().data
+  const { browser, isUntested } = useGameReports(props.gameId)
   const { data: game, error } = query
 
   return (
@@ -32,12 +32,11 @@ export default function AdminGameEditClientPage(props: Props) {
             <GameEditForm key={game.id} game={game} />
           </AsideLayout>
           <section className="mt-10">
-            <h2 className="mb-4 text-section">Reports</h2>
-            <GameReports
-              gameId={game.id}
-              empty={<p className="text-soft">No reports yet.</p>}
-              canEdit={hasPermission(viewer?.permissions, PERMISSIONS.EDIT_ANY_LISTING)}
-            />
+            {isUntested ? (
+              <p className="text-soft">No reports yet.</p>
+            ) : (
+              <ReportList browser={browser} isEmbedded />
+            )}
           </section>
         </>
       ) : error ? (

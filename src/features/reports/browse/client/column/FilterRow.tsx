@@ -49,7 +49,7 @@ export function FilterRow(props: Props) {
           )}
         </span>
         {!isSet && (
-          <span className="grid size-11.5 shrink-0 place-items-center text-soft">
+          <span className="-my-2 grid size-11.5 shrink-0 place-items-center text-soft">
             <ChevronRight aria-hidden className="size-4.5" />
           </span>
         )}

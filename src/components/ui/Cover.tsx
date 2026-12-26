@@ -6,9 +6,9 @@ const sizes = {
   sm: { frame: 'w-11 rounded-tag', width: 44, sizes: '44px' },
   md: { frame: 'w-19 rounded-md', width: 76, sizes: '76px' },
   page: {
-    frame: 'w-19 rounded-md desk:w-36 desk:rounded-cover',
-    width: 144,
-    sizes: `${WIDE_QUERY} 144px, 76px`,
+    frame: 'w-24 rounded-cover desk:w-40',
+    width: 160,
+    sizes: `${WIDE_QUERY} 160px, 96px`,
   },
   lg: {
     frame: 'w-full rounded-cover',

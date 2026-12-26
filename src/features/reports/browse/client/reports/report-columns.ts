@@ -51,10 +51,10 @@ const SHARED_COLUMNS: ReportColumn[] = [
     share: 0.8,
     defaultVisible: false,
   },
-  { key: 'emulator', label: 'Emulator', sort: 'emulator', minWidth: 90, share: 1.3 },
+  { key: 'emulator', label: 'Emulator', sort: 'emulator', minWidth: 90, share: 1.5 },
   RATING,
   { key: 'helpful', label: 'Helpful', sort: 'helpful', minWidth: 84 },
-  { key: 'user', label: 'User', sort: 'user', minWidth: 78, share: 1 },
+  { key: 'user', label: 'User', sort: 'user', minWidth: 78, share: 0.8 },
   DATE,
 ]
 
@@ -64,11 +64,11 @@ const EDIT: ReportColumn = { key: 'edit', label: 'Edit', minWidth: 46 }
 
 const HARDWARE_COLUMNS: Record<ListingType, ReportColumn[]> = {
   handheld: [
-    { key: 'device', label: 'Device', sort: 'device', minWidth: 110, share: 1.45 },
+    { key: 'device', label: 'Device', sort: 'device', minWidth: 110, share: 1.5 },
     { key: 'soc', label: 'Chip', sort: 'soc', minWidth: 80, share: 1.3, defaultVisible: false },
   ],
   pc: [
-    { key: 'gpu', label: 'Graphics card', sort: 'gpu', minWidth: 110, share: 1.45 },
+    { key: 'gpu', label: 'Graphics card', sort: 'gpu', minWidth: 110, share: 1.5 },
     {
       key: 'cpu',
       label: 'Processor',
@@ -91,6 +91,9 @@ const HARDWARE_COLUMNS: Record<ListingType, ReportColumn[]> = {
 
 const VIEWER_COLUMNS = { signedOut: [], signedIn: [SAVE], editor: [SAVE, EDIT] }
 
+/** What one game answers for every row. */
+export const GAME_COLUMNS: ReportColumnKey[] = ['game', 'system']
+
 /** `editor` may edit the reports of others. */
 export type ReportListViewer = keyof typeof VIEWER_COLUMNS
 
@@ -98,12 +101,26 @@ export function getColumns(type: ListingType, viewer: ReportListViewer): ReportC
   return [GAME, ...HARDWARE_COLUMNS[type], ...SHARED_COLUMNS, ...VIEWER_COLUMNS[viewer]]
 }
 
-/** The columns that would say the same in every row, because one device or card is chosen. */
+/** The columns that would say the same in every row, because one game, device or card is chosen. */
 export function getSameColumns(filters: ReportFilters): ReportColumnKey[] {
+  return [...(filters.gameId ? GAME_COLUMNS : []), ...getSameHardware(filters)]
+}
+
+function getSameHardware(filters: ReportFilters): ReportColumnKey[] {
   if (filters.type === 'pc') return filters.gpuIds.length === 1 ? ['gpu'] : []
   const isOneDevice =
     filters.deviceIds.length === 1 && filters.socIds.length === 0 && !filters.sameChip
   return isOneDevice ? ['device', 'soc'] : []
+}
+
+/** The first column names the row and links to the report, so it always stays. */
+export function withoutSameColumns(
+  columns: ReportColumn[],
+  same: ReportColumnKey[],
+): ReportColumn[] {
+  return columns
+    .filter((column) => !same.includes(column.key))
+    .map((column, index) => (index === 0 ? { ...column, alwaysVisible: true } : column))
 }
 
 /** The columns that make place last come first. One that someone added stays before the others. */

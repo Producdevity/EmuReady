@@ -83,7 +83,7 @@ export function PickerContent<TOption extends SelectOption>(
 
   return (
     <div className="flex min-h-0 flex-1 flex-col">
-      <div className="relative shrink-0 border-b">
+      <div className="relative mx-2 my-2 shrink-0 max-sm:mx-4 max-sm:mt-0">
         <span className="pointer-events-none absolute inset-y-0 left-0 flex items-center pl-4 text-soft">
           {results.isLoading ? (
             <Loader2 className="size-4 animate-spin" />
@@ -112,7 +112,7 @@ export function PickerContent<TOption extends SelectOption>(
             props.onSearchChange(event.target.value)
             if (listRef.current) listRef.current.scrollTop = 0
           }}
-          className="h-12 w-full bg-transparent pr-12 pl-11.5 font-medium outline-none placeholder:text-soft"
+          className="h-12 w-full rounded-field bg-well pr-12 pl-11.5 font-medium shadow-sunken outline-none contrast-line placeholder:text-soft"
         />
         {props.search && (
           <button

@@ -3,7 +3,7 @@
 import { Search } from 'lucide-react'
 import { usePathname } from 'next/navigation'
 import { useEffect, useRef, useState } from 'react'
-import { Button } from '@/components/ui'
+import { Button, KeyHint } from '@/components/ui'
 import { SiteSearchField } from '@/features/games/search/client/SiteSearchField'
 import { cn } from '@/lib/utils'
 import { SearchDialog } from './SearchDialog'
@@ -43,9 +43,10 @@ export function HeaderSearch() {
           ref={fieldRef}
           location="navbar"
           results="floating"
-          placeholder="Search"
+          rightIcon={<KeyHint name="Ctrl K" className="h-6 px-2 max-[90rem]:hidden" />}
           onEscape={returnFocus}
-          className="ml-auto w-full max-w-115 max-[90rem]:hidden"
+          inputClassName="min-[90rem]:pr-21"
+          className="ml-auto w-full max-w-115 max-xl:hidden"
         />
       )}
       <Button
@@ -54,7 +55,7 @@ export function HeaderSearch() {
         aria-label="Search"
         aria-keyshortcuts="Control+K Meta+K"
         onClick={() => setIsDialogOpen(true)}
-        className={cn('desk:ml-auto', hasField && 'min-[90rem]:hidden')}
+        className={cn('desk:ml-auto', hasField && 'xl:hidden')}
       >
         <Search aria-hidden />
       </Button>

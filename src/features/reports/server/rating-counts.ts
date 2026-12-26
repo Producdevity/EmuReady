@@ -12,7 +12,10 @@ export function addRating(ratings: RatingCounts, rank: number | undefined, count
   if (rank !== undefined && rank >= 1 && rank <= RATING_COUNT) ratings[rank - 1] += count
 }
 
-export function sumRatings(groups: readonly ReportGroup<unknown>[], ranks: RankLookup) {
+export function sumRatings(
+  groups: readonly Pick<ReportGroup<unknown>, 'performanceId' | 'count'>[],
+  ranks: RankLookup,
+) {
   const ratings = noRatings()
   for (const group of groups) addRating(ratings, ranks.get(group.performanceId), group.count)
   return ratings

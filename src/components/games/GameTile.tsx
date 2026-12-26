@@ -43,14 +43,11 @@ export function GameTile(props: Props) {
         {rating?.label && (
           <>
             <span
-              className={cn(
-                'font-semibold @max-[9.75rem]:block',
-                getRatingColors(rating.rank).text,
-              )}
+              className={cn('font-semibold @max-[8rem]:block', getRatingColors(rating.rank).text)}
             >
               {rating.label}
             </span>
-            <span className="@max-[9.75rem]:hidden">, </span>
+            <span className="@max-[8rem]:hidden">, </span>
           </>
         )}
         {props.reportCount === 0 ? 'No reports' : formatCountLabel('report', props.reportCount)}

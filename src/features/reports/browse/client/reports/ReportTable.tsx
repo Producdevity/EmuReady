@@ -73,11 +73,12 @@ export function ReportTable(props: Props) {
             className="relative grid min-h-16.5 items-center  py-2.5 first:rounded-t-[inherit] last:rounded-b-[inherit] hover:bg-accent/5"
             style={row}
           >
-            {columns.map((column) => (
+            {columns.map((column, index) => (
               <td key={column.key} className="min-w-0">
                 <ReportCell
                   report={report}
                   column={column.key}
+                  isFirst={index === 0}
                   shown={shown}
                   href={reportHref(props.type, report.id)}
                   saveButton={props.renderSaveButton(report)}

@@ -33,3 +33,8 @@ export function joinNames(names: readonly string[]): string {
   const shown = names.slice(0, NAMES_SHOWN).join(', ')
   return `${shown} or ${names.length - NAMES_SHOWN} more`
 }
+
+/** Lets a line break between the names of "Ryujinx/Ryubing". */
+export function breakAfterSlash(name: string): string {
+  return name.replaceAll('/', '/\u200b')
+}

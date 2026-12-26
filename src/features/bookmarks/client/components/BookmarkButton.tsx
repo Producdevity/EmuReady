@@ -29,9 +29,9 @@ function BookmarkButton(props: Props) {
     <Tooltip>
       <TooltipTrigger asChild>
         <Button
-          variant="secondary"
+          variant="ghost"
           size="icon"
-          className="size-10 rounded-lg"
+          className="size-10 rounded-lg text-soft aria-pressed:[&_svg]:fill-current"
           onClick={(event) => {
             event.stopPropagation()
             if (!disabled) handleToggle()

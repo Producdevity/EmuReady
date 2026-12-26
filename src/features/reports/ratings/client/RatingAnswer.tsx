@@ -1,6 +1,6 @@
-import { ReportFacts } from '@/components/listings/ReportFacts'
+import { GoodReports } from '@/components/listings/GoodReports'
 import { Skeleton } from '@/components/ui'
-import { getRatingColors } from '@/data/ratings'
+import { WORST_GOOD_RANK } from '@/features/reports/shared/good-ratings'
 import { cn } from '@/lib/utils'
 import { type useReportRatings } from './useReportRatings'
 
@@ -10,31 +10,23 @@ interface Props {
   className?: string
 }
 
-/** The rating that most reports give, in one line that keeps its place in every state. */
+/** How many of the reports are good, with room for two lines on a phone in every state. */
 export function RatingAnswer(props: Props) {
   return (
-    <div className={cn('@container/facts', props.className)}>
-      <div className="min-h-6 leading-6 text-soft @max-[22.5rem]/facts:text-sm @max-[22.5rem]/facts:leading-6">
-        {renderAnswer(props)}
-      </div>
+    <div className={cn('min-h-14 text-lg desk:min-h-7', props.className)}>
+      {renderAnswer(props)}
     </div>
   )
 }
 
 function renderAnswer({ ratings, emptyText }: Props) {
-  const { summary } = ratings
+  const { counts, total } = ratings
   if (ratings.isError) return 'The ratings could not be loaded.'
-  if (!summary) return <Skeleton className="h-5 max-w-72 translate-y-0.5" />
-  if (!summary.verdict) return emptyText
+  if (!counts || total === undefined) return <Skeleton className="h-5 max-w-72 translate-y-1" />
+  if (total === 0) return <span className="text-soft">{emptyText}</span>
 
-  const { verdict } = summary
-  return (
-    <>
-      <strong className={cn('font-semibold', getRatingColors(verdict.rank).text)}>
-        {verdict.label}
-      </strong>
-      {', '}
-      <ReportFacts count={verdict.count} total={summary.total} newestAt={summary.newestAt} />
-    </>
-  )
+  const good = counts
+    .filter((rating) => rating.rank <= WORST_GOOD_RANK)
+    .reduce((sum, rating) => sum + rating.count, 0)
+  return <GoodReports good={good} total={total} />
 }
