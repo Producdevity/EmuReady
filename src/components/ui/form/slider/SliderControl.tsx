@@ -6,8 +6,7 @@ import { SliderPosition } from './slider-position'
 import { SliderDrop } from './SliderDrop'
 import { useSliderDrag } from './useSliderDrag'
 
-/** An unset slider rests on its first step, so choosing that step fires no change event. */
-const KEYS_TOWARDS_START = new Set(['Home', 'PageDown', 'ArrowDown', 'ArrowLeft'])
+const KEYS_BACK = new Set(['PageDown', 'ArrowDown', 'ArrowLeft'])
 
 export type SliderInputProps = Omit<
   ComponentProps<'input'>,
@@ -45,15 +44,20 @@ interface Props {
 /** Moves the knobs with a pointer or the keyboard. The drawing only follows their positions. */
 export function SliderControl(props: Props) {
   const { min, max, step, stops, onChange } = props
-  const values = props.values.map((value) => value ?? min)
+  const values = props.values.map((value) => value ?? getUnsetValue(props))
   const isUnset = props.values.includes(null)
   const inputRefs = useRef<(HTMLInputElement | null)[]>([])
   /** Browsers show the focus ring for a knob that a script focuses, even after a press. */
   const [isPressFocus, setIsPressFocus] = useState(false)
-  const [positions] = useState(() => values.map((value) => new SliderPosition(toPosition(value))))
+  const [positions] = useState(() => values.map((value) => new SliderPosition(toRest(value))))
 
   function toPosition(value: number) {
     return max > min ? Math.min(1, Math.max(0, (value - min) / (max - min))) : 0
+  }
+
+  /** On a stop, a knob without a choice would look like one. */
+  function toRest(value: number) {
+    return isUnset && stops ? 0.5 : toPosition(value)
   }
 
   const { heldKnob, dragProps } = useSliderDrag({
@@ -73,7 +77,7 @@ export function SliderControl(props: Props) {
 
   useLayoutEffect(() => {
     if (heldKnob === null) {
-      positions.forEach((position, knob) => position.springTo(toPosition(values[knob])))
+      positions.forEach((position, knob) => position.springTo(toRest(values[knob])))
     }
   })
 
@@ -132,7 +136,9 @@ export function SliderControl(props: Props) {
             }}
             onKeyDown={(event) => {
               setIsPressFocus(false)
-              if (isUnset && KEYS_TOWARDS_START.has(event.key)) onChange(values)
+              if (!isUnset || (event.key !== 'Home' && !KEYS_BACK.has(event.key))) return
+              event.preventDefault()
+              onChange(event.key === 'Home' ? values.map(() => min) : values)
             }}
             onBlur={(event) => {
               input.onBlur?.(event)
@@ -146,4 +152,9 @@ export function SliderControl(props: Props) {
       {props.children}
     </div>
   )
+}
+
+/** The value of the last stop before the middle. The next key up or to the right leads past it. */
+function getUnsetValue({ min, step, stops }: Pick<Props, 'min' | 'step' | 'stops'>) {
+  return stops ? min + step * Math.floor((stops.length - 1) / 2) : min
 }

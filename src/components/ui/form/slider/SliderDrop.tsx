@@ -6,6 +6,8 @@ import { SliderDropKnob } from './SliderDropKnob'
 import { SliderDropOutline } from './SliderDropOutline'
 
 const TOP = -CHANNEL_HEIGHT / 2
+/** Between the middle of a stop and a knob without a choice, which it makes room for. */
+const BESIDE_KNOB = 8
 
 /** Draws a sunken channel with a hollow per stop, and a knob that flows from one to the next. */
 export function SliderDrop(props: SliderDrawingProps) {
@@ -20,6 +22,7 @@ export function SliderDrop(props: SliderDrawingProps) {
     [width, stopCount],
   )
   const filledBy = isFilled ? knobs[0].position : undefined
+  const waitingDrop = knobs[0].isEmpty ? geometry?.getDrop(0.5) : undefined
 
   useLayoutEffect(() => {
     if (!rootRef.current) return
@@ -96,8 +99,9 @@ export function SliderDrop(props: SliderDrawingProps) {
               key={index}
               cx={x}
               r={5}
+              style={{ translate: `${waitingDrop ? besideDrop(x, waitingDrop) - x : 0}px` }}
               className={cn(
-                'origin-center fill-(--hole) transition-[scale,fill] [transform-box:fill-box] duration-250 ease-spring',
+                'origin-center fill-(--hole) transition-[scale,translate,fill] [transform-box:fill-box] duration-250 ease-spring',
                 stops[index].isLit &&
                   cn('scale-120 fill-current text-accent', stops[index].className),
               )}
@@ -111,4 +115,8 @@ export function SliderDrop(props: SliderDrawingProps) {
         knobs.map((knob, index) => <SliderDropKnob key={index} knob={knob} geometry={geometry} />)}
     </span>
   )
+}
+
+function besideDrop(x: number, drop: { x: number; left: number; right: number }) {
+  return x < drop.x ? Math.min(x, drop.left - BESIDE_KNOB) : Math.max(x, drop.right + BESIDE_KNOB)
 }
