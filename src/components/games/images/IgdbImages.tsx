@@ -50,7 +50,7 @@ export function IgdbImages(props: Props) {
     )
   }
 
-  if (gamesQuery.isPending) return <ListSkeleton rows={4} />
+  if (gamesQuery.isPending) return <ListSkeleton rows={4} hasCovers />
 
   if (gamesQuery.isError) {
     return (

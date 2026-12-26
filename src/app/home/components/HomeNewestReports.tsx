@@ -68,7 +68,7 @@ export function HomeNewestReports() {
       }
     >
       {query.isPending ? (
-        <ListSkeleton rows={REPORT_COUNT} />
+        <ListSkeleton rows={REPORT_COUNT} hasCovers />
       ) : reports && reports.length > 0 ? (
         <List>
           {reports.map((report) => (

@@ -22,7 +22,7 @@ function Home() {
         fallback={
           <>
             <HomeGamesSkeleton />
-            <ListSkeleton rows={6} />
+            <ListSkeleton rows={6} hasCovers />
           </>
         }
       >

@@ -75,7 +75,7 @@ export function UserActivity(props: Props) {
               pcCount={saved.pcListingBookmarks}
             />
           ) : (
-            <ListSkeleton rows={6} />
+            <ListSkeleton rows={6} hasCovers />
           )}
         </>
       ) : (

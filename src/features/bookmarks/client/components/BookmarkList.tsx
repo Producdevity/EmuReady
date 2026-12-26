@@ -121,7 +121,7 @@ export function BookmarkList(props: Props) {
     )
   }
 
-  if (query.isPending) return <ListSkeleton rows={6} />
+  if (query.isPending) return <ListSkeleton rows={6} hasCovers />
   if (query.data?.visibility !== 'visible') return props.emptyContent
 
   if (query.data.items.length === 0) {

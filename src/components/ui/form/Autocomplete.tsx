@@ -21,6 +21,7 @@ interface Props<TOption extends SelectOption> extends PickerFieldProps {
   searchPlaceholder: string
   emptyMessage?: ReactElement
   allowText?: boolean
+  triggerClassName?: string
 }
 
 export function Autocomplete<TOption extends SelectOption>(props: Props<TOption>) {
@@ -62,7 +63,7 @@ export function Autocomplete<TOption extends SelectOption>(props: Props<TOption>
           {props.label}
         </label>
       )}
-      <div className="relative">
+      <div className="relative h-full">
         <PickerSurface
           open={picker.isOpen}
           onOpenChange={picker.onOpenChange}
@@ -82,6 +83,7 @@ export function Autocomplete<TOption extends SelectOption>(props: Props<TOption>
                 )
               }
               canClear={canClear}
+              className={props.triggerClassName}
               disabled={props.disabled}
               onBlur={picker.isOpen ? undefined : props.onBlur}
               onOpenWithKey={picker.openWithKey}

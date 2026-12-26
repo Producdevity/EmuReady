@@ -84,7 +84,7 @@ export function HomeDevicePicker(props: Props) {
                 className={cn(
                   keySurfaceClassName,
                   pressMotionClassName,
-                  'flex h-full min-h-19 w-full cursor-pointer flex-col justify-center rounded-list px-3.5 py-2.5 text-left',
+                  'flex h-full min-h-20.5 w-full cursor-pointer flex-col justify-center rounded-list px-3.5 py-2.5 text-left sm:min-h-19',
                 )}
               >
                 <span className="leading-5 font-semibold text-pretty wrap-anywhere">
@@ -99,7 +99,7 @@ export function HomeDevicePicker(props: Props) {
           Array.from({ length: TILE_COUNT }, (_, index) => (
             <Skeleton key={index} className="h-20.5 rounded-list sm:h-19" />
           ))}
-        <li className="flex items-center">
+        <li className="min-h-20.5 sm:min-h-19">
           <Autocomplete
             aria-label="Another device"
             placeholder={deviceCount ? `All ${deviceCount} devices` : 'All devices'}
@@ -108,7 +108,12 @@ export function HomeDevicePicker(props: Props) {
             value={isListed ? null : (device?.id ?? null)}
             selectedOption={device && !isListed ? device : null}
             onChange={onChoose}
-            className="w-full"
+            className="h-full"
+            triggerClassName={cn(
+              keySurfaceClassName,
+              pressMotionClassName,
+              'h-full min-h-[inherit] rounded-list px-3.5 data-placeholder:font-semibold data-placeholder:text-accent',
+            )}
           />
         </li>
       </ul>

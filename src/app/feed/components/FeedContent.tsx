@@ -109,7 +109,7 @@ export function FeedContent() {
         </div>
 
         {feedQuery.isPending ? (
-          <ListSkeleton rows={6} />
+          <ListSkeleton rows={6} hasCovers />
         ) : feedQuery.isLoadingError ? (
           <LoadError
             title="The reports could not be loaded"

@@ -15,7 +15,7 @@ export function PartsSkeleton() {
       </div>
       <div>
         <Skeleton className="mb-5 h-6 w-56" />
-        <ListSkeleton rows={5} />
+        <ListSkeleton rows={5} hasCovers />
       </div>
     </div>
   )

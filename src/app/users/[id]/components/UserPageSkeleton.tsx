@@ -20,7 +20,7 @@ export function UserPageSkeleton() {
       <div className="space-y-4">
         <Skeleton className="h-11.5 rounded-track" />
         <Skeleton className="h-11.5 rounded-control" />
-        <ListSkeleton rows={8} />
+        <ListSkeleton rows={8} hasCovers />
       </div>
     </output>
   )

@@ -113,7 +113,7 @@ export function ReportHistory(props: Props) {
       </fieldset>
 
       {history.isPending ? (
-        <ListSkeleton rows={6} />
+        <ListSkeleton rows={6} hasCovers />
       ) : history.error ? (
         <LoadError
           title="Your reports could not be loaded"

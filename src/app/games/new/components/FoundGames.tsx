@@ -37,7 +37,7 @@ export function FoundGames(props: Props) {
     )
   }
 
-  if (gamesQuery.isLoading) return <ListSkeleton rows={6} />
+  if (gamesQuery.isLoading) return <ListSkeleton rows={6} hasCovers />
 
   if (!gamesQuery.data) return null
 
