@@ -11176,6 +11176,10 @@
               "listing",
               "pcListing"
             ]
+          },
+          "isOwnHardware": {
+            "default": false,
+            "type": "boolean"
           }
         }
       },
@@ -11235,6 +11239,18 @@
                             "title": {
                               "type": "string"
                             },
+                            "imageUrl": {
+                              "type": "string",
+                              "nullable": true
+                            },
+                            "boxartUrl": {
+                              "type": "string",
+                              "nullable": true
+                            },
+                            "bannerUrl": {
+                              "type": "string",
+                              "nullable": true
+                            },
                             "system": {
                               "type": "object",
                               "properties": {
@@ -11258,6 +11274,9 @@
                           },
                           "required": [
                             "title",
+                            "imageUrl",
+                            "boxartUrl",
+                            "bannerUrl",
                             "system"
                           ]
                         },
@@ -11310,11 +11329,20 @@
                               "required": [
                                 "name"
                               ]
+                            },
+                            "id": {
+                              "type": "string"
+                            },
+                            "socId": {
+                              "type": "string",
+                              "nullable": true
                             }
                           },
                           "required": [
                             "modelName",
-                            "brand"
+                            "brand",
+                            "id",
+                            "socId"
                           ]
                         }
                       },
@@ -11383,6 +11411,18 @@
                             "title": {
                               "type": "string"
                             },
+                            "imageUrl": {
+                              "type": "string",
+                              "nullable": true
+                            },
+                            "boxartUrl": {
+                              "type": "string",
+                              "nullable": true
+                            },
+                            "bannerUrl": {
+                              "type": "string",
+                              "nullable": true
+                            },
                             "system": {
                               "type": "object",
                               "properties": {
@@ -11406,6 +11446,9 @@
                           },
                           "required": [
                             "title",
+                            "imageUrl",
+                            "boxartUrl",
+                            "bannerUrl",
                             "system"
                           ]
                         },
@@ -12482,11 +12525,26 @@
                     "voteCount": {
                       "type": "number"
                     },
+                    "upvoteCount": {
+                      "type": "number"
+                    },
                     "game": {
                       "type": "object",
                       "properties": {
                         "title": {
                           "type": "string"
+                        },
+                        "imageUrl": {
+                          "type": "string",
+                          "nullable": true
+                        },
+                        "boxartUrl": {
+                          "type": "string",
+                          "nullable": true
+                        },
+                        "bannerUrl": {
+                          "type": "string",
+                          "nullable": true
                         },
                         "system": {
                           "type": "object",
@@ -12513,6 +12571,9 @@
                       },
                       "required": [
                         "title",
+                        "imageUrl",
+                        "boxartUrl",
+                        "bannerUrl",
                         "system"
                       ]
                     },
@@ -12594,6 +12655,7 @@
                     "status",
                     "successRate",
                     "voteCount",
+                    "upvoteCount",
                     "game",
                     "emulator",
                     "performance",
@@ -12686,11 +12748,26 @@
                     "voteCount": {
                       "type": "number"
                     },
+                    "upvoteCount": {
+                      "type": "number"
+                    },
                     "game": {
                       "type": "object",
                       "properties": {
                         "title": {
                           "type": "string"
+                        },
+                        "imageUrl": {
+                          "type": "string",
+                          "nullable": true
+                        },
+                        "boxartUrl": {
+                          "type": "string",
+                          "nullable": true
+                        },
+                        "bannerUrl": {
+                          "type": "string",
+                          "nullable": true
                         },
                         "system": {
                           "type": "object",
@@ -12717,6 +12794,9 @@
                       },
                       "required": [
                         "title",
+                        "imageUrl",
+                        "boxartUrl",
+                        "bannerUrl",
                         "system"
                       ]
                     },
@@ -12832,6 +12912,7 @@
                     "status",
                     "successRate",
                     "voteCount",
+                    "upvoteCount",
                     "game",
                     "emulator",
                     "performance",
@@ -37212,8 +37293,12 @@
                                   "status": "PENDING",
                                   "successRate": 1,
                                   "voteCount": 1,
+                                  "upvoteCount": 1,
                                   "game": {
                                     "title": "example",
+                                    "imageUrl": null,
+                                    "boxartUrl": null,
+                                    "bannerUrl": null,
                                     "system": {
                                       "id": "00000000-0000-4000-8000-000000000001",
                                       "name": "example",
@@ -37258,8 +37343,12 @@
                                   "status": "PENDING",
                                   "successRate": 1,
                                   "voteCount": 1,
+                                  "upvoteCount": 1,
                                   "game": {
                                     "title": "example",
+                                    "imageUrl": null,
+                                    "boxartUrl": null,
+                                    "bannerUrl": null,
                                     "system": {
                                       "id": "00000000-0000-4000-8000-000000000001",
                                       "name": "example",

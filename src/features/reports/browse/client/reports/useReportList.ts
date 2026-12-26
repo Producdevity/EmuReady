@@ -34,6 +34,7 @@ import { useColumnVisibility } from '@/hooks/useColumnVisibility'
 import { useExistingPage } from '@/hooks/useExistingPage'
 import { useLocalStorage } from '@/hooks/useLocalStorage'
 import { useSearchTracking } from '@/hooks/useSearchTracking'
+import { useViewer } from '@/hooks/useViewer'
 import { api } from '@/lib/api'
 import { type ListingType } from '@/schemas/common'
 import { type SortDirection } from '@/types/api'
@@ -151,9 +152,9 @@ export function useReportList(options: Options) {
 }
 
 function useListViewer(isSignedIn: boolean): ReportListViewer {
-  const { data: user } = api.users.me.useQuery(undefined, { enabled: isSignedIn })
+  const viewer = useViewer()
   if (!isSignedIn) return 'signedOut'
-  return hasPermission(user?.permissions, PERMISSIONS.EDIT_ANY_LISTING) ? 'editor' : 'signedIn'
+  return hasPermission(viewer?.permissions, PERMISSIONS.EDIT_ANY_LISTING) ? 'editor' : 'signedIn'
 }
 
 export type ReportListState = ReturnType<typeof useReportList>

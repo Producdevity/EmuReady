@@ -1,4 +1,5 @@
 import { act } from '@testing-library/react'
+import { getQueryKey } from '@trpc/react-query'
 import { type PropsWithChildren, type ReactNode, Suspense } from 'react'
 import { hydrateRoot, type Root } from 'react-dom/client'
 import { prerender } from 'react-dom/static'
@@ -11,8 +12,11 @@ import { GamesPage } from '@/features/reports/browse/client/games/GamesPage'
 import { readGameList, readReportList } from '@/features/reports/browse/shared/address/list-address'
 import { getGamesInput, getReportsInput } from '@/features/reports/browse/shared/list-inputs'
 import { ReportFiltersSchema } from '@/features/reports/browse/shared/report-filters.schemas'
+import { api } from '@/lib/api'
 import { createApiWrapper, createTestQueryClient } from '@/test/api'
 import { UrlProvider } from '@/test/navigation'
+import { PERMISSIONS } from '@/utils/permission-system'
+import { Role } from '@orm'
 
 vi.mock('next/navigation', async () => ({
   ...(await import('@/test/navigation')),
@@ -195,8 +199,9 @@ describe.each(lists)('the rows of $name that come with the page', (list) => {
     container.remove()
   })
 
-  function wrap(page: ReactNode) {
+  function wrap(page: ReactNode, viewer?: object) {
     const queryClient = createTestQueryClient()
+    if (viewer) queryClient.setQueryData(getQueryKey(api.users.me, undefined, 'query'), viewer)
     queryClient.setDefaultOptions({ queries: { retry: false, staleTime: Infinity } })
     const answers = {
       'reportBrowse.games': query,
@@ -229,13 +234,13 @@ describe.each(lists)('the rows of $name that come with the page', (list) => {
     return <App>{page}</App>
   }
 
-  async function openPage(page: ReactNode) {
+  async function openPage(page: ReactNode, viewer?: object) {
     const { prelude } = await prerender(wrap(page))
     container.innerHTML = await new Response(prelude).text()
     const html = container.textContent
     const row = container.querySelector(list.row)
     await act(async () => {
-      root = hydrateRoot(container, wrap(page), { onRecoverableError })
+      root = hydrateRoot(container, wrap(page, viewer), { onRecoverableError })
     })
     return { html, row }
   }
@@ -259,6 +264,20 @@ describe.each(lists)('the rows of $name that come with the page', (list) => {
     expect(container.querySelector(list.row)).toBe(row)
     expect(container).toHaveTextContent(list.text)
     expect(query).not.toHaveBeenCalled()
+  })
+
+  it('stay when the account is known before the page starts', async () => {
+    const sent = openPage(list.page, {
+      id: id(9),
+      role: Role.ADMIN,
+      permissions: [PERMISSIONS.EDIT_ANY_LISTING],
+    })
+    account.isSignedIn = true
+    const { row } = await sent
+
+    expect(row).not.toBeNull()
+    expect(container.querySelector(list.row)).toBe(row)
+    expect(onRecoverableError).not.toHaveBeenCalled()
   })
 
   it('give way to the list for a saved device', async () => {
