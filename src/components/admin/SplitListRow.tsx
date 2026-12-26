@@ -33,7 +33,7 @@ export function SplitListRow(props: Props) {
     <li
       inert={props.isLeaving}
       className={cn(
-        'flex min-h-16 items-center pr-4 desk:max-xl:flex-wrap first:rounded-t-[inherit] last:rounded-b-[inherit] desk:pr-5',
+        'flex min-h-16 items-center pr-4 desk:max-xl:flex-wrap large-text:flex-wrap first:rounded-t-[inherit] last:rounded-b-[inherit] desk:pr-5',
         props.isOpen ? 'desk:pressed-row' : 'hover:bg-accent/5',
         props.isLeaving && 'motion-safe:animate-row-leave',
         props.problem &&
@@ -77,7 +77,7 @@ export function SplitListRow(props: Props) {
       {props.trailing && (
         <span
           className={cn(
-            'flex shrink-0 items-center gap-2 desk:max-xl:basis-full desk:max-xl:pb-3',
+            'flex shrink-0 items-center gap-2 desk:max-xl:basis-full desk:max-xl:pb-3 large-text:basis-full large-text:pb-3 large-text:pl-4',
             getNarrowIndent(Boolean(props.leading), Boolean(onSelect)),
           )}
         >

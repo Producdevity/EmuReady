@@ -243,8 +243,10 @@
   --verdict-size: 2.75rem;
   --verdict-line: 3rem;
 
-  /* "Loadable" fits on one line. */
+  /* "Entitlements" and "Loadable" fit on one line. */
   @variant large-text {
+    --title-size: min(1.75rem, 15vw);
+    --title-line: min(2.125rem, 18.2vw);
     --verdict-size: 17vw;
     --verdict-line: 18.5vw;
   }

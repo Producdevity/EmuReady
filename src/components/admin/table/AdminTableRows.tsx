@@ -21,9 +21,9 @@ export function AdminTableRows<TRow>(props: AdminTableProps<TRow>) {
         return (
           <li
             key={props.getKey(row)}
-            className="flex min-h-16 items-center gap-2.5 py-2.5 pr-2 pl-4"
+            className="flex min-h-16 items-center gap-2.5 py-2.5 pr-2 pl-4 large-text:flex-wrap large-text:justify-end"
           >
-            <div className="min-w-0 flex-1">
+            <div className="min-w-0 flex-1 large-text:basis-full">
               <AdminRowTitleCell
                 title={{
                   ...title,
@@ -39,7 +39,7 @@ export function AdminTableRows<TRow>(props: AdminTableProps<TRow>) {
               />
             </div>
             {trailingColumns.map((column) => (
-              <div key={column.key} className="shrink-0 text-right">
+              <div key={column.key} className="shrink-0 text-right large-text:shrink">
                 {column.render(row)}
               </div>
             ))}

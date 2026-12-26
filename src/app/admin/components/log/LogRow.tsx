@@ -21,10 +21,10 @@ export function LogRow(props: Props) {
         aria-expanded={isOpen}
         aria-controls={isOpen ? detailsId : undefined}
         onClick={() => setIsOpen(!isOpen)}
-        className="flex min-h-16 w-full cursor-pointer items-center gap-3.5 px-4 py-3 text-left hover:bg-accent/5 desk:px-5"
+        className="flex min-h-16 w-full cursor-pointer items-center gap-3.5 px-4 py-3 text-left hover:bg-accent/5 desk:px-5 large-text:flex-wrap large-text:justify-end"
       >
         <Avatar name={entry.person} />
-        <span className="min-w-0 flex-1">
+        <span className="min-w-0 flex-1 large-text:min-w-2/3">
           <span className="block font-semibold wrap-anywhere">{entry.title}</span>
           <span className="block text-sm wrap-anywhere text-soft">{entry.detail}</span>
           <LocalizedDate
