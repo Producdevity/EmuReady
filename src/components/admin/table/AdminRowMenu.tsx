@@ -13,7 +13,7 @@ export function AdminRowMenu(props: Props) {
     <ActionMenu
       label={props.label}
       variant="ghost"
-      className="size-10 rounded-lg pointer-coarse:size-11"
+      className="size-10 rounded-button-sm pointer-coarse:size-11"
     >
       {props.items}
     </ActionMenu>

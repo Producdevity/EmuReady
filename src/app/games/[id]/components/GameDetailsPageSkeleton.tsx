@@ -22,7 +22,7 @@ export function GameDetailsPageSkeleton(props: Props) {
             <Skeleton className="my-1 h-4 w-32" />
           </>
         }
-        actions={<Skeleton className="h-10 w-32 rounded-lg" />}
+        actions={<Skeleton className="h-10 w-32 rounded-button-sm" />}
       >
         <Skeleton className="h-120 rounded-card desk:h-37.5" />
       </GameHeadingLayout>

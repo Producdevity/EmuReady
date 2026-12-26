@@ -31,7 +31,7 @@ function BookmarkButton(props: Props) {
         <Button
           variant="ghost"
           size="icon"
-          className="size-10 rounded-lg text-soft aria-pressed:[&_svg]:fill-current"
+          className="size-10 rounded-button-sm text-soft aria-pressed:[&_svg]:fill-current"
           onClick={(event) => {
             event.stopPropagation()
             if (!disabled) handleToggle()

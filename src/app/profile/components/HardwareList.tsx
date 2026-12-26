@@ -68,7 +68,7 @@ export function HardwareList(props: Props) {
                 <Button
                   variant="ghost"
                   size="icon"
-                  className="size-10 rounded-lg"
+                  className="size-10 rounded-button-sm"
                   aria-label={`Remove ${item.name}`}
                   onClick={() => void change(items.filter((other) => other !== item))}
                 >

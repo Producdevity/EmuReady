@@ -25,7 +25,7 @@ export function GameMenu(props: Props) {
 
   return (
     <>
-      <ActionMenu label="More for this game" className="size-10 rounded-lg">
+      <ActionMenu label="More for this game" className="size-10 rounded-button-sm">
         <ActionMenuItem icon={Pencil} label="Edit game" onSelect={() => setIsEditing(true)} />
         {canEditGames && (
           <ActionMenuItem

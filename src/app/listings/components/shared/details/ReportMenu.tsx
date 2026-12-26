@@ -140,7 +140,7 @@ export function ReportMenu(props: Props) {
 
   return (
     <>
-      <ActionMenu label="More actions" className="size-10 rounded-lg max-desk:flex-none!">
+      <ActionMenu label="More actions" className="size-10 rounded-button-sm max-desk:flex-none!">
         {hasMute && (
           <ActionMenuItem
             icon={mute.isMuted ? Bell : BellOff}
