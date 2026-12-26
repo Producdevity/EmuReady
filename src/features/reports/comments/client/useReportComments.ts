@@ -10,6 +10,7 @@ import { useEffect, useEffectEvent, useState } from 'react'
 import { uniqueBy } from 'remeda'
 import { type z } from 'zod'
 import { type CommentSortSchema } from '@/features/reports/comments/shared/report-comment.schemas'
+import { afterQueriesRender } from '@/lib/after-queries-render'
 import { api } from '@/lib/api'
 import { logger } from '@/lib/logger'
 import { type ListingType } from '@/schemas/common'
@@ -76,7 +77,9 @@ export function useReportComments(reportType: ListingType, reportId: string) {
   const createComment = router.createComment.useMutation(onSuccess)
   const editComment = router.updateComment.useMutation(onSuccess)
   const deleteComment = router.deleteComment.useMutation(onSuccess)
-  const voteComment = router.voteComment.useMutation({ onSuccess: refresh })
+  const voteComment = router.voteComment.useMutation({
+    onSuccess: () => refresh().then(afterQueriesRender),
+  })
   const pinComment = router.pinComment.useMutation(onSuccess)
   const unpinComment = router.unpinComment.useMutation(onSuccess)
 

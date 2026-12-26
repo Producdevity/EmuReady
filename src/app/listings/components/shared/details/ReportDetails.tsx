@@ -11,6 +11,7 @@ import { ReportCommentThread } from '@/features/reports/comments/client/ReportCo
 import { canEraseDeletedReports } from '@/features/reports/delete/shared/report-delete.rules'
 import { useUserBlockActions } from '@/features/user-blocks/client/hooks/useUserBlockActions'
 import { useIsVisitor } from '@/hooks/useIsVisitor'
+import { afterQueriesRender } from '@/lib/after-queries-render'
 import { trackEvent } from '@/lib/analytics'
 import { api } from '@/lib/api'
 import { logger } from '@/lib/logger'
@@ -56,14 +57,13 @@ export function ReportDetails(props: Props) {
   const router = isHandheld ? api.listings : api.pcListings
   const cache = isHandheld ? utils.listings : utils.pcListings
 
-  const refresh = () => {
+  const refresh = () =>
     Promise.all([
       cache.byId.invalidate({ id: report.id }),
       cache.moderatorInfo.invalidate({ id: report.id }),
     ]).catch((error: unknown) => {
       logger.error('[ReportDetails] refresh failed:', error)
     })
-  }
   const refreshMute = () => {
     utils.reportMute.get
       .invalidate({ kind: reportType, reportId: report.id })
@@ -74,7 +74,7 @@ export function ReportDetails(props: Props) {
   const leave = () => navigation.push(REPORT_KINDS[reportType].path)
 
   const voteMutation = router.vote.useMutation({
-    onSuccess: refresh,
+    onSuccess: () => refresh().then(afterQueriesRender),
     onError: (error) => {
       logger.error('[ReportDetails] vote failed:', error, { reportId: report.id })
       toast.error(`Failed to vote: ${getErrorMessage(error)}`)
@@ -112,7 +112,7 @@ export function ReportDetails(props: Props) {
           reportType={reportType}
           report={report}
           canReview={roleIncludesRole(viewer.role, Role.DEVELOPER)}
-          onChanged={refresh}
+          onChanged={() => void refresh()}
         />
       )}
 
@@ -137,9 +137,9 @@ export function ReportDetails(props: Props) {
               reportType={reportType}
               report={report}
               viewer={viewer}
-              onChanged={refresh}
+              onChanged={() => void refresh()}
               onFlagged={() => {
-                refresh()
+                void refresh()
                 refreshMute()
               }}
               onDeleted={leave}

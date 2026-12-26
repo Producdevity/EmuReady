@@ -191,9 +191,11 @@ describe.each(kinds)('$kind report details', (kind) => {
   const setMute = vi.fn<(input: unknown) => unknown>()
   const ratingCounts = vi.fn<(input: unknown) => unknown>()
   let isReportFailing = false
+  let storedVote: Promise<boolean | null> | null = null
 
   beforeEach(() => {
     isReportFailing = false
+    storedVote = null
     vote.mockReset().mockReturnValue({ userVote: true })
     remove.mockReset().mockReturnValue({ id: 'deleted' })
     approve.mockReset()
@@ -225,9 +227,9 @@ describe.each(kinds)('$kind report details', (kind) => {
           [`${kind.router}.verify`]: verify,
           'emulators.getVerifiedDeveloper': () => true,
           [`${kind.router}.restore`]: restore,
-          [`${kind.router}.byId`]: () => {
+          [`${kind.router}.byId`]: async () => {
             if (isReportFailing) throw new Error('No connection')
-            return kind.report(status, deletion)
+            return { ...kind.report(status, deletion), userVote: await storedVote }
           },
           [`${kind.router}.canEdit`]: () => ({
             canEdit: false,
@@ -384,6 +386,22 @@ describe.each(kinds)('$kind report details', (kind) => {
     await user.click(await screen.findByRole('button', { name: 'Yes' }))
 
     await waitFor(() => expect(vote).toHaveBeenCalledWith({ reportId, value: true }))
+  })
+
+  it('keeps showing a vote until the report with it is loaded', async () => {
+    const user = userEvent.setup()
+    show(ApprovalStatus.APPROVED, { id: 'viewer', permissions: [] })
+    const yes = await screen.findByRole('button', { name: 'Yes' })
+    const reloaded = Promise.withResolvers<boolean | null>()
+    storedVote = reloaded.promise
+
+    await user.click(yes)
+    await waitFor(() => expect(vote).toHaveBeenCalled())
+    await act(() => new Promise((resolve) => setTimeout(resolve, 50)))
+    expect(yes).toHaveAttribute('aria-pressed', 'true')
+
+    await act(async () => reloaded.resolve(true))
+    expect(yes).toHaveAttribute('aria-pressed', 'true')
   })
 
   it('shows the new mute state before the server answers and lets the viewer undo it', async () => {
