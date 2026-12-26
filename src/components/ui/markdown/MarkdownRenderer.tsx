@@ -1,6 +1,7 @@
 'use client'
 
 import { lazy, Suspense } from 'react'
+import useMounted from '@/hooks/useMounted'
 import { cn } from '@/lib/utils'
 import { hasMarkdownSyntax } from '@/utils/markdown-syntax'
 import { MARKDOWN_PROSE_CLASSES } from './markdownProseClasses'
@@ -16,14 +17,15 @@ interface Props {
   fallbackToPlainText?: boolean
 }
 
-/** Loads the parser only for a text that needs it. Until then the text shows as it was written. */
+/** Loads the parser only in the browser, for a text that needs it. Until then the text shows as it was written. */
 export function MarkdownRenderer(props: Props) {
+  const isMounted = useMounted()
   const text = {
     content: props.content,
     className: cn(...MARKDOWN_PROSE_CLASSES, props.className),
   }
 
-  if (props.fallbackToPlainText && !hasMarkdownSyntax(props.content)) {
+  if (!isMounted || (props.fallbackToPlainText && !hasMarkdownSyntax(props.content))) {
     return <PlainMarkdown {...text} />
   }
 

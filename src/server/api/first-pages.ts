@@ -5,6 +5,7 @@ import {
 } from '@/features/reports/browse/shared/address/filter-address'
 import {
   readGameList,
+  readGameReportType,
   readGamesType,
   readReportList,
 } from '@/features/reports/browse/shared/address/list-address'
@@ -15,6 +16,7 @@ import {
   getReportsInput,
 } from '@/features/reports/browse/shared/list-inputs'
 import { REPORTS_PER_PAGE_OPTIONS } from '@/features/reports/browse/shared/report-browse.schemas'
+import { firstReportType } from '@/features/reports/game-reports/shared/first-report-type'
 import {
   getDeviceListInput,
   readDeviceList,
@@ -29,6 +31,9 @@ import {
   type FirstDevicesPage,
   type FirstEmulatorPage,
   type FirstEmulatorsPage,
+  type FirstGamePage,
+  type FirstHandheldReportPage,
+  type FirstPcReportPage,
 } from '@/types/first-pages'
 
 type SearchParams = Promise<Record<string, string | string[] | undefined>>
@@ -117,6 +122,60 @@ export function getFirstDevice(device: string): Promise<FirstDevicePage | null> 
       api.performanceScales.get(),
     ])
     return { input, results, scales }
+  })
+}
+
+/** A Handheld Report as a visitor sees it, or `null`. */
+export function getFirstHandheldReport(id: string): Promise<FirstHandheldReportPage | null> {
+  return getFirstPage(NO_SEARCH_PARAMS, async () => {
+    const api = visitorApi()
+    const input = { id }
+    const report = await api.listings.byId(input)
+    const ratings = await api.reportRatings.counts({
+      gameId: report.gameId,
+      deviceId: report.device.id,
+    })
+    return { input, report, ratings }
+  })
+}
+
+/** A PC Report as a visitor sees it, or `null`. */
+export function getFirstPcReport(id: string): Promise<FirstPcReportPage | null> {
+  return getFirstPage(NO_SEARCH_PARAMS, async () => {
+    const input = { id }
+    return { input, report: await visitorApi().pcListings.byId(input) }
+  })
+}
+
+/** What the page of a game shows a visitor without a device, or `null`. */
+export function getFirstGame(
+  gameId: string,
+  searchParams: SearchParams,
+): Promise<FirstGamePage | null> {
+  return getFirstPage(searchParams, async (params) => {
+    const api = visitorApi()
+    const [game, facets] = await Promise.all([
+      api.games.byId({ id: gameId }),
+      api.gameReports.facets({ gameId }),
+    ])
+    const type = readGameReportType(params) ?? firstReportType(facets)
+    const filters = readFilters(params, type)
+    const onlyDeviceId =
+      filters.type === 'handheld' && filters.deviceIds.length === 1
+        ? filters.deviceIds[0]
+        : undefined
+    const input = getReportsInput(
+      { ...filters, gameId, searchTitles: false },
+      readReportList(params, REPORTS_PER_PAGE_OPTIONS[0]),
+    )
+    const answerInput = { gameId, type, deviceId: onlyDeviceId }
+    const [data, answer] = await Promise.all([
+      api.reportBrowse.reports(input),
+      facets[type].total > 0
+        ? api.gameReports.answer(answerInput).then((data) => ({ input: answerInput, data }))
+        : null,
+    ])
+    return { input, data, game, facets, answer }
   })
 }
 

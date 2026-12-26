@@ -3,7 +3,9 @@
 import { PC_OS_LABELS } from '@/data/pc-os'
 import { usePrefetchReportComments } from '@/features/reports/comments/client/useReportComments'
 import { osName } from '@/features/reports/game-reports/shared/game-report-hardware'
+import { getPageLoadTime, useFirstPage } from '@/hooks/useFirstPage'
 import { api } from '@/lib/api'
+import { type FirstPcReportPage } from '@/types/first-pages'
 import { brandedName, graphicsLabel } from '@/utils/hardware-label'
 import { type ReportPreview } from './report-preview'
 import { ReportDetailLoader } from './ReportDetailLoader'
@@ -12,10 +14,15 @@ import { ReportDetails } from './ReportDetails'
 interface Props {
   reportId: string
   preview?: ReportPreview
+  firstPage: Promise<FirstPcReportPage | null>
 }
 
 export function PcReportDetails(props: Props) {
-  const reportQuery = api.pcListings.byId.useQuery({ id: props.reportId })
+  const first = useFirstPage(props.firstPage).page
+  const reportQuery = api.pcListings.byId.useQuery(
+    { id: props.reportId },
+    { initialData: first?.report, initialDataUpdatedAt: getPageLoadTime },
+  )
   usePrefetchReportComments('pc', props.reportId)
 
   return (

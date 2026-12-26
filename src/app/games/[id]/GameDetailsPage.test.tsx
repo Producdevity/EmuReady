@@ -6,6 +6,7 @@ import { ApprovalStatus } from '@orm'
 import { GameDetailsPage } from './GameDetailsPage'
 
 const gameId = '00000000-0000-4000-a000-000000000001'
+const notSent = Promise.resolve(null)
 
 vi.mock('@clerk/nextjs', () => ({ useUser: () => ({ isLoaded: false, user: null }) }))
 vi.mock('next/navigation', async () => ({
@@ -43,7 +44,7 @@ it('asks for the game, its filters and its first reports together, before Clerk 
     'gameReports.facets': facets,
     'reportBrowse.reports': firstPage,
   })
-  render(<GameDetailsPage gameId={gameId} />, {
+  render(<GameDetailsPage gameId={gameId} firstPage={notSent} />, {
     wrapper: (props: PropsWithChildren) => <ApiWrapper>{props.children}</ApiWrapper>,
   })
   expect(byId).toHaveBeenCalledOnce()
@@ -59,6 +60,7 @@ it('shows the title and system that the server knows while the game loads', asyn
   render(
     <GameDetailsPage
       gameId={gameId}
+      firstPage={notSent}
       preview={{ title: 'Metroid Prime', cover: '/cover.png', systemName: 'GameCube' }}
     />,
     {
@@ -79,7 +81,7 @@ it('shows the title and system that the server knows while the game loads', asyn
 it('keeps the game when it cannot be loaded again', async () => {
   let isFailing = false
   const queryClient = createTestQueryClient()
-  render(<GameDetailsPage gameId={gameId} />, {
+  render(<GameDetailsPage gameId={gameId} firstPage={notSent} />, {
     wrapper: createApiWrapper(
       {
         'games.byId': () => {

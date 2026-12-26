@@ -5,8 +5,10 @@ import dynamic from 'next/dynamic'
 import { notFound } from 'next/navigation'
 import { ReportList } from '@/app/listings/ReportList'
 import { LoadError } from '@/components/ui'
+import { getPageLoadTime, useFirstPage } from '@/hooks/useFirstPage'
 import { api } from '@/lib/api'
 import { isRefusedTRPCError } from '@/lib/trpc-client-errors'
+import { type FirstGamePage } from '@/types/first-pages'
 import { ApprovalStatus } from '@orm'
 import { type GamePreview } from './components/game-preview'
 import { GameDetailsPageSkeleton } from './components/GameDetailsPageSkeleton'
@@ -21,13 +23,18 @@ const GameReviewBar = dynamic(() =>
 interface Props {
   gameId: string
   preview?: GamePreview
+  firstPage: Promise<FirstGamePage | null>
 }
 
 export function GameDetailsPage(props: Props) {
   const clerkUser = useUser()
+  const first = useFirstPage(props.firstPage)
 
-  const gameQuery = api.games.byId.useQuery({ id: props.gameId })
-  const { browser, isUntested } = useGameReports(props.gameId)
+  const gameQuery = api.games.byId.useQuery(
+    { id: props.gameId },
+    { initialData: first.page?.game, initialDataUpdatedAt: getPageLoadTime },
+  )
+  const { browser, isUntested } = useGameReports(props.gameId, first)
   const { data: viewer } = api.users.me.useQuery(undefined, { enabled: !!clerkUser.user })
 
   if (gameQuery.isPending) return <GameDetailsPageSkeleton preview={props.preview} />
@@ -50,7 +57,7 @@ export function GameDetailsPage(props: Props) {
   const heading = (
     <>
       {game.status === ApprovalStatus.PENDING && <GameReviewBar game={game} viewer={viewer} />}
-      <GameHeading game={game} viewer={viewer} browser={browser} />
+      <GameHeading game={game} viewer={viewer} browser={browser} sentAnswer={first.page?.answer} />
     </>
   )
 

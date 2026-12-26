@@ -153,6 +153,8 @@ function pc(
   }
 }
 
+const notSent = Promise.resolve(null)
+
 const kinds = [
   {
     kind: 'Handheld',
@@ -160,7 +162,7 @@ const kinds = [
     listHref: '/listings',
     muteKind: 'handheld',
     hardware: ['Brand Odin 2', 'Snapdragon 8 Gen 2'],
-    page: <HandheldReportDetails reportId={reportId} />,
+    page: <HandheldReportDetails reportId={reportId} firstPage={notSent} />,
     report: handheld,
   },
   {
@@ -169,7 +171,7 @@ const kinds = [
     listHref: '/pc-listings',
     muteKind: 'pc',
     hardware: ['Integrated Graphics', 'Brand Ryzen 7, 32 GB memory, Linux Fedora 41'],
-    page: <PcReportDetails reportId={reportId} />,
+    page: <PcReportDetails reportId={reportId} firstPage={notSent} />,
     report: pc,
   },
 ]

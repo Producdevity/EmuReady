@@ -8,6 +8,7 @@ import { getGameDescription } from './game-description'
 
 interface Props {
   params: Promise<{ id: string }>
+  searchParams: Promise<Record<string, string | string[] | undefined>>
 }
 
 export async function generateMetadata(props: Props): Promise<Metadata> {
@@ -27,7 +28,7 @@ export async function generateMetadata(props: Props): Promise<Metadata> {
 export default function Page(props: Props) {
   return (
     <Suspense fallback={<GameDetailsPageSkeleton />}>
-      <GamePageContent params={props.params} />
+      <GamePageContent params={props.params} searchParams={props.searchParams} />
     </Suspense>
   )
 }

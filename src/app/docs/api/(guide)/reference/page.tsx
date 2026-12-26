@@ -2,9 +2,11 @@ import { promises as fs } from 'node:fs'
 import path from 'node:path'
 import { type Metadata } from 'next'
 import { notFound } from 'next/navigation'
-import { MarkdownRenderer } from '@/components/ui/markdown/MarkdownRenderer'
+import { MARKDOWN_PROSE_CLASSES } from '@/components/ui/markdown/markdownProseClasses'
+import ParsedMarkdown from '@/components/ui/markdown/ParsedMarkdown'
 import { logger } from '@/lib/logger'
 import { generatePageMetadata } from '@/lib/seo/metadata'
+import { cn } from '@/lib/utils'
 
 const mobileApiDocPath = path.join(process.cwd(), 'docs', 'MOBILE_API.md')
 
@@ -34,7 +36,7 @@ export default async function MobileApiReferencePage() {
     <>
       <h1 className="text-title">Endpoints</h1>
       <p className="mt-1 mb-8 text-soft">Every endpoint of the API with its address.</p>
-      <MarkdownRenderer content={markdown} />
+      <ParsedMarkdown content={markdown} className={cn(...MARKDOWN_PROSE_CLASSES)} />
     </>
   )
 }

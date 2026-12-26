@@ -5,6 +5,7 @@ import { type GameReportsBrowser } from '@/app/games/[id]/useGameReports'
 import { Badge } from '@/components/ui'
 import { AddGameReportButton } from '@/features/reports/game-reports/client/AddGameReportButton'
 import { GameAnswer } from '@/features/reports/game-reports/client/GameAnswer'
+import { type FirstGamePage } from '@/types/first-pages'
 import getGameImageUrl from '@/utils/images/getGameImageUrl'
 import { FollowGameButton } from './FollowGameButton'
 import { type Game, type Viewer } from './game'
@@ -16,6 +17,7 @@ interface Props {
   game: Game
   viewer: Viewer | null | undefined
   browser: GameReportsBrowser
+  sentAnswer?: FirstGamePage['answer']
 }
 
 export function GameHeading(props: Props) {
@@ -61,7 +63,11 @@ export function GameHeading(props: Props) {
         </>
       }
     >
-      <GameAnswer gameId={game.id} filters={getAnswerFilters(browser)} />
+      <GameAnswer
+        gameId={game.id}
+        filters={getAnswerFilters(browser)}
+        sentAnswer={props.sentAnswer}
+      />
     </GameHeadingLayout>
   )
 }

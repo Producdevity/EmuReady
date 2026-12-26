@@ -6,6 +6,8 @@ import Link from 'next/link'
 import { startTransition, useOptimistic, useState } from 'react'
 import { Button, Card, TickingNumber } from '@/components/ui'
 import { REPORT_KINDS } from '@/data/report-kinds'
+import { useIsVisitor } from '@/hooks/useIsVisitor'
+import useMounted from '@/hooks/useMounted'
 import { type ReportType, trackEvent } from '@/lib/analytics'
 import { cn } from '@/lib/utils'
 import { toggleVote, type VoteState } from '@/utils/vote'
@@ -27,6 +29,10 @@ interface Props {
 
 export function VoteButtons(props: Props) {
   const { user, isLoaded } = useUser()
+  const isMounted = useMounted()
+  const isVisitor = useIsVisitor()
+  // Only a visitor gets a report from the server.
+  const isSignedOut = isLoaded ? !user : isVisitor || !isMounted
   const [isHelpOpen, setIsHelpOpen] = useState(false)
   const [votes, showVotes] = useOptimistic<VoteState>({
     vote: props.currentVote,
@@ -99,7 +105,7 @@ export function VoteButtons(props: Props) {
       </div>
 
       {!props.isOwnReport &&
-        (isLoaded && !user ? (
+        (isSignedOut ? (
           <SignInButton mode="modal">
             <Button variant="secondary" className="max-desk:flex-1">
               Sign in to vote

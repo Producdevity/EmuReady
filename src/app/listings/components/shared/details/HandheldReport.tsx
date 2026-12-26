@@ -13,6 +13,8 @@ const OWN_HARDWARE_TEXTS = { device: 'My device', chip: 'Same chip as my device'
 
 interface Props {
   report: RouterOutput['listings']['byId']
+  /** The ratings on this device that the server sent with the page. */
+  sentRatings?: RouterOutput['reportRatings']['counts']
 }
 
 export function HandheldReport(props: Props) {
@@ -43,7 +45,14 @@ export function HandheldReport(props: Props) {
         </>
       }
       ownHardwareText={own.match && OWN_HARDWARE_TEXTS[own.match]}
-      comparison={<ReportComparison gameId={report.gameId} deviceId={device.id} own={own} />}
+      comparison={
+        <ReportComparison
+          gameId={report.gameId}
+          deviceId={device.id}
+          own={own}
+          sentRatings={props.sentRatings}
+        />
+      }
     />
   )
 }

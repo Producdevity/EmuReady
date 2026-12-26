@@ -1,15 +1,17 @@
 import { notFound } from 'next/navigation'
-import { Suspense } from 'react'
 import { getGameDescription } from '@/app/games/[id]/game-description'
 import { GameDetailsPage } from '@/app/games/[id]/GameDetailsPage'
 import { PageWithMetadata } from '@/components/seo/PageWithMetadata'
+import { BrowsePage } from '@/features/reports/browse/client/first-page/BrowsePage'
 import { breadcrumbData, gamePageData } from '@/lib/seo/structured-data'
+import { getFirstGame } from '@/server/api/first-pages'
 import { getGameForSEO } from '@/server/db/seo-queries'
 import { getGamePreview } from './game-preview'
 import { GameDetailsPageSkeleton } from './GameDetailsPageSkeleton'
 
 interface Props {
   params: Promise<{ id: string }>
+  searchParams: Promise<Record<string, string | string[] | undefined>>
 }
 
 export async function GamePageContent(props: Props) {
@@ -32,9 +34,13 @@ export async function GamePageContent(props: Props) {
 
   return (
     <PageWithMetadata structuredData={[pageData, breadcrumbs]}>
-      <Suspense fallback={<GameDetailsPageSkeleton preview={preview} />}>
-        <GameDetailsPage gameId={game.id} preview={preview} />
-      </Suspense>
+      <BrowsePage skeleton={<GameDetailsPageSkeleton preview={preview} />}>
+        <GameDetailsPage
+          gameId={game.id}
+          preview={preview}
+          firstPage={getFirstGame(game.id, props.searchParams)}
+        />
+      </BrowsePage>
     </PageWithMetadata>
   )
 }

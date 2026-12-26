@@ -35,7 +35,7 @@ export function GameHeadingLayout(props: Props) {
         )}
         <div className="flex flex-wrap items-center gap-x-3 text-soft">{props.details}</div>
       </div>
-      <div className="flex gap-3 empty:hidden max-desk:grid max-desk:grid-cols-[max-content] max-desk:gap-2 desk:pt-2.5">
+      <div className="flex gap-3 empty:hidden max-desk:grid max-desk:auto-cols-max max-desk:grid-flow-col max-desk:grid-rows-[auto_auto] max-desk:gap-2 desk:pt-2.5">
         {props.actions}
       </div>
       <div className="max-desk:col-span-full max-desk:mt-2.5 desk:col-span-2">{props.children}</div>
