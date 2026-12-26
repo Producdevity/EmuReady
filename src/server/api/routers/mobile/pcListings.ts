@@ -9,6 +9,10 @@ import {
   MobilePcListingGpusSchema,
 } from '@/features/hardware/gpu/shared/gpu.schemas'
 import {
+  GetPcFilterCountsSchema,
+  PcFilterCountsSchema,
+} from '@/features/reports/browse/shared/filter-counts.schemas'
+import {
   CommentVoteResultSchema,
   CreatePcCommentSchema,
   DeletedCommentSchema,
@@ -52,6 +56,7 @@ import {
   mobileGameReports,
   mobilePcReports,
   pcReportComments,
+  reportBrowsing,
   reportDeletion,
   reportDetails,
   reportVotes,
@@ -73,6 +78,17 @@ export const mobilePcListingsRouter = createMobileTRPCRouter({
     .input(GetMobilePcReportsSchema)
     .output(MobilePcReportsPageSchema)
     .query(({ ctx, input }) => mobilePcReports(ctx.prisma).page(input, reportViewer(ctx.session))),
+
+  /**
+   * Get the approved PC reports per rating for every option of the filters of 'get'. The choices of a
+   * filter do not narrow its own options. Ratings are no input, because each has its own count.
+   */
+  filterCounts: mobilePublicProcedure
+    .input(GetPcFilterCountsSchema)
+    .output(PcFilterCountsSchema)
+    .query(({ ctx, input }) =>
+      reportBrowsing(ctx.prisma).filterCounts.pc(input, reportViewer(ctx.session)),
+    ),
 
   /**
    * Get a page of a game's PC reports, newest first. Pass the returned nextCursor to read the next

@@ -3,6 +3,11 @@ import {
   MatchTitlesSchema,
   TitleMatchesSchema,
 } from '@/features/games/title-match/shared/title-match.schemas'
+import {
+  GameFilterCountsSchema,
+  GetGameFilterCountsSchema,
+} from '@/features/reports/browse/shared/filter-counts.schemas'
+import { reportViewer } from '@/features/reports/server/report-visibility.policy'
 import { createReportVerdictService } from '@/features/reports/verdicts/server/report-verdict.service'
 import {
   GetReportVerdictsSchema,
@@ -37,6 +42,7 @@ import {
   BatchBySteamAppIdsResponseSchema,
 } from '@/schemas/mobile'
 import { createMobileTRPCRouter, mobilePublicProcedure } from '@/server/api/mobileContext'
+import { reportBrowsing } from '@/server/api/reports-composition'
 import { canSeeAdultGames } from '@/server/policies/game-visibility.policy'
 import { GamesRepository } from '@/server/repositories/games.repository'
 import { lookupGamesBySteamAppIds } from '@/server/services/steam-batch-lookup.service'
@@ -109,6 +115,17 @@ export const mobileGamesRouter = createMobileTRPCRouter({
     .output(ReportVerdictsSchema)
     .query(({ ctx, input }) =>
       createReportVerdictService(ctx.prisma).verdicts(input, ctx.session?.user?.showNsfw === true),
+    ),
+
+  /**
+   * Get the number of games per system, in all and by the rating that most approved reports on a
+   * device give. Without a device, reports on every device count.
+   */
+  filterCounts: mobilePublicProcedure
+    .input(GetGameFilterCountsSchema)
+    .output(GameFilterCountsSchema)
+    .query(({ ctx, input }) =>
+      reportBrowsing(ctx.prisma).games.filterCounts(input, reportViewer(ctx.session)),
     ),
 
   /**

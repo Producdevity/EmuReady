@@ -38,6 +38,22 @@ export function ratingsPerOption<Key, Option>(
   return perOption
 }
 
+/** Adds the options up per group; an option whose group is undefined is left out. */
+export function addUpRatings<Option, Group>(
+  perOption: ReadonlyMap<Option, RatingCounts>,
+  groupOf: (option: Option) => Group | undefined,
+): Map<Group, RatingCounts> {
+  const perGroup = new Map<Group, RatingCounts>()
+  for (const [option, ratings] of perOption) {
+    const group = groupOf(option)
+    if (group === undefined) continue
+    const total = perGroup.get(group) ?? noRatings()
+    ratings.forEach((count, index) => addRating(total, index + 1, count))
+    perGroup.set(group, total)
+  }
+  return perGroup
+}
+
 export function subtractRatings(from: RatingCounts, ratings: RatingCounts): RatingCounts {
   return from.map((count, index) => Math.max(0, count - (ratings[index] ?? 0)))
 }
