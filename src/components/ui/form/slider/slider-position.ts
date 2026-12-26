@@ -1,6 +1,8 @@
 import { prefersLessMotion } from '@/utils/prefers-less-motion'
 
 const SPRING_MS = 340
+/** How far past the last stop a spring may show, as it moves back from the wall instead. */
+const BOUNCE = 0.7
 
 /** Between 0 and 1 where a knob is. It follows a pointer at once and springs to a stop. */
 export class SliderPosition {
@@ -61,6 +63,12 @@ export class SliderPosition {
     this.#value = value
     for (const listener of this.#listeners) listener(value)
   }
+}
+
+export function stayInside(position: number): number {
+  if (position < 0) return Math.min(1, -position * BOUNCE)
+  if (position > 1) return Math.max(0, 1 - (position - 1) * BOUNCE)
+  return position
 }
 
 /** cubic-bezier(0.3, 1.25, 0.5, 1) */

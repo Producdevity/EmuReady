@@ -1,0 +1,92 @@
+/* The side of the thumb that goes ahead is faster, so the thumb gets longer and then settles. */
+.track {
+  --gap: calc((var(--height) - var(--thumb)) / 2);
+  --travel: calc(var(--width) - var(--height));
+  --ahead: 0.24s cubic-bezier(0.4, 0, 0.2, 1);
+  --behind: 0.46s cubic-bezier(0.3, 1.45, 0.5, 1) 0.05s;
+
+  width: var(--width);
+  height: var(--height);
+}
+
+.fill {
+  position: absolute;
+  inset: 0 var(--travel) 0 0;
+  border-radius: inherit;
+  opacity: 0;
+  transition:
+    right var(--ahead),
+    opacity 0.1s linear 0.14s;
+}
+
+.track[data-state='checked'] .fill {
+  right: 0;
+  opacity: 1;
+  transition:
+    right var(--ahead),
+    opacity 0.06s linear;
+}
+
+.thumb {
+  position: absolute;
+  inset-block: var(--gap);
+  right: calc(var(--gap) + var(--travel));
+  left: var(--gap);
+  display: grid;
+  place-items: center;
+  border-radius: inherit;
+  transition:
+    left var(--ahead),
+    right var(--behind);
+}
+
+.thumb[data-state='checked'] {
+  right: var(--gap);
+  left: calc(var(--gap) + var(--travel));
+  transition:
+    left var(--behind),
+    right var(--ahead);
+}
+
+.track:enabled:active .thumb[data-state='unchecked'] {
+  right: calc(var(--gap) + var(--travel) - 5px);
+}
+
+.track:enabled:active .thumb[data-state='checked'] {
+  left: calc(var(--gap) + var(--travel) - 5px);
+}
+
+.dish {
+  display: grid;
+  place-items: center;
+  width: calc(var(--thumb) * 0.7);
+  aspect-ratio: 1;
+  background: var(--dish);
+  border-radius: 50%;
+}
+
+.dot {
+  width: calc(var(--thumb) * 0.46);
+  aspect-ratio: 1;
+  background: var(--soft);
+  border-radius: 50%;
+  scale: 0.58;
+  transition:
+    background-color 0.14s linear 0.1s,
+    scale 0.32s cubic-bezier(0.3, 1.9, 0.5, 1) 0.1s;
+}
+
+.thumb[data-state='checked'] .dot {
+  background: var(--accent);
+  scale: 1;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .fill,
+  .thumb,
+  .dot,
+  .track[data-state='checked'] .fill,
+  .thumb[data-state='checked'] {
+    transition: none;
+  }
+}

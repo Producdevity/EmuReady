@@ -23,6 +23,7 @@
 
   --card-face: linear-gradient(150deg, #262b36, #20252e);
   --knob-face: linear-gradient(145deg, #3d4555, #2f3642 50%, #272d37);
+  --dish: var(--surface);
   --fill-face: linear-gradient(145deg, #5269f2, #4a62f0 50%, #4058e0);
 
   --rim-light: rgb(255 255 255 / 0.075);

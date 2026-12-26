@@ -23,7 +23,6 @@ const twMerge = extendTailwindMerge({
         'toast',
         'switch-on',
         'knob',
-        'knob-on',
       ],
       text: ['hero', 'title', 'section', 'verdict'],
     },

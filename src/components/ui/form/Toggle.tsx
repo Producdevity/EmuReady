@@ -3,10 +3,11 @@
 import * as SwitchPrimitive from '@radix-ui/react-switch'
 import { type ReactNode, useId } from 'react'
 import { cn } from '@/lib/utils'
+import styles from './toggle.module.css'
 
 const sizeClasses = {
-  sm: { track: 'h-6 w-10.5', thumb: 'size-4.5 data-[state=checked]:translate-x-4.5' },
-  md: { track: 'h-7.5 w-13', thumb: 'size-6 data-[state=checked]:translate-x-5.5' },
+  sm: '[--height:--spacing(6)] [--thumb:--spacing(4.5)] [--width:--spacing(10.5)]',
+  md: '[--height:--spacing(8)] [--thumb:--spacing(6.5)] [--width:--spacing(13.5)]',
 }
 
 interface Props {
@@ -24,7 +25,6 @@ type Name =
 
 export function Toggle(props: Props & Name & { 'aria-describedby'?: string }) {
   const id = useId()
-  const size = sizeClasses[props.size ?? 'md']
 
   const control = (
     <SwitchPrimitive.Root
@@ -36,17 +36,25 @@ export function Toggle(props: Props & Name & { 'aria-describedby'?: string }) {
       aria-labelledby={props['aria-labelledby']}
       aria-describedby={props['aria-describedby']}
       className={cn(
-        'relative inline-flex shrink-0 touch-area cursor-pointer items-center rounded-full bg-well px-0.75 shadow-sunken contrast-line data-[state=checked]:bg-fill-face data-[state=checked]:shadow-switch-on disabled:cursor-not-allowed disabled:bg-ink/5 disabled:bg-none disabled:shadow-none',
-        size.track,
+        'relative shrink-0 touch-area cursor-pointer rounded-full bg-well shadow-sunken contrast-line disabled:cursor-not-allowed disabled:bg-ink/5 disabled:shadow-none',
+        styles.track,
+        sizeClasses[props.size ?? 'md'],
         props.label === undefined && props.className,
       )}
     >
+      {!props.disabled && <span className={cn(styles.fill, 'bg-fill-face shadow-switch-on')} />}
       <SwitchPrimitive.Thumb
         className={cn(
-          'pointer-events-none block rounded-full bg-switch-off shadow-knob transition-transform duration-280 ease-spring data-[state=checked]:bg-switch-on data-[state=checked]:shadow-knob-on data-disabled:bg-soft/50 data-disabled:bg-none data-disabled:shadow-none',
-          size.thumb,
+          styles.thumb,
+          'bg-knob-face shadow-knob data-disabled:bg-soft/50 data-disabled:bg-none data-disabled:shadow-none',
         )}
-      />
+      >
+        {!props.disabled && (
+          <span className={styles.dish}>
+            <span className={styles.dot} />
+          </span>
+        )}
+      </SwitchPrimitive.Thumb>
     </SwitchPrimitive.Root>
   )
 

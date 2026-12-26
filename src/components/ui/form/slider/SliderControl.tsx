@@ -3,7 +3,7 @@ import { cn } from '@/lib/utils'
 import { toNearestStep } from '@/utils/nearest-step'
 import { type SliderStop } from './slider-parts'
 import { SliderPosition } from './slider-position'
-import { SliderDrop } from './SliderDrop'
+import { SliderRail } from './SliderRail'
 import { useSliderDrag } from './useSliderDrag'
 
 const KEYS_BACK = new Set(['PageDown', 'ArrowDown', 'ArrowLeft'])
@@ -103,7 +103,7 @@ export function SliderControl(props: Props) {
             'has-focus-visible:outline-3 has-focus-visible:outline-offset-3 has-focus-visible:outline-accent',
         )}
       >
-        <SliderDrop
+        <SliderRail
           stops={stops?.map((stop, index) => ({
             className: stop.className,
             isLit: props.isLit?.(index) ?? false,

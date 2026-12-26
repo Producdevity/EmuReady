@@ -1,0 +1,116 @@
+/* `--step` is the room of one stop. The first and the last stop are half of it from the ends. */
+.rail {
+  --knob: min(var(--widest-knob), calc(var(--step) - 3px));
+  --channel: calc(var(--knob) + 8px);
+
+  position: absolute;
+  inset: 0;
+}
+
+.channel {
+  position: absolute;
+  inset-inline: calc((var(--step) - var(--channel)) / 2);
+  top: calc(50% - var(--channel) / 2);
+  height: var(--channel);
+  border-radius: calc(var(--channel) / 2);
+}
+
+.fill {
+  position: absolute;
+  inset-block: 0;
+  left: 0;
+  width: calc(var(--channel) + var(--at, 0) * (100% - var(--channel)));
+  border-radius: inherit;
+}
+
+.stop,
+.knob {
+  position: absolute;
+  top: 50%;
+  left: calc(var(--step) / 2);
+  display: grid;
+  place-content: center;
+  place-items: center;
+  width: 0;
+  height: 0;
+}
+
+.stop {
+  --room: max(0px, calc(var(--knob) / 2 + 8px - var(--step) / 2));
+
+  translate: calc(var(--stop) * var(--step));
+  transition: translate 0.34s cubic-bezier(0.3, 1.3, 0.5, 1);
+}
+
+.beforeKnob {
+  translate: calc(var(--stop) * var(--step) - var(--room));
+}
+
+.afterKnob {
+  translate: calc(var(--stop) * var(--step) + var(--room));
+}
+
+.stop > *,
+.dish > * {
+  grid-area: 1 / 1;
+}
+
+.hole {
+  width: 10px;
+  height: 10px;
+  background: radial-gradient(circle, var(--hole-depth) 0 45%, var(--hole-face) 70%);
+  border-radius: 50%;
+  box-shadow: 0 1px 0 var(--hole-light);
+}
+
+.stopDot {
+  --dot-size: 12px;
+
+  scale: 0;
+  transition: scale 0.3s cubic-bezier(0.3, 1.3, 0.5, 1);
+}
+
+.lit {
+  scale: 1;
+}
+
+.knob {
+  translate: calc(var(--at, 0) * (100cqw - var(--step)));
+}
+
+.face {
+  display: grid;
+  place-items: center;
+  width: var(--knob);
+  height: var(--knob);
+  border-radius: 50%;
+  transition: scale 0.2s cubic-bezier(0.3, 1.3, 0.5, 1);
+}
+
+.held {
+  scale: 1.06;
+}
+
+.dish {
+  display: grid;
+  place-items: center;
+  width: 72%;
+  height: 72%;
+  background: var(--dish);
+  border-radius: 50%;
+}
+
+.knobDot {
+  --dot-size: calc(var(--knob) / 2);
+
+  transition: color 0.2s;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .stop,
+  .stopDot,
+  .face,
+  .knobDot {
+    transition: none;
+  }
+}

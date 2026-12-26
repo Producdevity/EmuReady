@@ -23,10 +23,10 @@ export interface SliderDrawingProps {
   isFilled?: boolean
 }
 
-export const CHANNEL_HEIGHT = 44
-export const KNOB_SIZE = 34
+export const CHANNEL_HEIGHT = 36
+export const KNOB_SIZE = 28
 
-/** From the end of the channel to the middle of a knob that rests there. */
+/** From the end of the slider to the middle of a knob that rests there. */
 export function getChannelInset(width: number, stopCount = 0): number {
   return stopCount > 0 ? width / stopCount / 2 : CHANNEL_HEIGHT / 2
 }
