@@ -219,6 +219,39 @@ describe('games list', () => {
     await waitFor(() => expect(lastInput().scope).toBe('withoutReports'))
   })
 
+  it('keeps the focus on the page when filters are removed', async () => {
+    const user = userEvent.setup()
+    openPage(`systemIds=${id(6)}&search=zelda&minRating=1`)
+    await screen.findByText('Test Game')
+    const chips = within(await screen.findByRole('list', { name: 'Active filters' }))
+
+    await user.click(await chips.findByRole('button', { name: 'Remove Nintendo Switch' }))
+    expect(chips.queryByRole('button', { name: 'Remove Nintendo Switch' })).toBeNull()
+    expect(chips.getByRole('button', { name: /^Remove Perfect/ })).toHaveFocus()
+
+    await user.click(chips.getByRole('button', { name: 'Remove “zelda”' }))
+    expect(chips.getByRole('button', { name: /^Remove Perfect/ })).toHaveFocus()
+
+    await user.keyboard('{Enter}')
+    expect(screen.queryByRole('list', { name: 'Active filters' })).toBeNull()
+    expect(screen.getByRole('heading', { level: 1 })).toHaveFocus()
+  })
+
+  it.each([
+    { button: 'Clear all', getFocused: () => screen.getByRole('heading', { level: 1 }) },
+    { button: 'Clear Rating', getFocused: () => screen.getAllByRole('slider')[0] },
+    { button: 'Clear System', getFocused: () => screen.getByRole('button', { name: /^System/ }) },
+  ])('moves the focus after "$button"', async ({ button, getFocused }) => {
+    const user = userEvent.setup()
+    openPage(`systemIds=${id(6)}&minRating=1`)
+    await screen.findByText('Test Game')
+
+    const [pressed] = await screen.findAllByRole('button', { name: button })
+    if (!pressed) throw new Error(`No button "${button}"`)
+    await user.click(pressed)
+    expect(getFocused()).toHaveFocus()
+  })
+
   it('switches to PC reports on the same page and keeps the system', async () => {
     const user = userEvent.setup()
     openPage(`systemIds=${id(6)}`)

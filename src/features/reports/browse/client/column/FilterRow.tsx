@@ -1,4 +1,5 @@
 import { ChevronRight, X } from 'lucide-react'
+import { useRef } from 'react'
 import { Skeleton } from '@/components/ui'
 import { cn } from '@/lib/utils'
 
@@ -17,6 +18,7 @@ interface Props {
 
 export function FilterRow(props: Props) {
   const { name, isSet, isOpen } = props
+  const openButtonRef = useRef<HTMLButtonElement>(null)
 
   return (
     <div
@@ -26,6 +28,7 @@ export function FilterRow(props: Props) {
       )}
     >
       <button
+        ref={openButtonRef}
         type="button"
         aria-expanded={isOpen ?? false}
         onClick={(event) => props.onOpen(event.currentTarget)}
@@ -58,7 +61,10 @@ export function FilterRow(props: Props) {
         <button
           type="button"
           aria-label={`Clear ${name}`}
-          onClick={props.onClear}
+          onClick={() => {
+            openButtonRef.current?.focus()
+            props.onClear()
+          }}
           className="grid size-11.5 shrink-0 cursor-pointer place-items-center rounded-control hover:text-accent focus-visible:-outline-offset-3"
         >
           <X aria-hidden className="size-4.5" />

@@ -10,6 +10,7 @@ import {
 import { applyFilterChange } from '@/features/reports/browse/shared/filter-edits'
 import { type FilterChange } from '@/features/reports/browse/shared/report-browse.schemas'
 import { formatCountLabel, joinNames } from '@/utils/text'
+import { focusResultTitle } from './result-title'
 
 const CHANGE_EVENTS: Record<FilterChange['change'], FilterEvent['name'] | null> = {
   deviceIds: 'device',
@@ -42,6 +43,7 @@ export function FilterChangeList(props: Props) {
     const name = CHANGE_EVENTS[change]
     const labels = change === 'sameChip' ? ['the same chip'] : []
     controls.change(applyFilterChange(filters, change), name ? { name, labels } : undefined)
+    focusResultTitle()
   }
 
   return (

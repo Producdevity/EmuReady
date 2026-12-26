@@ -27,6 +27,7 @@ interface Props {
 /** How the reports are spread over the ratings, and a slider that chooses the ones to show. */
 export function RatingRange(props: Props) {
   const { ratings, shown } = props
+  const sectionRef = useRef<HTMLElement>(null)
   const unfinished = useRef<number[]>(null)
   const worstFirst = ratings.toReversed()
   const last = worstFirst.length - 1
@@ -54,6 +55,7 @@ export function RatingRange(props: Props) {
 
   return (
     <section
+      ref={sectionRef}
       aria-label="Rating"
       className="rounded-card bg-well px-4.5 pt-4 pb-3.5 shadow-sunken-deep"
     >
@@ -67,6 +69,7 @@ export function RatingRange(props: Props) {
           onClick={() => {
             change([])
             finish()
+            sectionRef.current?.querySelector('input')?.focus()
           }}
           className="-my-2.5 -mr-3.5 -ml-3 grid size-11 shrink-0 cursor-pointer place-items-center rounded-control hover:text-accent focus-visible:-outline-offset-3 disabled:invisible"
         >

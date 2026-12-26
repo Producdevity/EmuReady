@@ -3,6 +3,7 @@ import { Button, Card, Skeleton } from '@/components/ui'
 import { type ReportFilterControls } from '@/features/reports/browse/client/filters/useReportFilters'
 import { api } from '@/lib/api'
 import { FilterChangeList } from './FilterChangeList'
+import { focusResultTitle } from './result-title'
 
 interface Props {
   controls: ReportFilterControls
@@ -37,7 +38,13 @@ export function NoResults(props: Props) {
       {(hasFilters || props.addLink) && (
         <div className="mx-5 mt-5 flex flex-wrap gap-3 desk:mx-8">
           {hasFilters && (
-            <Button variant="secondary" onClick={props.onClear}>
+            <Button
+              variant="secondary"
+              onClick={() => {
+                props.onClear()
+                focusResultTitle()
+              }}
+            >
               Clear all filters
             </Button>
           )}

@@ -12,7 +12,7 @@ import { ReportTypeTabs } from './column/ReportTypeTabs'
 import { ResultSearch } from './column/ResultSearch'
 import { FilterPanel } from './panels/FilterPanel'
 import { PanelOverColumn } from './panels/PanelOverColumn'
-import { RESULT_TITLE_ID, RESULTS_ID } from './results/result-title'
+import { focusResultTitle, RESULT_TITLE_ID, RESULTS_ID } from './results/result-title'
 import { FilterChips } from './sheet/FilterChips'
 import { FilterSheet } from './sheet/FilterSheet'
 
@@ -141,7 +141,10 @@ export function BrowseLayout(props: Props) {
           {!isHidden && (
             <Button
               variant="link"
-              onClick={props.onClear}
+              onClick={() => {
+                props.onClear()
+                focusResultTitle()
+              }}
               className={cn('px-2 max-desk:hidden', controls.activeCount < 2 && 'invisible')}
             >
               Clear all

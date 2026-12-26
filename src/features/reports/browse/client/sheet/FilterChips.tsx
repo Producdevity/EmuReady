@@ -8,12 +8,22 @@ import {
 } from '@/features/reports/browse/client/filters/active-filters'
 import { useRatingLabels } from '@/features/reports/browse/client/filters/useRatingLabels'
 import { type ReportFilterControls } from '@/features/reports/browse/client/filters/useReportFilters'
+import { focusResultTitle } from '@/features/reports/browse/client/results/result-title'
 import { cn } from '@/lib/utils'
 import { shownRatingsText } from '@/utils/shown-ratings'
 
 interface Props {
   controls: ReportFilterControls
   onClear: () => void
+}
+
+/** The pressed chip goes away, and the focus must not go with it. */
+function focusNextChip(pressed: HTMLElement) {
+  const chips = [...(pressed.closest('ul')?.querySelectorAll<HTMLElement>('[data-chip]') ?? [])]
+  const index = chips.indexOf(pressed)
+  const next = chips[index + 1] ?? chips[index - 1]
+  if (next) next.focus()
+  else focusResultTitle()
 }
 
 export function FilterChips(props: Props) {
@@ -90,7 +100,11 @@ export function FilterChips(props: Props) {
                 <button
                   type="button"
                   aria-label={`Remove ${label}`}
-                  onClick={() => controls.change(value.filtersWithout, value.eventWithout)}
+                  data-chip
+                  onClick={(event) => {
+                    focusNextChip(event.currentTarget)
+                    controls.change(value.filtersWithout, value.eventWithout)
+                  }}
                   className={cn(
                     buttonSurfaceClassName,
                     pressMotionClassName,
@@ -108,7 +122,15 @@ export function FilterChips(props: Props) {
       ))}
       {controls.activeCount > 1 && (
         <li className="shrink-0">
-          <Button variant="link" size="sm" onClick={props.onClear} className="h-11 px-2">
+          <Button
+            variant="link"
+            size="sm"
+            onClick={() => {
+              props.onClear()
+              focusResultTitle()
+            }}
+            className="h-11 px-2"
+          >
             Clear all
           </Button>
         </li>
