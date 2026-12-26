@@ -50,7 +50,7 @@ export function getFieldControlClassName(style: ControlStyle) {
   const size = style.size ?? 'md'
 
   return cn(
-    'w-full min-w-0 rounded-[inherit] bg-transparent px-4 font-medium outline-none placeholder:text-soft disabled:cursor-not-allowed',
+    'w-full min-w-0 rounded-[inherit] bg-transparent px-4 font-medium text-ellipsis outline-none placeholder:text-soft disabled:cursor-not-allowed',
     controlSizes[size],
     size === 'sm' && 'pointer-coarse:min-h-11 pointer-coarse:text-base',
     style.hasLeftIcon && 'pl-11.5',

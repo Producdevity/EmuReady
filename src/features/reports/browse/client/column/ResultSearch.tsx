@@ -27,7 +27,6 @@ export function ResultSearch(props: Props) {
       }}
       leftIcon={<Search className="size-5" />}
       autoComplete="off"
-      inputClassName="text-ellipsis"
     />
   )
 }

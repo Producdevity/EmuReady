@@ -180,7 +180,7 @@ export function SiteSearchField(props: Props) {
           isSearching ? <Loader2 className="size-5 animate-spin" /> : <Search className="size-5" />
         }
         rightIcon={props.rightIcon}
-        inputClassName={cn('text-ellipsis', props.inputClassName)}
+        inputClassName={props.inputClassName}
       />
 
       {hasList && (
