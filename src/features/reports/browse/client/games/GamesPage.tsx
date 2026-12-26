@@ -71,7 +71,7 @@ export function GamesPage(props: Props) {
   const summary = useFilterSummary(controls)
   const ratingLabels = useRatingLabels(first.page?.scales)
   const input = getGamesInput(controls.applied, list, controls.ownHardwareIds)
-  const sentData = controls.isReady && first.answers(input) ? first.page?.data : undefined
+  const sentData = controls.keepsServerRows && first.answers(input) ? first.page?.data : undefined
   const gamesQuery = api.reportBrowse.games.useQuery(input, {
     enabled: controls.isReady,
     placeholderData: keepPreviousData,

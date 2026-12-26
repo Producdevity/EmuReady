@@ -37,10 +37,11 @@ export function EmulatorsPage(props: Props) {
   const [search, setSearch, searched] = useUrlSearch(urlParams, 0)
   const resultsFrom = useResultsFrom(urlParams)
   const { ownDevice } = resultsFrom
-  const isDevicePending = !first.shownPage && resultsFrom.isPending
+  const { keepsServerRows } = resultsFrom.myDevices
+  const isDevicePending = !first.shownPage && !keepsServerRows
 
   const input = ownDevice ? { deviceId: ownDevice.id } : {}
-  const sentData = !resultsFrom.isPending && first.answers(input) ? first.page?.data : undefined
+  const sentData = keepsServerRows && first.answers(input) ? first.page?.data : undefined
   const listQuery = api.hardwareResults.emulators.useQuery(input, {
     enabled: !resultsFrom.isPending,
     placeholderData: keepPreviousData,

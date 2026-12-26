@@ -72,8 +72,8 @@ export function ReportsBrowser(props: Props) {
         skeleton={<ReportSkeletons />}
       >
         {reports && renderReports(reports)}
-        {/* The table is taller than its skeleton, so a press here would miss while it takes over. */}
-        <div className={cn(!isMounted && 'desk:invisible')}>
+        {/* The rows still change their height, and a press on a link that moves away is lost. */}
+        <div className={cn(!controls.isSettled && 'invisible')}>
           {pagination && (
             <Pagination
               page={pagination.page}

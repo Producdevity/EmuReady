@@ -32,7 +32,7 @@ export function EmulatorPage(props: Props) {
   const page = useEmulatorPage({ emulatorId: emulator.id, resultsFrom, first })
   const { results, chosenId } = page
   const filter = `emulatorIds=${emulator.id}${chosenId ? `&deviceIds=${chosenId}` : ''}`
-  const isPending = !first.shownPage && resultsFrom.isPending
+  const isPending = !first.shownPage && !resultsFrom.myDevices.keepsServerRows
   const hasReports = results?.ratings.some((count) => count > 0)
   const panelSkeleton = <Skeleton className="h-104 rounded-card" />
 

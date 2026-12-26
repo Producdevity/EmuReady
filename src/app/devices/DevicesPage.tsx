@@ -95,7 +95,7 @@ export function DevicesPage(props: Props) {
         <>
           {!address.search && (
             <div className="mt-6">
-              {!first.shownPage && myDevices.isPending ? (
+              {!first.shownPage && !myDevices.keepsServerRows ? (
                 <Skeleton className="h-24 rounded-card" />
               ) : (
                 <MyDeviceCards myDevices={myDevices} />
