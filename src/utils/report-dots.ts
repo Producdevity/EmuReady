@@ -1,3 +1,4 @@
+import { firstBy, sum } from 'remeda'
 import { isRatingShown, type ShownRatings } from './shown-ratings'
 
 /** The rating of each hole of a row, the best on the right, null for an empty hole. One dot is one
@@ -11,32 +12,30 @@ export function toReportDots(
   const ranks = shareDots(counts, holes).flatMap((dots, index) =>
     Array<number>(dots).fill(index + 1),
   )
-  const row: (number | null)[] = Array.from({ length: holes }, (_, index) => {
+  return Array.from({ length: holes }, (_, index) => {
     const rank = ranks[index]
     return rank !== undefined && isRatingShown(shownRatings, rank) ? rank : null
-  })
-
-  if (!row.some((rank) => rank !== null)) {
-    const first = counts.findIndex(
-      (count, index) => count > 0 && isRatingShown(shownRatings, index + 1),
-    )
-    if (first !== -1)
-      row[Math.min(ranks.filter((rank) => rank <= first).length, holes - 1)] = first + 1
-  }
-  return row.toReversed()
+  }).toReversed()
 }
 
+/** Every rating with reports gets at least one dot, the others follow their share. */
 function shareDots(counts: readonly number[], holes: number): number[] {
-  const total = counts.reduce((sum, count) => sum + count, 0)
+  const total = sum(counts)
   if (total <= holes) return [...counts]
 
   const shares = counts.map((count) => (count / total) * holes)
-  const dots = shares.map(Math.floor)
-  const left = holes - dots.reduce((sum, count) => sum + count, 0)
-  shares
-    .map((share, index) => ({ index, rest: share % 1 }))
-    .toSorted((a, b) => b.rest - a.rest)
-    .slice(0, left)
-    .forEach(({ index }) => (dots[index] = (dots[index] ?? 0) + 1))
+  const dots = shares.map((share) => (share > 0 ? Math.max(1, Math.floor(share)) : 0))
+  const missing = holes - sum(dots)
+  const step = Math.sign(missing)
+
+  for (let moved = 0; moved < Math.abs(missing); moved++) {
+    const furthest = firstBy(
+      dots
+        .map((count, index) => ({ index, count, gap: step * ((shares[index] ?? 0) - count) }))
+        .filter(({ count }) => step > 0 || count > 1),
+      [({ gap }) => gap, 'desc'],
+    )
+    if (furthest) dots[furthest.index] = furthest.count + step
+  }
   return dots
 }
