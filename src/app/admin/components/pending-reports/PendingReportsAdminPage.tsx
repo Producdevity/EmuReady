@@ -242,7 +242,9 @@ export function PendingReportsAdminPage<
       isHeaderHiddenOnPhone={openEntry.openId !== null}
       subtitle={
         isCountingGames ? (
-          <Skeleton className="my-1 h-10 w-157 max-w-full sm:h-4" />
+          <div className="py-1">
+            <Skeleton className="h-10 w-157 max-w-full sm:h-4" />
+          </div>
         ) : (
           pendingGames > 0 && (
             <span className="flex items-start gap-2.5">
