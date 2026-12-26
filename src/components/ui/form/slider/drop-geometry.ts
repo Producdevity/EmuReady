@@ -3,6 +3,7 @@ import { CHANNEL_HEIGHT, getChannelInset, KNOB_SIZE } from './slider-parts'
 /** How far past the last stop a spring may show, as it moves back from the wall instead. */
 const BOUNCE = 0.7
 const KNOB_POINTS = 72
+const HOLE_SIZE = 10
 
 /** Half the height of a shape at `x`. Every shape is mirrored on the middle line of the channel. */
 type Outline = (x: number) => number
@@ -16,6 +17,9 @@ interface DropShape {
 interface Drop {
   /** The middle of the drop in the channel. The path is drawn around it. */
   x: number
+  /** The ends of the drop in the channel. */
+  left: number
+  right: number
   path: string
   /** 1 for a full circle, 0 in the narrowest part of the channel. */
   roundness: number
@@ -25,6 +29,8 @@ export interface DropGeometry {
   stops: readonly number[]
   channelRadius: number
   knobRadius: number
+  /** Fits in the knob where it is thinnest. */
+  holeSize: number
   channelPath: string
   getDrop: (position: number) => Drop
 }
@@ -52,10 +58,11 @@ export function createDropGeometry(width: number, stopCount: number): DropGeomet
       stops: stopCount === 1 ? [inset] : [],
       channelRadius: CHANNEL_HEIGHT / 2,
       knobRadius: KNOB_SIZE / 2,
+      holeSize: HOLE_SIZE,
       channelPath: capsulePath(0, width, CHANNEL_HEIGHT / 2),
       getDrop: (position) => {
         const x = start + stayInside(position) * (end - start)
-        return { x, path: circlePath(KNOB_SIZE / 2), roundness: 1 }
+        return roundDrop(x, KNOB_SIZE / 2)
       },
     }
   }
@@ -71,6 +78,7 @@ export function createDropGeometry(width: number, stopCount: number): DropGeomet
     stops,
     channelRadius: radius,
     knobRadius,
+    holeSize: Math.min(HOLE_SIZE, 2 * narrowest - 3),
     channelPath: outlinePath(
       channelOutline(hollows, stops, 0),
       start - radius,
@@ -83,12 +91,14 @@ export function createDropGeometry(width: number, stopCount: number): DropGeomet
       const center = (along - previous) * distance
       const x = start + along * distance
       if (Math.min(center, distance - center) < 0.05) {
-        return { x, path: circlePath(knobRadius), roundness: 1 }
+        return roundDrop(x, knobRadius)
       }
       const { left, right } = findShape(shapes, center)
       const outline = dropOutline(hollows, left, right)
       return {
         x,
+        left: x + left - center,
+        right: x + right - center,
         path: outlinePath(
           (offset) => outline(offset + center),
           left - center,
@@ -248,8 +258,14 @@ function outlinePath(outline: Outline, left: number, right: number, pointCount: 
   return `M${[...above, ...below].join('L')}Z`
 }
 
-function circlePath(radius: number): string {
-  return capsulePath(-radius, radius, radius)
+function roundDrop(x: number, radius: number): Drop {
+  return {
+    x,
+    left: x - radius,
+    right: x + radius,
+    path: capsulePath(-radius, radius, radius),
+    roundness: 1,
+  }
 }
 
 function capsulePath(left: number, right: number, radius: number): string {

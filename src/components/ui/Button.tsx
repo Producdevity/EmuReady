@@ -4,24 +4,26 @@ import { type LucideIcon } from 'lucide-react'
 import { type ComponentProps } from 'react'
 import { LoadingIcon } from '@/components/icons/LoadingIcon'
 import { cn } from '@/lib/utils'
-import { keySurfaceClassName, pressMotionClassName } from './key-surface'
+import { buttonSurfaceClassName, pressMotionClassName } from './key-surface'
 
-const filledKey =
-  'contrast-line shadow-fill transition-[box-shadow,scale,color] active:bg-none active:shadow-fill-pressed'
+const filledSurface = 'contrast-line active:shadow-filled-pressed'
 
 export const buttonVariants = cva(
   cn(
     pressMotionClassName,
-    "relative inline-flex shrink-0 touch-area cursor-pointer items-center justify-center font-semibold whitespace-nowrap unavailable:scale-100 unavailable:cursor-not-allowed unavailable:bg-ink/5 unavailable:bg-none unavailable:text-soft unavailable:shadow-none [&_svg]:pointer-events-none [&_svg]:shrink-0 [&_svg:not([class*='size-'])]:size-5",
+    "relative inline-flex shrink-0 touch-area cursor-pointer items-center justify-center font-semibold whitespace-nowrap unavailable:scale-100 unavailable:cursor-not-allowed unavailable:bg-ink/5 unavailable:text-soft unavailable:shadow-none [&_svg]:pointer-events-none [&_svg]:shrink-0 [&_svg:not([class*='size-'])]:size-5",
   ),
   {
     variants: {
       variant: {
-        primary: cn(filledKey, 'bg-fill-face text-on-fill active:bg-fill-pressed'),
-        secondary: keySurfaceClassName,
-        danger: cn(keySurfaceClassName, 'text-danger'),
+        primary: cn(filledSurface, 'bg-main-top text-on-fill shadow-main active:bg-main-shade'),
+        secondary: buttonSurfaceClassName,
+        danger: cn(buttonSurfaceClassName, 'text-danger'),
         /** Confirms in a dialog what cannot be undone. */
-        destructive: cn(filledKey, 'bg-danger-face text-white active:bg-danger-pressed'),
+        destructive: cn(
+          filledSurface,
+          'bg-delete-top text-white shadow-delete active:bg-delete-shade',
+        ),
         ghost: 'contrast-line hover:bg-accent-soft active:bg-accent-soft aria-pressed:text-accent',
         link: 'text-accent underline-offset-4 hover:underline unavailable:bg-transparent',
       },

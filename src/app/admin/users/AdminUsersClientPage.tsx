@@ -1,6 +1,6 @@
 'use client'
 
-import { Ban, Copy, Medal, Trash2, UserCog } from 'lucide-react'
+import { Ban, Copy, Award, Trash2, UserCog } from 'lucide-react'
 import { useState } from 'react'
 import * as z from 'zod'
 import { ADMIN_ROUTES } from '@/app/admin/config/routes'
@@ -226,7 +226,7 @@ export default function AdminUsersClientPage() {
                 <ActionMenuItem icon={UserCog} label="Change role" onSelect={() => open('role')} />
               )}
               {can.canChangeBadges && (
-                <ActionMenuItem icon={Medal} label="Badges" onSelect={() => open('badges')} />
+                <ActionMenuItem icon={Award} label="Badges" onSelect={() => open('badges')} />
               )}
               <ActionMenuItem
                 icon={Copy}

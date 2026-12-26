@@ -70,7 +70,7 @@ export function AdminFrame(props: Props) {
               variant="secondary"
               isFullWidth
               aria-label={`Admin menu: ${pageName}`}
-              className="pointer-events-auto bg-key-solid shadow-key-hover"
+              className="pointer-events-auto bg-ground"
             >
               <Menu aria-hidden />
               <span className="truncate">{pageName}</span>

@@ -80,7 +80,7 @@ export function useSliderDrag(options: Options) {
     const { pointer, length } = measure(event)
     const distances = positions.map((position) => Math.abs(position.value - pointer))
     const knob = distances.indexOf(Math.min(...distances))
-    const isOnKnob = distances[knob] * length <= KNOB_SIZE / 2
+    const isOnKnob = !isUnset && distances[knob] * length <= KNOB_SIZE / 2
     drag.current = {
       pointerId: event.pointerId,
       knob,

@@ -20,7 +20,7 @@ export function ReportVerdict(props: Props) {
       <p className="flex flex-wrap items-center gap-x-2.5 gap-y-1">
         <span className="text-[1.0625rem] font-semibold wrap-anywhere">{props.hardwareName}</span>
         {props.ownHardwareText && (
-          <Badge variant="primary" className="bg-knob-face shadow-low">
+          <Badge variant="primary" className="bg-pad shadow-pad">
             {props.ownHardwareText}
           </Badge>
         )}

@@ -5,7 +5,6 @@ import { CHANNEL_HEIGHT, type SliderKnob } from './slider-parts'
 
 /** Between the dot and the edge of the dish it lies in. */
 const DISH_EDGE = 4
-const HOLE_SIZE = 10
 
 interface Props {
   knob: SliderKnob
@@ -27,15 +26,18 @@ export function SliderDropKnob(props: Props) {
   const boxHeight = CHANNEL_HEIGHT + 8
 
   useLayoutEffect(() => {
-    const dotSize = isEmpty ? HOLE_SIZE : 2 * Math.round(geometry.knobRadius * 0.47)
+    const dotSize = isEmpty ? geometry.holeSize : 2 * Math.round(geometry.knobRadius * 0.47)
+    const flatSize = Math.min(8, dotSize)
 
     function paint(at: number) {
       const { x, path, roundness } = geometry.getDrop(at)
       if (rootRef.current) rootRef.current.style.translate = `${(x - boxWidth / 2).toFixed(2)}px`
       for (const ref of [bodyRef, clipRef, edgeRef]) ref.current?.setAttribute('d', path)
 
-      const height = 8 + (dotSize - 8) * roundness
-      const width = ((dotSize * dotSize) / height) * 0.9 + dotSize * 0.1 * roundness
+      const height = isEmpty ? dotSize : flatSize + (dotSize - flatSize) * roundness
+      const width = isEmpty
+        ? dotSize
+        : ((dotSize * dotSize) / height) * 0.9 + dotSize * 0.1 * roundness
       setSize(dotRef.current, width, height)
       setSize(glossRef.current, width, height)
       setSize(

@@ -105,7 +105,27 @@ it('ignores a second finger', () => {
   expect(onFinish).not.toHaveBeenCalled()
 })
 
-it('takes the first step when an unset knob is pressed where it rests', () => {
+it('takes the stop that is pressed beside an unset knob, which waits in the middle', () => {
+  const { area } = renderSlider(null)
+
+  fireEvent.pointerDown(area, { ...mouse, clientX: 190 })
+
+  expect(onChange).toHaveBeenCalledExactlyOnceWith([1])
+})
+
+it.each([
+  { key: 'ArrowLeft', stop: 1 },
+  { key: 'PageDown', stop: 1 },
+  { key: 'Home', stop: 0 },
+])('leads from the middle to stop $stop with $key', ({ key, stop }) => {
+  const { knobs } = renderSlider(null)
+
+  expect(fireEvent.keyDown(knobs[0], { key })).toBe(false)
+
+  expect(onChange).toHaveBeenCalledExactlyOnceWith([stop])
+})
+
+it('takes the first stop of an unset slider', () => {
   const { area } = renderSlider(null)
 
   fireEvent.pointerDown(area, { ...mouse, clientX: 50 })

@@ -11,13 +11,11 @@
   --accent: #2747ff;
   --accent-soft: rgb(39 71 255 / 0.08);
   --fill: #2747ff;
-  --fill-pressed: #1734de;
   --on-fill: #ffffff;
   --dot: #c9d1dd;
   --success: #07703b;
   --warning: #8f4c00;
   --danger: #bb211b;
-  --danger-pressed: #971712;
   --overlay: rgb(18 24 38 / 0.34);
   --toast: #121826;
   --on-toast: #e9edf3;
@@ -25,18 +23,12 @@
 
   --card-face: linear-gradient(150deg, #f0f4f9, #ebeff4);
   --knob-face: linear-gradient(145deg, #fafbfd, #f5f8fc 45%, #e4e9f0);
-  --key-face: linear-gradient(
-    145deg,
-    rgb(255 255 255 / 0.32),
-    rgb(255 255 255 / 0) 50%,
-    color-mix(in srgb, var(--shade) 16%, transparent)
-  );
   --fill-face: linear-gradient(145deg, #3958ff, #2747ff 50%, #1d3ceb);
-  --danger-face: linear-gradient(145deg, #d5362f, #bb211b 50%, #9d1712);
 
   --rim-light: rgb(255 255 255 / 0.95);
   --rim-shade: rgb(135 150 178 / 0.19);
-  --glow: #ffffff;
+  /* Safari can draw a fully opaque light shadow in black. */
+  --glow: rgb(255 255 255 / 0.99);
   --shade: rgb(118 134 164 / 0.34);
   --far-shade: rgb(118 134 164 / 0.16);
   --sunken-light: var(--rim-light);
@@ -45,6 +37,19 @@
   --float-far: rgb(18 24 38 / 0.26);
   --fill-rim-light: rgb(255 255 255 / 0.24);
   --fill-rim-shade: rgb(6 14 80 / 0.2);
+
+  --pad: #eef1f6;
+  --side-light: rgb(255 255 255 / 0.99);
+  --side-light-soft: rgb(255 255 255 / 0.85);
+  --side-shade: rgb(135 150 178 / 0.27);
+  --side-shade-soft: rgb(135 150 178 / 0.18);
+  --side-shade-far: rgb(135 150 178 / 0.14);
+  --main-top: var(--fill);
+  --main-light: #8294ff;
+  --main-shade: #182c9e;
+  --delete-top: #bb211b;
+  --delete-light: #e0716c;
+  --delete-shade: #741410;
 
   --rating-perfect: #0fc56a;
   --rating-great: #79cc1c;

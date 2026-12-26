@@ -23,6 +23,5 @@ it('starts without a choice and still lets the first stop be chosen', () => {
   expect(slider).toHaveAttribute('aria-valuetext', 'Not chosen')
 
   fireEvent.keyDown(slider, { key: 'Home' })
-  fireEvent.click(slider)
-  expect(onChange.mock.calls).toEqual([[0], [0]])
+  expect(onChange).toHaveBeenCalledExactlyOnceWith(0)
 })

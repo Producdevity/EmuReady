@@ -222,6 +222,7 @@ export function MarkdownEditor(props: Props) {
             aria-label={props['aria-label']}
             aria-invalid={props.error ? true : undefined}
             aria-describedby={props.error ? errorId : undefined}
+            style={props.isGrowing ? { minHeight: height } : undefined}
             className={cn(
               getFieldControlClassName({ size: props.size }),
               'resize-none',

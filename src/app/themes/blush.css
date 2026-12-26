@@ -9,7 +9,6 @@
   --accent: #a81c47;
   --accent-soft: rgb(168 28 71 / 0.08);
   --fill: #a81c47;
-  --fill-pressed: #8a1036;
   --dot: #d9b3b1;
   --success: #066636;
   --warning: #874800;
@@ -24,9 +23,17 @@
   --fill-face: linear-gradient(145deg, #bc2e57, #a81c47 50%, #96153d);
 
   --rim-shade: rgb(184 124 124 / 0.18);
-  --glow: #fff6f5;
+  --glow: rgb(255 246 245 / 0.99);
   --shade: rgb(170 110 112 / 0.32);
   --far-shade: rgb(170 110 112 / 0.15);
+
+  --pad: #f6e1df;
+  --side-shade: rgb(184 124 124 / 0.25);
+  --side-shade-soft: rgb(184 124 124 / 0.18);
+  --side-shade-far: rgb(184 124 124 / 0.13);
+  --main-top: var(--fill);
+  --main-light: #cd7b94;
+  --main-shade: #68112c;
 
   --rating-perfect-text: #066636;
   --rating-great-text: #3a6200;

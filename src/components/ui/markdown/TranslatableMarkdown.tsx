@@ -1,9 +1,9 @@
 'use client'
 
-import { Languages, Earth, Globe } from 'lucide-react'
-import { useEffect, useState } from 'react'
+import { Languages } from 'lucide-react'
 import { Button } from '@/components/ui'
 import { useTranslation } from '@/hooks/useTranslation'
+import { useWasSeen } from '@/hooks/useWasSeen'
 import { MarkdownRenderer } from './MarkdownRenderer'
 
 interface Props {
@@ -13,34 +13,7 @@ interface Props {
 }
 
 export function TranslatableMarkdown(props: Props) {
-  const [containerElement, setContainerElement] = useState<HTMLDivElement | null>(null)
-  const [isVisible, setIsVisible] = useState(false)
-
-  useEffect(() => {
-    if (!containerElement || isVisible) return
-
-    if (typeof IntersectionObserver === 'undefined') {
-      let didCancel = false
-      queueMicrotask(() => {
-        if (!didCancel) setIsVisible(true)
-      })
-      return () => {
-        didCancel = true
-      }
-    }
-
-    const observer = new IntersectionObserver(
-      ([entry]) => {
-        if (!entry?.isIntersecting) return
-        setIsVisible(true)
-        observer.disconnect()
-      },
-      { rootMargin: '200px' },
-    )
-
-    observer.observe(containerElement)
-    return () => observer.disconnect()
-  }, [containerElement, isVisible])
+  const { ref, wasSeen } = useWasSeen('200px')
 
   const {
     displayedContent,
@@ -50,14 +23,12 @@ export function TranslatableMarkdown(props: Props) {
     toggleTranslation,
     getButtonLabel,
     getTranslationInfo,
-  } = useTranslation(props.content, { enabled: isVisible })
-
-  const ButtonIcon = isTranslating ? Languages : showTranslated ? Globe : Earth
+  } = useTranslation(props.content, { enabled: wasSeen })
 
   if (!props.content?.trim()) return null
 
   return (
-    <div ref={setContainerElement} className="relative">
+    <div ref={ref} className="relative">
       <div
         key={showTranslated ? 'translated' : 'original'}
         className="transition-[opacity,translate] duration-200 ease-out starting:translate-y-2.5 starting:opacity-0"
@@ -76,7 +47,7 @@ export function TranslatableMarkdown(props: Props) {
           <Button
             variant="ghost"
             size="sm"
-            icon={ButtonIcon}
+            icon={Languages}
             onClick={toggleTranslation}
             disabled={isTranslating}
             className="-ml-3.5"
