@@ -1,5 +1,7 @@
 import dynamic from 'next/dynamic'
 import Link from 'next/link'
+import { getAnswerFilters } from '@/app/games/[id]/answer-filters'
+import { type GameReportsBrowser } from '@/app/games/[id]/useGameReports'
 import { Badge } from '@/components/ui'
 import { AddGameReportButton } from '@/features/reports/game-reports/client/AddGameReportButton'
 import { GameAnswer } from '@/features/reports/game-reports/client/GameAnswer'
@@ -13,10 +15,11 @@ const GameMenu = dynamic(() => import('./GameMenu').then((mod) => mod.GameMenu))
 interface Props {
   game: Game
   viewer: Viewer | null | undefined
+  browser: GameReportsBrowser
 }
 
 export function GameHeading(props: Props) {
-  const { game } = props
+  const { game, browser } = props
 
   return (
     <GameHeadingLayout
@@ -52,13 +55,13 @@ export function GameHeading(props: Props) {
       }
       actions={
         <>
-          <AddGameReportButton gameId={game.id} />
+          <AddGameReportButton gameId={game.id} type={browser.type} />
           <FollowGameButton gameId={game.id} gameStatus={game.status} />
           {props.viewer && <GameMenu game={game} viewer={props.viewer} />}
         </>
       }
     >
-      <GameAnswer gameId={game.id} />
+      <GameAnswer gameId={game.id} filters={getAnswerFilters(browser)} />
     </GameHeadingLayout>
   )
 }

@@ -12,7 +12,7 @@ it('marks the public lists and counts of reports as old', async () => {
     api.reportBrowse.games,
     api.reportBrowse.optionTotals,
     api.reportRatings.counts,
-    api.gameReports.handheld,
+    api.gameReports.facets,
     api.gameReports.answer,
     api.reportHistory.get,
     api.listings.get,

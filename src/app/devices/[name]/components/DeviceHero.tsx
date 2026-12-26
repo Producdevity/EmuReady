@@ -27,7 +27,7 @@ export function DeviceHero(props: Props) {
         { label: 'Devices', href: '/devices' },
         { label: device.brand.name, href: `/devices?brand=${device.brand.address}` },
       ]}
-      title={<h1 className="text-title wrap-anywhere desk:text-hero">{device.name}</h1>}
+      title={<h1 className="text-hero wrap-anywhere">{device.name}</h1>}
       aside={props.children}
     >
       <div className="mt-2 flex flex-wrap items-center gap-x-4 text-lg text-soft">

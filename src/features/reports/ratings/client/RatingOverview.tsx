@@ -23,6 +23,7 @@ export function RatingOverview(props: Props) {
         ratings={props.ratings.counts ?? NO_COUNTS}
         rows={props.rows}
         dotsPerRow={props.dotsPerRow}
+        className="max-desk:max-w-none"
       />
     </div>
   )

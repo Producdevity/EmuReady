@@ -16,7 +16,7 @@ import { reportRatingsRouter } from '@/features/reports/ratings/server/report-ra
 import { createUsersRouter } from '@/features/users/server/user.router'
 import {
   gameAnswers,
-  gameReportLists,
+  gameReportFacets,
   reportBrowsing,
   reportMutes,
 } from '@/server/api/reports-composition'
@@ -65,7 +65,7 @@ export const appRouter = createTRPCRouter({
   reportMute: createReportMuteRouter(reportMutes),
   reportRatings: reportRatingsRouter,
   hardwareResults: hardwareResultsRouter,
-  gameReports: createGameReportsRouter(gameReportLists, gameAnswers),
+  gameReports: createGameReportsRouter(gameReportFacets, gameAnswers),
   account: accountRouter,
   activity: activityRouter,
   listings: listingsRouter,

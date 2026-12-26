@@ -1,5 +1,5 @@
 import { Button } from '@/components/ui'
-import { KeyHint } from './KeyHint'
+import { KeyHint } from '@/components/ui/KeyHint'
 import { getShortcutsLabel } from './shortcuts-label'
 
 const KEYS = [

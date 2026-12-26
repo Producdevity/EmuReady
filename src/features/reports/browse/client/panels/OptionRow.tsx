@@ -1,11 +1,10 @@
 import { type ReactNode } from 'react'
-import { Checkbox } from '@/components/ui'
+import { Checkbox, ReportDots } from '@/components/ui'
 import { countReports } from '@/features/reports/browse/client/filters/rating-totals'
 import { type RatingCounts } from '@/features/reports/shared/rating-counts.schemas'
 import { cn } from '@/lib/utils'
 import { type ShownRatings } from '@/utils/shown-ratings'
 import { optionGridClassName, pictureOptionGridClassName } from './panel-classes'
-import { RatingDots } from './RatingDots'
 
 interface Props {
   name: string
@@ -27,18 +26,25 @@ export function OptionRow(props: Props) {
       <label
         className={cn(
           props.picture ? pictureOptionGridClassName : optionGridClassName,
-          'min-h-14.5 cursor-pointer content-center py-2 hover:bg-accent/5 max-desk:min-h-16',
+          'cursor-pointer py-2.5 hover:bg-accent/5',
         )}
       >
         <Checkbox checked={props.isSelected} onChange={props.onToggle} className="row-span-2" />
         {props.picture && <span className="row-span-2">{props.picture}</span>}
-        <span
-          className={cn(
-            'col-span-2 text-[0.9375rem] leading-5 font-medium wrap-anywhere',
-            props.isSelected ? 'text-accent' : count === 0 && 'text-soft',
+        <span className="min-w-0">
+          <span
+            className={cn(
+              'block text-[0.9375rem] leading-5 font-medium wrap-anywhere',
+              props.isSelected ? 'text-accent' : count === 0 && 'text-soft',
+            )}
+          >
+            {props.name}
+          </span>
+          {props.detail && (
+            <span className="block truncate text-[0.8125rem] leading-4.5 text-soft">
+              {props.detail}
+            </span>
           )}
-        >
-          {props.name}
         </span>
         <span
           className={cn(
@@ -49,11 +55,8 @@ export function OptionRow(props: Props) {
           {count.toLocaleString('en')}
           <span className="sr-only">{count === 1 ? ' report' : ' reports'}</span>
         </span>
-        {props.detail && (
-          <span className="truncate text-[0.8125rem] leading-5 text-soft">{props.detail}</span>
-        )}
-        <span className={props.detail ? 'col-span-2' : 'col-span-3 mt-1'}>
-          <RatingDots ratings={props.ratings} shownRatings={props.shownRatings} />
+        <span className="col-span-2 mt-1.5">
+          <ReportDots counts={props.ratings} holes={20} shownRatings={props.shownRatings} />
         </span>
       </label>
       {props.action}

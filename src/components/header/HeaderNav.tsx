@@ -5,7 +5,7 @@ import { usePathname } from 'next/navigation'
 import { choiceBarClassName, getChoiceItemClassName } from '@/components/ui/choice-bar'
 import { trackEvent } from '@/lib/analytics'
 import { cn } from '@/lib/utils'
-import { isCurrentPage, navigationItems } from './navigation'
+import { isCurrentItem, navigationItems } from './navigation'
 
 export function HeaderNav() {
   const pathname = usePathname()
@@ -16,7 +16,7 @@ export function HeaderNav() {
       className={cn(choiceBarClassName, 'shrink-0 auto-cols-max max-desk:hidden')}
     >
       {navigationItems.map((item) => {
-        const isCurrent = isCurrentPage(item.href, pathname)
+        const isCurrent = isCurrentItem(item, pathname)
 
         return (
           <Link

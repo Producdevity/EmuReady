@@ -1,12 +1,13 @@
 import { ReportFacts } from '@/components/listings/ReportFacts'
 import { Button, Verdict } from '@/components/ui'
 import { type GameAnswer } from '@/features/reports/game-reports/shared/game-answer.schemas'
+import { type ListingType } from '@/schemas/common'
 import { formatCountLabel } from '@/utils/text'
-import { type GameReportType } from './useGameReportsState'
+import { GameRatings } from './GameRatings'
 
 interface Props {
   answer: GameAnswer
-  type: GameReportType
+  type: ListingType
   /** Clears the device filter of the reports. Left out when none is set. */
   onAllDevices?: () => void
 }
@@ -27,6 +28,7 @@ export function DeviceVerdict(props: Props) {
       {device && scope !== 'device' && (
         <p className="text-soft">{`No reports on ${device.name}.`}</p>
       )}
+      <GameRatings ratings={verdict.ratings} />
       {scope !== 'all' && (
         <p className="mt-auto pt-3 text-pretty tabular-nums">
           {onAllDevices ? (
@@ -42,7 +44,7 @@ export function DeviceVerdict(props: Props) {
   )
 }
 
-function verdictTitle({ device, scope }: GameAnswer, type: GameReportType): string {
+function verdictTitle({ device, scope }: GameAnswer, type: ListingType): string {
   if (type === 'pc') return 'On all graphics cards'
   if (device && scope === 'device') return `On ${device.name}`
   if (device?.chip && scope === 'chip') return `On ${device.chip}, the same chip`

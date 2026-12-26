@@ -12,12 +12,16 @@ import { ReportTypeTabs } from './column/ReportTypeTabs'
 import { ResultSearch } from './column/ResultSearch'
 import { FilterPanel } from './panels/FilterPanel'
 import { PanelOverColumn } from './panels/PanelOverColumn'
-import { RESULT_TITLE_ID } from './results/result-title'
+import { RESULT_TITLE_ID, RESULTS_ID } from './results/result-title'
 import { FilterChips } from './sheet/FilterChips'
 import { FilterSheet } from './sheet/FilterSheet'
 
 interface Props extends Omit<FilterColumnProps, 'children' | 'search' | 'onHide'> {
   title: ReactNode
+  /** Stands above the filters and the results, with the title of the page. */
+  header?: ReactNode
+  /** Inside a page that has its own width and title. */
+  isEmbedded?: boolean
   /** Names the search field, such as "Search in these games". */
   searchLabel: string
   /** Switches of one list in the filter column. */
@@ -41,6 +45,7 @@ export function BrowseLayout(props: Props) {
     z.boolean(),
   )
   const showButtonRef = useRef<HTMLButtonElement>(null)
+  const Title = props.header || props.isEmbedded ? 'h2' : 'h1'
   const hasPanel = isWide && panels.panel !== null
 
   const search = <ResultSearch controls={controls} label={props.searchLabel} />
@@ -78,14 +83,17 @@ export function BrowseLayout(props: Props) {
     <div
       data-wide-results={isHidden || undefined}
       className={cn(
-        'page-width flex flex-col pt-5 max-desk:min-h-[calc(100dvh-var(--header-height))] desk:pt-5.5 desk:pb-16',
+        'flex flex-col',
+        !props.isEmbedded &&
+          'page-width pt-5 max-desk:min-h-[calc(100dvh-var(--header-height))] desk:pt-5.5 desk:pb-16',
         !isHidden &&
-          'desk:grid desk:grid-cols-[20rem_minmax(0,1fr)] desk:items-start desk:gap-6.5 xl:grid-cols-[20.75rem_minmax(0,1fr)] xl:gap-9',
+          'desk:grid desk:grid-cols-[20rem_minmax(0,1fr)] desk:items-start desk:gap-x-6.5 xl:grid-cols-[20.75rem_minmax(0,1fr)] xl:gap-x-9',
       )}
     >
+      {props.header && <div className="desk:col-span-full">{props.header}</div>}
       <div
         className={cn(
-          'sticky top-(--header-height) -mx-1.5 max-desk:hidden',
+          'sticky top-(--header-height) -mx-4.5 max-desk:hidden',
           isHidden && 'hidden',
           hasPanel && 'h-[calc(100dvh-var(--header-height))]',
         )}
@@ -93,7 +101,7 @@ export function BrowseLayout(props: Props) {
         <aside
           aria-label="Filters"
           className={cn(
-            'max-h-[calc(100dvh-var(--header-height))] scrollbar-hide overflow-y-auto mask-b-from-[calc(100%-1.5rem)] px-1.5 pt-1.5 pb-6 transition-opacity duration-140',
+            'max-h-[calc(100dvh-var(--header-height))] scrollbar-hide overflow-y-auto mask-b-from-[calc(100%-1.5rem)] px-4.5 pt-1.5 pb-6 transition-opacity duration-140',
             hasPanel && 'invisible opacity-0',
           )}
         >
@@ -101,7 +109,10 @@ export function BrowseLayout(props: Props) {
         </aside>
         {hasPanel && <PanelOverColumn openedAt={panels.openedAt}>{panel}</PanelOverColumn>}
       </div>
-      <div className="flex min-w-0 flex-1 flex-col desk:pt-1.5">
+      <div
+        id={RESULTS_ID}
+        className="flex min-w-0 flex-1 scroll-mt-[calc(var(--header-height)+1.5rem)] flex-col desk:pt-1.5"
+      >
         {(!isWide || isHidden) && (
           <div className={cn('mb-4.5', isHidden ? 'desk:max-w-80' : 'desk:hidden')}>
             <ReportTypeTabs controls={controls} summary={summary} />
@@ -119,14 +130,14 @@ export function BrowseLayout(props: Props) {
               Show filters
             </Button>
           )}
-          <h1
+          <Title
             id={RESULT_TITLE_ID}
             tabIndex={-1}
             aria-live="polite"
             className="text-title outline-none max-xl:basis-full desk:mr-auto max-[83rem]:xl:text-[1.75rem]"
           >
             {props.title}
-          </h1>
+          </Title>
           {!isHidden && (
             <Button
               variant="link"

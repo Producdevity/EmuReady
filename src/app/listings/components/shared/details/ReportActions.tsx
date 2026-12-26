@@ -27,7 +27,7 @@ export function ReportActions(props: Props) {
 
   return (
     <div className="print:hidden">
-      <div className="flex flex-wrap gap-2.5 max-desk:*:flex-auto">
+      <div className="flex flex-wrap gap-2.5 max-desk:*:flex-auto max-sm:has-[>:nth-child(4)]:[&>:nth-child(-n+2)]:basis-2/5">
         {!isDeleted && (
           <>
             <EditReportLink reportType={reportType} reportId={report.id} />

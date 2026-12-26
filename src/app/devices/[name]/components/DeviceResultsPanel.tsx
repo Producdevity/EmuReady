@@ -16,6 +16,7 @@ interface Props {
 export function DeviceResultsPanel(props: Props) {
   const { results, scope } = props
   const { own, sameChip, chip } = results
+  const hasOwnReports = reportCountOf(own.ratings) > 0
   const isOfChip = scope === 'chip' && sameChip !== null
 
   return (
@@ -40,18 +41,21 @@ export function DeviceResultsPanel(props: Props) {
         title={
           isOfChip && chip
             ? `Most common rating on ${formatCountLabel('device', chip.deviceCount)}`
-            : undefined
+            : hasOwnReports
+              ? undefined
+              : 'On this device'
         }
         labels={props.labels}
         emptyText={
           <>
             <p className="text-section">No reports for this device</p>
-            <p className="mt-1.5 text-soft">
-              {sameChip
-                ? `${formatCountLabel('report', reportCountOf(sameChip.ratings))} from devices with the same chip.`
-                : 'Add the first report for this device.'}
-            </p>
+            <p className="mt-1.5 text-soft">Add the first report for this device.</p>
           </>
+        }
+        emptyNote={
+          sameChip
+            ? `${formatCountLabel('report', reportCountOf(sameChip.ratings))} on the same chip`
+            : undefined
         }
       />
     </ResultsPanel>

@@ -1,6 +1,7 @@
 import Link from 'next/link'
 import { ChipFacts } from '@/components/catalog/ChipFacts'
 import { toMatrixRatings } from '@/components/catalog/matrix-ratings'
+import { GoodReports } from '@/components/listings/GoodReports'
 import { RatingMatrix, Verdict } from '@/components/ui'
 import { toRatingShare } from '@/features/reports/shared/good-ratings'
 import { verdictRank } from '@/features/reports/shared/verdict-rank'
@@ -14,7 +15,6 @@ interface Props {
 /** The results of all devices with a chip, above the list of them. */
 export function ChipPanel(props: Props) {
   const { chip, labels } = props
-  const { good, total } = toRatingShare(chip.ratings)
   const rank = verdictRank(new Map(chip.ratings.map((count, index) => [index + 1, count])))
 
   return (
@@ -32,9 +32,8 @@ export function ChipPanel(props: Props) {
           <>
             <p className="text-soft">Most common rating</p>
             <Verdict rank={rank} label={labels.get(rank) ?? '\u00a0'} />
-            <p className="text-pretty tabular-nums">
-              <strong className="font-bold">{good.toLocaleString('en')}</strong>
-              {` of ${total.toLocaleString('en')} ${total === 1 ? 'report is' : 'reports are'} Great or better`}
+            <p className="text-pretty">
+              <GoodReports {...toRatingShare(chip.ratings)} />
             </p>
             <Link
               href={`/listings?socIds=${chip.id}`}

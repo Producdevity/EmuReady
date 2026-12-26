@@ -40,20 +40,10 @@ export function EmulatorField(props: Props) {
   const field = {
     id: binding.field.name,
     error: binding.fieldState.error?.message,
-    hint: game ? (
-      <>
-        {`Only emulators for ${game.system.name}. `}
-        <a
-          href={env.GITHUB_REQUEST_EMULATOR_URL}
-          target="_blank"
-          rel="noopener noreferrer"
-          className="font-medium text-accent hover:underline"
-        >
-          Request an emulator
-        </a>
-      </>
-    ) : (
-      'The list depends on the game.'
+    hint: (
+      <span className="block max-sm:min-h-[2lh]">
+        {game ? renderSource(game.system.name) : 'The list depends on the game.'}
+      </span>
     ),
   }
 
@@ -75,5 +65,21 @@ export function EmulatorField(props: Props) {
         }
       />
     </Field>
+  )
+}
+
+function renderSource(systemName: string) {
+  return (
+    <>
+      {`Only emulators for ${systemName}. `}
+      <a
+        href={env.GITHUB_REQUEST_EMULATOR_URL}
+        target="_blank"
+        rel="noopener noreferrer"
+        className="font-medium text-accent hover:underline"
+      >
+        Request an emulator
+      </a>
+    </>
   )
 }

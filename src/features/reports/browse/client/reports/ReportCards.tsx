@@ -1,4 +1,3 @@
-import Link from 'next/link'
 import { type ReactNode } from 'react'
 import { ReportDate } from '@/components/listings/ReportDate'
 import { RowAuthor } from '@/components/listings/RowAuthor'
@@ -8,14 +7,18 @@ import { useArrowFocus } from '@/hooks/useArrowFocus'
 import { useReturnToOpened } from '@/hooks/useReturnToOpened'
 import { type ListingType } from '@/schemas/common'
 import getGameImageUrl from '@/utils/images/getGameImageUrl'
+import { CommentCount } from './CommentCount'
 import { HelpfulVotes } from './HelpfulVotes'
-import { type ReportListViewer } from './report-columns'
-import { getHardware, type ReportRow } from './report-row'
+import { type ReportColumnKey, type ReportListViewer } from './report-columns'
+import { getCardFacts, type ReportRow } from './report-row'
+import { ReportLink } from './ReportLink'
 import { VerifiedMark } from './VerifiedMark'
 
 interface Props {
   type: ListingType
   reports: ReportRow[]
+  /** Facts that are left out because the page or the filters give them one answer. */
+  sameColumns: ReportColumnKey[]
   viewer: ReportListViewer
   renderSaveButton: (report: ReportRow) => ReactNode
 }
@@ -27,35 +30,38 @@ export function ReportCards(props: Props) {
   useArrowFocus(listRef, '[data-report-link]')
 
   return (
-    <List ref={listRef} surface="flat">
+    <List ref={listRef} surface="flat" className="[--line-inset:0.875rem]">
       {props.reports.map((report) => {
         const href = reportHref(type, report.id)
+        const { title, details, hasCover } = getCardFacts(report, props.sameColumns)
         return (
           <li
             key={report.id}
             data-item={report.id}
             className="relative flex gap-3 px-3.5 py-3 first:rounded-t-[inherit] last:rounded-b-[inherit]"
           >
-            <Cover
-              title={report.game.title}
-              src={getGameImageUrl(report.game)}
-              size="sm"
-              className="self-start"
-            />
+            {hasCover && (
+              <Cover
+                title={report.game.title}
+                src={getGameImageUrl(report.game)}
+                size="sm"
+                className="self-start"
+              />
+            )}
             <div className="min-w-0 flex-1 text-sm leading-5 text-soft">
               <div className="flex gap-3">
                 <div className="min-w-0 flex-1">
-                  <Link
+                  <ReportLink
                     href={href}
-                    data-report-link
-                    className="block text-base leading-5 font-semibold text-ink wrap-anywhere outline-none after:absolute after:inset-0 after:rounded-[inherit] focus-visible:after:outline-3 focus-visible:after:-outline-offset-3 focus-visible:after:outline-accent"
+                    className="block text-base leading-5 font-semibold text-ink wrap-anywhere"
                   >
-                    {report.game.title}
-                  </Link>
-                  <p>{getHardware(report).name}</p>
-                  <p>{`${report.game.system.name}, ${report.emulator.name}`}</p>
+                    {title}
+                  </ReportLink>
+                  {details.map((detail) => (
+                    <p key={detail}>{detail}</p>
+                  ))}
                 </div>
-                <div className="w-19 shrink-0 text-base text-ink">
+                <div className="w-20 shrink-0 text-base text-ink">
                   <p className="mb-1 flex items-center gap-1 leading-5 font-semibold">
                     {report.performance.label}
                     <VerifiedMark report={report} href={href} />
@@ -70,8 +76,9 @@ export function ReportCards(props: Props) {
                 />
                 <HelpfulVotes report={report} />
                 <ReportDate date={report.createdAt} />
+                <CommentCount count={report._count.comments} />
                 {viewer !== 'signedOut' && (
-                  <div className="relative z-1 -my-1.5 ml-auto flex gap-1.5">
+                  <div className="relative z-1 -my-2 -mr-3 ml-auto flex">
                     {viewer === 'editor' && (
                       <EditButton href={adminEditReportHref(type, report.id)} title="Edit report" />
                     )}

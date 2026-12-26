@@ -1,32 +1,29 @@
-import { useUser } from '@clerk/nextjs'
 import { useMemo } from 'react'
-import { type GameReportFacets } from '@/features/reports/game-reports/shared/game-report-list.schemas'
+import { type GameReportFacets } from '@/features/reports/game-reports/shared/game-facets.schemas'
 import { useMyDevices } from '@/hooks/useMyDevices'
-import { api } from '@/lib/api'
 
-/** Devices with reports for this game that match the viewer's own devices or saved chips. */
-export function useMyGameDevices(devices: GameReportFacets['handheld']['devices']) {
-  const isSignedIn = useUser().isSignedIn === true
-  const { data: preferences } = api.userPreferences.get.useQuery(undefined, { enabled: isSignedIn })
-  const { devices: ownDevices, isPending } = useMyDevices()
+/** What the reports of a game say about the viewer's own devices. */
+export function useMyGameDevices(facets: GameReportFacets | undefined) {
+  const { devices: ownDevices, isPending, isStart, startChipIds } = useMyDevices()
 
   return useMemo(() => {
-    const deviceIds = new Set(ownDevices.map((device) => device.id))
-    const chipIds = new Set(preferences?.socPreferences.map((preference) => preference.socId))
+    const devices = facets?.handheld.devices ?? []
     const reportCounts = new Map(devices.map((device) => [device.id, device.count]))
-    const [mainId] = [...deviceIds].toSorted(
-      (a, b) => (reportCounts.get(b) ?? 0) - (reportCounts.get(a) ?? 0),
-    )
-    const mine = devices.filter(
-      (device) => deviceIds.has(device.id) || (device.soc !== null && chipIds.has(device.soc.id)),
-    )
+    const [mainId] = ownDevices
+      .map((device) => device.id)
+      .toSorted((a, b) => (reportCounts.get(b) ?? 0) - (reportCounts.get(a) ?? 0))
+    const startIds = isStart ? ownDevices.map((device) => device.id) : []
+    const hasReports =
+      startIds.some((id) => reportCounts.has(id)) ||
+      devices.some((device) => device.socId !== null && startChipIds.includes(device.socId))
+    const isStartPending = isPending || (!facets && startIds.length + startChipIds.length > 0)
+
     return {
       isPending,
-      isDefault: Boolean(preferences?.defaultToUserDevices || preferences?.defaultToUserSocs),
       /** The own device with the most reports for this game, also when it has none. */
       mainId,
-      ids: mine.map((device) => device.id),
-      reportCount: mine.reduce((sum, device) => sum + device.count, 0),
+      /** Without reports for them the page shows those of all devices. */
+      startsWithMine: isStartPending ? ('pending' as const) : hasReports,
     }
-  }, [devices, ownDevices, preferences, isPending])
+  }, [facets, isPending, isStart, ownDevices, startChipIds])
 }

@@ -1,13 +1,18 @@
 import { afterAll, beforeAll, describe, expect, it, onTestFinished } from 'vitest'
+import { createReportBrowseRouter } from '@/features/reports/browse/server/report-browse.router'
+import { ReportFiltersSchema } from '@/features/reports/browse/shared/report-filters.schemas'
 import { createGameReportsRouter } from '@/features/reports/game-reports/server/game-reports.router'
-import { gameAnswers, gameReportLists } from '@/server/api/reports-composition'
-import { calculateWilsonScore } from '@/utils/wilson-score'
+import { gameAnswers, gameReportFacets, reportBrowsing } from '@/server/api/reports-composition'
+import { createTRPCRouter } from '@/server/api/trpc'
 import { ApprovalStatus, PcOs, Role, type User } from '@orm/client'
 import { createRepositoryFixtures } from './repository.fixtures'
 
 const fixtures = createRepositoryFixtures('game-report-list')
 const db = fixtures.db
-const router = createGameReportsRouter(gameReportLists, gameAnswers)
+const router = createTRPCRouter({
+  browse: createReportBrowseRouter(reportBrowsing),
+  game: createGameReportsRouter(gameReportFacets, gameAnswers),
+})
 
 type Caller = ReturnType<typeof router.createCaller>
 
@@ -39,6 +44,15 @@ const pc: Record<'linux' | 'windows' | 'otherCpu' | 'pending' | 'banned', string
   otherCpu: '',
   pending: '',
   banned: '',
+}
+
+type ListOptions = Omit<Parameters<Caller['browse']['reports']>[0], 'filters'>
+
+function list(caller: Caller, type: 'handheld' | 'pc', filters: object, options?: ListOptions) {
+  return caller.browse.reports({
+    filters: ReportFiltersSchema.parse({ type, ...filters }),
+    ...options,
+  })
 }
 
 function ids(records: { id: string }[]) {
@@ -117,9 +131,14 @@ describe('game page Handheld Reports', () => {
       byRank.set(rank, report.id)
     }
 
-    const page = await anonymous.handheld({ gameId: game.id, sort: 'performance' })
+    const page = await list(
+      anonymous,
+      'handheld',
+      { gameId: game.id },
+      { sort: 'rating', sortDirection: 'asc' },
+    )
 
-    expect(ids(page.items)).toEqual([1, 2, 3].map((rank) => byRank.get(rank)))
+    expect(ids(page.reports)).toEqual([1, 2, 3].map((rank) => byRank.get(rank)))
   })
 
   it('returns the votes, comments and author of a report', async () => {
@@ -138,69 +157,68 @@ describe('game page Handheld Reports', () => {
     const deleted = await fixtures.createComment(report.id, reader.id)
     await db.comment.update({ where: { id: deleted.id }, data: { deletedAt: new Date() } })
 
-    const { items } = await anonymous.handheld({ gameId: game.id })
+    const { reports } = await list(anonymous, 'handheld', { gameId: game.id })
 
-    expect(items).toMatchObject([
+    expect(reports).toMatchObject([
       {
         id: report.id,
         author: { id: author.id, name: author.name, isBanned: false },
-        isVerifiedDeveloper: true,
-        successRate: calculateWilsonScore(9, 1),
-        voteCount: 10,
+        totalVotes: 10,
         upVotes: 9,
-        commentCount: 1,
+        _count: { comments: 1 },
       },
     ])
   })
 
   it('shows only approved reports, even to moderators', async () => {
-    const result = await moderator.handheld({ gameId })
+    const result = await list(moderator, 'handheld', { gameId })
 
-    expect(ids(result.items)).not.toContain(handheld.pending)
+    expect(ids(result.reports)).not.toContain(handheld.pending)
     expect(result.pagination.total).toBe(5)
   })
 
   it('hides blocked authors from the viewer', async () => {
-    const result = await member.handheld({ gameId })
+    const result = await list(member, 'handheld', { gameId })
 
-    expect(ids(result.items)).not.toContain(handheld.blocked)
+    expect(ids(result.reports)).not.toContain(handheld.blocked)
   })
 
   it('hides banned authors from everyone but moderators', async () => {
-    const visitor = await anonymous.handheld({ gameId })
-    const reviewer = await moderator.handheld({ gameId })
+    const visitor = await list(anonymous, 'handheld', { gameId })
+    const reviewer = await list(moderator, 'handheld', { gameId })
 
-    expect(ids(visitor.items)).not.toContain(handheld.banned)
-    expect(ids(reviewer.items)).toContain(handheld.banned)
+    expect(ids(visitor.reports)).not.toContain(handheld.banned)
+    expect(ids(reviewer.reports)).toContain(handheld.banned)
   })
 
   it('filters by device and counts the same matches it pages', async () => {
-    const result = await anonymous.handheld({ gameId, deviceIds: [otherDeviceId] })
+    const result = await list(anonymous, 'handheld', { gameId, deviceIds: [otherDeviceId] })
 
-    expect(ids(result.items)).toEqual([handheld.otherDevice])
+    expect(ids(result.reports)).toEqual([handheld.otherDevice])
     expect(result.pagination.total).toBe(1)
   })
 
   it('pages without overlap in the requested order', async () => {
     const filters = { gameId, deviceIds: [deviceId] }
-    const first = await member.handheld({ ...filters, sort: 'successRate', page: 1, limit: 1 })
-    const second = await member.handheld({ ...filters, sort: 'successRate', page: 2, limit: 1 })
+    const byVotes = { sort: 'helpful', sortDirection: 'desc', limit: 1 } as const
+    const first = await list(member, 'handheld', filters, { ...byVotes, page: 1 })
+    const second = await list(member, 'handheld', filters, { ...byVotes, page: 2 })
 
-    expect(ids(first.items)).toEqual([handheld.oldest])
-    expect(ids(second.items)).not.toEqual(ids(first.items))
+    expect(ids(first.reports)).toEqual([handheld.oldest])
+    expect(ids(second.reports)).not.toEqual(ids(first.reports))
     expect(first.pagination.total).toBe(second.pagination.total)
   })
 
   it('leaves out erotic games for viewers who hide them', async () => {
-    const hidden = await anonymous.handheld({ gameId: eroticGameId })
-    const shown = await member.handheld({ gameId: eroticGameId })
+    const hidden = await list(anonymous, 'handheld', { gameId: eroticGameId })
+    const shown = await list(member, 'handheld', { gameId: eroticGameId })
 
     expect(hidden.pagination.total).toBe(0)
     expect(shown.pagination.total).toBe(1)
   })
 
   it('counts facets over the visible reports only', async () => {
-    const { handheld: facets } = await member.facets({ gameId })
+    const { handheld: facets } = await member.game.facets({ gameId })
 
     expect(facets.total).toBe(3)
     expect(new Set(facets.devices.map((device) => device.id))).toEqual(
@@ -224,32 +242,29 @@ describe('game page PC Reports', () => {
     const catalog = await fixtures.createReportCatalog()
     const report = await fixtures.createPcListing(catalog, { gameId: game.id, cpuId })
 
-    expect(ids((await anonymous.pc({ gameId: game.id })).items)).toEqual([report.id])
-    expect((await anonymous.facets({ gameId: game.id })).pc.total).toBe(1)
+    expect(ids((await list(anonymous, 'pc', { gameId: game.id })).reports)).toEqual([report.id])
+    expect((await anonymous.game.facets({ gameId: game.id })).pc.total).toBe(1)
   })
 
   it('filters by CPU and OS', async () => {
-    const result = await anonymous.pc({ gameId, cpuIds: [cpuId], osList: [PcOs.LINUX] })
+    const result = await list(anonymous, 'pc', { gameId, cpuIds: [cpuId], os: [PcOs.LINUX] })
 
-    expect(ids(result.items)).toEqual([pc.linux])
+    expect(ids(result.reports)).toEqual([pc.linux])
     expect(result.pagination.total).toBe(1)
   })
 
   it('shows approved reports and hides banned authors from everyone but moderators', async () => {
-    const visitor = await anonymous.pc({ gameId })
-    const reviewer = await moderator.pc({ gameId })
+    const visitor = await list(anonymous, 'pc', { gameId })
+    const reviewer = await list(moderator, 'pc', { gameId })
 
-    expect(ids(visitor.items).sort()).toEqual([pc.linux, pc.windows, pc.otherCpu].sort())
-    expect(ids(reviewer.items)).toContain(pc.banned)
-    expect(ids(reviewer.items)).not.toContain(pc.pending)
+    expect(ids(visitor.reports).sort()).toEqual([pc.linux, pc.windows, pc.otherCpu].sort())
+    expect(ids(reviewer.reports)).toContain(pc.banned)
+    expect(ids(reviewer.reports)).not.toContain(pc.pending)
   })
 
   it('counts facets over the visible reports only', async () => {
-    const { pc: facets } = await anonymous.facets({ gameId })
+    const { pc: facets } = await anonymous.game.facets({ gameId })
 
     expect(facets.total).toBe(3)
-    expect(new Set(facets.os.map((option) => option.os))).toEqual(
-      new Set([PcOs.LINUX, PcOs.WINDOWS]),
-    )
   })
 })

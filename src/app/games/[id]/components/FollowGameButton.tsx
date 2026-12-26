@@ -80,6 +80,7 @@ export function FollowGameButton(props: Props) {
           variant="secondary"
           size="sm"
           icon={Bell}
+          className="max-desk:justify-start"
           onClick={handleToggle}
           disabled={isPending || statusQuery.isPending}
           aria-pressed={isFollowing}

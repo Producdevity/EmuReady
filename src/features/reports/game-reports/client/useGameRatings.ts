@@ -1,17 +1,17 @@
 import { useMemo } from 'react'
-import { type GameReportFacets } from '@/features/reports/game-reports/shared/game-report-list.schemas'
+import { type RatingCounts } from '@/features/reports/shared/rating-counts.schemas'
 import { api } from '@/lib/api'
 
-type PerformanceFacets = GameReportFacets['handheld']['performance']
-
-/** All ratings with the number of reports, best first. */
-export function useGameRatings(performance: PerformanceFacets) {
+/** The ratings with their names and the number of reports. */
+export function useGameRatings(counts: RatingCounts) {
   const { data: scales } = api.performanceScales.get.useQuery(undefined, { staleTime: Infinity })
 
   return useMemo(() => {
-    const counts = new Map(performance.map((facet) => [facet.rank, facet.count]))
-    return scales
-      ?.map((scale) => ({ ...scale, count: counts.get(scale.rank) ?? 0 }))
-      .toSorted((a, b) => a.rank - b.rank)
-  }, [performance, scales])
+    const labels = new Map(scales?.map((scale) => [scale.rank, scale.label]))
+    return counts.map((count, index) => ({
+      rank: index + 1,
+      label: labels.get(index + 1) ?? '',
+      count,
+    }))
+  }, [counts, scales])
 }

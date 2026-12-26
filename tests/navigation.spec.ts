@@ -81,14 +81,11 @@ test.describe('Page Content Tests', () => {
     const homePage = new HomePage(page)
     await homePage.goto()
 
-    await homePage.handheldLink.focus()
-    await expect(homePage.handheldLink).toBeFocused()
+    await homePage.reportsLink.focus()
+    await expect(homePage.reportsLink).toBeFocused()
 
     await page.keyboard.press('Tab')
-    await expect(homePage.pcLink).toBeFocused()
-
-    await page.keyboard.press('Tab')
-    await expect(homePage.navigation.getByRole('link', { name: 'Devices' })).toBeFocused()
+    await expect(homePage.devicesLink).toBeFocused()
   })
 })
 
@@ -111,8 +108,8 @@ test.describe('Mobile Navigation', () => {
     await homePage.goto()
 
     await homePage.openMobileMenu()
-    await expect(homePage.pcLink).toBeVisible()
-    await homePage.handheldLink.click()
+    await expect(homePage.devicesLink).toBeVisible()
+    await homePage.reportsLink.click()
 
     await expect(page).toHaveURL('/listings')
     await expect(homePage.mobileMenu).toBeHidden()

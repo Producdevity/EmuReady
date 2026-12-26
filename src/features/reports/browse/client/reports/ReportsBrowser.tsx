@@ -14,17 +14,22 @@ import { formatCountLabel } from '@/utils/text'
 import { AddReportLink } from './AddReportLink'
 import { ColumnsMenu } from './ColumnsMenu'
 import { getPhoneSorts } from './phone-sorts'
+import { GAME_COLUMNS } from './report-columns'
 import { type ReportRow } from './report-row'
 import { ReportCards } from './ReportCards'
 import { ReportSkeletons } from './ReportSkeletons'
 import { ReportTable } from './ReportTable'
-import { type ReportsBrowserState } from './useReportsBrowser'
+import { type ReportListState } from './useReportList'
 
 interface Props {
-  browser: ReportsBrowserState
+  browser: ReportListState
   renderSaveButton: (report: ReportRow) => ReactNode
+  /** Stands above the filters, with the title of the page. */
+  header?: ReactNode
   /** Stands below the reports. */
   footer?: ReactNode
+  /** Inside a page that has its own width and title. */
+  isEmbedded?: boolean
 }
 
 export function ReportsBrowser(props: Props) {
@@ -33,13 +38,18 @@ export function ReportsBrowser(props: Props) {
   const isWide = useMediaQuery(WIDE_QUERY)
   const isMounted = useMounted()
   const noun = REPORT_KINDS[type].label
-  const phoneSorts = getPhoneSorts(browser.allColumns)
+  const phoneSorts = getPhoneSorts(
+    browser.allColumns.filter((column) => !browser.gameId || !GAME_COLUMNS.includes(column.key)),
+  )
 
   return (
     <BrowseLayout
       controls={controls}
       summary={summary}
       panels={panels}
+      header={props.header}
+      isEmbedded={props.isEmbedded}
+      hidesSystem={browser.gameId !== undefined}
       searchLabel="Search in these reports"
       title={getTitle()}
       showLabel={
@@ -86,7 +96,7 @@ export function ReportsBrowser(props: Props) {
           {pagination && (
             <MoreReports controls={controls} summary={summary} total={pagination.total} />
           )}
-          {reports && reports.length > 0 && (
+          {reports && reports.length > 0 && !browser.gameId && (
             <div className="mt-8 flex justify-center">
               <AddReportLink type={type} size="sm" />
             </div>
@@ -103,7 +113,7 @@ export function ReportsBrowser(props: Props) {
         <NoResults
           controls={controls}
           onClear={browser.clear}
-          addLink={<AddReportLink type={type} />}
+          addLink={<AddReportLink type={type} gameId={browser.gameId} />}
         />
       )
     }
@@ -115,6 +125,7 @@ export function ReportsBrowser(props: Props) {
             <ReportCards
               type={reportsQuery.data?.type ?? type}
               reports={rows}
+              sameColumns={browser.gameId ? browser.sameColumns : []}
               viewer={browser.viewer}
               renderSaveButton={props.renderSaveButton}
             />

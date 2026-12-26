@@ -35,9 +35,9 @@ export function EmulatorHero(props: Props) {
             name={emulator.name}
             logo={emulator.logo}
             size="lg"
-            className="size-19 rounded-list text-3xl desk:size-26 desk:rounded-card desk:p-3"
+            className="size-19 rounded-list text-3xl desk:size-26 desk:rounded-card"
           />
-          <h1 className="min-w-0 text-title wrap-anywhere desk:text-hero">{emulator.name}</h1>
+          <h1 className="min-w-0 text-hero wrap-anywhere">{emulator.name}</h1>
         </div>
       }
       aside={props.children}

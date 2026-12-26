@@ -1,11 +1,12 @@
 import { api } from '@/lib/api'
-import { gameReportType } from './game-report-type'
-import { useGameReportsState } from './useGameReportsState'
+import { type ListingType } from '@/schemas/common'
 
-/** What a game's reports can be filtered by, and the type of report that the page shows. */
+/** How many reports of each kind a game has, and the kind to show first. */
 export function useGameFacets(gameId: string) {
-  const state = useGameReportsState()
   const query = api.gameReports.facets.useQuery({ gameId })
+  const facets = query.data
+  const defaultType: ListingType =
+    facets?.handheld.total === 0 && facets.pc.total > 0 ? 'pc' : 'handheld'
 
-  return { state, query, facets: query.data, type: gameReportType(state.type, query.data) }
+  return { query, facets, defaultType }
 }
