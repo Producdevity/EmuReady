@@ -72,7 +72,7 @@
 .rail {
   --hole-radius: 36%;
   --edge: calc(var(--height) * 0.18);
-  --step: calc((100cqw - 2 * var(--edge)) / 7);
+  --step: calc((100cqw - var(--edge) - var(--dot-size) / 2) / 7);
 
   width: calc(var(--step) * 8);
   height: var(--height);
@@ -122,7 +122,7 @@
 
 @supports (width: round(down, 1px, 1px)) {
   .rail {
-    --step: round(down, calc((100cqw - 2 * var(--edge)) / 7), var(--pixel));
+    --step: round(down, calc((100cqw - var(--edge) - var(--dot-size) / 2) / 7), var(--pixel));
 
     margin-left: round(calc(var(--edge) - var(--step) / 2), var(--pixel));
   }

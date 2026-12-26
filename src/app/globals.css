@@ -331,7 +331,7 @@
     background-image: linear-gradient(var(--line), var(--line));
     background-position: top;
     background-repeat: no-repeat;
-    background-size: calc(100% - 2.5rem) 1px;
+    background-size: calc(100% - 2 * var(--line-inset, 1.25rem)) 1px;
   }
 }
 

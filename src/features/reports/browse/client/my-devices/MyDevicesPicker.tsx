@@ -87,7 +87,7 @@ export function MyDevicesPicker(props: Props) {
       const { withReports, withoutReports } = searchOptions(options, search)
       const found = [...withReports, ...withoutReports]
       return found.length === 0 ? (
-        <p className="px-4 py-4 text-soft desk:px-5">{`No devices found for “${search.trim()}”.`}</p>
+        <p className="px-4 py-4 text-soft">{`No devices found for “${search.trim()}”.`}</p>
       ) : (
         renderSection(formatCountLabel('device', found.length), found)
       )
@@ -119,7 +119,7 @@ export function MyDevicesPicker(props: Props) {
     <DialogSurface
       className={cn(dialogPanelClassName, 'flex h-190 max-w-155 flex-col overflow-hidden')}
     >
-      <header className="grid shrink-0 gap-3.5 px-4 pt-4 pb-3 desk:px-5">
+      <header className="grid shrink-0 gap-3.5 px-4 pt-4 pb-3">
         <div>
           <div className="flex items-center justify-between gap-3">
             <DialogTitle>My devices</DialogTitle>
@@ -140,7 +140,7 @@ export function MyDevicesPicker(props: Props) {
       <div className="min-h-0 flex-1 overflow-y-auto overscroll-contain scrollbar-native-thin pb-3">
         {renderBody()}
       </div>
-      <footer className="shrink-0 border-t px-4 py-3.5 desk:px-5">
+      <footer className="shrink-0 border-t px-4 py-3.5">
         <DialogClose asChild>
           <Button isFullWidth>Done</Button>
         </DialogClose>

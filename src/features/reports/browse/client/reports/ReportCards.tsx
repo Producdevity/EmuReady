@@ -30,7 +30,7 @@ export function ReportCards(props: Props) {
   useArrowFocus(listRef, '[data-report-link]')
 
   return (
-    <List ref={listRef} surface="flat">
+    <List ref={listRef} surface="flat" className="[--line-inset:0.875rem]">
       {props.reports.map((report) => {
         const href = reportHref(type, report.id)
         const { title, details, hasCover } = getCardFacts(report, props.sameColumns)
@@ -61,7 +61,7 @@ export function ReportCards(props: Props) {
                     <p key={detail}>{detail}</p>
                   ))}
                 </div>
-                <div className="w-19 shrink-0 text-base text-ink">
+                <div className="w-20 shrink-0 text-base text-ink">
                   <p className="mb-1 flex items-center gap-1 leading-5 font-semibold">
                     {report.performance.label}
                     <VerifiedMark report={report} href={href} />
@@ -78,7 +78,7 @@ export function ReportCards(props: Props) {
                 <ReportDate date={report.createdAt} />
                 <CommentCount count={report._count.comments} />
                 {viewer !== 'signedOut' && (
-                  <div className="relative z-1 -my-1.5 ml-auto flex gap-1.5">
+                  <div className="relative z-1 -my-2 -mr-3 ml-auto flex">
                     {viewer === 'editor' && (
                       <EditButton href={adminEditReportHref(type, report.id)} title="Edit report" />
                     )}

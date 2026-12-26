@@ -36,7 +36,7 @@ export function ResultsSummary(props: Props) {
         ratings={toMatrixRatings(ratings, labels)}
         rows={7}
         dotsPerRow={3}
-        className="mt-3"
+        className="mt-3 max-desk:max-w-none"
       />
       <p className="mt-2.5 text-lg text-pretty">
         {rank === null ? props.emptyNote : <GoodReports {...toRatingShare(ratings)} />}
