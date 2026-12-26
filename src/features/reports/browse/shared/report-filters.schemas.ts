@@ -8,7 +8,7 @@ import { MAX_SETTING_KEY_LENGTH } from './setting-key'
 export const MAX_FILTER_VALUES = 100
 export const MAX_SEARCH_LENGTH = 200
 
-const IdsSchema = z.array(z.uuid()).max(MAX_FILTER_VALUES).default([])
+export const FilterIdsSchema = z.array(z.uuid()).max(MAX_FILTER_VALUES).default([])
 const MemorySchema = z.number().int().positive().max(MAX_INT32).nullable().default(null)
 
 const SettingFilterSchema = z.object({
@@ -28,25 +28,25 @@ const SharedFilterFields = {
   searchTitles: z.boolean().default(false),
   /** The ratings that are shown, as ranks: 1 is Perfect. None means all of them. */
   ratings: z.array(z.number().int().min(1).max(RATING_COUNT)).max(RATING_COUNT).default([]),
-  systemIds: IdsSchema,
-  emulatorIds: IdsSchema,
+  systemIds: FilterIdsSchema,
+  emulatorIds: FilterIdsSchema,
   settings: z.array(SettingFilterSchema).max(MAX_FILTER_VALUES).default([]),
   onlyMine: z.boolean().default(false),
 }
 
-const HandheldFiltersSchema = z.object({
+export const HandheldFiltersSchema = z.object({
   ...SharedFilterFields,
   type: z.literal('handheld'),
-  deviceIds: IdsSchema,
-  socIds: IdsSchema,
+  deviceIds: FilterIdsSchema,
+  socIds: FilterIdsSchema,
   sameChip: z.boolean().default(false),
 })
 
-const PcFiltersSchema = z.object({
+export const PcFiltersSchema = z.object({
   ...SharedFilterFields,
   type: z.literal('pc'),
   gpuIds: z.array(GpuFilterIdSchema).max(MAX_FILTER_VALUES).default([]),
-  cpuIds: IdsSchema,
+  cpuIds: FilterIdsSchema,
   minMemory: MemorySchema,
   maxMemory: MemorySchema,
   os: z.array(z.enum(PcOs)).max(Object.keys(PcOs).length).default([]),

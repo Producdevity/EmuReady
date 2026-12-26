@@ -6,6 +6,7 @@ import * as gpuSchemas from '@/features/hardware/gpu/shared/gpu.schemas'
 import * as notificationsSchemas from '@/features/notifications/shared/notifications.schemas'
 import * as reportApprovalSchemas from '@/features/reports/approval/shared/report-approval.schemas'
 import * as reportReviewSchemas from '@/features/reports/approval/shared/report-review.schemas'
+import * as filterCountsSchemas from '@/features/reports/browse/shared/filter-counts.schemas'
 import * as reportCommentSchemas from '@/features/reports/comments/shared/report-comment.schemas'
 import * as reportConfigSchemas from '@/features/reports/config/shared/report-config.schemas'
 import * as developerVerificationSchemas from '@/features/reports/developer-verification/shared/developer-verification.schemas'
@@ -49,6 +50,7 @@ const schemaModules: Record<string, Record<string, unknown>> = {
   '@/features/notifications/shared/notifications.schemas': notificationsSchemas,
   '@/features/reports/approval/shared/report-approval.schemas': reportApprovalSchemas,
   '@/features/reports/approval/shared/report-review.schemas': reportReviewSchemas,
+  '@/features/reports/browse/shared/filter-counts.schemas': filterCountsSchemas,
   '@/features/reports/comments/shared/report-comment.schemas': reportCommentSchemas,
   '@/features/reports/config/shared/report-config.schemas': reportConfigSchemas,
   '@/features/reports/developer-verification/shared/developer-verification.schemas':

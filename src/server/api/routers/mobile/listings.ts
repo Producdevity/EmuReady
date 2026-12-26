@@ -1,6 +1,10 @@
 import { getDriverVersions } from '@/features/custom-fields/driver/server/driver-catalog'
 import { DriverVersionsSchema } from '@/features/custom-fields/driver/shared/driver-version.schemas'
 import {
+  GetHandheldFilterCountsSchema,
+  HandheldFilterCountsSchema,
+} from '@/features/reports/browse/shared/filter-counts.schemas'
+import {
   CommentVotesSchema,
   CommentVoteResultSchema,
   CreateHandheldCommentSchema,
@@ -57,6 +61,7 @@ import {
 import {
   handheldReportComments,
   mobileGameReports,
+  reportBrowsing,
   reportConfigs,
   reportDeletion,
   reportDetails,
@@ -105,6 +110,18 @@ export const mobileListingsRouter = createMobileTRPCRouter({
     .input(GetListingsSchema)
     .output(MobileHandheldReportListSchema)
     .query(({ ctx, input }) => approvedReportsPage(ctx, input)),
+
+  /**
+   * Get the approved reports per rating for every option of the filters of 'get'. The choices of a
+   * filter do not narrow its own options; devices and SoCs are one filter. Ratings are no input,
+   * because each has its own count.
+   */
+  filterCounts: mobilePublicProcedure
+    .input(GetHandheldFilterCountsSchema)
+    .output(HandheldFilterCountsSchema)
+    .query(({ ctx, input }) =>
+      reportBrowsing(ctx.prisma).filterCounts.handheld(input, reportViewer(ctx.session)),
+    ),
 
   /**
    * Use 'get' instead - kept for backwards compatibility with Eden

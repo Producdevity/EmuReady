@@ -14,8 +14,8 @@ export class BrowseGamesRepository extends PrismaRepository {
     return this.prisma.game.findMany({ where, select: GAME_KEY_SELECT })
   }
 
-  async systemIdsByGame(): Promise<ReadonlyMap<string, string>> {
-    const games = await this.prisma.game.findMany({ select: { id: true, systemId: true } })
+  async systemIdsByGame(where?: Prisma.GameWhereInput): Promise<ReadonlyMap<string, string>> {
+    const games = await this.prisma.game.findMany({ where, select: { id: true, systemId: true } })
     return new Map(games.map((game) => [game.id, game.systemId]))
   }
 

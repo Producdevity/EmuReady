@@ -14,7 +14,12 @@ import {
   type ReportFilters,
   ReportFiltersSchema,
 } from '@/features/reports/browse/shared/report-filters.schemas'
-import { noRatings, ratingsPerOption, totalOf } from '@/features/reports/server/rating-counts'
+import {
+  addUpRatings,
+  noRatings,
+  ratingsPerOption,
+  totalOf,
+} from '@/features/reports/server/rating-counts'
 import {
   type ReportCountsRepository,
   type ReportGroup,
@@ -33,6 +38,7 @@ import { type ReportScopesService } from './report-scopes.service'
 import { type ReportSettingsService } from './report-settings.service'
 
 type CatalogOption = Omit<FilterOption, 'ratings'>
+type OptionRatings = Map<string, RatingCounts>
 
 const TYPE_FILTERS = {
   handheld: ['deviceIds', 'socIds', 'systemIds', 'emulatorIds'],
@@ -57,15 +63,30 @@ export class FilterOptionsService {
   ): Promise<FilterOption[]> {
     const [options, ratings] = await Promise.all([
       this.catalogOptions(filter),
-      this.scopes
-        .scope(withoutOptions(filters, filter), viewer)
-        .then((scope) => this.optionRatings(scope, filter)),
+      this.ratings(filters, filter, viewer),
     ])
     return options
       .map((option) => ({ ...option, ratings: ratings.get(option.id) ?? noRatings() }))
       .sort(
         (a, b) => totalOf(b.ratings) - totalOf(a.ratings) || optionNames.compare(a.name, b.name),
       )
+  }
+
+  /** The reports each option of one filter would show. An option without reports is missing. */
+  async ratings(
+    filters: ReportFilters,
+    filter: OptionFilter,
+    viewer: ListViewer,
+  ): Promise<OptionRatings> {
+    const scope = await this.scopes.scope(withoutOptions(filters, filter), viewer)
+    return this.optionRatings(scope, filter)
+  }
+
+  async chipRatings(devices: OptionRatings): Promise<OptionRatings> {
+    const socIds = new Map(
+      (await this.catalog.devices()).map((device) => [device.id, device.soc?.id]),
+    )
+    return addUpRatings(devices, (deviceId) => socIds.get(deviceId))
   }
 
   /** How many options of each filter have reports when nothing is filtered. */
@@ -124,10 +145,7 @@ export class FilterOptionsService {
     ]
   }
 
-  private async optionRatings(
-    scope: ReportScope,
-    filter: OptionFilter,
-  ): Promise<Map<string, RatingCounts>> {
+  private async optionRatings(scope: ReportScope, filter: OptionFilter): Promise<OptionRatings> {
     const ranks = await this.counts.rankByPerformanceId()
     const same = (key: string | null) => key ?? undefined
     switch (filter) {
@@ -142,14 +160,8 @@ export class FilterOptionsService {
       }
       case 'deviceIds':
         return ratingsPerOption(await this.deviceGroups(scope), ranks, same)
-      case 'socIds': {
-        const [groups, devices] = await Promise.all([
-          this.deviceGroups(scope),
-          this.catalog.devices(),
-        ])
-        const socIds = new Map(devices.map((device) => [device.id, device.soc?.id]))
-        return ratingsPerOption(groups, ranks, (deviceId) => socIds.get(deviceId ?? ''))
-      }
+      case 'socIds':
+        return this.chipRatings(ratingsPerOption(await this.deviceGroups(scope), ranks, same))
       case 'gpuIds':
         return scope.type === 'pc'
           ? ratingsPerOption(
