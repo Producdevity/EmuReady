@@ -61,9 +61,9 @@ export class FilterOptionsService {
     { filters, filter }: z.output<typeof GetFilterOptionsSchema>,
     viewer: ListViewer,
   ): Promise<FilterOption[]> {
-    const [options, ratings] = await Promise.all([
+    const [options, [ratings]] = await Promise.all([
       this.catalogOptions(filter),
-      this.ratings(filters, filter, viewer),
+      this.ratings(filters, [filter], viewer),
     ])
     return options
       .map((option) => ({ ...option, ratings: ratings.get(option.id) ?? noRatings() }))
@@ -72,14 +72,19 @@ export class FilterOptionsService {
       )
   }
 
-  /** The reports each option of one filter would show. An option without reports is missing. */
+  /** The reports each option of these filters would show. An option without reports is missing. */
   async ratings(
     filters: ReportFilters,
-    filter: OptionFilter,
+    optionFilters: OptionFilter[],
     viewer: ListViewer,
-  ): Promise<OptionRatings> {
-    const scope = await this.scopes.scope(withoutOptions(filters, filter), viewer)
-    return this.optionRatings(scope, filter)
+  ): Promise<OptionRatings[]> {
+    const ranks = await this.counts.rankByPerformanceId()
+    return Promise.all(
+      optionFilters.map(async (filter) => {
+        const scope = await this.scopes.scope(withoutOptions(filters, filter), viewer)
+        return this.optionRatings(scope, filter, ranks)
+      }),
+    )
   }
 
   async chipRatings(devices: OptionRatings): Promise<OptionRatings> {
@@ -94,11 +99,15 @@ export class FilterOptionsService {
     input: z.output<typeof GetOptionTotalsSchema>,
     viewer: ListViewer,
   ): Promise<OptionTotals> {
-    const scope = await this.scopes.scope(ReportFiltersSchema.parse(input), viewer)
+    const [scope, ranks] = await Promise.all([
+      this.scopes.scope(ReportFiltersSchema.parse(input), viewer),
+      this.counts.rankByPerformanceId(),
+    ])
     const [counted, memorySizes] = await Promise.all([
       Promise.all(
         TYPE_FILTERS[input.type].map(
-          async (filter) => [filter, (await this.optionRatings(scope, filter)).size] as const,
+          async (filter) =>
+            [filter, (await this.optionRatings(scope, filter, ranks)).size] as const,
         ),
       ),
       scope.type === 'pc' ? this.counts.memorySizes(scope.where) : [],
@@ -145,8 +154,11 @@ export class FilterOptionsService {
     ]
   }
 
-  private async optionRatings(scope: ReportScope, filter: OptionFilter): Promise<OptionRatings> {
-    const ranks = await this.counts.rankByPerformanceId()
+  private async optionRatings(
+    scope: ReportScope,
+    filter: OptionFilter,
+    ranks: ReadonlyMap<number, number>,
+  ): Promise<OptionRatings> {
     const same = (key: string | null) => key ?? undefined
     switch (filter) {
       case 'emulatorIds':

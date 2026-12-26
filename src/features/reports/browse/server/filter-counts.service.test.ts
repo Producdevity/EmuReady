@@ -18,7 +18,7 @@ const CARD = '00000000-0000-4000-a000-000000000003'
 const COUNTS: RatingCounts = [3, 0, 0, 1, 0, 0, 0, 0]
 
 function setup() {
-  const ratings = vi.fn<FilterOptionsService['ratings']>().mockResolvedValue(new Map())
+  const ratings = vi.fn<FilterOptionsService['ratings']>().mockResolvedValue([])
   const chipRatings = vi.fn<FilterOptionsService['chipRatings']>().mockResolvedValue(new Map())
   return { service: new FilterCountsService({ ratings, chipRatings }), ratings, chipRatings }
 }
@@ -27,8 +27,8 @@ describe('FilterCountsService', () => {
   it('adds the chips up from the devices instead of counting the reports twice', async () => {
     const { service, ratings, chipRatings } = setup()
     const devices = new Map([[DEVICE, COUNTS]])
-    ratings.mockImplementation(async (_, filter) =>
-      filter === 'deviceIds' ? devices : new Map<string, RatingCounts>(),
+    ratings.mockImplementation(async (_, filters) =>
+      filters.map((filter) => (filter === 'deviceIds' ? devices : new Map<string, RatingCounts>())),
     )
     chipRatings.mockResolvedValue(new Map([[CHIP, COUNTS]]))
 
@@ -43,11 +43,8 @@ describe('FilterCountsService', () => {
       devices: { [DEVICE]: COUNTS },
       socs: { [CHIP]: COUNTS },
     })
-    expect(ratings.mock.calls.map(([, filter]) => filter)).toEqual([
-      'systemIds',
-      'emulatorIds',
-      'deviceIds',
-    ])
+    expect(ratings).toHaveBeenCalledOnce()
+    expect(ratings.mock.calls[0]?.[1]).toEqual(['systemIds', 'emulatorIds', 'deviceIds'])
     expect(ratings.mock.calls[0]?.[0]).toMatchObject({
       type: 'handheld',
       deviceIds: [DEVICE],
@@ -60,14 +57,16 @@ describe('FilterCountsService', () => {
 
   it('answers PC filters with IDs the PC list accepts', async () => {
     const { service, ratings } = setup()
-    ratings.mockImplementation(async (_, filter) => {
-      if (filter === 'os') return new Map([[PcOs.LINUX, COUNTS]])
-      if (filter !== 'gpuIds') return new Map<string, RatingCounts>()
-      return new Map([
-        [CARD, COUNTS],
-        [INTEGRATED_GRAPHICS_ID, COUNTS],
-      ])
-    })
+    ratings.mockImplementation(async (_, filters) =>
+      filters.map((filter) => {
+        if (filter === 'os') return new Map([[PcOs.LINUX, COUNTS]])
+        if (filter !== 'gpuIds') return new Map<string, RatingCounts>()
+        return new Map([
+          [CARD, COUNTS],
+          [INTEGRATED_GRAPHICS_ID, COUNTS],
+        ])
+      }),
+    )
 
     const counts = await service.pc(
       GetPcFilterCountsSchema.parse({ gpuIds: [CARD], osList: [PcOs.LINUX] }),

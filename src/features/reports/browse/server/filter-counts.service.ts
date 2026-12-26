@@ -22,13 +22,12 @@ export class FilterCountsService {
     viewer: ListViewer,
   ): Promise<z.output<typeof HandheldFilterCountsSchema>> {
     const filters = HandheldFiltersSchema.parse({ type: 'handheld', ...input })
-    const [systems, emulators, [devices, socs]] = await Promise.all([
-      this.options.ratings(filters, 'systemIds', viewer),
-      this.options.ratings(filters, 'emulatorIds', viewer),
-      this.options
-        .ratings(filters, 'deviceIds', viewer)
-        .then(async (ratings) => [ratings, await this.options.chipRatings(ratings)] as const),
-    ])
+    const [systems, emulators, devices] = await this.options.ratings(
+      filters,
+      ['systemIds', 'emulatorIds', 'deviceIds'],
+      viewer,
+    )
+    const socs = await this.options.chipRatings(devices)
     return {
       systems: Object.fromEntries(systems),
       emulators: Object.fromEntries(emulators),
@@ -42,13 +41,11 @@ export class FilterCountsService {
     viewer: ListViewer,
   ): Promise<z.output<typeof PcFilterCountsSchema>> {
     const filters = PcFiltersSchema.parse({ type: 'pc', os: osList, ...input })
-    const [systems, emulators, gpus, cpus, os] = await Promise.all([
-      this.options.ratings(filters, 'systemIds', viewer),
-      this.options.ratings(filters, 'emulatorIds', viewer),
-      this.options.ratings(filters, 'gpuIds', viewer),
-      this.options.ratings(filters, 'cpuIds', viewer),
-      this.options.ratings(filters, 'os', viewer),
-    ])
+    const [systems, emulators, gpus, cpus, os] = await this.options.ratings(
+      filters,
+      ['systemIds', 'emulatorIds', 'gpuIds', 'cpuIds', 'os'],
+      viewer,
+    )
     return {
       systems: Object.fromEntries(systems),
       emulators: Object.fromEntries(emulators),
