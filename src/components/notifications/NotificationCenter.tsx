@@ -87,6 +87,7 @@ function NotificationCenter() {
 
   const isBusy = markAsRead.isPending || markAllAsRead.isPending || deleteNotification.isPending
   const unreadCount = unreadCountQuery.data ?? 0
+  const unreadLabel = unreadCount > 99 ? '99+' : unreadCount
   const notifications = notificationsQuery.data?.notifications ?? []
 
   function handleOpenChange(nextIsOpen: boolean) {
@@ -107,14 +108,14 @@ function NotificationCenter() {
           variant="secondary"
           size="icon"
           aria-label={
-            unreadCount > 0 ? `Open notifications (${unreadCount} unread)` : 'Open notifications'
+            unreadCount > 0 ? `Open notifications, ${unreadLabel} unread` : 'Open notifications'
           }
           className="relative"
         >
           <Bell aria-hidden />
           {unreadCount > 0 && (
             <span className="absolute -top-1.5 -right-1.5 min-w-5.5 rounded-full bg-fill px-1.5 text-center text-xs leading-5.5 text-on-fill tabular-nums">
-              {unreadCount > 99 ? '99+' : unreadCount}
+              {unreadLabel}
             </span>
           )}
         </Button>
