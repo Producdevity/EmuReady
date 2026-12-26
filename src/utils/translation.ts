@@ -1,4 +1,5 @@
 import * as z from 'zod'
+import { isPlainEnglish } from '@/utils/plain-english'
 import type { LanguageDetectionResult, TranslationResult } from '@/utils/translation.types'
 import type { Options as FrancOptions, TrigramTuple } from 'franc-min'
 
@@ -255,6 +256,7 @@ export function detectLanguage(text: string): Promise<LanguageDetectionResult> {
   if (sanitized.length < FRANC_MIN_LENGTH) {
     return Promise.resolve(getFallbackDetection())
   }
+  if (isPlainEnglish(sanitized)) return Promise.resolve(getFallbackDetection(1))
 
   const cachedDetection = detectionCache.get(sanitized)
   if (cachedDetection) return cachedDetection
