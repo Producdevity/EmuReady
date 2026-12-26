@@ -15,13 +15,18 @@ export const BROWSE_GAME_SELECT = {
 
 /** Members also see the games they added themselves while those wait for approval. */
 export function browseGamesWhere(
-  filters: { type: ListingType; systemIds: string[]; title: string },
+  filters: { type: ListingType; systemIds: string[]; title: string; hasReports?: boolean },
   viewer: ListViewer,
 ): Prisma.GameWhereInput {
   return {
     ...adultGamesWhere(viewer.showNsfw),
     ...gameTitleWhere(filters.title),
     ...(filters.systemIds.length > 0 ? { systemId: { in: filters.systemIds } } : {}),
+    ...(filters.hasReports
+      ? filters.type === 'pc'
+        ? { pcListings: { some: {} } }
+        : { listings: { some: {} } }
+      : {}),
     ...(filters.type === 'pc' ? { system: NOT_WINDOWS_SYSTEM } : {}),
     OR: [
       { status: ApprovalStatus.APPROVED },

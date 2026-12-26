@@ -8,10 +8,6 @@ import {
   type StartsWithMine,
   useReportFilters,
 } from '@/features/reports/browse/client/filters/useReportFilters'
-import {
-  getPageLoadTime,
-  type useFirstPage,
-} from '@/features/reports/browse/client/first-page/useFirstPage'
 import { type FilterPanels } from '@/features/reports/browse/client/panels/useFilterPanels'
 import { showResultTitle } from '@/features/reports/browse/client/results/result-title'
 import {
@@ -32,10 +28,12 @@ import {
 import { type ReportFilters } from '@/features/reports/browse/shared/report-filters.schemas'
 import { useColumnVisibility } from '@/hooks/useColumnVisibility'
 import { useExistingPage } from '@/hooks/useExistingPage'
+import { getPageLoadTime, type useFirstPage } from '@/hooks/useFirstPage'
 import { useLocalStorage } from '@/hooks/useLocalStorage'
 import { useSearchTracking } from '@/hooks/useSearchTracking'
 import { useViewer } from '@/hooks/useViewer'
 import { api } from '@/lib/api'
+import { SENT_ALONE } from '@/lib/request-context'
 import { type ListingType } from '@/schemas/common'
 import { type SortDirection } from '@/types/api'
 import { hasPermission, PERMISSIONS } from '@/utils/permission-system'
@@ -90,6 +88,7 @@ export function useReportList(options: Options) {
     placeholderData: keepPreviousData,
     initialData: sentData,
     initialDataUpdatedAt: getPageLoadTime,
+    trpc: SENT_ALONE,
   })
   const data = reportsQuery.data ?? sentData ?? first?.shownPage?.data
   const sameColumns = getSameColumns({ ...controls.filters, gameId })

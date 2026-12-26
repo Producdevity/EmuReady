@@ -8,10 +8,6 @@ import { BrowseLayout } from '@/features/reports/browse/client/BrowseLayout'
 import { useFilterSummary } from '@/features/reports/browse/client/filters/useFilterSummary'
 import { useRatingLabels } from '@/features/reports/browse/client/filters/useRatingLabels'
 import { useReportFilters } from '@/features/reports/browse/client/filters/useReportFilters'
-import {
-  getPageLoadTime,
-  useFirstPage,
-} from '@/features/reports/browse/client/first-page/useFirstPage'
 import { useFilterPanels } from '@/features/reports/browse/client/panels/useFilterPanels'
 import { MoreReports } from '@/features/reports/browse/client/results/MoreReports'
 import { NoResults } from '@/features/reports/browse/client/results/NoResults'
@@ -28,8 +24,10 @@ import {
 import { type FirstGamesPage, getGamesInput } from '@/features/reports/browse/shared/list-inputs'
 import { type GameSort } from '@/features/reports/browse/shared/report-browse.schemas'
 import { useExistingPage } from '@/hooks/useExistingPage'
+import { getPageLoadTime, useFirstPage } from '@/hooks/useFirstPage'
 import { useSearchTracking } from '@/hooks/useSearchTracking'
 import { api } from '@/lib/api'
+import { SENT_ALONE } from '@/lib/request-context'
 import { formatCountLabel } from '@/utils/text'
 import { AddGameLink } from './AddGameLink'
 import { GameCard } from './GameCard'
@@ -77,6 +75,7 @@ export function GamesPage(props: Props) {
     placeholderData: keepPreviousData,
     initialData: sentData,
     initialDataUpdatedAt: getPageLoadTime,
+    trpc: SENT_ALONE,
   })
   const trackSearch = useSearchTracking('games')
   const { search } = controls.written

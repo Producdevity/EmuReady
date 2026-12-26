@@ -5,10 +5,7 @@ import { CatalogHeader } from '@/components/catalog/CatalogHeader'
 import { ResultsFromControl } from '@/components/catalog/ResultsFromControl'
 import { useResultsFrom } from '@/components/catalog/useResultsFrom'
 import { EmptyState, LoadError, SegmentedControl } from '@/components/ui'
-import {
-  getPageLoadTime,
-  useFirstPage,
-} from '@/features/reports/browse/client/first-page/useFirstPage'
+import { getPageLoadTime, useFirstPage } from '@/hooks/useFirstPage'
 import { useUrlParams } from '@/hooks/useUrlParams'
 import { useUrlSearch } from '@/hooks/useUrlSearch'
 import { api } from '@/lib/api'

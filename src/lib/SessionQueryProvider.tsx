@@ -8,7 +8,7 @@ import superjson from 'superjson'
 import { CACHE_DURATIONS } from '@/data/constants'
 import { createSessionGate } from '@/lib/session-gate'
 import { shouldRetryTRPCQuery } from '@/lib/trpc-client-errors'
-import { isSentWhenPageCloses } from './request-context'
+import { isSentAlone, isSentWhenPageCloses } from './request-context'
 import { api } from './trpc-react'
 
 function configureQueryDefaults(queryClient: QueryClient) {
@@ -69,8 +69,13 @@ export function SessionQueryProvider(
     if (hasOtherAnswers) void queryClient.resetQueries()
   }, [props.sessionId, queryClient, sessionGate])
 
-  const [trpcClient] = useState(() =>
-    api.createClient({
+  const [trpcClient] = useState(() => {
+    async function headers() {
+      await sessionGate.pass()
+      return {}
+    }
+
+    return api.createClient({
       links: [
         splitLink({
           condition: isSentWhenPageCloses,
@@ -80,20 +85,21 @@ export function SessionQueryProvider(
             transformer: superjson,
             fetch: (url, options) => fetch(url, { ...options, keepalive: true }),
           }),
-          false: httpBatchLink({
-            url: API_URL,
-            transformer: superjson,
-            headers: async () => {
-              await sessionGate.pass()
-              return {}
-            },
-            maxURLLength: MAX_URL_LENGTH,
-            maxItems: MAX_TRPC_BATCH_ITEMS,
+          false: splitLink({
+            condition: isSentAlone,
+            true: httpLink({ url: API_URL, transformer: superjson, headers }),
+            false: httpBatchLink({
+              url: API_URL,
+              transformer: superjson,
+              headers,
+              maxURLLength: MAX_URL_LENGTH,
+              maxItems: MAX_TRPC_BATCH_ITEMS,
+            }),
           }),
         }),
       ],
-    }),
-  )
+    })
+  })
 
   return (
     <api.Provider client={trpcClient} queryClient={queryClient}>

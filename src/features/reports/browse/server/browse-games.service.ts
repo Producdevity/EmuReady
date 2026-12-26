@@ -56,7 +56,12 @@ export class BrowseGamesService {
       this.ratingsPerGame(filters, viewer),
       this.games.keys(
         browseGamesWhere(
-          { type: filters.type, systemIds: filters.systemIds, title: filters.search },
+          {
+            type: filters.type,
+            systemIds: filters.systemIds,
+            title: filters.search,
+            hasReports: scope === 'withReports',
+          },
           viewer,
         ),
       ),

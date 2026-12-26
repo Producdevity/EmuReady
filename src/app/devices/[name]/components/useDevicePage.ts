@@ -3,10 +3,7 @@ import { CATALOG_GAME_COUNT } from '@/components/catalog/CatalogGames'
 import { reportCountOf } from '@/components/catalog/good-share'
 import { NEWEST_REPORT_COUNT } from '@/components/catalog/NewestReports'
 import { useRatingLabels } from '@/features/reports/browse/client/filters/useRatingLabels'
-import {
-  getPageLoadTime,
-  type useFirstPage,
-} from '@/features/reports/browse/client/first-page/useFirstPage'
+import { getPageLoadTime, type useFirstPage } from '@/hooks/useFirstPage'
 import { type UrlParams } from '@/hooks/useUrlParams'
 import { api } from '@/lib/api'
 import { type FirstDevicePage } from '@/types/first-pages'

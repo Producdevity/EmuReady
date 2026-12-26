@@ -6,14 +6,11 @@ import { CatalogHeader } from '@/components/catalog/CatalogHeader'
 import { EmptyState, LoadError, Pagination, Skeleton } from '@/components/ui'
 import { useRatingLabels } from '@/features/reports/browse/client/filters/useRatingLabels'
 import {
-  getPageLoadTime,
-  useFirstPage,
-} from '@/features/reports/browse/client/first-page/useFirstPage'
-import {
   getDeviceListInput,
   readDeviceList,
 } from '@/features/reports/hardware-results/shared/device-list-address'
 import { useExistingPage } from '@/hooks/useExistingPage'
+import { getPageLoadTime, useFirstPage } from '@/hooks/useFirstPage'
 import { useMyDevices } from '@/hooks/useMyDevices'
 import { useUrlParams } from '@/hooks/useUrlParams'
 import { useUrlSearch } from '@/hooks/useUrlSearch'

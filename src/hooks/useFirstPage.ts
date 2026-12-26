@@ -16,8 +16,12 @@ export function useFirstPage<Page extends { input: object }>(firstPage: Promise<
     /** Set until the browser knows which rows this person sees. */
     shownPage: isHydrating ? page : null,
     /** Makes the sent rows the answer to the first request, if that asks for the same. */
-    answers: (input: object) => page !== null && hashKey([page.input]) === hashKey([input]),
+    answers: (input: object) => page !== null && isSameInput(page.input, input),
   }
+}
+
+export function isSameInput(first: object, second: object): boolean {
+  return hashKey([first]) === hashKey([second])
 }
 
 /** When the sent rows were loaded, by the clock of the browser. */

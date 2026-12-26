@@ -1,11 +1,11 @@
 import { useRouter } from 'next/navigation'
 import { REPORT_KINDS } from '@/data/report-kinds'
 import { useAddress } from '@/features/reports/browse/client/address/useAddress'
-import { useFirstPage } from '@/features/reports/browse/client/first-page/useFirstPage'
 import { useFilterPanels } from '@/features/reports/browse/client/panels/useFilterPanels'
 import { writeFilters } from '@/features/reports/browse/shared/address/filter-address'
 import { type FirstReportsPage } from '@/features/reports/browse/shared/list-inputs'
 import { addressQuery } from '@/features/reports/shared/address-params'
+import { useFirstPage } from '@/hooks/useFirstPage'
 import { type ListingType } from '@/schemas/common'
 import { useReportList } from './useReportList'
 
