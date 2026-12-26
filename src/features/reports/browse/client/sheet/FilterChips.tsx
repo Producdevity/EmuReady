@@ -1,4 +1,5 @@
 import { X } from 'lucide-react'
+import { useState } from 'react'
 import { Button } from '@/components/ui'
 import { pressMotionClassName } from '@/components/ui/key-surface'
 import {
@@ -20,7 +21,10 @@ export function FilterChips(props: Props) {
   const { filters } = controls
   const ratingLabels = useRatingLabels()
   const groups = [...getActiveGroups(filters, controls.names.selected), ...getOtherGroups()]
-  if (groups.length === 0) return <p className="flex h-14 items-center text-soft">No filters</p>
+  /** Removing the last chip leaves its space, so the results below stay in place. */
+  const [hasSpace, setHasSpace] = useState(false)
+  if (groups.length > 0 && !hasSpace) setHasSpace(true)
+  if (groups.length === 0) return hasSpace ? <div className="h-14" /> : null
 
   function getOtherGroups(): ActiveGroup[] {
     const others: ActiveGroup[] = []

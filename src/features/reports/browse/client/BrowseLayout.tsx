@@ -151,7 +151,7 @@ export function BrowseLayout(props: Props) {
             {search}
           </div>
           <div className="max-desk:hidden">{props.wideControls}</div>
-          <div className={cn('w-full', !isHidden && 'desk:hidden')}>
+          <div className={cn('w-full empty:hidden', !isHidden && 'desk:hidden')}>
             <FilterChips controls={controls} onClear={props.onClear} />
           </div>
         </div>
