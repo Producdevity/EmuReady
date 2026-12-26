@@ -29,6 +29,7 @@ export function SearchDialog(props: Props) {
           location={props.location}
           results="inline"
           onNavigate={props.onClose}
+          inputClassName="pr-2"
           className="flex min-w-0 flex-1 flex-col"
         />
         <DialogClose
