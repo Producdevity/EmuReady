@@ -1,7 +1,7 @@
 'use client'
 
 import { type Control, Controller, type FieldPath, type FieldValues } from 'react-hook-form'
-import { getFieldControlProps, Slider, Verdict } from '@/components/ui'
+import { getFieldControlProps, Skeleton, Slider, Verdict } from '@/components/ui'
 import { getRatingColors } from '@/data/ratings'
 
 interface PerformanceScale {
@@ -31,7 +31,7 @@ export function RatingField<TFieldValues extends FieldValues>(props: Props<TFiel
         const chosen = scales[position]
 
         return (
-          <div className="rounded-card bg-well p-4.5 shadow-sunken desk:px-6.5 desk:py-6">
+          <div className="rounded-card bg-well p-4 shadow-sunken desk:px-6.5 desk:py-6">
             <Verdict
               key={chosen?.id}
               label={chosen?.label ?? 'Choose a rating'}
@@ -54,6 +54,7 @@ export function RatingField<TFieldValues extends FieldValues>(props: Props<TFiel
                 {chosen ? chosen.description : 'Drag the slider or press a rating.'}
               </p>
             )}
+            {!props.scales && <Skeleton className="mt-4 h-21.5 sm:h-18.5" />}
             {scales.length > 0 && (
               <Slider
                 {...getFieldControlProps({ id: field.name, error, isRequired: true })}

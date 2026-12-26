@@ -36,7 +36,7 @@ function NotificationList(props: Props) {
   }
 
   return (
-    <ul className="inset-lines min-h-0 overflow-y-auto">
+    <ul className="inset-lines min-h-0 overflow-y-auto [--line-inset:1.25rem]">
       {props.notifications.map((notification) => (
         <li
           key={notification.id}

@@ -20,7 +20,11 @@ export function RadioList<TValue extends string>(props: Props<TValue>) {
   const name = useId()
 
   return (
-    <div role="radiogroup" aria-label={props.label} className="inset-lines rounded-list bg-ground">
+    <div
+      role="radiogroup"
+      aria-label={props.label}
+      className="inset-lines rounded-list bg-ground [--line-inset:1rem]"
+    >
       {props.options.map((option) => (
         <label
           key={option.value}

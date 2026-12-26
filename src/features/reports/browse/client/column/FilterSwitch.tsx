@@ -18,7 +18,7 @@ export function FilterSwitch(props: Props) {
   return (
     <label
       className={cn(
-        'flex min-h-14.5 cursor-pointer items-center has-disabled:cursor-not-allowed gap-3 py-1.5 pr-4 pl-5 last:rounded-b-[inherit]',
+        'flex min-h-14.5 cursor-pointer items-center has-disabled:cursor-not-allowed gap-3 py-1.5 px-5 last:rounded-b-[inherit]',
         props.className,
       )}
     >

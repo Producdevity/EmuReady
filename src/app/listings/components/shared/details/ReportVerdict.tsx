@@ -16,7 +16,7 @@ export function ReportVerdict(props: Props) {
   const { performance } = props
 
   return (
-    <div className="rounded-card bg-well p-4.5 shadow-sunken">
+    <div className="rounded-card bg-well p-4 shadow-sunken desk:p-5">
       <p className="flex flex-wrap items-center gap-x-2.5 gap-y-1">
         <span className="text-[1.0625rem] font-semibold wrap-anywhere">{props.hardwareName}</span>
         {props.ownHardwareText && (

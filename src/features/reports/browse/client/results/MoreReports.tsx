@@ -28,7 +28,7 @@ export function MoreReports(props: Props) {
 
   return (
     <Card className="mt-8 max-w-170 px-0 pt-5 pb-2 desk:px-1">
-      <h2 className="px-5 pb-2 text-lg font-semibold">More reports with a change</h2>
+      <h2 className="px-4 pb-2 text-lg desk:px-5 font-semibold">More reports with a change</h2>
       <FilterChangeList controls={controls} changes={changes} />
     </Card>
   )

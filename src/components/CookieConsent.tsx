@@ -170,7 +170,7 @@ function CookieConsent(props: Props) {
 
             {showDetails || cookieSettings.isOpen ? (
               <>
-                <ul className="mt-4 inset-lines">
+                <ul className="mt-4 inset-lines [--line-inset:0rem]">
                   {entries(COOKIE_CATEGORIES).map(([key, category]) => (
                     <li key={key} className="flex items-center gap-4 py-3">
                       <category.icon aria-hidden className="size-5 shrink-0 text-soft" />

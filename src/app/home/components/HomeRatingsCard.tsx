@@ -19,7 +19,7 @@ export function HomeRatingsCard(props: Props) {
   return (
     <section
       aria-label="Handheld Reports by rating"
-      className="rounded-card bg-well p-4.5 shadow-sunken-deep desk:p-6"
+      className="rounded-card bg-well p-4 shadow-sunken-deep desk:p-6"
     >
       <h2 className="text-sm leading-5 text-soft">{deviceName ?? 'All devices'}</h2>
       <p className="min-h-6 font-semibold tabular-nums">

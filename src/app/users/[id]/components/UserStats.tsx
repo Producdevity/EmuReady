@@ -76,7 +76,7 @@ export function UserStats(props: Props) {
       </div>
 
       {user.ratings.some((rating) => rating.count > 0) && (
-        <section className="rounded-card bg-well px-4.5 pt-4 pb-4 shadow-sunken desk:px-6">
+        <section className="rounded-card bg-well p-4 shadow-sunken desk:px-6">
           <h2 className="mb-4 font-semibold">
             {deviceLabel ? `Handheld ratings, ${deviceLabel}` : 'Handheld ratings'}
           </h2>
