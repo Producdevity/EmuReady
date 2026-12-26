@@ -71,12 +71,14 @@ export function useMyDevices() {
     startMutation.mutate({ defaultToUserDevices: isStart })
   }
 
+  const isPending =
+    !(isLoaded || isVisitor) || !isHydrated || (isSignedIn === true && preferencesQuery.isPending)
+
   return {
     isSignedIn: isSignedIn === true,
-    isPending:
-      !(isLoaded || isVisitor) ||
-      !isHydrated ||
-      (isSignedIn === true && preferencesQuery.isPending),
+    isPending,
+    /** What the server sent for everyone stays until an account turns out to have devices. */
+    keepsServerRows: !isPending || (isHydrated && stored.length === 0),
     devices,
     /** Whether the lists start with My device. */
     isStart: isSignedIn ? preferences?.defaultToUserDevices === true : isStartHere,

@@ -21,7 +21,8 @@ export function useEmulatorPage({ emulatorId, resultsFrom, first }: Options) {
   const deviceId = resultsFrom.ownDevice?.id
   const input = deviceId ? { emulatorId, deviceId } : { emulatorId }
   const enabled = !resultsFrom.isPending
-  const sentResults = enabled && first.answers(input) ? first.page?.results : undefined
+  const sentResults =
+    resultsFrom.myDevices.keepsServerRows && first.answers(input) ? first.page?.results : undefined
   const options = { enabled, placeholderData: keepPreviousData }
 
   const resultsQuery = api.hardwareResults.emulator.useQuery(input, {
