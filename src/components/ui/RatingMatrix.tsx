@@ -2,6 +2,7 @@
 
 import { type ReactNode, useRef } from 'react'
 import { getRatingColors } from '@/data/ratings'
+import { useWasSeen } from '@/hooks/useWasSeen'
 import { cn } from '@/lib/utils'
 import { type PerformanceRank } from '@/types/api'
 import { isRatingShown, type ShownRatings } from '@/utils/shown-ratings'
@@ -13,7 +14,7 @@ const REPORTS_PER_DOT = [1, 2, 5, 10, 20, 50, 100, 200, 500, 1000, 2000, 5000]
 
 /** Dots move one after the other, those of one rating within this time. */
 const DOT_STEP_MS = 12
-const MAX_DROP_DELAY_MS = 90
+const ROW_STEP_MS = 34
 const MAX_TURN_DELAY_MS = 170
 
 interface RatingTotal {
@@ -40,6 +41,7 @@ interface Props {
 /** How the reports are spread over the ratings. The holes stay the same, only the dots change. */
 export function RatingMatrix(props: Props) {
   const matrixRef = useRef<HTMLDivElement>(null)
+  const { ref: figureRef, wasSeen } = useWasSeen('0px 0px -60px')
   const rows = props.rows ?? 12
   const dotsPerRow = props.dotsPerRow ?? 3
   const ratings = props.ratings.toSorted((a, b) => b.rank - a.rank)
@@ -51,10 +53,10 @@ export function RatingMatrix(props: Props) {
   useHoleWave(matrixRef, ratings.map((rating) => rating.count).join())
 
   return (
-    <figure className={cn('@container max-w-140', props.className)}>
+    <figure ref={figureRef} className={cn('@container max-w-140', props.className)}>
       <div
         ref={matrixRef}
-        className={cn(dots.dots, dots.matrix)}
+        className={cn(dots.dots, dots.matrix, !wasSeen && dots.unseen)}
         style={{ '--columns': ratings.length * dotsPerRow, '--rows': rows }}
       >
         <ol className="flex">
@@ -73,7 +75,8 @@ export function RatingMatrix(props: Props) {
                       !isRatingShown(props.shownRatings ?? [], rating.rank) && dots.sunk,
                     )}
                     style={{
-                      '--drop': `${position * WAVE_STEP_MS + Math.min(index * DOT_STEP_MS, MAX_DROP_DELAY_MS)}ms`,
+                      '--rows-above': rows - Math.floor(index / dotsPerRow),
+                      '--drop': `${position * WAVE_STEP_MS + Math.floor(index / dotsPerRow) * ROW_STEP_MS + (index % dotsPerRow) * DOT_STEP_MS}ms`,
                       '--turn': `${Math.min(index * DOT_STEP_MS, MAX_TURN_DELAY_MS)}ms`,
                     }}
                   />
