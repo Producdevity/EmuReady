@@ -83,9 +83,10 @@ export function TableButton(props: Props) {
             type="button"
             aria-label={props.title}
             className={className}
-            disabled={props.disabled || props.isLoading}
+            disabled={props.disabled}
+            aria-disabled={props.isLoading || undefined}
             title={props.title}
-            onClick={props.onClick}
+            onClick={props.isLoading ? undefined : props.onClick}
           >
             <Icon aria-hidden className="size-4" />
           </button>

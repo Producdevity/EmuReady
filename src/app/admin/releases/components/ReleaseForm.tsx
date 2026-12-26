@@ -11,6 +11,7 @@ import {
   Card,
   FormField,
   Input,
+  LockableFieldset,
   SegmentedControl,
   SwitchField,
   TextArea,
@@ -73,7 +74,7 @@ export function ReleaseForm() {
         <h2 id="new-release" className="text-section">
           New release
         </h2>
-        <fieldset disabled={isSaving} className="min-w-0 space-y-5">
+        <LockableFieldset isLocked={isSaving} className="min-w-0 space-y-5">
           <SegmentedControl
             label="Channel"
             options={CHANNEL_OPTIONS}
@@ -110,7 +111,7 @@ export function ReleaseForm() {
               )}
             </FormField>
           </div>
-        </fieldset>
+        </LockableFieldset>
         <ApkField
           file={draft.file}
           onChange={(file) => change({ file })}
@@ -118,7 +119,7 @@ export function ReleaseForm() {
           onCancel={cancelUpload}
           error={errors.file}
         />
-        <fieldset disabled={isSaving} className="min-w-0 space-y-5">
+        <LockableFieldset isLocked={isSaving} className="min-w-0 space-y-5">
           <FormField label="Internal notes" note="optional" hint="Shown only in the admin area.">
             {(field) => (
               <TextArea
@@ -150,7 +151,7 @@ export function ReleaseForm() {
               Clear form
             </Button>
           </div>
-        </fieldset>
+        </LockableFieldset>
       </form>
     </Card>
   )

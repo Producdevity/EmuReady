@@ -1,5 +1,5 @@
 import { useState } from 'react'
-import { Button, Card, FormField, Input } from '@/components/ui'
+import { Button, Card, FormField, Input, LockableFieldset } from '@/components/ui'
 import { api } from '@/lib/api'
 import { runWithToast } from '@/utils/runWithToast'
 
@@ -42,7 +42,7 @@ export function ChangeTrustForm(props: Props) {
           void changeTrust()
         }}
       >
-        <fieldset disabled={adjust.isPending} className="min-w-0 space-y-4">
+        <LockableFieldset isLocked={adjust.isPending} className="min-w-0 space-y-4">
           <legend className="font-semibold">Change trust</legend>
           <div className="flex flex-wrap items-start gap-2.5">
             {STEPS.map((step) => (
@@ -90,7 +90,7 @@ export function ChangeTrustForm(props: Props) {
           >
             {isValid && points !== 0 ? `Change trust by ${withSign(points)}` : 'Change trust'}
           </Button>
-        </fieldset>
+        </LockableFieldset>
       </form>
     </Card>
   )

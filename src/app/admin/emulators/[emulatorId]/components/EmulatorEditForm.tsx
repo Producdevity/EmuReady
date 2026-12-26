@@ -5,7 +5,7 @@ import { useForm, useWatch } from 'react-hook-form'
 import updateEmulatorSchema, {
   type UpdateEmulatorFormData,
 } from '@/app/admin/emulators/[emulatorId]/form-schemas/updateEmulatorSchema'
-import { Button, FormField, Input } from '@/components/ui'
+import { Button, FormField, Input, LockableFieldset } from '@/components/ui'
 import { api } from '@/lib/api'
 import { MarkdownEditor } from '@/lib/dynamic-imports'
 import { type RouterOutput } from '@/types/trpc'
@@ -70,7 +70,7 @@ export function EmulatorEditForm(props: Props) {
 
   return (
     <form noValidate onSubmit={(event) => void handleSubmit(save)(event)}>
-      <fieldset disabled={isSubmitting} className="min-w-0 space-y-5">
+      <LockableFieldset isLocked={isSubmitting} className="min-w-0 space-y-5">
         <FormField label="Name" error={errors.name?.message} isRequired>
           {(field) => <Input {...field} {...register('name')} />}
         </FormField>
@@ -104,7 +104,7 @@ export function EmulatorEditForm(props: Props) {
         <Button type="submit" isLoading={isSubmitting} disabled={!formState.isDirty}>
           Save details
         </Button>
-      </fieldset>
+      </LockableFieldset>
     </form>
   )
 }

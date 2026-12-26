@@ -1,7 +1,7 @@
 import { Copy } from 'lucide-react'
 import { type ReactNode, useState } from 'react'
 import { isDeepEqual } from 'remeda'
-import { Button, Card } from '@/components/ui'
+import { Button, Card, LockableFieldset } from '@/components/ui'
 import { useReportChanges } from '@/hooks/admin'
 import { logger } from '@/lib/logger'
 import toast from '@/lib/toast'
@@ -65,7 +65,7 @@ export function CatalogForm(props: Props) {
         }}
       >
         <h2 className="text-section">{title}</h2>
-        <fieldset disabled={isSaving} className="mt-4 min-w-0 space-y-5">
+        <LockableFieldset isLocked={isSaving} className="mt-4 min-w-0 space-y-5">
           {props.children}
           {error && (
             <p role="alert" className="text-danger">
@@ -96,7 +96,7 @@ export function CatalogForm(props: Props) {
               </Button>
             )}
           </div>
-        </fieldset>
+        </LockableFieldset>
       </form>
       {entry && props.note && <p className="mt-3.5 text-sm text-soft">{props.note}</p>}
       {entry && props.aside}

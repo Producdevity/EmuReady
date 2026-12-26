@@ -1,5 +1,11 @@
 import { type ComponentProps, type ReactNode } from 'react'
-import { Button, type ButtonProps, dialogActionsClassName, Modal } from '@/components/ui'
+import {
+  Button,
+  type ButtonProps,
+  dialogActionsClassName,
+  LockableFieldset,
+  Modal,
+} from '@/components/ui'
 
 interface Props extends Pick<ComponentProps<typeof Modal>, 'title' | 'description' | 'size'> {
   onClose: () => void
@@ -34,7 +40,7 @@ export function FormDialog(props: Props) {
           props.onSubmit()
         }}
       >
-        <fieldset disabled={props.isSaving} className="min-w-0 space-y-5">
+        <LockableFieldset isLocked={props.isSaving} className="min-w-0 space-y-5">
           {props.children}
           {props.error && (
             <p role="alert" className="text-danger">
@@ -54,7 +60,7 @@ export function FormDialog(props: Props) {
               {props.submitLabel}
             </Button>
           </div>
-        </fieldset>
+        </LockableFieldset>
       </form>
     </Modal>
   )

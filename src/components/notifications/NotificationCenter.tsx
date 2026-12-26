@@ -131,12 +131,7 @@ function NotificationCenter() {
             Notifications
           </h2>
           {unreadCount > 0 && (
-            <Button
-              variant="link"
-              size="sm"
-              disabled={isBusy}
-              onClick={() => markAllAsRead.mutate()}
-            >
+            <Button variant="link" size="sm" isBusy={isBusy} onClick={() => markAllAsRead.mutate()}>
               Mark all read
             </Button>
           )}

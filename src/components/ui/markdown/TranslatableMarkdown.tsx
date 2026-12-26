@@ -49,7 +49,7 @@ export function TranslatableMarkdown(props: Props) {
             size="sm"
             icon={Languages}
             onClick={toggleTranslation}
-            disabled={isTranslating}
+            isBusy={isTranslating}
             className="-ml-3.5"
           >
             {getButtonLabel()}

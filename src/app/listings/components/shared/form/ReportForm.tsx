@@ -4,7 +4,7 @@ import { type FocusEventHandler, type ReactNode, type SubmitEventHandler } from 
 import { useFormContext, useWatch } from 'react-hook-form'
 import { type RenderedCustomField } from '@/app/listings/components/shared/CustomFieldRenderer'
 import { RatingField } from '@/app/listings/components/shared/fields/RatingField'
-import { AsideLayout, Section } from '@/components/ui'
+import { AsideLayout, LockableFieldset, Section } from '@/components/ui'
 import { api } from '@/lib/api'
 import { preventFieldEnterSubmit } from './preventFieldEnterSubmit'
 import { getReportErrors } from './report-errors'
@@ -60,7 +60,7 @@ export function ReportForm(props: Props) {
     >
       <h1 className="text-title">{props.title}</h1>
       {props.notice && <div className="mt-1">{props.notice}</div>}
-      <fieldset disabled={props.isLocked} className="mt-5 min-w-0">
+      <LockableFieldset isLocked={props.isLocked} className="mt-5 min-w-0">
         <AsideLayout
           isAsideAtBottom
           aside={
@@ -97,7 +97,7 @@ export function ReportForm(props: Props) {
             {settings.length === 0 && props.settingsFallback}
           </div>
         </AsideLayout>
-      </fieldset>
+      </LockableFieldset>
     </form>
   )
 }

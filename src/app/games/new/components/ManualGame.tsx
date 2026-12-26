@@ -4,7 +4,7 @@ import { type AddingGame } from '@/app/games/new/useAddGame'
 import { AdultContentField } from '@/components/games/AdultContentField'
 import { getImageAddressError } from '@/components/games/images/game-image'
 import { GameImageField } from '@/components/games/images/GameImageField'
-import { AsideLayout, Autocomplete, Button, Card, Input } from '@/components/ui'
+import { AsideLayout, Autocomplete, Button, Card, Input, LockableFieldset } from '@/components/ui'
 import { api } from '@/lib/api'
 import { type RouterOutput } from '@/types/trpc'
 import { canUseAnyGameImageUrl } from '@/utils/game-image-access'
@@ -96,7 +96,7 @@ export function ManualGame(props: Props) {
       {props.tabs}
       <Card>
         <form id={formId} noValidate onSubmit={handleSubmit}>
-          <fieldset disabled={props.adding.isPending} className="min-w-0 space-y-6">
+          <LockableFieldset isLocked={props.adding.isPending} className="min-w-0 space-y-6">
             <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
               <div>
                 <label htmlFor={`${formId}-title`} className="mb-2 block font-medium">
@@ -165,7 +165,7 @@ export function ManualGame(props: Props) {
               onChange={setIsErotic}
               disabled={props.adding.isPending}
             />
-          </fieldset>
+          </LockableFieldset>
         </form>
       </Card>
     </AsideLayout>
