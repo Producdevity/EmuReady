@@ -30,7 +30,7 @@ export function WaitingRow(props: Props) {
     <ListRow
       href={props.href}
       title={props.title}
-      detail={detail}
+      detail={<span className="block min-h-5 max-sm:min-h-10">{detail}</span>}
       leading={<IconTile icon={props.icon} />}
       trailing={
         <>

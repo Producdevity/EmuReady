@@ -40,9 +40,8 @@ export default function AdminPerformanceClientPage() {
     { placeholderData: (previous) => previous },
   )
   const entries = useMemo(() => query.data?.map(toRatingEntry), [query.data])
-  const stats = api.performanceScales.stats.useQuery(undefined, {
-    enabled: hasPermission(viewer?.permissions, PERMISSIONS.VIEW_STATISTICS),
-  })
+  const canViewStatistics = hasPermission(viewer?.permissions, PERMISSIONS.VIEW_STATISTICS)
+  const stats = api.performanceScales.stats.useQuery(undefined, { enabled: canViewStatistics })
   const deleteRating = api.performanceScales.delete.useMutation()
   const [replacing, setReplacing] = useState<RatingEntry | null>(null)
 
@@ -51,11 +50,13 @@ export default function AdminPerformanceClientPage() {
       title="Ratings"
       noun="rating"
       facts={
-        stats.data && [
-          { value: stats.data.total, label: pluralize('rating', stats.data.total) },
-          { value: stats.data.withListings, label: 'with reports' },
-          { value: stats.data.withoutListings, label: 'without reports' },
-        ]
+        (viewer && !canViewStatistics) || stats.isError
+          ? undefined
+          : [
+              { value: stats.data?.total, label: pluralize('rating', stats.data?.total) },
+              { value: stats.data?.withListings, label: 'with reports' },
+              { value: stats.data?.withoutListings, label: 'without reports' },
+            ]
       }
       entries={entries}
       query={query}

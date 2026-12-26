@@ -27,7 +27,7 @@ export function RejectReasons(props: Props) {
       >
         Choose a reason to reject
       </h3>
-      <ul className="inset-lines rounded-list bg-card-face shadow-raised">
+      <ul className="inset-lines rounded-list bg-card-face shadow-raised [--line-inset:1rem]">
         {props.reasons.map((reason, index) => (
           <li key={reason} className="first:rounded-t-[inherit] last:rounded-b-[inherit]">
             <button

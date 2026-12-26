@@ -40,6 +40,7 @@ import {
   FilterSelect,
   RatingMark,
   SegmentedControl,
+  Skeleton,
   useConfirmDialog,
 } from '@/components/ui'
 import { REPORT_KINDS, reportHref } from '@/data/report-kinds'
@@ -113,7 +114,7 @@ const hasWarning = (report: PendingReport) =>
   getHighestReviewRiskSeverity(getReviewRiskGroups(report)) !== null
 
 function withCount(label: string, count: number | undefined) {
-  return count === undefined ? label : `${label} ${count.toLocaleString('en')}`
+  return `${label} ${count?.toLocaleString('en') ?? '...'}`
 }
 
 export function PendingReportsAdminPage<
@@ -132,6 +133,8 @@ export function PendingReportsAdminPage<
   const gameStatsQuery = api.games.stats.useQuery(undefined, {
     enabled: canViewStatistics && canApproveGames,
   })
+  const showsStatistics = canViewStatistics || !state.currentUser
+  const isCountingGames = !state.currentUser || gameStatsQuery.isLoading
   const pendingGames = gameStatsQuery.data?.pending ?? 0
   const sortSelect = useSortSelect(table, state.sortFields)
   const router = useRouter()
@@ -238,20 +241,24 @@ export function PendingReportsAdminPage<
       title={reportType === 'pc' ? 'PC approvals' : 'Handheld approvals'}
       isHeaderHiddenOnPhone={openEntry.openId !== null}
       subtitle={
-        pendingGames > 0 && (
-          <span className="flex items-start gap-2.5">
-            <Gamepad2 aria-hidden className="mt-0.5 size-5 shrink-0 text-warning" />
-            <span>
-              {`${formatCountLabel('game', pendingGames)} ${pendingGames === 1 ? 'is' : 'are'} waiting for review. Approve a game before its reports. `}
-              <Link href={ADMIN_ROUTES.GAME_APPROVALS} className="text-accent hover:underline">
-                View games
-              </Link>
+        isCountingGames ? (
+          <Skeleton className="my-1 h-10 w-157 max-w-full sm:h-4" />
+        ) : (
+          pendingGames > 0 && (
+            <span className="flex items-start gap-2.5">
+              <Gamepad2 aria-hidden className="mt-0.5 size-5 shrink-0 text-warning" />
+              <span>
+                {`${formatCountLabel('game', pendingGames)} ${pendingGames === 1 ? 'is' : 'are'} waiting for review. Approve a game before its reports. `}
+                <Link href={ADMIN_ROUTES.GAME_APPROVALS} className="text-accent hover:underline">
+                  View games
+                </Link>
+              </span>
             </span>
-          </span>
+          )
         )
       }
       facts={
-        canViewStatistics
+        showsStatistics
           ? [
               { value: pending, label: 'pending' },
               { value: props.stats.data?.approved, label: 'approved' },
@@ -263,7 +270,7 @@ export function PendingReportsAdminPage<
         <SegmentedControl
           label="Show"
           options={[
-            { value: 'all', label: withCount('All', pending) },
+            { value: 'all', label: showsStatistics ? withCount('All', pending) : 'All' },
             { value: 'risky', label: withCount('With a warning', pendingRisky) },
           ]}
           value={isRiskOnly ? 'risky' : 'all'}

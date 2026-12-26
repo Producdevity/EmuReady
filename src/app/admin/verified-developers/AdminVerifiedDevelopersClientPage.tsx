@@ -41,7 +41,7 @@ const getName = (row: Row) => row.user.name ?? row.user.email
 const TITLE_COLUMN: AdminTitleColumn<Row> = {
   key: 'user',
   label: 'Developer',
-  width: 13,
+  width: 14,
   grow: 1,
   sortField: 'user.name',
   getTitle: (row) => ({
@@ -64,7 +64,7 @@ const COLUMNS: AdminColumn<Row>[] = [
   {
     key: 'notes',
     label: 'Note',
-    width: 12,
+    width: 10,
     grow: 1,
     render: (row) => row.notes,
   },

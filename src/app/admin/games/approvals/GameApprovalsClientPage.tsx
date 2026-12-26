@@ -221,13 +221,23 @@ export default function GameApprovalsClientPage() {
         }
         renderRow={(game) => ({
           title: game.title,
-          detail: `${game.system.name}, ${game.submitter?.name ?? 'no user'}`,
+          detail: (
+            <>
+              {`${game.system.name}, ${game.submitter?.name ?? 'no user'}`}
+              {game.submittedAt && (
+                <span className="sm:hidden">
+                  {', '}
+                  <LocalizedDate date={game.submittedAt} format="timeAgo" />
+                </span>
+              )}
+            </>
+          ),
           leading: <GameCover game={game} />,
           trailing: (
             <>
               {game.isErotic && <Badge variant="danger">18+</Badge>}
               {game.submittedAt && (
-                <span className="text-sm text-soft">
+                <span className="text-sm text-soft max-sm:hidden">
                   <LocalizedDate date={game.submittedAt} format="timeAgo" />
                 </span>
               )}

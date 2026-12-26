@@ -14,7 +14,7 @@ export function AdminTableGrid<TRow>(props: AdminTableProps<TRow>) {
       <table className="block text-[0.9375rem]" style={{ minWidth: layout.minWidth }}>
         <caption className="sr-only">{props.label}</caption>
         <thead className="block">
-          <tr className="grid min-h-10 items-center px-5" style={layout.row}>
+          <tr className="grid min-h-10 items-center px-4 desk:px-5" style={layout.row}>
             {headers.map((column) => (
               <AdminColumnHeader key={column.key} column={column} sort={props.sort} />
             ))}
@@ -29,7 +29,7 @@ export function AdminTableGrid<TRow>(props: AdminTableProps<TRow>) {
           {props.rows.map((row) => (
             <tr
               key={props.getKey(row)}
-              className="grid min-h-16.5 items-center px-5 py-2 first:rounded-t-[inherit] last:rounded-b-[inherit] hover:bg-accent/5"
+              className="grid min-h-16.5 items-center px-4 py-2 desk:px-5 first:rounded-t-[inherit] last:rounded-b-[inherit] hover:bg-accent/5"
               style={layout.row}
             >
               <td className="min-w-0">

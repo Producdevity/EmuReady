@@ -42,9 +42,9 @@ export function AdminPage(props: AdminPageProps) {
             <div className="min-w-0">
               <h1 className="text-title wrap-anywhere">{props.title}</h1>
               {props.subtitle && (
-                <p className={cn('mt-1 wrap-anywhere text-soft', hiddenOnPhone)}>
+                <div className={cn('mt-1 wrap-anywhere text-soft', hiddenOnPhone)}>
                   {props.subtitle}
-                </p>
+                </div>
               )}
             </div>
           </div>
