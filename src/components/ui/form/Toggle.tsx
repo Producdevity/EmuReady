@@ -36,24 +36,17 @@ export function Toggle(props: Props & Name & { 'aria-describedby'?: string }) {
       aria-labelledby={props['aria-labelledby']}
       aria-describedby={props['aria-describedby']}
       className={cn(
-        'relative shrink-0 touch-area cursor-pointer rounded-full bg-well shadow-sunken contrast-line disabled:cursor-not-allowed disabled:bg-ink/5 disabled:shadow-none',
+        'relative shrink-0 touch-area cursor-pointer rounded-full bg-well shadow-sunken contrast-line disabled:cursor-not-allowed disabled:opacity-72',
         styles.track,
         sizeClasses[props.size ?? 'md'],
         props.label === undefined && props.className,
       )}
     >
-      {!props.disabled && <span className={cn(styles.fill, 'bg-fill-face shadow-switch-on')} />}
-      <SwitchPrimitive.Thumb
-        className={cn(
-          styles.thumb,
-          'bg-knob-face shadow-knob data-disabled:bg-soft/50 data-disabled:bg-none data-disabled:shadow-none',
-        )}
-      >
-        {!props.disabled && (
-          <span className={styles.dish}>
-            <span className={styles.dot} />
-          </span>
-        )}
+      <span className={cn(styles.fill, 'bg-fill-face shadow-switch-on')} />
+      <SwitchPrimitive.Thumb className={cn(styles.thumb, 'bg-knob-face shadow-knob')}>
+        <span className={styles.ring}>
+          <span className={styles.dot} />
+        </span>
       </SwitchPrimitive.Thumb>
     </SwitchPrimitive.Root>
   )

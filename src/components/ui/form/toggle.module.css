@@ -56,12 +56,12 @@
   left: calc(var(--gap) + var(--travel) - 5px);
 }
 
-.dish {
+.ring {
   display: grid;
   place-items: center;
-  width: calc(var(--thumb) * 0.7);
+  width: calc(var(--thumb) * 0.73);
   aspect-ratio: 1;
-  background: var(--dish);
+  border: calc(var(--thumb) * 0.077) solid var(--dish);
   border-radius: 50%;
 }
 
