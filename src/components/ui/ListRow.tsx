@@ -19,7 +19,7 @@ export function ListRow(props: Props) {
   const content = (
     <>
       {props.leading}
-      <span className="min-w-0 flex-1 large-text:min-w-1/2">
+      <span className="min-w-0 flex-1 large-text:min-w-2/3">
         <span className="block font-semibold wrap-anywhere">{props.title}</span>
         {props.detail && <span className="block text-sm text-soft">{props.detail}</span>}
       </span>

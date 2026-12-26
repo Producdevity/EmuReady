@@ -36,7 +36,7 @@ export function LeadEmulator(props: Props) {
       )}
     >
       <span className="grid grid-cols-1 gap-4">
-        <span className="flex items-center gap-3.5">
+        <span className="flex items-center gap-3.5 large-text:flex-col large-text:items-start">
           <EmulatorLogo name={emulator.name} logo={emulator.logo} size="lg" className="size-15" />
           <span className="min-w-0">
             <span className="block text-[1.375rem] leading-7 font-semibold wrap-anywhere">

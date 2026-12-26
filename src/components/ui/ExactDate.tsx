@@ -13,7 +13,7 @@ interface Props {
 export function ExactDate(props: Props) {
   return (
     <Tooltip>
-      <TooltipTrigger className="cursor-default">
+      <TooltipTrigger className="cursor-default text-left">
         <LocalizedDate {...props} />
       </TooltipTrigger>
       <TooltipContent>

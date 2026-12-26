@@ -25,7 +25,7 @@ export const buttonVariants = cva(
           'bg-delete-top text-white shadow-delete active:bg-delete-shade',
         ),
         ghost: 'contrast-line hover:bg-accent-soft active:bg-accent-soft aria-pressed:text-accent',
-        link: 'text-accent underline-offset-4 hover:underline unavailable:bg-transparent',
+        link: 'text-left text-accent underline-offset-4 hover:underline unavailable:bg-transparent',
       },
       size: {
         sm: "h-10 gap-1.5 rounded-lg px-3.5 text-[0.9375rem] large-text:h-auto large-text:min-h-10 [&_svg:not([class*='size-'])]:size-4",

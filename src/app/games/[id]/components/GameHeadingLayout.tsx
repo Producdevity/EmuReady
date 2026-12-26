@@ -13,11 +13,17 @@ interface Props {
 
 export function GameHeadingLayout(props: Props) {
   return (
-    <header className="mb-6 grid grid-cols-[auto_minmax(0,1fr)] items-start gap-x-5 gap-y-3 desk:grid-cols-[auto_minmax(0,1fr)_auto] desk:grid-rows-[auto_1fr] desk:gap-x-6.5">
+    <header className="mb-6 grid grid-cols-[auto_minmax(0,1fr)] large-text:grid-cols-1 items-start gap-x-5 gap-y-3 desk:grid-cols-[auto_minmax(0,1fr)_auto] desk:grid-rows-[auto_1fr] desk:gap-x-6.5">
       {props.title === null ? (
-        <Skeleton className="row-span-2 aspect-3/4 w-24 rounded-cover desk:w-40" />
+        <Skeleton className="row-span-2 large-text:row-span-1 aspect-3/4 w-24 rounded-cover desk:w-40" />
       ) : (
-        <Cover title={props.title} src={props.cover} size="page" preload className="row-span-2" />
+        <Cover
+          title={props.title}
+          src={props.cover}
+          size="page"
+          preload
+          className="row-span-2 large-text:row-span-1"
+        />
       )}
       <div className="min-w-0">
         {props.title === null ? (
@@ -32,7 +38,7 @@ export function GameHeadingLayout(props: Props) {
       <div className="flex gap-3 empty:hidden max-desk:grid max-desk:grid-cols-[max-content] max-desk:gap-2 desk:pt-2.5">
         {props.actions}
       </div>
-      <div className="max-desk:col-span-2 max-desk:mt-2.5 desk:col-span-2">{props.children}</div>
+      <div className="max-desk:col-span-full max-desk:mt-2.5 desk:col-span-2">{props.children}</div>
     </header>
   )
 }

@@ -27,7 +27,7 @@ export function RatedRow(props: Props) {
         href={props.href}
         aria-current={props.isCurrent ? 'page' : undefined}
         className={cn(
-          'flex min-h-16.5 items-center gap-3.5 px-4 py-2.5 transition-colors desk:px-5',
+          'flex min-h-16.5 items-center gap-3.5 px-4 py-2.5 transition-colors max-[22rem]:gap-2.5 max-[22rem]:px-3 desk:px-5',
           props.isCurrent ? 'bg-accent/10 text-accent' : 'hover:bg-accent/5',
         )}
       >

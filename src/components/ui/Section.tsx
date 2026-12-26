@@ -13,7 +13,7 @@ export function Section(props: Props) {
 
   return (
     <section id={props.id} aria-labelledby={titleId} className={props.className}>
-      <header className="mb-4 print:break-after-avoid flex flex-wrap items-center gap-x-4 gap-y-2.5 not-large-text:has-[>a]:flex-nowrap [&>a]:shrink-0">
+      <header className="mb-4 print:break-after-avoid flex flex-wrap items-center gap-x-4 gap-y-2.5 not-large-text:has-[>a]:flex-nowrap not-large-text:[&>a]:shrink-0">
         <h2 id={titleId} className="mr-auto text-section">
           {props.title}
         </h2>

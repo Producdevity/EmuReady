@@ -31,7 +31,7 @@ export function AppHero(props: Props) {
   return (
     <div className="grid grid-cols-1 items-center gap-x-12 gap-y-6.5 desk:grid-cols-[minmax(0,1fr)_minmax(0,1.08fr)]">
       <div>
-        <h1 className="text-hero text-[2.125rem]/[2.375rem] desk:text-[2.875rem]/[3.125rem]">
+        <h1 className="text-hero text-[min(2.125rem,19vw)]/[1.12] desk:text-[2.875rem]/[3.125rem]">
           EmuReady for Android
         </h1>
         <p className="mt-3.5 text-lg">
