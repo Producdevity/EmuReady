@@ -20,7 +20,7 @@ export function PaginationButton(props: Props) {
       disabled={props.disabled}
       onClick={props.onClick}
       className={cn(
-        'min-w-11.5 px-2.5 tabular-nums aria-[current]:bg-well aria-[current]:bg-none aria-[current]:text-accent aria-[current]:shadow-sunken max-desk:min-w-9.5 max-desk:px-1.5',
+        'min-w-11.5 px-2.5 tabular-nums aria-[current]:bg-well aria-[current]:text-accent aria-[current]:shadow-sunken max-desk:min-w-9.5 max-desk:px-1.5',
         props.className,
       )}
     >

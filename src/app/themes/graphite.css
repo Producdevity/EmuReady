@@ -11,7 +11,6 @@
   --accent: #9db0ff;
   --accent-soft: rgb(157 176 255 / 0.07);
   --fill: #4a62f0;
-  --fill-pressed: #354ac6;
   --on-fill: #ffffff;
   --dot: #3f4757;
   --success: #35e08a;
@@ -24,12 +23,6 @@
 
   --card-face: linear-gradient(150deg, #262b36, #20252e);
   --knob-face: linear-gradient(145deg, #3d4555, #2f3642 50%, #272d37);
-  --key-face: linear-gradient(
-    145deg,
-    rgb(255 255 255 / 0.075),
-    rgb(255 255 255 / 0.035) 50%,
-    rgb(255 255 255 / 0.01)
-  );
   --fill-face: linear-gradient(145deg, #5269f2, #4a62f0 50%, #4058e0);
 
   --rim-light: rgb(255 255 255 / 0.075);
@@ -43,6 +36,16 @@
   --float-far: rgb(0 0 0 / 0.6);
   --fill-rim-light: rgb(255 255 255 / 0.17);
   --fill-rim-shade: rgb(0 0 34 / 0.26);
+
+  --pad: #282d38;
+  --side-light: rgb(255 255 255 / 0.085);
+  --side-light-soft: rgb(255 255 255 / 0.05);
+  --side-shade: rgb(0 0 0 / 0.42);
+  --side-shade-soft: rgb(0 0 0 / 0.36);
+  --side-shade-far: rgb(0 0 0 / 0.26);
+  --main-top: #465ee9;
+  --main-light: #7d90f8;
+  --main-shade: #2436a8;
 
   --rating-perfect: #35e08a;
   --rating-great: #a6e34a;

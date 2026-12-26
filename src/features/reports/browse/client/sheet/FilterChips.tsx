@@ -1,7 +1,7 @@
 import { X } from 'lucide-react'
 import { useState } from 'react'
 import { Button } from '@/components/ui'
-import { pressMotionClassName } from '@/components/ui/key-surface'
+import { buttonSurfaceClassName, pressMotionClassName } from '@/components/ui/key-surface'
 import {
   type ActiveGroup,
   getActiveGroups,
@@ -72,7 +72,7 @@ export function FilterChips(props: Props) {
   return (
     <ul
       aria-label="Active filters"
-      className="-mx-(--page-side) flex scrollbar-hide items-center gap-2.5 overflow-x-auto px-(--page-side) py-1.5"
+      className="-mx-(--page-side) -mt-1 -mb-3.5 flex scrollbar-hide items-center gap-2.5 overflow-x-auto px-(--page-side) pt-2.5 pb-5"
     >
       {groups.map((group) => (
         <li
@@ -92,8 +92,9 @@ export function FilterChips(props: Props) {
                   aria-label={`Remove ${label}`}
                   onClick={() => controls.change(value.filtersWithout, value.eventWithout)}
                   className={cn(
+                    buttonSurfaceClassName,
                     pressMotionClassName,
-                    'inline-flex cursor-pointer items-center gap-2 rounded-lg bg-key-face pr-2.5 pl-3.5 text-[0.9375rem] font-medium whitespace-nowrap shadow-low contrast-line active:bg-well active:bg-none active:shadow-sunken',
+                    'inline-flex cursor-pointer items-center gap-2 rounded-lg pr-2.5 pl-3.5 text-[0.9375rem] font-medium whitespace-nowrap',
                     group.values.length > 1 ? 'h-9' : 'h-11',
                   )}
                 >

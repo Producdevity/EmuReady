@@ -15,7 +15,7 @@ export function Toaster() {
           title: 'font-medium!',
           description: 'text-on-toast/80!',
           actionButton: 'rounded-lg! bg-on-toast! text-toast! font-semibold!',
-          closeButton: 'border-0! bg-surface! text-ink! shadow-low!',
+          closeButton: 'border-0! bg-surface! text-ink! shadow-toast!',
         },
       }}
     />

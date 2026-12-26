@@ -30,7 +30,7 @@ export function HeaderNav() {
               getChoiceItemClassName(isCurrent),
               'desk:px-2.5 xl:px-3',
               'focus-visible:-outline-offset-3',
-              isCurrent && 'bg-knob-face shadow-low',
+              isCurrent && 'bg-pad shadow-pad',
             )}
           >
             {item.label}

@@ -72,7 +72,7 @@ export function DecisionBar(props: Props) {
             aria-expanded={bar.reasons.length > 0 ? bar.isRejecting : undefined}
             className={cn(
               buttonClassName,
-              bar.isRejecting && 'bg-well bg-none shadow-sunken hover:shadow-sunken',
+              bar.isRejecting && 'bg-well shadow-sunken hover:shadow-sunken',
             )}
           >
             Reject

@@ -27,13 +27,16 @@
   --color-accent: var(--accent);
   --color-accent-soft: var(--accent-soft);
   --color-fill: var(--fill);
-  --color-fill-pressed: var(--fill-pressed);
+  --color-pad: var(--pad);
+  --color-main-top: var(--main-top);
+  --color-main-shade: var(--main-shade);
+  --color-delete-top: var(--delete-top);
+  --color-delete-shade: var(--delete-shade);
   --color-on-fill: var(--on-fill);
   --color-dot: var(--dot);
   --color-success: var(--success);
   --color-warning: var(--warning);
   --color-danger: var(--danger);
-  --color-danger-pressed: var(--danger-pressed);
   --color-overlay: var(--overlay);
   --color-toast: var(--toast);
   --color-on-toast: var(--on-toast);
@@ -60,10 +63,7 @@
 
   --background-image-card-face: var(--card-face);
   --background-image-knob-face: var(--knob-face);
-  --background-image-key-face: var(--key-face);
-  --background-image-key-solid: var(--key-face), linear-gradient(var(--ground), var(--ground));
   --background-image-fill-face: var(--fill-face);
-  --background-image-danger-face: var(--danger-face);
   --background-image-switch-off:
     radial-gradient(
       circle closest-side,
@@ -73,20 +73,22 @@
     var(--knob-face);
   --background-image-switch-on: linear-gradient(145deg, #ffffff, #eef1f8);
 
-  --shadow-key:
-    inset 2px 2px 5px var(--rim-light), inset -4px -4px 8px var(--rim-shade),
-    -4px -4px 8px var(--glow), 3px 4px 8px var(--shade), 8px 10px 20px var(--far-shade);
-  --shadow-key-hover:
-    inset 2px 2px 5px var(--rim-light), inset -4px -4px 8px var(--rim-shade),
-    -5px -5px 10px var(--glow), 4px 5px 10px var(--shade), 10px 13px 26px var(--far-shade);
-  --shadow-fill:
-    inset 3px 3px 7px var(--fill-rim-light), inset -3px -4px 9px var(--fill-rim-shade),
-    -4px -4px 8px var(--glow), 3px 4px 8px var(--shade), 8px 10px 20px var(--far-shade);
-  --shadow-fill-pressed:
-    inset 2px 4px 9px rgb(0 0 20 / 0.36), inset -1px -1px 3px rgb(255 255 255 / 0.16);
-  --shadow-low:
-    inset 1px 1px 2px var(--rim-light), inset -2px -2px 4px var(--rim-shade),
-    -2px -2px 4px var(--glow), 2px 2px 5px var(--shade);
+  --shadow-button: var(--button-sides);
+  --shadow-button-hover: var(--button-slope), 8px 10px 18px var(--side-shade-far);
+  --shadow-button-pressed:
+    inset 1px 1px 1.5px var(--side-shade), inset 3px 3px 6px var(--side-shade-soft),
+    inset -1px -1px 1.5px var(--side-light), inset -3px -3px 5px var(--side-light-soft);
+  --shadow-main:
+    -1px -1px 1px var(--main-light), 1px 1px 1px var(--main-shade),
+    2px 2px 3px color-mix(in srgb, var(--main-shade) 55%, transparent), var(--button-sides);
+  --shadow-delete:
+    -1px -1px 1px var(--delete-light), 1px 1px 1px var(--delete-shade),
+    2px 2px 3px color-mix(in srgb, var(--delete-shade) 55%, transparent), var(--button-sides);
+  --shadow-filled-pressed: inset 2px 3px 7px rgb(0 0 30 / 0.4);
+  --shadow-pad:
+    -1px -1px 1.5px var(--side-light), -2px -2px 3.5px var(--side-light-soft),
+    1px 1px 1.5px var(--side-shade), 2px 2px 4px var(--side-shade-soft),
+    3px 4px 7px var(--side-shade-far);
   --shadow-raised:
     inset 2px 2px 4px var(--rim-light),
     inset -2px -2px 5px color-mix(in srgb, var(--rim-shade) 60%, transparent),
@@ -213,6 +215,12 @@
 :root {
   --page-side: 1rem;
   --header-height: 4.5rem;
+  /* The sides of a button: lit at the top left, in shade at the bottom right. */
+  --button-slope:
+    -1px -1px 1.5px var(--side-light), -3px -3px 5px var(--side-light-soft),
+    1px 1px 1.5px var(--side-shade), 3px 3px 5px var(--side-shade-soft);
+  --button-sides: var(--button-slope), 5px 6px 10px var(--side-shade-far);
+
   --hero-size: 2.5rem;
   --hero-line: 2.75rem;
   --title-size: 1.75rem;

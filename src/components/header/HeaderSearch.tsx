@@ -43,7 +43,9 @@ export function HeaderSearch() {
           ref={fieldRef}
           location="navbar"
           results="floating"
-          rightIcon={<KeyHint name="Ctrl K" className="h-6 px-2 max-[90rem]:hidden" />}
+          rightIcon={
+            <KeyHint name="Ctrl K" className="h-6 bg-pad px-2 shadow-pad max-[90rem]:hidden" />
+          }
           onEscape={returnFocus}
           inputClassName="min-[90rem]:pr-21"
           className="ml-auto w-full max-w-115 max-xl:hidden"
