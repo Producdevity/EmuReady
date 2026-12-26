@@ -2,7 +2,7 @@
 
 import { Gamepad2 } from 'lucide-react'
 import { useState } from 'react'
-import { Button } from '@/components/ui'
+import { Button, StableLabel } from '@/components/ui'
 import { getDeviceNames } from '@/features/reports/browse/client/hardware/device-names'
 import { MyDevicesDialog } from '@/features/reports/browse/client/my-devices/MyDevicesDialog'
 import { useMyDevices } from '@/hooks/useMyDevices'
@@ -22,7 +22,12 @@ export function HeaderMyDevice() {
       >
         <Gamepad2 aria-hidden />
         <span className="max-w-40 truncate max-xl:hidden">
-          {names ?? (myDevices.isPending ? 'My device' : 'Choose your device')}
+          {names ?? (
+            <StableLabel
+              label={myDevices.isPending ? 'My device' : 'Choose your device'}
+              labels={['My device', 'Choose your device']}
+            />
+          )}
         </span>
       </Button>
       <MyDevicesDialog myDevices={myDevices} open={isOpen} onClose={() => setIsOpen(false)} />

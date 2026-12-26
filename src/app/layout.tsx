@@ -7,6 +7,7 @@ import ConsentSync from '@/components/ConsentSync'
 import CookieConsent from '@/components/CookieConsent'
 import Footer from '@/components/footer/Footer'
 import GoogleTag from '@/components/GoogleTag'
+import { AccountCheck } from '@/components/header/AccountCheck'
 import { Header } from '@/components/header/Header'
 import PageViewTracker from '@/components/PageViewTracker'
 import Providers from '@/components/Providers'
@@ -34,6 +35,7 @@ export default function RootLayout(props: PropsWithChildren) {
   return (
     <html lang="en" className={hostGrotesk.variable} suppressHydrationWarning>
       <body className="flex min-h-dvh flex-col wrap-break-word antialiased">
+        <AccountCheck />
         {env.ENABLE_ANALYTICS && env.GA_ID && (
           <>
             <GoogleTag />

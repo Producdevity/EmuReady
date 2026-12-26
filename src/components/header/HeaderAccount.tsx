@@ -1,14 +1,15 @@
 'use client'
 
-import { SignInButton, SignUpButton, UserButton, useUser } from '@clerk/nextjs'
+import { UserButton, useUser } from '@clerk/nextjs'
 import { LayoutDashboard, Newspaper, PenLine, UserRound } from 'lucide-react'
 import NotificationCenter from '@/components/notifications/NotificationCenter'
-import { Button, Skeleton } from '@/components/ui'
+import { Skeleton } from '@/components/ui'
 import useMounted from '@/hooks/useMounted'
 import { useThemeSwitch } from '@/hooks/useThemeSwitch'
 import { roleIncludesRole } from '@/utils/permission-system'
 import { Role } from '@orm'
 import { useMyRole } from './useMyRole'
+import { VisitorButtons } from './VisitorButtons'
 
 export function HeaderAccount() {
   const { user, isLoaded } = useUser()
@@ -16,30 +17,21 @@ export function HeaderAccount() {
   const theme = useThemeSwitch()
   const role = useMyRole()
 
-  if (!mounted || !isLoaded) return <Skeleton className="size-9.5 rounded-full" />
-
-  if (!user) {
+  if (!mounted || !isLoaded) {
     return (
       <>
-        <Button
-          variant="secondary"
-          size="icon"
-          className="max-desk:hidden"
-          aria-label={theme.label}
-          title={theme.label}
-          onClick={theme.switchTheme}
-        >
-          <theme.icon aria-hidden />
-        </Button>
-        <SignInButton>
-          <Button variant="secondary">Sign in</Button>
-        </SignInButton>
-        <SignUpButton>
-          <Button className="max-desk:hidden">Sign up</Button>
-        </SignUpButton>
+        <div className="contents in-data-account:hidden">
+          <VisitorButtons />
+        </div>
+        <div className="hidden in-data-account:contents">
+          <Skeleton className="size-11.5 rounded-control" />
+          <Skeleton className="size-9.5 rounded-full max-desk:hidden" />
+        </div>
       </>
     )
   }
+
+  if (!user) return <VisitorButtons />
 
   return (
     <>
