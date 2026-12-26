@@ -39,10 +39,13 @@ export function useProfileStates(
     profile: { detail: profile ? (profile.name ?? undefined) : LOADING_DETAIL },
     reports: {
       count: kinds?.reduce((sum, kind) => sum + kind.total, 0),
-      detail: joinDetails([
-        counted('rejected', reportsWith(ApprovalStatus.REJECTED)),
-        counted('waiting', reportsWith(ApprovalStatus.PENDING)),
-      ]),
+      detail: reports
+        ? joinDetails([
+            `${reportsWith(ApprovalStatus.APPROVED)} approved`,
+            counted('rejected', reportsWith(ApprovalStatus.REJECTED)),
+            counted('waiting', reportsWith(ApprovalStatus.PENDING)),
+          ])
+        : LOADING_DETAIL,
     },
     bookmarks: {
       count:

@@ -3,6 +3,7 @@
 import { useSearchParams } from 'next/navigation'
 import { useState } from 'react'
 import { Button } from '@/components/ui'
+import { api } from '@/lib/api'
 import { type ListingType } from '@/schemas/common'
 import { AddReportForm } from './AddReportForm'
 import { AddReportSkeleton } from './AddReportSkeleton'
@@ -39,9 +40,11 @@ export function NewReport(props: Props) {
   }
 
   const last = useLastReports()
+  // The choice of a saved PC would push the fields down when it comes later.
+  const presets = api.pcListings.presets.get.useQuery({})
   // The form keeps the reports it started with, also when a newer one is loaded later.
   const [lastReports, setLastReports] = useState<LastReports | null>(null)
-  if (!lastReports && !last.isLoading) setLastReports(last.reports)
+  if (!lastReports && !last.isLoading && !presets.isLoading) setLastReports(last.reports)
   if (!lastReports) return <AddReportSkeleton />
 
   const isOffered =

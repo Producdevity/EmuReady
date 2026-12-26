@@ -1,4 +1,5 @@
 import { ChevronRight } from 'lucide-react'
+import { Skeleton } from '@/components/ui'
 import { type ActiveGroup } from '@/features/reports/browse/client/filters/active-filters'
 import { type FilterSummary } from '@/features/reports/browse/client/filters/useFilterSummary'
 import { type ReportFilterControls } from '@/features/reports/browse/client/filters/useReportFilters'
@@ -51,6 +52,12 @@ export function HandheldRows(props: Props) {
             <ChevronRight aria-hidden className="size-4.5" />
           </span>
         </button>
+      )}
+      {myDevices.devices.length === 0 && !controls.hasNoDevices && (
+        <div className="flex min-h-14.5 flex-col justify-center gap-2 px-5">
+          <Skeleton className="h-3 w-24" />
+          <Skeleton className="h-3 w-36" />
+        </div>
       )}
       {myDevices.devices.length > 0 && (
         <FilterSwitch
