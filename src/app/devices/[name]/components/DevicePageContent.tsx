@@ -2,6 +2,7 @@ import { notFound, permanentRedirect } from 'next/navigation'
 import { getDeviceDescription } from '@/app/devices/[name]/device-description'
 import { PageWithMetadata } from '@/components/seo/PageWithMetadata'
 import { SavedListCheck } from '@/features/reports/browse/client/first-page/SavedListCheck'
+import { decodeText } from '@/features/reports/shared/address-params'
 import { breadcrumbData, devicePageData } from '@/lib/seo/structured-data'
 import { getFirstDevice } from '@/server/api/first-pages'
 import { getDeviceForSEO } from '@/server/db/seo-queries'
@@ -12,7 +13,7 @@ interface Props {
 }
 
 export async function DevicePageContent(props: Props) {
-  const requested = decodeURIComponent((await props.params).name)
+  const requested = decodeText((await props.params).name)
   const device = await getDeviceForSEO(requested)
   if (!device) notFound()
 

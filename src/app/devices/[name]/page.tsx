@@ -1,5 +1,6 @@
 import { type Metadata } from 'next'
 import { Suspense } from 'react'
+import { decodeText } from '@/features/reports/shared/address-params'
 import { generatePageMetadata } from '@/lib/seo/metadata'
 import { getDeviceForSEO } from '@/server/db/seo-queries'
 import { DevicePageContent } from './components/DevicePageContent'
@@ -12,7 +13,7 @@ interface Props {
 
 export async function generateMetadata(props: Props): Promise<Metadata> {
   const { name } = await props.params
-  const device = await getDeviceForSEO(decodeURIComponent(name))
+  const device = await getDeviceForSEO(decodeText(name))
   if (!device) return { title: 'Device not found', robots: { index: false } }
 
   return generatePageMetadata(

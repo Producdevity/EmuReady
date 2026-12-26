@@ -1,5 +1,6 @@
 import { type Metadata } from 'next'
 import { Suspense } from 'react'
+import { decodeText } from '@/features/reports/shared/address-params'
 import { generatePageMetadata } from '@/lib/seo/metadata'
 import { getEmulatorForSEO } from '@/server/db/seo-queries'
 import { EmulatorPageContent } from './components/EmulatorPageContent'
@@ -12,7 +13,7 @@ interface Props {
 
 export async function generateMetadata(props: Props): Promise<Metadata> {
   const { name } = await props.params
-  const emulator = await getEmulatorForSEO(decodeURIComponent(name))
+  const emulator = await getEmulatorForSEO(decodeText(name))
   if (!emulator) return { title: 'Emulator not found', robots: { index: false } }
 
   return generatePageMetadata(
