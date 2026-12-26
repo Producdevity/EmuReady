@@ -17,7 +17,7 @@ import {
   LayoutList,
   ListChecks,
   type LucideIcon,
-  Medal,
+  Award,
   Microchip,
   Monitor,
   PcCase,
@@ -174,7 +174,7 @@ const STAFF_GROUPS: AdminMenuGroup[] = [
       {
         href: ADMIN_ROUTES.BADGES,
         label: 'Badges',
-        icon: Medal,
+        icon: Award,
         access: { permission: PERMISSIONS.MANAGE_BADGES },
       },
       {
