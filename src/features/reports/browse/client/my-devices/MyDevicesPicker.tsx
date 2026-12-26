@@ -79,7 +79,7 @@ export function MyDevicesPicker(props: Props) {
   }
 
   function renderBody() {
-    if (optionsQuery.isError) {
+    if (optionsQuery.isLoadingError) {
       return <PanelError subject="Devices" onRetry={() => void optionsQuery.refetch()} />
     }
     if (optionsQuery.isPending) return <PanelSkeleton />

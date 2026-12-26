@@ -140,3 +140,13 @@ it('links to the devices of the profile when none is saved', () => {
     '/profile?tab=devices',
   )
 })
+
+it('moves to the last page when the chosen one no longer exists', () => {
+  mocks.query = 'scope=community&page=4'
+  mocks.feed.mockReturnValue({
+    data: { items: [], pagination: { page: 4, pages: 2, total: 30, limit: 20 } },
+  })
+  render(<FeedPage />)
+
+  expect(mocks.change).toHaveBeenCalledExactlyOnceWith('scope=community&page=2')
+})

@@ -214,7 +214,7 @@ export function NotificationInbox() {
           >
             {inboxQuery.isPending ? (
               <ListSkeleton rows={6} />
-            ) : inboxQuery.isError ? (
+            ) : inboxQuery.isLoadingError ? (
               <LoadError
                 title="Your notifications could not be loaded"
                 error={inboxQuery.error}

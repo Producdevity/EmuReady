@@ -59,7 +59,7 @@ export function ComparePicker(props: Props) {
         <PanelSearch label="Search devices" value={search} onChange={setSearch} />
       </header>
       <div className="min-h-0 flex-1 overflow-y-auto overscroll-contain scrollbar-native-thin pb-3">
-        {optionsQuery.isError ? (
+        {optionsQuery.isLoadingError ? (
           <PanelError subject="Devices" onRetry={() => void optionsQuery.refetch()} />
         ) : optionsQuery.isPending ? (
           <PanelSkeleton />

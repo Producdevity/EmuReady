@@ -26,7 +26,7 @@ interface Props {
 export function FoundGames(props: Props) {
   const { gamesQuery } = props
 
-  if (gamesQuery.isError) {
+  if (gamesQuery.isLoadingError) {
     return (
       <LoadError
         title="The games could not be loaded"

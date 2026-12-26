@@ -1,7 +1,7 @@
-import { render, screen } from '@testing-library/react'
+import { act, render, screen } from '@testing-library/react'
 import { type PropsWithChildren, type ReactNode } from 'react'
 import { expect, it, vi } from 'vitest'
-import { createApiWrapper } from '@/test/api'
+import { createApiWrapper, createTestQueryClient } from '@/test/api'
 import { ApprovalStatus } from '@orm'
 import { GameDetailsPage } from './GameDetailsPage'
 
@@ -74,4 +74,33 @@ it('shows the title and system that the server knows while the game loads', asyn
 
   game.resolve(byId())
   expect(await screen.findByRole('link', { name: 'GameCube' })).toBeInTheDocument()
+})
+
+it('keeps the game when it cannot be loaded again', async () => {
+  let isFailing = false
+  const queryClient = createTestQueryClient()
+  render(<GameDetailsPage gameId={gameId} />, {
+    wrapper: createApiWrapper(
+      {
+        'games.byId': () => {
+          if (isFailing) throw new Error('No connection')
+          return byId()
+        },
+        'gameReports.facets': facets,
+        'reportBrowse.reports': firstPage,
+      },
+      queryClient,
+    ),
+  })
+  await screen.findByRole('heading', { name: /Metroid Prime/ })
+
+  isFailing = true
+  await act(async () => {
+    await queryClient.invalidateQueries({ queryKey: [['games', 'byId']] })
+    await new Promise((resolve) => setTimeout(resolve, 0))
+  })
+
+  expect(queryClient.isFetching()).toBe(0)
+  expect(screen.getByRole('heading', { name: /Metroid Prime/ })).toBeInTheDocument()
+  expect(screen.queryByText('The game could not be loaded')).not.toBeInTheDocument()
 })

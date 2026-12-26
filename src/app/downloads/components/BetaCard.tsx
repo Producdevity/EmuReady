@@ -35,7 +35,7 @@ export function BetaCard(props: Props) {
         </h2>
         {releaseQuery.isPending || !isLoaded || (isSignedIn && accessQuery.isPending) ? (
           <Skeleton className="mt-3 h-24" />
-        ) : releaseQuery.isError || accessQuery.isError ? (
+        ) : releaseQuery.isLoadingError || accessQuery.isLoadingError ? (
           <LoadError
             title="The beta version could not be loaded"
             error={releaseQuery.error}

@@ -326,7 +326,7 @@ it('offers a new report for a rejected one', () => {
 
 it('offers another try when the notifications could not be loaded', () => {
   const refetch = vi.fn()
-  mocks.inbox.mockReturnValue({ isError: true, refetch })
+  mocks.inbox.mockReturnValue({ isLoadingError: true, refetch })
   renderPage()
 
   fireEvent.click(screen.getByRole('button', { name: 'Try again' }))

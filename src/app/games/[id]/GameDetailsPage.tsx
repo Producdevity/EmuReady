@@ -32,8 +32,8 @@ export function GameDetailsPage(props: Props) {
 
   if (gameQuery.isPending) return <GameDetailsPageSkeleton preview={props.preview} />
 
-  if (gameQuery.isError) {
-    if (isRefusedTRPCError(gameQuery.error)) notFound()
+  if (gameQuery.error && isRefusedTRPCError(gameQuery.error)) notFound()
+  if (gameQuery.isLoadingError) {
     return (
       <LoadError
         title="The game could not be loaded"

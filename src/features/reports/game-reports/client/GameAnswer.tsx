@@ -43,7 +43,8 @@ export function GameAnswer(props: Props) {
       />
     )
   }
-  if (facetsQuery.isError || answerQuery.isError || answerQuery.data === null) return null
+  const hasFailed = facetsQuery.isLoadingError || answerQuery.isLoadingError
+  if (answerQuery.data === null || hasFailed) return null
   if (!answerQuery.data) return <Skeleton className="h-157 rounded-card desk:h-52.5" />
 
   return (

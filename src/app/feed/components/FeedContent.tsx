@@ -13,6 +13,7 @@ import {
   SegmentedControl,
 } from '@/components/ui'
 import { REPORT_KINDS } from '@/data/report-kinds'
+import { useExistingPage } from '@/hooks/useExistingPage'
 import { useUrlParams } from '@/hooks/useUrlParams'
 import { api } from '@/lib/api'
 import { useLocalizedDate } from '@/utils/date'
@@ -57,6 +58,7 @@ export function FeedContent() {
   const preferences = api.userPreferences.get.useQuery().data
   const ownDeviceIds = new Set(preferences?.devicePreferences.map((own) => own.deviceId))
   const feed = feedQuery.data
+  const shownPageCount = feedQuery.isPlaceholderData ? undefined : feed?.pagination.pages
 
   function setFilter(name: 'scope' | 'type' | 'hardware', value: string, defaultValue: string) {
     changeParams((next) => {
@@ -73,6 +75,8 @@ export function FeedContent() {
     })
     window.scrollTo({ top: 0 })
   }
+
+  useExistingPage({ page, pageCount: shownPageCount, onPageChange: setPage })
 
   return (
     <div className="page-width pt-5 pb-16 desk:pt-7">
@@ -106,7 +110,7 @@ export function FeedContent() {
 
         {feedQuery.isPending ? (
           <ListSkeleton rows={6} />
-        ) : feedQuery.isError ? (
+        ) : feedQuery.isLoadingError ? (
           <LoadError
             title="The reports could not be loaded"
             error={feedQuery.error}
