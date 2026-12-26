@@ -326,8 +326,8 @@
       position: absolute;
       top: 50%;
       left: 50%;
-      width: max(100%, calc(var(--spacing) * 11));
-      height: max(100%, calc(var(--spacing) * 11));
+      width: max(100%, 2.75rem);
+      height: max(100%, 2.75rem);
       translate: -50% -50%;
     }
   }

@@ -43,7 +43,7 @@ export function EmulatorHero(props: Props) {
       aside={props.children}
     >
       {emulator.systems.length > 0 && (
-        <ul aria-label="Systems" className="mt-4.5 flex flex-wrap gap-2">
+        <ul aria-label="Systems" className="mt-4.5 flex flex-wrap gap-3">
           {emulator.systems.map((system) => (
             <li key={system.id}>
               <Button asChild variant="secondary" size="sm">
