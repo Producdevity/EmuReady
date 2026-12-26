@@ -1,7 +1,8 @@
 'use client'
 
 import { useLayoutEffect, useRef, useState } from 'react'
-import { Button, Card, Section, TranslatableMarkdown } from '@/components/ui'
+import { Button, Card, Section, TranslateButton, TranslatedMarkdown } from '@/components/ui'
+import { useTranslation } from '@/hooks/useTranslation'
 import { cn } from '@/lib/utils'
 
 const SHORT_NOTE_HEIGHT = 128
@@ -11,6 +12,7 @@ interface Props {
 }
 
 export function ReportNote(props: Props) {
+  const translation = useTranslation(props.note)
   const text = useRef<HTMLDivElement>(null)
   const [isExpanded, setIsExpanded] = useState(false)
   const [isLong, setIsLong] = useState(false)
@@ -29,7 +31,10 @@ export function ReportNote(props: Props) {
   }, [])
 
   return (
-    <Section title="Note">
+    <Section
+      title="Note"
+      actions={<TranslateButton translation={translation} className="-my-2 -mr-3.5" />}
+    >
       <Card>
         <div
           className={cn(
@@ -41,9 +46,12 @@ export function ReportNote(props: Props) {
           style={{ maxHeight: isExpanded ? undefined : SHORT_NOTE_HEIGHT }}
         >
           <div ref={text} className="flow-root">
-            <TranslatableMarkdown content={props.note} preserveWhitespace />
+            <TranslatedMarkdown translation={translation} preserveWhitespace />
           </div>
         </div>
+        {translation.showTranslated && (
+          <p className="mt-2 text-xs text-soft">{translation.getTranslationInfo()}</p>
+        )}
         {isLong && (
           <Button
             variant="link"

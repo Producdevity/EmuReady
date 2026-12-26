@@ -1,10 +1,9 @@
 'use client'
 
-import { Languages } from 'lucide-react'
-import { Button } from '@/components/ui'
 import { useTranslation } from '@/hooks/useTranslation'
 import { useWasSeen } from '@/hooks/useWasSeen'
-import { MarkdownRenderer } from './MarkdownRenderer'
+import { TranslateButton } from './TranslateButton'
+import { TranslatedMarkdown } from './TranslatedMarkdown'
 
 interface Props {
   content: string
@@ -14,48 +13,23 @@ interface Props {
 
 export function TranslatableMarkdown(props: Props) {
   const { ref, wasSeen } = useWasSeen('200px')
-
-  const {
-    displayedContent,
-    showTranslated,
-    isTranslating,
-    showTranslationOption,
-    toggleTranslation,
-    getButtonLabel,
-    getTranslationInfo,
-  } = useTranslation(props.content, { enabled: wasSeen })
+  const translation = useTranslation(props.content, { enabled: wasSeen })
 
   if (!props.content?.trim()) return null
 
   return (
     <div ref={ref} className="relative">
-      <div
-        key={showTranslated ? 'translated' : 'original'}
-        className="transition-[opacity,translate] duration-200 ease-out starting:translate-y-2.5 starting:opacity-0"
-      >
-        {displayedContent?.trim() ? (
-          <MarkdownRenderer
-            content={displayedContent}
-            className={props.className}
-            fallbackToPlainText={props.preserveWhitespace}
-          />
-        ) : null}
-      </div>
-
-      {showTranslationOption && (
+      <TranslatedMarkdown
+        translation={translation}
+        className={props.className}
+        preserveWhitespace={props.preserveWhitespace}
+      />
+      {translation.showTranslationOption && (
         <div className="mt-2 transition-opacity duration-200 starting:opacity-0">
-          <Button
-            variant="ghost"
-            size="sm"
-            icon={Languages}
-            onClick={toggleTranslation}
-            isBusy={isTranslating}
-            className="-ml-3.5"
-          >
-            {getButtonLabel()}
-          </Button>
-
-          {showTranslated && <div className="mt-1 text-xs text-soft">{getTranslationInfo()}</div>}
+          <TranslateButton translation={translation} className="-ml-3.5" />
+          {translation.showTranslated && (
+            <div className="mt-1 text-xs text-soft">{translation.getTranslationInfo()}</div>
+          )}
         </div>
       )}
     </div>
