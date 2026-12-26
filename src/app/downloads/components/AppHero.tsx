@@ -90,6 +90,7 @@ export function AppHero(props: Props) {
             width={1040}
             height={585}
             unoptimized
+            fetchPriority="high"
             alt="Home of the EmuReady app on a handheld with the ratings for its device"
             className={`w-full rounded-lg desk:rounded-[1.25rem] ${picture.theme}`}
           />
