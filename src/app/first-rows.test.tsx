@@ -18,8 +18,13 @@ vi.mock('next/navigation', async () => ({
   ...(await import('@/test/navigation')),
   useRouter: () => ({ push: vi.fn() }),
 }))
+const account = vi.hoisted(() => ({ isSignedIn: undefined as true | undefined }))
 vi.mock('@clerk/nextjs', () => ({
-  useUser: () => ({ user: undefined, isSignedIn: undefined, isLoaded: false }),
+  useUser: () => ({
+    user: undefined,
+    isSignedIn: account.isSignedIn,
+    isLoaded: account.isSignedIn,
+  }),
 }))
 
 const id = (number: number) => `00000000-0000-4000-a000-00000000000${number}`
@@ -174,6 +179,7 @@ describe.each(lists)('the rows of $name that come with the page', (list) => {
   let container: HTMLElement
 
   beforeEach(() => {
+    account.isSignedIn = undefined
     window.localStorage.clear()
     window.history.replaceState(null, '', '/')
     query.mockReset().mockReturnValue(list.data)
@@ -208,6 +214,7 @@ describe.each(lists)('the rows of $name that come with the page', (list) => {
         settings: [],
       }),
       'performanceScales.get': () => scales,
+      'userPreferences.get': () => new Promise(() => {}),
     }
     const ApiWrapper = createApiWrapper(answers, queryClient)
     function App(props: PropsWithChildren) {
@@ -242,6 +249,16 @@ describe.each(lists)('the rows of $name that come with the page', (list) => {
     expect(container).toHaveTextContent(list.text)
     expect(query).not.toHaveBeenCalled()
     expect(onRecoverableError).not.toHaveBeenCalled()
+  })
+
+  it('stay while the devices of an account load', async () => {
+    account.isSignedIn = true
+    const { row } = await openPage(list.page)
+
+    expect(row).not.toBeNull()
+    expect(container.querySelector(list.row)).toBe(row)
+    expect(container).toHaveTextContent(list.text)
+    expect(query).not.toHaveBeenCalled()
   })
 
   it('give way to the list for a saved device', async () => {

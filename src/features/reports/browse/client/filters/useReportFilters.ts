@@ -149,6 +149,9 @@ export function useReportFilters(options: Options) {
     applied,
     written: state.written,
     isReady,
+    keepsServerRows: isReady || (isWaitingForHardware && myDevices.keepsServerRows),
+    /** Set when neither the saved devices nor the account can change the rows anymore. */
+    isSettled: isReady && (!myDevices.isPending || isOverTime),
     activeCount: countActiveFilters(filters),
     names,
     myDevices,

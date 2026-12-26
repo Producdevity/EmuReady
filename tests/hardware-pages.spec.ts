@@ -1,4 +1,3 @@
-import storageKeys from '@/data/storageKeys'
 import { test, expect } from './fixtures'
 import type { Page } from '@playwright/test'
 
@@ -156,17 +155,93 @@ test('the chosen device stays on its page and in the list', async ({ page }) => 
   ).toBeVisible()
 })
 
-test('old addresses lead to the new pages', async ({ page }) => {
+test('a found device is opened with the keyboard', async ({ page }) => {
+  const href = await openFirstDetail(page, '/devices')
+  const name = (await page.getByRole('heading', { level: 1 }).textContent()) ?? ''
+
+  await page.goto('/devices')
+  await page.getByRole('searchbox', { name: 'Search devices or chips' }).fill(name)
+  await expect(page).toHaveURL(/search=/)
+  const found = page.getByRole('main').locator(`a[href="${href}"]`).first()
+  await found.press('Enter')
+
+  await expect(page).toHaveURL(new RegExp(`${href}$`))
+  await expect(page.getByRole('heading', { level: 1, name })).toBeVisible()
+})
+
+test('the emulators of a system are reached with the keyboard', async ({ page }) => {
+  await page.goto('/emulators')
+  const system = page.getByRole('navigation', { name: 'Systems' }).getByRole('link').nth(1)
+  const anchor = (await system.getAttribute('href')) ?? ''
+  await system.press('Enter')
+
+  await expect(system).toHaveAttribute('aria-current', 'location')
+  await expect(page).toHaveURL(new RegExp(`${anchor}$`))
+  await expect(page.locator(`[id="${anchor.slice(1)}"]`)).toBeInViewport()
+})
+
+test('the emulators change between the results of my device and of all devices', async ({
+  page,
+}) => {
   await openFirstDetail(page, '/devices')
-  const url = page.url()
   await page.getByRole('button', { name: 'Set as my device' }).click()
   await expect(page.getByRole('button', { name: 'My device', pressed: true })).toBeVisible()
-  const saved = await page.evaluate(
-    (key) => localStorage.getItem(key),
-    storageKeys.reportFilters.myDevices,
-  )
-  const id = /[0-9a-f-]{36}/.exec(saved ?? '')?.[0]
 
-  await page.goto(`/devices?deviceId=${id}&page=2`)
-  await expect(page).toHaveURL(url)
+  await page.goto('/emulators')
+  const results = page.getByRole('radiogroup', { name: 'Results from' })
+  const [ofDevice, ofAll] = [results.getByRole('radio').first(), results.getByRole('radio').last()]
+  await expect(ofDevice).toBeChecked()
+  await ofDevice.press('ArrowRight')
+  await expect(ofAll).toBeChecked()
+
+  const main = page.getByRole('main')
+  await page.waitForLoadState('networkidle')
+  const allResults = await main.innerText()
+  await ofAll.press('ArrowLeft')
+  await expect(ofDevice).toBeChecked()
+  await expect.poll(() => main.innerText()).not.toBe(allResults)
+})
+
+test('two devices are compared with the keyboard', async ({ page }) => {
+  await openFirstDetail(page, '/devices')
+  await page.getByRole('button', { name: 'Compare with another device' }).press('Enter')
+  const dialog = page.getByRole('dialog', { name: 'Compare with' })
+  await dialog.getByRole('region').getByRole('button').first().press('Enter')
+
+  await expect(dialog).toBeHidden()
+  await expect(page).toHaveURL(/compare=/)
+  await page.getByRole('button', { name: 'Stop comparing' }).press('Enter')
+  await expect(page).not.toHaveURL(/compare=/)
+})
+
+/** Follows no link: the address of the reports names the ID that old addresses used. */
+async function readId(page: Page, link: string, param: string) {
+  const href = await page.getByRole('main').getByRole('link', { name: link }).getAttribute('href')
+  const id = new URL(href ?? '', page.url()).searchParams.get(param)
+  if (!id) throw new Error(`Expected ${param} in ${href}`)
+  return id
+}
+
+test('old addresses lead to the new pages', async ({ page }) => {
+  await openFirstDetail(page, '/emulators')
+  const emulatorUrl = page.url()
+  const emulatorId = await readId(page, 'View reports', 'emulatorIds')
+  await page.goto(`/emulators?emulatorId=${emulatorId}&order=reports`)
+  await expect(page).toHaveURL(emulatorUrl)
+
+  await openFirstDetail(page, '/devices')
+  const deviceUrl = page.url()
+  const deviceId = await readId(page, 'View reports', 'deviceIds')
+  await page.getByRole('main').locator('a[href^="/devices?chip="]').first().click()
+  await expect(page).toHaveURL(/\/devices\?chip=/)
+  const chipId = await readId(page, 'View reports', 'socIds')
+  await page.goto(`/devices?deviceId=${deviceId}&page=2`)
+  await expect(page).toHaveURL(deviceUrl)
+
+  await page.goto(`/devices?socId=${chipId}`)
+  await expect(page).toHaveURL(`/devices?chip=${chipId}`)
+  await expect(page.getByRole('link', { name: 'View reports' })).toHaveAttribute(
+    'href',
+    `/listings?socIds=${chipId}`,
+  )
 })

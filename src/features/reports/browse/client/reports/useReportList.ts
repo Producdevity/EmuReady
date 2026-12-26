@@ -83,7 +83,7 @@ export function useReportList(options: Options) {
   })
   const summary = useFilterSummary(controls)
   const input = getReportsInput(controls.applied, list)
-  const sentData = controls.isReady && first?.answers(input) ? first.page?.data : undefined
+  const sentData = controls.keepsServerRows && first?.answers(input) ? first.page?.data : undefined
   const reportsQuery = api.reportBrowse.reports.useQuery(input, {
     enabled: controls.isReady,
     placeholderData: keepPreviousData,
