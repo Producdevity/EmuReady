@@ -46,7 +46,7 @@ export function ComparePicker(props: Props) {
     <DialogSurface
       className={cn(dialogPanelClassName, 'flex h-190 max-w-155 flex-col overflow-hidden')}
     >
-      <header className="grid shrink-0 gap-3.5 px-4 pt-4 pb-3 desk:px-5">
+      <header className="grid grid-cols-1 shrink-0 gap-3.5 px-4 pt-4 pb-3 desk:px-5">
         <div className="flex items-center justify-between gap-3">
           <DialogTitle>Compare with</DialogTitle>
           <DialogClose aria-label="Close" className={dialogCloseClassName}>

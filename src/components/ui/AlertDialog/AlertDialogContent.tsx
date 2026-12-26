@@ -26,7 +26,7 @@ export function AlertDialogContent(props: ComponentProps<typeof AlertDialogPrimi
             data-slot="alert-dialog-content"
             className={cn(
               dialogPanelClassName,
-              'grid max-w-lg gap-5 overflow-y-auto overscroll-contain p-5 sm:p-6',
+              'grid grid-cols-1 max-w-lg gap-5 overflow-y-auto overscroll-contain p-5 sm:p-6',
               className,
             )}
             {...returnFocus}

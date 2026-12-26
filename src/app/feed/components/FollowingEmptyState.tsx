@@ -39,10 +39,10 @@ export function FollowingEmptyState() {
             {suggestions.map((user) => (
               <li
                 key={user.id}
-                className="relative flex min-h-16 items-center gap-3.5 px-4 py-3 first:rounded-t-[inherit] last:rounded-b-[inherit] hover:bg-accent/5 desk:px-5"
+                className="relative flex large-text:flex-wrap min-h-16 items-center gap-3.5 px-4 py-3 first:rounded-t-[inherit] last:rounded-b-[inherit] hover:bg-accent/5 desk:px-5"
               >
                 <Avatar name={user.name} src={user.profileImage} />
-                <div className="min-w-0 flex-1">
+                <div className="min-w-0 flex-1 large-text:min-w-1/2">
                   <Link
                     href={`/users/${user.id}`}
                     className="font-semibold wrap-anywhere after:absolute after:inset-0"

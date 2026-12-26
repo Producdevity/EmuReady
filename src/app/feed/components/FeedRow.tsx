@@ -22,10 +22,10 @@ export function FeedRow(props: Props) {
     props.item.type === 'listing' && props.ownDeviceIds.has(props.item.data.device.id)
 
   return (
-    <li className="relative flex items-center gap-3 px-4 py-3 first:rounded-t-[inherit] last:rounded-b-[inherit] hover:bg-accent/5 desk:gap-3.5 desk:px-5">
+    <li className="relative flex large-text:flex-wrap items-center gap-3 px-4 py-3 first:rounded-t-[inherit] last:rounded-b-[inherit] hover:bg-accent/5 desk:gap-3.5 desk:px-5">
       <Cover title={report.game.title} src={getGameCoverUrl(report.game)} size="sm" />
       {/* The author comes first on screen, the report is what the row opens. */}
-      <div className="flex min-w-0 flex-1 flex-col">
+      <div className="flex min-w-0 flex-1 flex-col large-text:min-w-1/2">
         <Link
           href={reportHref(type === 'listing' ? 'handheld' : 'pc', report.id)}
           className="order-2 font-semibold wrap-anywhere after:absolute after:inset-0"

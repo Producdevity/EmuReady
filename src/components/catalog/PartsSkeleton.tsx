@@ -7,7 +7,7 @@ export function PartsSkeleton() {
     <div aria-hidden className="space-y-11 desk:space-y-13">
       <div>
         <Skeleton className="mb-5 h-6 w-40" />
-        <div className="grid grid-cols-3 gap-3.5 sm:grid-cols-4 desk:grid-cols-7">
+        <div className="grid grid-cols-3 large-text:grid-cols-2 gap-3.5 sm:grid-cols-4 desk:grid-cols-7">
           {Array.from({ length: 7 }, (_, index) => (
             <Skeleton key={index} className="aspect-3/4 rounded-cover max-sm:nth-[n+4]:hidden" />
           ))}

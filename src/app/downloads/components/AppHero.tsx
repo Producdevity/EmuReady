@@ -29,7 +29,7 @@ export function AppHero(props: Props) {
   const release = query.data
 
   return (
-    <div className="grid items-center gap-x-12 gap-y-6.5 desk:grid-cols-[minmax(0,1fr)_minmax(0,1.08fr)]">
+    <div className="grid grid-cols-1 items-center gap-x-12 gap-y-6.5 desk:grid-cols-[minmax(0,1fr)_minmax(0,1.08fr)]">
       <div>
         <h1 className="text-hero text-[2.125rem]/[2.375rem] desk:text-[2.875rem]/[3.125rem]">
           EmuReady for Android
@@ -79,7 +79,7 @@ export function AppHero(props: Props) {
           )}
         </div>
         {(release || query.isPending) && (
-          <p className="mt-4.5 text-[15px] text-soft">Free, no account needed.</p>
+          <p className="mt-4.5 text-[0.9375rem] text-soft">Free, no account needed.</p>
         )}
       </div>
       <div className="rounded-[1.25rem] bg-gray-800 p-1.5 shadow-floating desk:rounded-[1.875rem] desk:p-2.5">

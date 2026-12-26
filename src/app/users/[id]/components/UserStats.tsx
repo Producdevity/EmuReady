@@ -59,7 +59,7 @@ export function UserStats(props: Props) {
 
   return (
     <>
-      <div className="flex divide-x divide-line rounded-card bg-card-face shadow-raised">
+      <div className="flex divide-x divide-line rounded-card large-text:flex-col large-text:divide-x-0 large-text:divide-y bg-card-face shadow-raised">
         <StatButton
           label={followers === 1 ? 'Follower' : 'Followers'}
           count={followers}

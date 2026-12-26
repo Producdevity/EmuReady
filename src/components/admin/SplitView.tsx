@@ -44,7 +44,7 @@ export function SplitView(props: Props) {
   }, [props.detailId])
 
   return (
-    <div className="grid items-start gap-7 desk:grid-cols-[minmax(0,1fr)_minmax(0,1.2fr)] xl:grid-cols-[minmax(0,1fr)_minmax(0,1.05fr)]">
+    <div className="grid grid-cols-1 items-start gap-7 desk:grid-cols-[minmax(0,1fr)_minmax(0,1.2fr)] xl:grid-cols-[minmax(0,1fr)_minmax(0,1.05fr)]">
       <div className={cn('min-w-0', isOpen && 'max-desk:hidden')}>{props.list}</div>
       <div
         ref={detailRef}

@@ -30,25 +30,34 @@ export function LiteSection() {
   return (
     <Section title="EmuReady Lite">
       <div className="rounded-card bg-card-face shadow-raised">
-        <table className="w-full">
+        <table className="w-full large-text:block">
           <caption className="sr-only">EmuReady and EmuReady Lite</caption>
-          <thead>
-            <tr>
-              <th scope="col" className="pl-4 text-left desk:pl-6">
+          <thead className="large-text:block">
+            <tr className="large-text:grid large-text:grid-cols-2">
+              <th scope="col" className="large-text:col-span-2 pl-4 text-left desk:pl-6">
                 <span className="sr-only">Feature</span>
               </th>
-              <th scope="col" className="w-24 pt-4 pb-2.5 font-semibold desk:w-28">
+              <th
+                scope="col"
+                className="w-24 large-text:w-auto pt-4 pb-2.5 font-semibold desk:w-28"
+              >
                 EmuReady
               </th>
-              <th scope="col" className="w-16 pt-4 pr-4 pb-2.5 font-semibold desk:w-28 desk:pr-6">
+              <th
+                scope="col"
+                className="w-16 large-text:w-auto pt-4 pr-4 pb-2.5 font-semibold desk:w-28 desk:pr-6"
+              >
                 Lite
               </th>
             </tr>
           </thead>
-          <tbody>
+          <tbody className="large-text:block">
             {FEATURES.map((feature) => (
-              <tr key={feature.name} className="border-t">
-                <th scope="row" className="py-2.5 pl-4 text-left font-normal desk:pl-6">
+              <tr key={feature.name} className="border-t large-text:grid large-text:grid-cols-2">
+                <th
+                  scope="row"
+                  className="large-text:col-span-2 py-2.5 pl-4 text-left font-normal desk:pl-6"
+                >
                   {feature.name}
                 </th>
                 <td className="py-2.5 text-center">{included}</td>

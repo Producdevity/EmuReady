@@ -8,7 +8,7 @@ interface Props {
 
 export function EmulatorGrid(props: Props) {
   return (
-    <ul className="grid gap-3 sm:grid-cols-2 desk:grid-cols-3 desk:gap-4 xl:grid-cols-4">
+    <ul className="grid grid-cols-1 gap-3 sm:grid-cols-2 desk:grid-cols-3 desk:gap-4 xl:grid-cols-4">
       {props.emulators.map((emulator) => (
         <li key={emulator.id}>
           <EmulatorTile

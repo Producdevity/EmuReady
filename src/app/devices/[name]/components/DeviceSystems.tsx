@@ -44,7 +44,7 @@ export function DeviceSystems(props: Props) {
     >
       <ul
         ref={listRef}
-        className="grid gap-3 sm:grid-cols-2 desk:grid-cols-3 desk:gap-4.5 xl:grid-cols-4"
+        className="grid grid-cols-1 gap-3 sm:grid-cols-2 desk:grid-cols-3 desk:gap-4.5 xl:grid-cols-4"
       >
         {shown.map((system, index) => (
           <li

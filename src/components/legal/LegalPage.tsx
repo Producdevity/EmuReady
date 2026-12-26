@@ -26,7 +26,7 @@ export function LegalPage(props: Props) {
   }))
 
   return (
-    <div className="page-width grid items-start gap-6 pt-6 pb-8 desk:grid-cols-[20rem_minmax(0,1fr)] desk:gap-8 desk:pt-10">
+    <div className="page-width grid grid-cols-1 items-start gap-6 pt-6 pb-8 desk:grid-cols-[20rem_minmax(0,1fr)] desk:gap-8 desk:pt-10">
       <LegalContents sections={sections.map(({ id, title }) => ({ id, title }))} />
       <article className="max-w-3xl">
         <h1 className="text-title">{props.title}</h1>

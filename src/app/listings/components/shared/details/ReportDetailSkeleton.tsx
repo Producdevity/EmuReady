@@ -13,7 +13,7 @@ export function ReportDetailSkeleton(props: Props) {
   return (
     <div aria-busy="true" className="page-width pt-5 pb-16 desk:pt-7">
       <output className="sr-only">Loading...</output>
-      <div className="grid gap-9 desk:grid-cols-[minmax(0,26.25rem)_minmax(0,1fr)] desk:gap-8">
+      <div className="grid grid-cols-1 gap-9 desk:grid-cols-[minmax(0,26.25rem)_minmax(0,1fr)] desk:gap-8">
         <div className="space-y-4">
           {preview ? (
             <>

@@ -52,7 +52,7 @@ export function SuggestionList(props: Props) {
         onMouseMove={() => props.onMark(href)}
         onClick={props.onOpen}
         className={cn(
-          'flex min-h-13 items-center gap-3 rounded-lg px-2.5 py-1.5 text-left',
+          'flex min-h-13 items-center gap-3 large-text:flex-wrap rounded-lg px-2.5 py-1.5 text-left',
           href === markedHref && 'bg-accent/8',
           className,
         )}

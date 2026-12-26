@@ -30,12 +30,12 @@ export function LeadEmulator(props: Props) {
       className={cn(
         keySurfaceClassName,
         pressMotionClassName,
-        'grid gap-4 rounded-card px-5 py-5 desk:px-6',
+        'grid grid-cols-1 gap-4 rounded-card px-5 py-5 desk:px-6',
         !props.systemName &&
           'sm:max-xl:grid-cols-2 sm:max-xl:items-center xl:h-full xl:max-h-104 xl:grid-rows-[auto_1fr_auto]',
       )}
     >
-      <span className="grid gap-4">
+      <span className="grid grid-cols-1 gap-4">
         <span className="flex items-center gap-3.5">
           <EmulatorLogo name={emulator.name} logo={emulator.logo} size="lg" className="size-15" />
           <span className="min-w-0">

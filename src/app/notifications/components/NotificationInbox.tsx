@@ -171,7 +171,7 @@ export function NotificationInbox() {
         )}
       </header>
 
-      <div className="grid items-start gap-3.5 desk:grid-cols-[20rem_minmax(0,1fr)] desk:gap-8">
+      <div className="grid grid-cols-1 items-start gap-3.5 desk:grid-cols-[20rem_minmax(0,1fr)] desk:gap-8">
         <NotificationKinds
           stats={stats}
           value={kind}

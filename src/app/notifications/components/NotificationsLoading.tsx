@@ -6,7 +6,7 @@ export function NotificationsLoading() {
       <span className="sr-only">Loading notifications</span>
       <Skeleton className="h-9 w-56" />
       <Skeleton className="mt-3 h-4 w-24" />
-      <div className="mt-6 grid items-start gap-5 desk:grid-cols-[20rem_minmax(0,1fr)] desk:gap-8">
+      <div className="mt-6 grid grid-cols-1 items-start gap-5 desk:grid-cols-[20rem_minmax(0,1fr)] desk:gap-8">
         <Skeleton className="h-12 rounded-field desk:h-96 desk:rounded-card" />
         <ListSkeleton rows={6} />
       </div>

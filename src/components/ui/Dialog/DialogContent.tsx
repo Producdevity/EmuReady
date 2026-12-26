@@ -17,7 +17,7 @@ export function DialogContent(
     <DialogSurface
       className={cn(
         dialogPanelClassName,
-        'relative grid max-w-lg gap-4 overflow-y-auto p-5 sm:p-6',
+        'relative grid grid-cols-1 max-w-lg gap-4 overflow-y-auto p-5 sm:p-6',
         className,
       )}
       {...rest}

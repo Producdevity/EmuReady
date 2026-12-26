@@ -40,7 +40,7 @@ export function FilterColumn(props: FilterColumnProps) {
   const rowProps = { controls, summary, panels, groups }
 
   return (
-    <div className="grid gap-4">
+    <div className="grid grid-cols-1 gap-4">
       <div className="flex items-center gap-2 *:first:flex-1">
         <ReportTypeTabs controls={controls} summary={summary} />
         {props.onHide && (

@@ -37,13 +37,16 @@ export function RatedRow(props: Props) {
           </span>
         )}
         {props.leading}
-        <span className="grid min-w-0 flex-1 grid-cols-[minmax(0,1fr)_auto] items-center gap-x-3.5 gap-y-1.5 sm:grid-cols-[minmax(0,1fr)_8.75rem_6rem] xl:grid-cols-[minmax(0,1fr)_11rem_6rem]">
+        <span className="grid min-w-0 flex-1 grid-cols-[minmax(0,1fr)_auto] items-center gap-x-3.5 gap-y-1.5 large-text:grid-cols-1 sm:grid-cols-[minmax(0,1fr)_8.75rem_6rem] xl:grid-cols-[minmax(0,1fr)_11rem_6rem]">
           <span className="min-w-0">
             <span className="block font-semibold wrap-anywhere">{props.title}</span>
             {props.detail && <span className="block text-sm text-soft">{props.detail}</span>}
           </span>
-          <GoodShare ratings={props.ratings} className="text-ink sm:order-last" />
-          <span className="max-sm:col-span-2">
+          <GoodShare
+            ratings={props.ratings}
+            className="text-ink sm:order-last large-text:text-left"
+          />
+          <span className="max-sm:col-span-full">
             <ReportDots counts={props.ratings} holes={16} />
           </span>
         </span>

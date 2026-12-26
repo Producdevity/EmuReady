@@ -19,15 +19,19 @@ export function ListRow(props: Props) {
   const content = (
     <>
       {props.leading}
-      <span className="min-w-0 flex-1">
+      <span className="min-w-0 flex-1 large-text:min-w-1/2">
         <span className="block font-semibold wrap-anywhere">{props.title}</span>
         {props.detail && <span className="block text-sm text-soft">{props.detail}</span>}
       </span>
-      {props.trailing}
+      {props.trailing && (
+        <span className="ml-auto contents large-text:flex large-text:items-center large-text:gap-3.5">
+          {props.trailing}
+        </span>
+      )}
     </>
   )
   const className = cn(
-    'flex min-h-16 w-full items-center gap-3.5 rounded-[inherit] px-4 py-3 text-left desk:px-5',
+    'flex min-h-16 w-full items-center gap-3.5 rounded-[inherit] px-4 py-3 text-left desk:px-5 large-text:flex-wrap',
     isPressable && 'cursor-pointer active:pressed-row active:opacity-100',
     isPressable && !props.isSelected && 'hover:bg-accent/5',
     props.isSelected && 'pressed-row text-accent',

@@ -36,7 +36,7 @@ export function MyDeviceCards(props: Props) {
             </Button>
           }
         >
-          <ul className="grid gap-3">
+          <ul className="grid grid-cols-1 gap-3">
             {devices.map((device) => (
               <li key={device.id}>
                 <MyDeviceCard device={device} />

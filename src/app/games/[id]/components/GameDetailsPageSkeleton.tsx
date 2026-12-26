@@ -26,7 +26,7 @@ export function GameDetailsPageSkeleton(props: Props) {
       >
         <Skeleton className="h-120 rounded-card desk:h-37.5" />
       </GameHeadingLayout>
-      <div className="grid gap-x-6.5 gap-y-6 desk:grid-cols-[20rem_minmax(0,1fr)] xl:grid-cols-[20.75rem_minmax(0,1fr)] xl:gap-x-9">
+      <div className="grid grid-cols-1 gap-x-6.5 gap-y-6 desk:grid-cols-[20rem_minmax(0,1fr)] xl:grid-cols-[20.75rem_minmax(0,1fr)] xl:gap-x-9">
         <div className="space-y-4">
           <Skeleton className="h-11.5 rounded-track" />
           <Skeleton className="h-72 rounded-card" />

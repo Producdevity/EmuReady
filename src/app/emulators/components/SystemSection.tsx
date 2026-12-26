@@ -42,7 +42,7 @@ export function SystemSection(props: Props) {
           : formatCountLabel('emulator', countEmulators(ranking))}
       </p>
       {first ? (
-        <div className="grid gap-4 xl:grid-cols-[20rem_minmax(0,1fr)] xl:gap-5">
+        <div className="grid grid-cols-1 gap-4 xl:grid-cols-[20rem_minmax(0,1fr)] xl:gap-5">
           <LeadEmulator entry={first} games={ranking.bestGames} />
           <div className="grid min-w-0 content-start gap-3.5">
             {others.length > 0 && <EmulatorRanking entries={others} />}

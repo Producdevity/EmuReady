@@ -42,9 +42,9 @@ export function ReportAdded(props: Props) {
           />
         </span>
         <h1 className="mt-3.5 text-title">Report submitted</h1>
-        <div className="mt-5.5 mb-6.5 flex items-center gap-4 rounded-control bg-well p-4 text-left shadow-sunken">
+        <div className="mt-5.5 mb-6.5 flex large-text:flex-wrap items-center gap-4 rounded-control bg-well p-4 text-left shadow-sunken">
           <Cover title={report.game.title} src={getGameImageUrl(report.game)} size="sm" />
-          <div className="min-w-0 flex-1">
+          <div className="min-w-0 flex-1 large-text:min-w-1/2">
             <p className="font-semibold wrap-anywhere">{report.game.title}</p>
             <p className="text-sm text-soft">{`${hardware}, ${report.emulator.name}`}</p>
           </div>

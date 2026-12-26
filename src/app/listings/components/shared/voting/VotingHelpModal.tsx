@@ -17,7 +17,7 @@ function VotingHelpModal(props: Props) {
           the same hardware, not on whether you like the game.
         </p>
 
-        <div className="grid gap-6 sm:grid-cols-2">
+        <div className="grid grid-cols-1 gap-6 sm:grid-cols-2">
           <div>
             <h3 className="mb-2 flex items-center gap-2 font-semibold">
               <ThumbsUp aria-hidden className="size-4.5 text-success" />

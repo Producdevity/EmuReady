@@ -20,7 +20,7 @@ export function ChipPanel(props: Props) {
   return (
     <section
       aria-label={`Results with ${chip.name}`}
-      className="mb-6 grid items-center gap-x-9 gap-y-4 rounded-card bg-well px-4 py-4.5 shadow-sunken sm:px-7 sm:py-5.5 xl:grid-cols-[20rem_minmax(0,1fr)]"
+      className="mb-6 grid grid-cols-1 items-center gap-x-9 gap-y-4 rounded-card bg-well px-4 py-4.5 shadow-sunken sm:px-7 sm:py-5.5 xl:grid-cols-[20rem_minmax(0,1fr)]"
     >
       {rank !== null && (
         <RatingMatrix ratings={toMatrixRatings(chip.ratings, labels)} rows={6} dotsPerRow={3} />

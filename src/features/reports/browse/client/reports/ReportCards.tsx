@@ -49,8 +49,8 @@ export function ReportCards(props: Props) {
               />
             )}
             <div className="min-w-0 flex-1 text-sm leading-5 text-soft">
-              <div className="flex gap-3">
-                <div className="min-w-0 flex-1">
+              <div className="flex gap-3 large-text:flex-wrap">
+                <div className="min-w-0 flex-1 large-text:basis-full">
                   <ReportLink
                     href={href}
                     className="block text-base leading-5 font-semibold text-ink wrap-anywhere"
@@ -61,7 +61,7 @@ export function ReportCards(props: Props) {
                     <p key={detail}>{detail}</p>
                   ))}
                 </div>
-                <div className="w-20 shrink-0 text-base text-ink">
+                <div className="w-[5rem] shrink-0 text-base text-ink">
                   <p className="mb-1 flex items-center gap-1 leading-5 font-semibold">
                     {report.performance.label}
                     <VerifiedMark report={report} href={href} />

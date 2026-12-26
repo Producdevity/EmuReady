@@ -63,7 +63,7 @@ export function CatalogGames(props: Props) {
         games={games}
         hasSystems
         deviceId={props.deviceId}
-        className="grid-cols-3 max-sm:*:nth-[n+7]:hidden sm:grid-cols-4 desk:grid-cols-7"
+        className="grid-cols-3 large-text:grid-cols-2 max-sm:*:nth-[n+7]:hidden sm:grid-cols-4 desk:grid-cols-7"
       />
     </Section>
   )

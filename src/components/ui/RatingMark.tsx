@@ -14,7 +14,7 @@ export function RatingMark(props: Props) {
   return (
     <span
       title={performance.description ?? undefined}
-      className={cn('block w-18.5 shrink-0 text-left sm:w-22', props.className)}
+      className={cn('block w-[4.625rem] shrink-0 text-left sm:w-22', props.className)}
     >
       <span className="block font-semibold">{performance.label}</span>
       <RatingRail rank={performance.rank} className="mt-0.5 w-full" />

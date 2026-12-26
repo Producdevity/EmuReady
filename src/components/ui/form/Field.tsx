@@ -60,7 +60,7 @@ export function Field(props: Props) {
     return (
       <div
         className={cn(
-          'grid items-center gap-x-5 gap-y-2.5 sm:grid-cols-[minmax(0,1fr)_minmax(0,19rem)]',
+          'grid grid-cols-1 items-center gap-x-5 gap-y-2.5 sm:grid-cols-[minmax(0,1fr)_minmax(0,19rem)]',
           props.className,
         )}
       >

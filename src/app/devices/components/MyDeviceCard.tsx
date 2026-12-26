@@ -25,7 +25,7 @@ export function MyDeviceCard(props: Props) {
       className={cn(
         keySurfaceClassName,
         pressMotionClassName,
-        'grid min-h-22 items-center gap-x-8 gap-y-3 rounded-card px-4.5 py-4 sm:grid-cols-[minmax(0,1fr)_auto] desk:px-6 xl:grid-cols-[minmax(0,1fr)_auto_12.5rem_6rem]',
+        'grid grid-cols-1 min-h-22 items-center gap-x-8 gap-y-3 rounded-card px-4.5 py-4 sm:grid-cols-[minmax(0,1fr)_auto] desk:px-6 xl:grid-cols-[minmax(0,1fr)_auto_12.5rem_6rem]',
       )}
     >
       <span className="min-w-0">

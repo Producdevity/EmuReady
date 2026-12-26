@@ -21,7 +21,7 @@ export function SingleEmulators(props: Props) {
       title="Systems with one emulator"
       className="scroll-mt-16 desk:scroll-mt-2"
     >
-      <ul className="grid items-start gap-3 sm:grid-cols-2 desk:gap-5 xl:grid-cols-3">
+      <ul className="grid grid-cols-1 items-start gap-3 sm:grid-cols-2 desk:gap-5 xl:grid-cols-3">
         {rated.map(({ system, anchor, ranked: [entry], isFromAllDevices }) => (
           <li key={system.id} id={anchor} className="scroll-mt-16 desk:scroll-mt-2">
             {entry && (

@@ -15,7 +15,9 @@ export function PageCode() {
       />
       <p>
         <span className="block font-semibold">On your Android device</span>
-        <span className="mt-1 block text-[15px] text-soft">Scan the code to open this page.</span>
+        <span className="mt-1 block text-[0.9375rem] text-soft">
+          Scan the code to open this page.
+        </span>
       </p>
     </Card>
   )
