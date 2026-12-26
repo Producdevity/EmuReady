@@ -70,21 +70,22 @@ export function ReportCards(props: Props) {
                 </div>
               </div>
               <div className="mt-0.5 flex min-h-5 items-center gap-3">
-                <RowAuthor
-                  author={report.author}
-                  isVerifiedDeveloper={report.isVerifiedDeveloper}
-                />
-                <HelpfulVotes report={report} />
-                <ReportDate date={report.createdAt} />
-                <CommentCount count={report._count.comments} />
-                {viewer !== 'signedOut' && (
-                  <div className="relative z-1 -my-2 -mr-3 ml-auto flex">
-                    {viewer === 'editor' && (
-                      <EditButton href={adminEditReportHref(type, report.id)} title="Edit report" />
-                    )}
-                    {props.renderSaveButton(report)}
-                  </div>
-                )}
+                <div className="flex min-w-0 flex-1 flex-wrap items-center gap-x-3">
+                  <RowAuthor
+                    author={report.author}
+                    isVerifiedDeveloper={report.isVerifiedDeveloper}
+                  />
+                  <HelpfulVotes report={report} />
+                  <ReportDate date={report.createdAt} />
+                  <CommentCount count={report._count.comments} />
+                </div>
+                {/* Visitors keep the place of the save button free, so signing in moves nothing. */}
+                <div className="relative z-1 -my-3 -mr-3 flex min-w-10 shrink-0 items-center">
+                  {viewer === 'editor' && (
+                    <EditButton href={adminEditReportHref(type, report.id)} title="Edit report" />
+                  )}
+                  {viewer !== 'signedOut' && props.renderSaveButton(report)}
+                </div>
               </div>
             </div>
           </li>
