@@ -11,6 +11,7 @@ import {
   AdminTableView,
   type AdminTitleColumn,
 } from '@/components/admin'
+import { EmailText } from '@/components/admin/EmailText'
 import {
   ActionMenuItem,
   Avatar,
@@ -67,7 +68,7 @@ const COLUMNS: AdminColumn<AdminUser>[] = [
     grow: 1,
     sortField: 'email',
     isOptional: true,
-    render: (user) => user.email,
+    render: (user) => <EmailText email={user.email} />,
   },
   {
     key: 'role',

@@ -10,6 +10,7 @@ import {
   AdminTableView,
   type AdminTitleColumn,
 } from '@/components/admin'
+import { EmailText } from '@/components/admin/EmailText'
 import { EmulatorName } from '@/components/listings/EmulatorName'
 import {
   ActionMenuItem,
@@ -46,7 +47,7 @@ const TITLE_COLUMN: AdminTitleColumn<Row> = {
   sortField: 'user.name',
   getTitle: (row) => ({
     title: getName(row),
-    detail: row.user.email,
+    detail: <EmailText email={row.user.email} />,
     leading: <Avatar name={getName(row)} src={row.user.profileImage} />,
     href: `${ADMIN_ROUTES.USERS}/${row.user.id}`,
   }),
