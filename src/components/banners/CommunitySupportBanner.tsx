@@ -5,6 +5,7 @@ import { Button } from '@/components/ui'
 import { useCommunitySupportBanner } from '@/hooks/useCommunitySupportBanner'
 import { env } from '@/lib/env'
 import { cn } from '@/lib/utils'
+import { DismissedBannerCheck } from './DismissedBannerCheck'
 import { DotHeart } from './DotHeart'
 
 interface Props {
@@ -25,10 +26,11 @@ function CommunitySupportBanner(props: Props) {
     <aside
       aria-label="Community support"
       className={cn(
-        'relative flex flex-wrap items-center gap-4 rounded-card bg-card-face p-4 pt-4.5 shadow-raised transition-[opacity,translate] duration-220 ease-out starting:translate-y-3 starting:opacity-0 sm:gap-5.5 sm:py-4.5 sm:pr-18.5 sm:pl-6 print:hidden',
+        'relative flex flex-wrap items-center gap-4 rounded-card bg-card-face p-4 pt-4.5 shadow-raised transition-[opacity,translate] duration-220 ease-out starting:translate-y-3 starting:opacity-0 sm:gap-5.5 sm:py-4.5 sm:pr-18.5 sm:pl-6 in-data-support-dismissed:hidden print:hidden',
         BANNER_MARGINS[props.variant],
       )}
     >
+      <DismissedBannerCheck />
       <DotHeart className="w-13 shrink-0 max-sm:mt-1 max-sm:self-start sm:w-15.5" />
       <p className="max-w-180 min-w-0 flex-[1_1_9rem] pr-6.5 text-pretty sm:pr-0 sm:text-balance">
         <strong className="font-semibold">
