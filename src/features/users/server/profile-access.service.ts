@@ -7,7 +7,7 @@ import {
 } from '@/server/repositories/user-block.repository'
 import { roleIncludesRole } from '@/utils/permission-system'
 import { Role } from '@orm'
-import type { PrismaClient } from '@orm/client'
+import type { PrismaRepositoryClient } from '@/server/persistence/prisma.repository'
 
 export interface ProfileBlockContext {
   relation: BlockRelation
@@ -72,7 +72,7 @@ export const PRIVATE_PROFILE_SETTINGS: PrivacySettings = {
 }
 
 export async function checkProfileAccess(
-  prisma: PrismaClient,
+  prisma: PrismaRepositoryClient,
   targetUserId: string,
   ctx: ProfileAccessContext,
 ): Promise<ProfileAccessResult> {

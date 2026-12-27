@@ -8,11 +8,13 @@ type PcListingReportWithDetails = RouterOutput['pcListingReports']['get']['repor
 const ADMIN_REPORT_KIND = {
   HANDHELD: 'handheld',
   PC: 'pc',
+  USERS: 'users',
 } as const
 
 export const REPORT_TYPES = [
   { value: ADMIN_REPORT_KIND.HANDHELD, label: `${REPORT_KINDS.handheld.label}s` },
   { value: ADMIN_REPORT_KIND.PC, label: `${REPORT_KINDS.pc.label}s` },
+  { value: ADMIN_REPORT_KIND.USERS, label: 'Users' },
 ] as const
 
 export type AdminReportKind = (typeof REPORT_TYPES)[number]['value']
