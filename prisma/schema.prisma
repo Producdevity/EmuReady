@@ -1071,7 +1071,7 @@ model UserFlag {
   reportedBy User  @relation("FlagReporter", fields: [reportedById], references: [id], onDelete: Cascade)
   reviewedBy User? @relation("FlagReviewer", fields: [reviewedById], references: [id], onDelete: SetNull)
 
-  @@unique([reportedById, userId], map: "user_flags_open_pair_key", where: raw("status IN ('PENDING', 'UNDER_REVIEW')"))
+  @@unique([reportedById, userId], map: "user_flags_open_pair_key", where: raw("status = ANY (ARRAY['PENDING'::\"ReportStatus\", 'UNDER_REVIEW'::\"ReportStatus\"])"))
   @@index([status, createdAt, id])
   @@index([createdAt, id])
   @@index([reportedById])

@@ -28,7 +28,7 @@ CREATE INDEX "user_flags_created_at_id_idx" ON "user_flags"("created_at", "id");
 CREATE INDEX "user_flags_reported_by_id_idx" ON "user_flags"("reported_by_id");
 
 -- CreateIndex
-CREATE UNIQUE INDEX "user_flags_open_pair_key" ON "user_flags"("reported_by_id", "user_id") WHERE (status IN ('PENDING', 'UNDER_REVIEW'));
+CREATE UNIQUE INDEX "user_flags_open_pair_key" ON "user_flags"("reported_by_id", "user_id") WHERE (status = ANY (ARRAY['PENDING'::"ReportStatus", 'UNDER_REVIEW'::"ReportStatus"]));
 
 -- AddForeignKey
 ALTER TABLE "user_flags" ADD CONSTRAINT "user_flags_user_id_fkey" FOREIGN KEY ("user_id") REFERENCES "User"("id") ON DELETE CASCADE ON UPDATE CASCADE;
