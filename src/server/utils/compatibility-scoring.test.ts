@@ -349,14 +349,15 @@ describe('Aggregate System Score', () => {
     expect(aggregated).toBeGreaterThan((highScore + lowScore) / 2)
   })
 
-  it('should not go down when a good report gets an upvote', () => {
-    const [report] = createMockListings(1, 95, 1)
+  it('should go up when the best report gets an upvote and down when it gets a downvote', () => {
+    const [report] = createMockListings(1, 95, 0)
+    const best = { ...report!, performance: { ...report!.performance, rank: 1 } }
     const others = createMockListings(3, 50, 0)
-    const withoutVotes = { ...report!, voteCount: 0, upvoteCount: 0 }
+    const scoreWith = (upvoteCount: number, downvoteCount: number) =>
+      aggregateSystemScore([{ ...best, upvoteCount, downvoteCount }, ...others])
 
-    expect(aggregateSystemScore([report!, ...others])).toBeGreaterThanOrEqual(
-      aggregateSystemScore([withoutVotes, ...others]),
-    )
+    expect(scoreWith(20, 0)).toBeGreaterThan(scoreWith(0, 0))
+    expect(scoreWith(0, 20)).toBeLessThan(scoreWith(0, 0))
   })
 
   it('should handle identical listings', () => {
