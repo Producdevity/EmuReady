@@ -3,6 +3,13 @@ import {
   MatchTitlesSchema,
   TitleMatchesSchema,
 } from '@/features/games/title-match/shared/title-match.schemas'
+import { createBrowseGamesService } from '@/features/reports/games/server/browse-games.service'
+import {
+  BrowsedGamesSchema,
+  BrowseGamesSchema,
+  GameFilterCountsSchema,
+  GetGameFilterCountsSchema,
+} from '@/features/reports/games/shared/browse-games.schemas'
 import { createReportVerdictService } from '@/features/reports/verdicts/server/report-verdict.service'
 import {
   GetReportVerdictsSchema,
@@ -70,6 +77,29 @@ export const mobileGamesRouter = createMobileTRPCRouter({
         showNsfw: ctx.session?.user?.showNsfw ?? false,
       })
     }),
+
+  /**
+   * Games in a chosen order, of one or more systems. With a device, those rated on it come first
+   */
+  browse: mobilePublicProcedure
+    .input(BrowseGamesSchema)
+    .output(BrowsedGamesSchema)
+    .query(({ ctx, input }) =>
+      createBrowseGamesService(ctx.prisma).page(input, ctx.session?.user?.showNsfw === true),
+    ),
+
+  /**
+   * The number of games per system, in all and by their rating on the device
+   */
+  filterCounts: mobilePublicProcedure
+    .input(GetGameFilterCountsSchema)
+    .output(GameFilterCountsSchema)
+    .query(({ ctx, input }) =>
+      createBrowseGamesService(ctx.prisma).filterCounts(
+        input,
+        ctx.session?.user?.showNsfw === true,
+      ),
+    ),
 
   /**
    * Get popular games

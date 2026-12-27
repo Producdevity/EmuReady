@@ -12,6 +12,7 @@ import * as reportConfigSchemas from '@/features/reports/config/shared/report-co
 import * as developerVerificationSchemas from '@/features/reports/developer-verification/shared/developer-verification.schemas'
 import * as reportFlagSchemas from '@/features/reports/flag/shared/report-flag.schemas'
 import * as gameReportsSchemas from '@/features/reports/game-reports/shared/game-reports.schemas'
+import * as browseGamesSchemas from '@/features/reports/games/shared/browse-games.schemas'
 import * as reportHistorySchemas from '@/features/reports/history/shared/history.schemas'
 import * as pcReportsSchemas from '@/features/reports/list/shared/pc-reports.schemas'
 import * as reportListSchemas from '@/features/reports/list/shared/report-list.schemas'
@@ -44,6 +45,7 @@ import * as voteInvestigationSchemas from '@/schemas/voteInvestigation'
 
 const schemaModules: Record<string, Record<string, unknown>> = {
   '@/features/custom-fields/driver/shared/driver-version.schemas': driverVersionSchemas,
+  '@/features/reports/games/shared/browse-games.schemas': browseGamesSchemas,
   '@/features/games/title-match/shared/title-match.schemas': titleMatchSchemas,
   '@/features/hardware/cpu/shared/cpu.schemas': cpuSchemas,
   '@/features/hardware/device/recognition/shared/device-recognition.schemas':

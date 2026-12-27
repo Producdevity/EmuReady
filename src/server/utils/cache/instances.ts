@@ -1,5 +1,9 @@
 import { LRUCache } from 'lru-cache'
 import { CACHE_DURATIONS } from '@/data/constants'
+import type {
+  BrowsedGame,
+  DeviceRatings,
+} from '@/features/reports/games/server/browse-games.repository'
 import type { ReportVerdict } from '@/features/reports/verdicts/shared/report-verdict.schemas'
 import type { ListingType } from '@/schemas/common'
 import type { BatchBySteamAppIdsResponse, DeviceCompatibilityResponse } from '@/schemas/mobile'
@@ -104,3 +108,14 @@ export function invalidateReportVerdictsForGame(kind: ListingType, gameId: strin
 
   return deleted
 }
+
+/** One entry, because all games are read at once. */
+export const browsedGamesCache = new LRUCache<'games', Promise<readonly BrowsedGame[]>>({
+  ttl: CACHE_DURATIONS.MEDIUM,
+  max: 1,
+})
+
+export const deviceRatingsCache = new LRUCache<string, Promise<DeviceRatings>>({
+  ttl: CACHE_DURATIONS.MEDIUM,
+  max: 200,
+})

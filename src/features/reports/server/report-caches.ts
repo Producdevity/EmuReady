@@ -1,6 +1,8 @@
 import { type ListingType } from '@/schemas/common'
 import { invalidateReportsSeo, type ReportSeoTarget } from '@/server/cache/invalidation'
 import {
+  browsedGamesCache,
+  deviceRatingsCache,
   invalidateCatalogCompatibilityCacheForDevice,
   invalidateReportVerdictsForGame,
   listingStatsCache,
@@ -22,7 +24,11 @@ export async function refreshReportCaches(reports: readonly ReportCacheTarget[])
   const deviceIds = reports.flatMap((report) =>
     report.reportType === 'handheld' ? [report.deviceId] : [],
   )
-  for (const deviceId of new Set(deviceIds)) invalidateCatalogCompatibilityCacheForDevice(deviceId)
+  for (const deviceId of new Set(deviceIds)) {
+    invalidateCatalogCompatibilityCacheForDevice(deviceId)
+    deviceRatingsCache.delete(deviceId)
+  }
+  if (deviceIds.length > 0) browsedGamesCache.clear()
   for (const report of reports) invalidateReportVerdictsForGame(report.reportType, report.gameId)
 
   steamBatchQueryCache.clear()
