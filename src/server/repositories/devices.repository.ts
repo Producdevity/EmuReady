@@ -14,6 +14,7 @@ import type {
   GetDevicesInput,
   GetDeviceOptionsInput,
   CreateDeviceInput,
+  MobileDeviceSummary,
   UpdateDeviceInput,
   GetDevicesByIdsInput,
 } from '@/schemas/device'
@@ -59,6 +60,30 @@ function forMobile(showNsfw?: boolean) {
     ...DevicesRepository.includes.limited,
     _count: publicReportCount(showNsfw),
   } satisfies Prisma.DeviceInclude
+}
+
+function summarySelection(showNsfw?: boolean) {
+  return {
+    id: true,
+    modelName: true,
+    brand: { select: { name: true } },
+    soc: { select: { name: true } },
+    _count: publicReportCount(showNsfw),
+  } satisfies Prisma.DeviceSelect
+}
+
+type SummaryRecord = Prisma.DeviceGetPayload<{
+  select: ReturnType<typeof summarySelection>
+}>
+
+function toSummary(device: SummaryRecord): MobileDeviceSummary {
+  return {
+    id: device.id,
+    modelName: device.modelName,
+    brandName: device.brand.name,
+    socName: device.soc?.name ?? null,
+    listingsCount: device._count.listings,
+  }
 }
 
 export class DevicesRepository extends BaseRepository {
@@ -334,13 +359,7 @@ export class DevicesRepository extends BaseRepository {
     filters: Pick<GetDevicesInput, 'brandId' | 'search' | 'page' | 'limit'>,
     showNsfw?: boolean,
   ): Promise<{
-    devices: {
-      id: string
-      modelName: string
-      brandName: string
-      socName: string | null
-      listingsCount: number
-    }[]
+    devices: MobileDeviceSummary[]
     pagination: PaginationResult
   }> {
     const pagination = resolvePagination(filters)
@@ -350,13 +369,7 @@ export class DevicesRepository extends BaseRepository {
     const [devices, total] = await Promise.all([
       this.prisma.device.findMany({
         where,
-        select: {
-          id: true,
-          modelName: true,
-          brand: { select: { name: true } },
-          soc: { select: { name: true } },
-          _count: publicReportCount(showNsfw),
-        },
+        select: summarySelection(showNsfw),
         orderBy: [
           { listings: { _count: Prisma.SortOrder.desc } },
           { brand: { name: this.sortOrder } },
@@ -369,15 +382,25 @@ export class DevicesRepository extends BaseRepository {
     ])
 
     return {
-      devices: devices.map((device) => ({
-        id: device.id,
-        modelName: device.modelName,
-        brandName: device.brand.name,
-        socName: device.soc?.name ?? null,
-        listingsCount: device._count.listings,
-      })),
+      devices: devices.map(toSummary),
       pagination: paginationResult(total, pagination),
     }
+  }
+
+  async listNames(): Promise<Pick<MobileDeviceSummary, 'id' | 'brandName' | 'modelName'>[]> {
+    const devices = await this.prisma.device.findMany({
+      select: { id: true, modelName: true, brand: { select: { name: true } } },
+      orderBy: { modelName: this.sortOrder },
+    })
+    return devices.map(({ id, modelName, brand }) => ({ id, modelName, brandName: brand.name }))
+  }
+
+  async listSummaries(ids: string[], showNsfw?: boolean): Promise<MobileDeviceSummary[]> {
+    const devices = await this.prisma.device.findMany({
+      where: { id: { in: ids } },
+      select: summarySelection(showNsfw),
+    })
+    return devices.map(toSummary).sort((a, b) => b.listingsCount - a.listingsCount)
   }
 
   async byIdMobile(

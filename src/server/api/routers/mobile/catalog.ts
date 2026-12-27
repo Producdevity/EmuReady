@@ -16,7 +16,7 @@ export const mobileCatalogRouter = createMobileTRPCRouter({
    * Returns aggregated compatibility scores (0-100) for each system tested on a device.
    * Scores are calculated from:
    * - Performance ratings from authors
-   * - Community votes (Wilson score)
+   * - Community votes: a report with upvotes counts more, one with downvotes less
    * - Developer verifications
    *
    * Results are cached for 15 minutes to reduce server load.

@@ -2,6 +2,7 @@ import * as z from 'zod'
 import * as driverVersionSchemas from '@/features/custom-fields/driver/shared/driver-version.schemas'
 import * as titleMatchSchemas from '@/features/games/title-match/shared/title-match.schemas'
 import * as cpuSchemas from '@/features/hardware/cpu/shared/cpu.schemas'
+import * as deviceRecognitionSchemas from '@/features/hardware/device/recognition/shared/device-recognition.schemas'
 import * as gpuSchemas from '@/features/hardware/gpu/shared/gpu.schemas'
 import * as notificationsSchemas from '@/features/notifications/shared/notifications.schemas'
 import * as reportApprovalSchemas from '@/features/reports/approval/shared/report-approval.schemas'
@@ -46,6 +47,8 @@ const schemaModules: Record<string, Record<string, unknown>> = {
   '@/features/custom-fields/driver/shared/driver-version.schemas': driverVersionSchemas,
   '@/features/games/title-match/shared/title-match.schemas': titleMatchSchemas,
   '@/features/hardware/cpu/shared/cpu.schemas': cpuSchemas,
+  '@/features/hardware/device/recognition/shared/device-recognition.schemas':
+    deviceRecognitionSchemas,
   '@/features/hardware/gpu/shared/gpu.schemas': gpuSchemas,
   '@/features/notifications/shared/notifications.schemas': notificationsSchemas,
   '@/features/reports/approval/shared/report-approval.schemas': reportApprovalSchemas,

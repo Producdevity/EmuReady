@@ -114,16 +114,17 @@ export const TrendingDevicesSummaryOutputSchema = z.object({
   thisWeek: TrendingDevicesOutputSchema,
 })
 
+export const MobileDeviceSummarySchema = z.object({
+  id: z.string(),
+  modelName: z.string(),
+  brandName: z.string(),
+  socName: z.string().nullable(),
+  listingsCount: z.number().int(),
+})
+export type MobileDeviceSummary = z.output<typeof MobileDeviceSummarySchema>
+
 export const MobileDevicesOutputSchema = z.object({
-  devices: z.array(
-    z.object({
-      id: z.string(),
-      modelName: z.string(),
-      brandName: z.string(),
-      socName: z.string().nullable(),
-      listingsCount: z.number().int(),
-    }),
-  ),
+  devices: z.array(MobileDeviceSummarySchema),
   pagination: PaginationResultSchema,
 })
 export const MobileDeviceOutputSchema = DeviceWithRefsSchema.extend({
