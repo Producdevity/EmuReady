@@ -3,6 +3,14 @@
 import { mkdirSync, readdirSync, readFileSync, writeFileSync } from 'fs'
 import { join } from 'path'
 import { z } from 'zod'
+import {
+  FollowListSchema,
+  OwnFriendRequestsOutputSchema,
+  OwnFriendsOutputSchema,
+  ReportFeedOutputSchema,
+  SocialProfileSchema,
+} from '@/features/social/shared/social.schemas'
+import { paginate } from '@/server/utils/pagination'
 import { ApprovalStatus } from '@orm'
 import { getMobileApiSchema } from './mobile-schema-registry'
 import type { BatchBySteamAppIdsResponse } from '@/schemas/mobile'
@@ -51,6 +59,39 @@ function createGenericResponse(routerName: string, procedureName: string): unkno
 }
 
 function getResponseExampleOverride(outputSchemaName: string | undefined): unknown {
+  if (outputSchemaName === 'SocialProfileSchema')
+    return SocialProfileSchema.parse({
+      canFollow: true,
+      canSendFriendRequest: true,
+      followersVisible: true,
+      followingVisible: false,
+      followersCount: 1,
+      followingCount: null,
+      isFollowing: false,
+      friendStatus: { status: 'none' },
+    })
+  const user = { id: SAMPLE_UUID, name: 'Sam', profileImage: null }
+  const pagination = paginate({ total: 1, page: 1, limit: 10 })
+  if (outputSchemaName === 'FollowListSchema')
+    return FollowListSchema.parse({
+      visibility: 'visible',
+      items: [{ ...user, isFollowing: false }],
+      pagination,
+    })
+  if (outputSchemaName === 'OwnFriendsOutputSchema')
+    return OwnFriendsOutputSchema.parse({ items: [user], pagination })
+  if (outputSchemaName === 'OwnFriendRequestsOutputSchema')
+    return OwnFriendRequestsOutputSchema.parse({
+      items: [
+        { id: '00000000-0000-4000-8000-000000000002', createdAt: new Date('2026-01-31'), user },
+      ],
+      pagination,
+    })
+  if (outputSchemaName === 'ReportFeedOutputSchema')
+    return ReportFeedOutputSchema.parse({
+      items: [],
+      pagination: paginate({ total: 0, page: 1, limit: 10 }),
+    })
   if (outputSchemaName !== 'BatchBySteamAppIdsResponseSchema') return null
 
   const gameId = '00000000-0000-4000-8000-000000000001'
@@ -665,6 +706,7 @@ function superJsonResponseSchema(schema: Record<string, unknown>) {
 }
 
 const INPUT_EXAMPLES: Record<string, unknown> = {
+  UpdatePrivacySchema: { followingVisible: false },
   BatchBySteamAppIdsSchema: { steamAppIds: ['220', '620'] },
   GetDeviceCompatibilitySchema: { deviceBrandName: 'Retroid', deviceModelName: 'Pocket 5' },
 }

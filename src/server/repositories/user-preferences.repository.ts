@@ -315,6 +315,10 @@ export class UserPreferencesRepository extends BaseRepository {
     }, 'UserProfile')
   }
 
+  defaultSettings() {
+    return this.flattenSettings(null)
+  }
+
   private flattenSettings(
     settings: {
       defaultToUserDevices: boolean
