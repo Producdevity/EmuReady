@@ -202,6 +202,15 @@ describe('renderNotification', () => {
     },
   )
 
+  it('links staff to the user flag queue', () => {
+    expect(
+      render(NotificationType.REPORT_CREATED, { kind: 'userFlags' }, 2, 'Bob', 3),
+    ).toMatchObject({
+      title: '3 new user flags',
+      actionUrl: '/admin/reports?type=users',
+    })
+  })
+
   it('counts new abuse reports for moderators and links to the queue', () => {
     expect(render(NotificationType.REPORT_CREATED, { kind: 'abuseReports' }, 4, 'Bob', 4)).toEqual({
       title: '4 new abuse reports',

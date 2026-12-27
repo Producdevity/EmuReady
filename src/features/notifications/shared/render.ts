@@ -238,6 +238,15 @@ function renderParams(
       return renderEngagement(type, params, actors, input)
     case 'newReports':
       return renderNewReports(params, input.eventCount)
+    case 'userFlags':
+      return {
+        title: input.eventCount > 1 ? `${input.eventCount} new user flags` : 'New user flag',
+        message:
+          input.eventCount > 1
+            ? 'Users were flagged for review.'
+            : 'A user was flagged for review.',
+        actionUrl: '/admin/reports?type=users',
+      }
     case 'abuseReports':
       return {
         title: input.eventCount > 1 ? `${input.eventCount} new abuse reports` : 'New abuse report',

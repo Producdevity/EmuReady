@@ -35,6 +35,7 @@ import {
 } from '@/components/ui'
 import { REPORT_KINDS } from '@/data/report-kinds'
 import { BlockUserButton } from '@/features/user-blocks/client/components/BlockUserButton'
+import { FlagUserButton } from '@/features/users/flag/client/FlagUserButton'
 import useDebouncedValue from '@/hooks/useDebouncedValue'
 import { api } from '@/lib/api'
 import toast from '@/lib/toast'
@@ -412,6 +413,13 @@ function UserDetailsPage() {
                         userName={userQuery.data.name}
                         blocked={blockedByViewer}
                       />
+                      {!userQuery.data.limitedProfile && !blockedByViewer && (
+                        <FlagUserButton
+                          key={userId}
+                          userId={userId}
+                          userName={userQuery.data.name}
+                        />
+                      )}
                     </div>
                   )}
                   {userQuery.data.userBadges && userQuery.data.userBadges.length > 0 && (

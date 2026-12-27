@@ -13,6 +13,7 @@ import {
   EXPORT_PC_VOTE_SELECT,
   EXPORT_PROFILE_SELECT,
   EXPORT_REPORT_OMIT,
+  EXPORT_USER_FLAG_SELECT,
 } from './persistence/account-export.prisma'
 
 export class AccountExportRepository extends PrismaRepository {
@@ -34,6 +35,7 @@ export class AccountExportRepository extends PrismaRepository {
       pcVotes,
       commentVotes,
       pcCommentVotes,
+      userFlags,
     ] = await Promise.all([
       this.prisma.listing.findMany({
         where: { authorId: userId },
@@ -60,6 +62,10 @@ export class AccountExportRepository extends PrismaRepository {
         where: { userId },
         select: EXPORT_PC_COMMENT_VOTE_SELECT,
       }),
+      this.prisma.userFlag.findMany({
+        where: { reportedById: userId },
+        select: EXPORT_USER_FLAG_SELECT,
+      }),
     ])
     return {
       listings,
@@ -70,6 +76,7 @@ export class AccountExportRepository extends PrismaRepository {
       pcVotes,
       commentVotes,
       pcCommentVotes,
+      userFlags,
     }
   }
 }
