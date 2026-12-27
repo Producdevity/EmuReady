@@ -140,15 +140,17 @@ const titles = new Intl.Collator('en', { sensitivity: 'base', numeric: true })
 
 const byTitle: Order = (a, b) => titles.compare(a.title, b.title) || a.id.localeCompare(b.id, 'en')
 
-const byReports: Order = (a, b) => b.reportCount - a.reportCount || byTitle(a, b)
-
 function newestFirst(a: Date | null, b: Date | null): number {
   return (b?.getTime() ?? 0) - (a?.getTime() ?? 0)
 }
 
+const byNewest: Order = (a, b) => newestFirst(a.latestReportAt, b.latestReportAt) || byTitle(a, b)
+
+const byReports: Order = (a, b) => b.reportCount - a.reportCount || byNewest(a, b)
+
 const ORDER = {
   popular: byReports,
-  newest: (a, b) => newestFirst(a.latestReportAt, b.latestReportAt) || byTitle(a, b),
+  newest: byNewest,
   title: byTitle,
 } satisfies Record<GameSort, Order>
 

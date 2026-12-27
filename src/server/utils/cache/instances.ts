@@ -119,3 +119,8 @@ export const deviceRatingsCache = new LRUCache<string, Promise<DeviceRatings>>({
   ttl: CACHE_DURATIONS.MEDIUM,
   max: 200,
 })
+
+export function invalidateBrowsedGames(deviceIds: Iterable<string>): void {
+  browsedGamesCache.clear()
+  for (const deviceId of deviceIds) deviceRatingsCache.delete(deviceId)
+}
