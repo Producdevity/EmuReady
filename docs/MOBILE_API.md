@@ -36,7 +36,7 @@ Send a `User-Agent` that starts with your app's name and version, such as `MyApp
 #### 2. **getDeviceCompatibility**
 - **Method**: GET OR POST
 - **Path**: `/catalog.getDeviceCompatibility`
-- **Description**: Get device compatibility scores by system Returns aggregated compatibility scores (0-100) for each system tested on a device. Scores are calculated from: - Performance ratings from authors - Community votes (Wilson score) - Developer verifications Results are cached for 15 minutes to reduce server load.
+- **Description**: Get device compatibility scores by system Returns aggregated compatibility scores (0-100) for each system tested on a device. Scores are calculated from: - Performance ratings from authors - Community votes: a report with upvotes counts more, one with downvotes less - Developer verifications Results are cached for 15 minutes to reduce server load.
 - **Tags**: catalog
 - **Request Body (POST)**: `{"json": …}`, required
 - **Content-Type**: application/json
