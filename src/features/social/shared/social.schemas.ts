@@ -14,7 +14,7 @@ export const FollowListSchema = z.discriminatedUnion('visibility', [
   z.object({ visibility: z.literal('hidden') }),
   z.object({
     visibility: z.literal('visible'),
-    items: z.array(PublicAuthorSchema.extend({ isFollowing: z.boolean() })),
+    items: z.array(PublicAuthorSchema.extend({ isFollowing: z.boolean(), canFollow: z.boolean() })),
     pagination: PaginationResultSchema,
   }),
 ])

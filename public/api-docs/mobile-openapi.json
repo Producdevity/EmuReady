@@ -11772,13 +11772,17 @@
                     },
                     "isFollowing": {
                       "type": "boolean"
+                    },
+                    "canFollow": {
+                      "type": "boolean"
                     }
                   },
                   "required": [
                     "id",
                     "name",
                     "profileImage",
-                    "isFollowing"
+                    "isFollowing",
+                    "canFollow"
                   ]
                 }
               },
@@ -36940,7 +36944,8 @@
                                 "id": "00000000-0000-4000-8000-000000000001",
                                 "name": "Sam",
                                 "profileImage": null,
-                                "isFollowing": false
+                                "isFollowing": false,
+                                "canFollow": true
                               }
                             ],
                             "pagination": {
@@ -37105,7 +37110,8 @@
                                 "id": "00000000-0000-4000-8000-000000000001",
                                 "name": "Sam",
                                 "profileImage": null,
-                                "isFollowing": false
+                                "isFollowing": false,
+                                "canFollow": true
                               }
                             ],
                             "pagination": {

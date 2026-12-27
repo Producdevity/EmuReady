@@ -47,7 +47,7 @@ export class SocialService {
       followersCount,
       followingCount,
       isFollowing,
-      canFollow: canInteract && allowFollows && !isFollowing,
+      canFollow: canInteract && allowFollows,
       canSendFriendRequest:
         !!viewer &&
         canInteract &&
@@ -67,15 +67,22 @@ export class SocialService {
     if (!(direction === 'followers' ? access.followersVisible : access.followingVisible))
       return hiddenList()
     const { items, pagination } = await this.connections.follows(direction, input, access)
-    const statuses =
-      viewer && items.length
-        ? await this.social.getBulkFollowStatuses(
-            viewer.id,
-            items.map((item) => item.id),
-          )
-        : {}
+    if (!viewer || !items.length)
+      return visibleList(
+        items.map((user) => ({ ...user, isFollowing: false, canFollow: false })),
+        pagination,
+      )
+    const ids = items.map((item) => item.id)
+    const [statuses, followable] = await Promise.all([
+      this.social.getBulkFollowStatuses(viewer.id, ids),
+      this.connections.followableIds(viewer, ids),
+    ])
     return visibleList(
-      items.map((user) => ({ ...user, isFollowing: statuses[user.id] ?? false })),
+      items.map((user) => ({
+        ...user,
+        isFollowing: statuses[user.id],
+        canFollow: followable.has(user.id),
+      })),
       pagination,
     )
   }

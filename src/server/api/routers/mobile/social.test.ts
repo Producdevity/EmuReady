@@ -107,7 +107,7 @@ describe('mobile social profiles', () => {
     const result = await caller().profile({ userId })
     expect(result.friendStatus).toEqual(expected)
     expect(result.isFollowing).toBe(true)
-    expect(result.canFollow).toBe(false)
+    expect(result.canFollow).toBe(true)
     expect(result.canSendFriendRequest).toBe(relationship === null)
   })
 
@@ -120,12 +120,13 @@ describe('mobile social profiles', () => {
         .mockResolvedValueOnce([{ [field]: extra }, { [field]: other }])
         .mockResolvedValueOnce([{ followingId: other.id }])
       db.userFollow.count.mockResolvedValue(4)
+      db.user.findMany.mockResolvedValue([{ id: userId }])
       const result = await caller()[direction]({ userId, search: 'sam', page: 2, limit: 2 })
       expect(result).toEqual({
         visibility: 'visible',
         items: [
-          { ...person, isFollowing: false },
-          { ...other, isFollowing: true },
+          { ...person, isFollowing: false, canFollow: true },
+          { ...other, isFollowing: true, canFollow: false },
         ],
         pagination: {
           total: 4,
@@ -167,7 +168,7 @@ describe('mobile social profiles', () => {
     db.userFollow.count.mockResolvedValue(1)
     expect(await caller(null).following({ userId })).toMatchObject({
       visibility: 'visible',
-      items: [{ ...person, isFollowing: false }],
+      items: [{ ...person, isFollowing: false, canFollow: false }],
     })
     expect(db.userFollow.findMany).toHaveBeenCalledTimes(1)
   })

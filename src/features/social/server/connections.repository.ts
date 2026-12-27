@@ -17,6 +17,7 @@ import {
   type FollowAccess,
   type FollowDirection,
   followerSelect,
+  followableWhere,
   followingSelect,
   followWhere,
   friendsWhere,
@@ -42,6 +43,15 @@ export class ConnectionsRepository extends PrismaRepository {
         this.blocks.existsBetween(viewer.id, [userId]),
     ])
     return !banned && !blocked
+  }
+
+  async followableIds(viewer: RoleHolder, userIds: string[]) {
+    if (!userIds.length || (await isUserBanned(this.prisma, viewer.id))) return new Set<string>()
+    const users = await this.prisma.user.findMany({
+      where: followableWhere(viewer.id, userIds),
+      select: { id: true },
+    })
+    return new Set(users.map((user) => user.id))
   }
 
   async hasDeclinedRequest(senderId: string, receiverId: string) {

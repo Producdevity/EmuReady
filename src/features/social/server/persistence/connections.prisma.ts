@@ -67,6 +67,15 @@ export function followWhere(
     : { followerId: userId, following: peer }
 }
 
+export function followableWhere(viewerId: string, userIds: string[]): Prisma.UserWhereInput {
+  return {
+    id: { in: userIds, not: viewerId },
+    NOT: { settings: { allowFollows: false } },
+    blocksCreated: { none: { blockedId: viewerId } },
+    blocksReceived: { none: { blockerId: viewerId } },
+  }
+}
+
 export function friendsWhere(userId: string, peer: Prisma.UserWhereInput): Prisma.UserWhereInput {
   const accepted = { type: RelationshipType.FRIEND, status: RelationshipStatus.ACCEPTED }
   return {

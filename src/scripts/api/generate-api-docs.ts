@@ -75,7 +75,7 @@ function getResponseExampleOverride(outputSchemaName: string | undefined): unkno
   if (outputSchemaName === 'FollowListSchema')
     return FollowListSchema.parse({
       visibility: 'visible',
-      items: [{ ...user, isFollowing: false }],
+      items: [{ ...user, isFollowing: false, canFollow: true }],
       pagination,
     })
   if (outputSchemaName === 'OwnFriendsOutputSchema')

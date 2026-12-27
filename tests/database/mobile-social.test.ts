@@ -89,7 +89,13 @@ describe('mobile social profiles and lists', () => {
       const result = await read({ ...input, search: 'ALICE' })
       assert(result.visibility === 'visible')
       expect(result.items).toEqual([
-        { id: shown.id, name: shown.name, profileImage: null, isFollowing: true },
+        {
+          id: shown.id,
+          name: shown.name,
+          profileImage: null,
+          isFollowing: true,
+          canFollow: true,
+        },
       ])
       expect(result.pagination.total).toBe(1)
     }
@@ -97,6 +103,29 @@ describe('mobile social profiles and lists', () => {
       await expect(api.profile({ userId: peer.id })).rejects.toMatchObject({ code: 'FORBIDDEN' })
       await expect(api.following({ userId: peer.id })).rejects.toMatchObject({ code: 'FORBIDDEN' })
     }
+  })
+
+  it('marks who the reader can follow, as the follow endpoint decides it', async () => {
+    const owner = await createUser()
+    const reader = await createUser({ role: Role.MODERATOR })
+    const open = await createUser()
+    const closed = await createUser({ settings: { allowFollows: false } })
+    const blocker = await createUser()
+    for (const peer of [reader, open, closed, blocker]) await follow(peer, owner)
+    await block(blocker, reader)
+    const api = social(reader)
+    const list = await api.followers({ userId: owner.id })
+    assert(list.visibility === 'visible')
+    expect(list.items).toHaveLength(4)
+    expect(list.items.filter((item) => item.canFollow).map((item) => item.id)).toEqual([open.id])
+    await expect(api.follow({ userId: open.id })).resolves.toEqual({ success: true })
+    for (const peer of [reader, closed, blocker]) {
+      await expect(api.follow({ userId: peer.id })).rejects.toThrow()
+    }
+    await ban(reader)
+    const banned = await api.followers({ userId: owner.id })
+    assert(banned.visibility === 'visible')
+    expect(banned.items.some((item) => item.canFollow)).toBe(false)
   })
 
   it('does not disclose a hidden relationship through the opposite public list or count', async () => {
