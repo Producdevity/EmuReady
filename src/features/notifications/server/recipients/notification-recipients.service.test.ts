@@ -308,6 +308,25 @@ describe('NotificationRecipientsService', () => {
     ])
   })
 
+  it('groups user flags separately for staff', async () => {
+    const drafts = await service().plan('event-1', {
+      type: NotificationEventType.ABUSE_REPORT_CREATED,
+      actorId: 'reporter-1',
+      subjectType: NotificationSubjectType.USER,
+      subjectId: 'user-1',
+      params: { abuseReportId: 'flag-1' },
+    })
+    expect(drafts).toMatchObject([
+      {
+        audience: { kind: 'staff' },
+        type: NotificationType.REPORT_CREATED,
+        groupKey: 'user-flags',
+        params: { kind: 'userFlags' },
+        applyBlockFilter: false,
+      },
+    ])
+  })
+
   it('alerts staff about a new abuse report in one grouped row per moderator', async () => {
     const drafts = await service().plan('event-1', {
       type: NotificationEventType.ABUSE_REPORT_CREATED,

@@ -42,6 +42,12 @@ export const adminNavItems: AdminNavItem[] = [
     description: 'Manage PC report approvals.',
   },
   {
+    href: ADMIN_ROUTES.REPORTS,
+    label: 'Reports',
+    exact: true,
+    description: 'Review flags on compatibility reports and users.',
+  },
+  {
     href: ADMIN_ROUTES.BRANDS,
     label: 'Brands',
     exact: true,
@@ -153,12 +159,6 @@ export const superAdminNavItems: AdminNavItem[] = [
     description: 'View approved and rejected PC compatibility reports.',
   },
   {
-    href: ADMIN_ROUTES.REPORTS,
-    label: 'Reports',
-    exact: true,
-    description: 'Review and manage user reports.',
-  },
-  {
     href: ADMIN_ROUTES.USER_BANS,
     label: 'User Bans',
     exact: true,
@@ -267,7 +267,7 @@ export const moderatorNavItems: AdminNavItem[] = [
     href: ADMIN_ROUTES.REPORTS,
     label: 'Reports',
     exact: true,
-    description: 'Review and manage user reports.',
+    description: 'Review flags on compatibility reports and users.',
   },
   {
     href: ADMIN_ROUTES.USERS,

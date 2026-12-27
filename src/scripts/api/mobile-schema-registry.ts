@@ -20,6 +20,7 @@ import * as reportSchemas from '@/features/reports/shared/report.schemas'
 import * as reportVerdictSchemas from '@/features/reports/verdicts/shared/report-verdict.schemas'
 import * as reportVoteSchemas from '@/features/reports/votes/shared/report-vote.schemas'
 import * as userBlockOutputSchemas from '@/features/user-blocks/shared/user-block-output.schemas'
+import * as userFlagSchemas from '@/features/users/flag/shared/user-flag.schemas'
 import * as userOutputSchemas from '@/features/users/shared/user-output.schemas'
 import * as userSchemas from '@/features/users/shared/user.schemas'
 import * as commonSchemas from '@/schemas/common'
@@ -67,6 +68,7 @@ const schemaModules: Record<string, Record<string, unknown>> = {
   '@/features/reports/verdicts/shared/report-verdict.schemas': reportVerdictSchemas,
   '@/features/reports/votes/shared/report-vote.schemas': reportVoteSchemas,
   '@/features/user-blocks/shared/user-block-output.schemas': userBlockOutputSchemas,
+  '@/features/users/flag/shared/user-flag.schemas': userFlagSchemas,
   '@/features/users/shared/user-output.schemas': userOutputSchemas,
   '@/features/users/shared/user.schemas': userSchemas,
   '@/schemas/common': commonSchemas,

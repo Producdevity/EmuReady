@@ -40,3 +40,16 @@ export async function recordUserUnbanned(
     params: {},
   })
 }
+
+export async function recordUserFlagCreated(
+  tx: TransactionOnlyClient,
+  input: { userId: string; reporterId: string; flagId: string },
+): Promise<void> {
+  await new NotificationEventRepository(tx).record({
+    type: NotificationEventType.ABUSE_REPORT_CREATED,
+    actorId: input.reporterId,
+    subjectType: NotificationSubjectType.USER,
+    subjectId: input.userId,
+    params: { abuseReportId: input.flagId },
+  })
+}

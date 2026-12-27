@@ -131,6 +131,9 @@ model User {
   reportsReviewed            ListingReport[]                   @relation("ReportsReviewed")
   pcReportsSubmitted         PcListingReport[]                 @relation("UserPcReports")
   pcReportsReviewed          PcListingReport[]                 @relation("PcReportsReviewed")
+  flagsReceived              UserFlag[]                        @relation("FlaggedUser")
+  flagsSubmitted             UserFlag[]                        @relation("FlagReporter")
+  flagsReviewed              UserFlag[]                        @relation("FlagReviewer")
   userBans                   UserBan[]                         @relation("UserBans")
   bansCreated                UserBan[]                         @relation("BansCreated")
   bansLifted                 UserBan[]                         @relation("BansLifted")
@@ -1039,6 +1042,40 @@ model ListingReport {
   @@index([status])
   @@index([createdAt])
   @@map("listing_reports")
+}
+
+enum UserFlagReason {
+  SPAM
+  INAPPROPRIATE_PROFILE
+  HARASSMENT
+  IMPERSONATION
+  OTHER
+
+  @@map("user_flag_reason")
+}
+
+model UserFlag {
+  id           String         @id @default(uuid())
+  userId       String         @map("user_id")
+  reportedById String         @map("reported_by_id")
+  reason       UserFlagReason
+  description  String?
+  status       ReportStatus   @default(PENDING)
+  reviewedById String?        @map("reviewed_by_id")
+  reviewedAt   DateTime?      @map("reviewed_at")
+  reviewNotes  String?        @map("review_notes")
+  createdAt    DateTime       @default(now()) @map("created_at")
+  updatedAt    DateTime       @updatedAt @map("updated_at")
+
+  user       User  @relation("FlaggedUser", fields: [userId], references: [id], onDelete: Cascade)
+  reportedBy User  @relation("FlagReporter", fields: [reportedById], references: [id], onDelete: Cascade)
+  reviewedBy User? @relation("FlagReviewer", fields: [reviewedById], references: [id], onDelete: SetNull)
+
+  @@unique([reportedById, userId], map: "user_flags_open_pair_key", where: raw("status IN ('PENDING', 'UNDER_REVIEW')"))
+  @@index([status, createdAt, id])
+  @@index([createdAt, id])
+  @@index([reportedById])
+  @@map("user_flags")
 }
 
 model UserBan {
