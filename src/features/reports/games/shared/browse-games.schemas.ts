@@ -7,7 +7,7 @@ export const RATING_COUNT = 8
 
 const RankSchema = z.number().int().min(1).max(RATING_COUNT)
 
-export const GameSortSchema = z.enum(['popular', 'newest', 'title'])
+const GameSortSchema = z.enum(['popular', 'newest', 'title'])
 export type GameSort = z.output<typeof GameSortSchema>
 
 export const BrowseGamesSchema = z
