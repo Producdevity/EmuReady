@@ -24,7 +24,7 @@ export const BrowseGamesSchema = z
       .optional()
       .describe('Adds the rating on this device, and puts the games rated on it first'),
     worstRank: RankSchema.optional().describe(
-      'Leaves out games rated worse on the device, or not at all. 1 is the best rating',
+      'Leaves out games rated worse on the device, or not at all. 1 is the best rating. Needs `deviceId`',
     ),
     sort: GameSortSchema.default('popular').describe(
       'popular: most approved Handheld Reports. newest: newest report. title: A to Z, without the games on the device first',
