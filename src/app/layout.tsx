@@ -4,6 +4,8 @@ import { Inter } from 'next/font/google'
 import { Suspense, type PropsWithChildren } from 'react'
 import { Toaster } from 'sonner'
 import AnalyticsUserTracker from '@/components/AnalyticsUserTracker'
+import OpenInAppBar from '@/components/app/OpenInAppBar'
+import OpenInAppBarScript from '@/components/app/OpenInAppBarScript'
 import ConsentSync from '@/components/ConsentSync'
 import CookieConsent from '@/components/CookieConsent'
 import Footer from '@/components/footer/Footer'
@@ -41,6 +43,7 @@ export default function RootLayout(props: PropsWithChildren) {
             </Suspense>
           </>
         )}
+        <OpenInAppBarScript />
         <ConsentSync />
         <ServiceWorkerRegistrar enabled={env.ENABLE_SW} />
         <ClerkBoundary>
@@ -51,7 +54,12 @@ export default function RootLayout(props: PropsWithChildren) {
               <Suspense fallback={null}>
                 <Navbar />
               </Suspense>
-              <Main>{props.children}</Main>
+              <Main>
+                <Suspense fallback={null}>
+                  <OpenInAppBar />
+                </Suspense>
+                {props.children}
+              </Main>
               <Footer />
             </div>
             {env.ENABLE_ANALYTICS && env.GA_ID && (

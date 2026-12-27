@@ -214,88 +214,47 @@ describe('calculateListingScore', () => {
     })
   })
 
-  describe('With Votes Scenario (Original Behavior)', () => {
-    it('should NOT use trust boost when votes exist', () => {
-      const listingNoTrust = createMockListing(1, 0.95, false, 0, 10, 0)
-      const listingHighTrust = createMockListing(1, 0.95, false, 0, 10, 100)
+  it.each([
+    ['Perfect', 1, 100],
+    ['Playable', 3, 70],
+    ['Nothing', 8, 0],
+  ])('should give a %s report the same score with and without votes', (_, rank, expected) => {
+    const scores = [
+      createMockListing(rank, 0.5, false, 0, 0),
+      createMockListing(rank, 0.95, false, 0, 1),
+      createMockListing(rank, 0.05, false, 0, 1),
+      createMockListing(rank, 0.95, false, 0, 100),
+    ].map(calculateListingScore)
 
-      expect(calculateListingScore(listingNoTrust)).toBe(calculateListingScore(listingHighTrust))
-    })
+    expect(scores).toEqual([expected, expected, expected, expected])
   })
 
-  it('should calculate score for Perfect performance with high votes', () => {
-    const listing = createMockListing(1, 0.95, false, 0)
-    const score = calculateListingScore(listing)
-
-    // Expected: (100 * 0.5) + (95 * 0.3) + 0 = 50 + 28.5 + 0 = 78.5 → 79
-    expect(score).toBe(79)
-  })
-
-  it('should calculate score for Playable performance with medium votes', () => {
-    const listing = createMockListing(3, 0.7, false, 0)
-    const score = calculateListingScore(listing)
-
-    // Expected: (70 * 0.5) + (70 * 0.3) + 0 = 35 + 21 + 0 = 56
-    expect(score).toBe(56)
-  })
-
-  it('should add verification boost for verified developer', () => {
-    const listing = createMockListing(1, 0.95, true, 0)
-    const score = calculateListingScore(listing)
-
-    // Expected: (100 * 0.5) + (95 * 0.3) + 10 = 50 + 28.5 + 10 = 88.5 → 89
-    expect(score).toBe(89)
-  })
-
-  it('should cap final score at 100', () => {
-    const listing = createMockListing(1, 1.0, true, 3)
-    const score = calculateListingScore(listing)
-
-    // Expected: (100 * 0.5) + (100 * 0.3) + 20 = 50 + 30 + 20 = 100
-    expect(score).toBe(100)
-  })
-
-  it('should handle Nothing performance (rank 8)', () => {
-    const listing = createMockListing(8, 0.1, false, 0)
-    const score = calculateListingScore(listing)
-
-    // Expected: (0 * 0.5) + (10 * 0.3) + 0 = 0 + 3 + 0 = 3
-    expect(score).toBe(3)
-  })
-
-  it('should use custom weights when provided', () => {
-    const listing = createMockListing(1, 0.8, false, 0)
-    const customWeights = {
-      performance: 0.7,
-      voteConfidence: 0.2,
-      developerVerification: 0.1,
-    }
-    const score = calculateListingScore(listing, customWeights)
-
-    // Expected: (100 * 0.7) + (80 * 0.2) + 0 = 70 + 16 + 0 = 86
-    expect(score).toBe(86)
+  it('should add the trust and verification boosts with votes too', () => {
+    // Playable (70) + trust (5) + verification (10) = 85
+    expect(calculateListingScore(createMockListing(3, 0.9, true, 0, 10, 50))).toBe(85)
   })
 })
 
 describe('Vote Weight Calculation', () => {
-  it('should return 1.0 for 0 votes', () => {
-    expect(calculateVoteWeight(0)).toBeCloseTo(1.0, 2)
+  const weight = (upvoteCount: number, downvoteCount: number) =>
+    calculateVoteWeight({ upvoteCount, downvoteCount })
+
+  it('should return 1 for 0 votes', () => {
+    expect(weight(0, 0)).toBe(1)
   })
 
-  it('should increase weight with vote count (logarithmic)', () => {
-    const weight0 = calculateVoteWeight(0)
-    const weight10 = calculateVoteWeight(10)
-    const weight100 = calculateVoteWeight(100)
-
-    expect(weight10).toBeGreaterThan(weight0)
-    expect(weight100).toBeGreaterThan(weight10)
-    expect(weight100).toBeLessThan(weight10 * 10)
+  it('should raise the weight with upvotes and lower it with downvotes', () => {
+    const fromLeastToMost = [weight(0, 10), weight(0, 1), weight(0, 0), weight(1, 0), weight(10, 0)]
+    expect(fromLeastToMost).toEqual([...fromLeastToMost].sort((a, b) => a - b))
+    expect(new Set(fromLeastToMost).size).toBe(fromLeastToMost.length)
   })
 
-  it('should match expected logarithmic values', () => {
-    expect(calculateVoteWeight(0)).toBeCloseTo(1.0, 1)
-    expect(calculateVoteWeight(10)).toBeCloseTo(1.3, 1)
-    expect(calculateVoteWeight(100)).toBeCloseTo(2.04, 1)
+  it('should count a report with as many upvotes as downvotes about like one without votes', () => {
+    expect(weight(1, 1)).toBeCloseTo(1.08, 2)
+  })
+
+  it('should never ignore a report completely', () => {
+    expect(weight(0, 1000)).toBeGreaterThan(0)
   })
 })
 
@@ -352,7 +311,7 @@ describe('Aggregate System Score', () => {
   })
 
   it('should return listing score for single listing', () => {
-    expect(aggregateSystemScore(createMockListings(1, 85, 10))).toBe(68)
+    expect(aggregateSystemScore(createMockListings(1, 85, 10))).toBe(85)
   })
 
   it('should weight by vote count (more votes = more influence)', () => {
@@ -388,6 +347,17 @@ describe('Aggregate System Score', () => {
     const lowScore = calculateListingScore(lowVoteListing)
 
     expect(aggregated).toBeGreaterThan((highScore + lowScore) / 2)
+  })
+
+  it('should go up when the best report gets an upvote and down when it gets a downvote', () => {
+    const [report] = createMockListings(1, 95, 0)
+    const best = { ...report!, performance: { ...report!.performance, rank: 1 } }
+    const others = createMockListings(3, 50, 0)
+    const scoreWith = (upvoteCount: number, downvoteCount: number) =>
+      aggregateSystemScore([{ ...best, upvoteCount, downvoteCount }, ...others])
+
+    expect(scoreWith(20, 0)).toBeGreaterThan(scoreWith(0, 0))
+    expect(scoreWith(0, 20)).toBeLessThan(scoreWith(0, 0))
   })
 
   it('should handle identical listings', () => {
@@ -491,7 +461,7 @@ describe('Aggregate by Emulator', () => {
     expect(result).toHaveLength(1)
     expect(result[0]?.emulatorId).toBe('emulator-1')
     expect(result[0]?.listings).toHaveLength(2)
-    expect(result[0]?.avgCompatibilityScore).toBe(72)
+    expect(result[0]?.avgCompatibilityScore).toBe(93)
   })
 
   it('should sort emulators by score descending', () => {

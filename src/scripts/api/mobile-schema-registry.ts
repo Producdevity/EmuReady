@@ -2,6 +2,7 @@ import { z } from 'zod'
 import * as driverVersionSchemas from '@/features/custom-fields/driver/shared/driver-version.schemas'
 import * as titleMatchSchemas from '@/features/games/title-match/shared/title-match.schemas'
 import * as cpuSchemas from '@/features/hardware/cpu/shared/cpu.schemas'
+import * as deviceRecognitionSchemas from '@/features/hardware/device/recognition/shared/device-recognition.schemas'
 import * as gpuSchemas from '@/features/hardware/gpu/shared/gpu.schemas'
 import * as notificationsSchemas from '@/features/notifications/shared/notifications.schemas'
 import * as reportApprovalSchemas from '@/features/reports/approval/shared/report-approval.schemas'
@@ -11,6 +12,7 @@ import * as reportConfigSchemas from '@/features/reports/config/shared/report-co
 import * as developerVerificationSchemas from '@/features/reports/developer-verification/shared/developer-verification.schemas'
 import * as reportFlagSchemas from '@/features/reports/flag/shared/report-flag.schemas'
 import * as gameReportsSchemas from '@/features/reports/game-reports/shared/game-reports.schemas'
+import * as browseGamesSchemas from '@/features/reports/games/shared/browse-games.schemas'
 import * as reportHistorySchemas from '@/features/reports/history/shared/history.schemas'
 import * as pcReportsSchemas from '@/features/reports/list/shared/pc-reports.schemas'
 import * as reportListSchemas from '@/features/reports/list/shared/report-list.schemas'
@@ -43,8 +45,11 @@ import * as voteInvestigationSchemas from '@/schemas/voteInvestigation'
 
 const schemaModules: Record<string, Record<string, unknown>> = {
   '@/features/custom-fields/driver/shared/driver-version.schemas': driverVersionSchemas,
+  '@/features/reports/games/shared/browse-games.schemas': browseGamesSchemas,
   '@/features/games/title-match/shared/title-match.schemas': titleMatchSchemas,
   '@/features/hardware/cpu/shared/cpu.schemas': cpuSchemas,
+  '@/features/hardware/device/recognition/shared/device-recognition.schemas':
+    deviceRecognitionSchemas,
   '@/features/hardware/gpu/shared/gpu.schemas': gpuSchemas,
   '@/features/notifications/shared/notifications.schemas': notificationsSchemas,
   '@/features/reports/approval/shared/report-approval.schemas': reportApprovalSchemas,
