@@ -8,7 +8,18 @@
       "namespace": "android_app",
       "package_name": "com.producdevity.emureadyapp",
       "sha256_cert_fingerprints": [
-        "72:33:2C:36:D8:25:E4:D4:97:79:8B:D7:63:AB:2C:07:B6:6F:40:F7:7F:C8:52:AC:B8:ED:F4:F3:E8:F5:6A:85"
+        "72:33:2C:36:D8:25:E4:D4:97:79:8B:D7:63:AB:2C:07:B6:6F:40:F7:7F:C8:52:AC:B8:ED:F4:F3:E8:F5:6A:85",
+        "5B:DB:D7:16:04:C7:9E:EB:8B:C3:D3:0E:30:42:E4:D8:EC:57:1B:A2:1C:8A:6C:FA:50:A8:0F:D2:42:28:4D:63"
+      ]
+    }
+  },
+  {
+    "relation": ["delegate_permission/common.handle_all_urls"],
+    "target": {
+      "namespace": "android_app",
+      "package_name": "com.producdevity.emureadylite",
+      "sha256_cert_fingerprints": [
+        "B7:EF:CB:CE:36:EA:91:81:BA:BF:75:45:2F:EB:A9:2E:39:E0:BB:F3:52:C6:50:FD:A0:AD:1B:25:4E:B1:D0:A7"
       ]
     }
   }
