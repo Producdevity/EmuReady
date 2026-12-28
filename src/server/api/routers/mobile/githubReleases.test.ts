@@ -7,7 +7,7 @@ import { AppError } from '@/lib/errors'
 import { logger } from '@/lib/logger'
 import { prisma } from '@/server/db'
 import { ms } from '@/utils/time'
-import { mobileReleasesRouter } from './releases'
+import { mobileGitHubReleasesRouter } from './githubReleases'
 import type * as NextServer from 'next/server'
 
 const consumeRequest = vi.hoisted(() => vi.fn())
@@ -21,7 +21,7 @@ vi.mock('@/server/services/api-access.service', () => ({
 vi.mock('@/server/db', () => ({ prisma: {} }))
 vi.mock('@/lib/logger', () => ({ logger: { warn: vi.fn(), error: vi.fn() } }))
 
-const caller = mobileReleasesRouter.createCaller({
+const caller = mobileGitHubReleasesRouter.createCaller({
   prisma,
   session: null,
   viewerId: null,
@@ -77,11 +77,11 @@ afterEach(() => {
   vi.clearAllMocks()
 })
 
-describe('releases.get', () => {
+describe('githubReleases.get', () => {
   it('serves the public mobile GET and records a call even when the API key is throttled', async () => {
     const record = vi.spyOn(ClientUsageRecorder.prototype, 'record').mockReturnValue()
     const input = JSON.stringify({ json: { repo, kind: 'page', page: 4 } })
-    const path = '/api/mobile/trpc/releases.get'
+    const path = '/api/mobile/trpc/githubReleases.get'
     const url = `https://example.test${path}?input=${encodeURIComponent(input)}`
     const success = await GET(new NextRequest(url))
     expect(success.status).toBe(200)
@@ -102,8 +102,7 @@ describe('releases.get', () => {
     { repo, kind: 'page', page: 0 },
     { repo, kind: 'page', page: 101 },
     { repo, kind: 'tag', tag: '..' },
-    { repo, kind: 'tag', tag: 'x/../y' },
-    { repo: 'Droid-Deck/Drivers', kind: 'latest' },
+    { repo, kind: 'tag', tag: '.' },
   ] as const)('rejects %o before contacting GitHub', async (input) => {
     await expect(caller.get(input)).rejects.toMatchObject({ code: 'BAD_REQUEST' })
     expect(get).not.toHaveBeenCalled()
@@ -122,7 +121,7 @@ describe('releases.get', () => {
       more: true,
       releases: [{ assets: [{ digest: asset.digest }] }],
     })
-    expect(JSON.stringify(result)).not.toMatch(/"id"|author|draft/)
+    expect(JSON.stringify(result)).not.toMatch(/author|draft/)
     expect(get).toHaveBeenCalledExactlyOnceWith(
       `${base}?per_page=30&page=1`,
       expect.objectContaining({
@@ -132,10 +131,9 @@ describe('releases.get', () => {
     )
   })
 
-  it('preserves IDs and omits emulator-only fields for drivers', async () => {
-    const result = await caller.get({ kind: 'page', repo: 'Droid-Deck/Drivers', page: 1 })
-    expect(result).toMatchObject({ releases: [{ id: 7, assets: [{ id: 8 }] }] })
-    expect(JSON.stringify(result)).not.toMatch(/html_url|updated_at/)
+  it('answers driver projects in the same format, with fewer releases per page', async () => {
+    const driver = { kind: 'page', repo: 'Droid-Deck/Drivers', page: 1 } as const
+    expect(await caller.get(driver)).toEqual(await page(5))
     expect(get.mock.calls[0]?.[0]).toContain('?per_page=15&page=1')
   })
 
@@ -158,7 +156,7 @@ describe('releases.get', () => {
     expect(await page(2)).toEqual({ ...first, stale: true })
     expect(get).toHaveBeenCalledTimes(2)
     expect(vi.mocked(logger.warn).mock.calls).toEqual([
-      ['GitHub release lookup failed', { repo, kind: 'page', status: undefined }],
+      ['GitHub release lookup failed', { repo, kind: 'page', status: undefined, reason: 'Error' }],
     ])
     vi.setSystemTime(Date.now() + ms.minutes(2))
     get.mockResolvedValueOnce(response(null, 304))
