@@ -2150,6 +2150,71 @@
           "systems"
         ]
       },
+      "GetGameTitlesSchema": {
+        "type": "object",
+        "properties": {
+          "systemIds": {
+            "minItems": 1,
+            "maxItems": 100,
+            "type": "array",
+            "items": {
+              "type": "string",
+              "format": "uuid",
+              "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$"
+            }
+          }
+        },
+        "required": [
+          "systemIds"
+        ]
+      },
+      "GameTitlesSchema": {
+        "type": "object",
+        "properties": {
+          "games": {
+            "type": "array",
+            "items": {
+              "type": "object",
+              "properties": {
+                "id": {
+                  "type": "string",
+                  "format": "uuid",
+                  "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$"
+                },
+                "systemId": {
+                  "type": "string",
+                  "format": "uuid",
+                  "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$"
+                },
+                "title": {
+                  "type": "string"
+                },
+                "coverUrl": {
+                  "description": "The box art, or the other image of a game without box art",
+                  "type": "string",
+                  "nullable": true
+                },
+                "reportCount": {
+                  "type": "integer",
+                  "minimum": 0,
+                  "maximum": 9007199254740991,
+                  "description": "Approved Handheld Reports on every device"
+                }
+              },
+              "required": [
+                "id",
+                "systemId",
+                "title",
+                "coverUrl",
+                "reportCount"
+              ]
+            }
+          }
+        },
+        "required": [
+          "games"
+        ]
+      },
       "GameMobileListSchema": {
         "type": "array",
         "items": {
@@ -3631,6 +3696,609 @@
             "minScore"
           ]
         }
+      },
+      "GitHubReleaseQuerySchema": {
+        "oneOf": [
+          {
+            "type": "object",
+            "properties": {
+              "kind": {
+                "type": "string",
+                "enum": [
+                  "page"
+                ]
+              },
+              "repo": {
+                "type": "string",
+                "enum": [
+                  "ARMSX2/ARMSX2",
+                  "ARMSX2/ARMSX3",
+                  "Ashnar2602/X360-Mobile---OFFICIAL",
+                  "AzaharPlus/AzaharPlus",
+                  "Droid-Deck/DroidDeck",
+                  "GlazedBelmont/es-de-android-custom-systems",
+                  "JICA98/Bachata-S4",
+                  "KreitinnSoftware/MiceWine",
+                  "Medard22/Dolphin-MMJR2-VBI",
+                  "Producdevity/gamehub-lite",
+                  "RPCSX/rpcsx-ui-android",
+                  "SSimco/Cemu",
+                  "SapphireRhodonite/WatermelonDS",
+                  "Swordfish90/Lemuroid",
+                  "Trixarian/NetherSX2-classic",
+                  "Trixarian/NetherSX2-patch",
+                  "Vita3K/Vita3K",
+                  "aenu1/aps3e",
+                  "azahar-emu/azahar",
+                  "brunodev85/winlator",
+                  "coffincolors/winlator",
+                  "flyinghead/flycast",
+                  "igawa6/peanuts-native",
+                  "izzy2lost/PSX2",
+                  "izzy2lost/xemu",
+                  "oxters168/Pluvia",
+                  "phforner0/Xendroid-Plus",
+                  "rafaelvcaetano/melonDS-android",
+                  "rfandango/hakuX",
+                  "seleuco/MAME4droid-Current",
+                  "skylersaleh/SkyEmu",
+                  "utkarshdalal/GameNative",
+                  "weihuoya/citra",
+                  "MrPurple666/purple-turnip",
+                  "eden-emulator/GameHub-8Elite-Drivers",
+                  "K11MCH1/AdrenoToolsDrivers",
+                  "whitebelyash/AdrenoToolsDrivers",
+                  "StevenMXZ/Adreno-Tools-Drivers",
+                  "Droid-Deck/Drivers",
+                  "The412Banner/Banners-Turnip",
+                  "WinNative-Emu/Drivers",
+                  "Weab-chan/freedreno_turnip-CI",
+                  "Balemuni/Balemunis-Aurora",
+                  "faux123/turnip-faux123-driver",
+                  "bmdhacks/armsx2-turnip",
+                  "bmdhacks/malisx2",
+                  "FristOneRR/FristOneRR-Panvk-Driver",
+                  "faux123/panvk-faux123-driver-rp4pro",
+                  "MineGraph-bilibili/panvk-Android",
+                  "The412Banner/droiddeck-nonadreno-drivers",
+                  "zenithblue-oss/panvk-kbase-android",
+                  "JimVulkan/mali-panvk",
+                  "AlexSanz0902/turnip-sd865-z",
+                  "Vauzi-17/710",
+                  "zoerakk/qualcomm-adreno-driver"
+                ]
+              },
+              "page": {
+                "type": "integer",
+                "exclusiveMinimum": true,
+                "maximum": 100,
+                "minimum": 0
+              }
+            },
+            "required": [
+              "kind",
+              "repo",
+              "page"
+            ],
+            "additionalProperties": false
+          },
+          {
+            "type": "object",
+            "properties": {
+              "kind": {
+                "type": "string",
+                "enum": [
+                  "latest"
+                ]
+              },
+              "repo": {
+                "type": "string",
+                "enum": [
+                  "ARMSX2/ARMSX2",
+                  "ARMSX2/ARMSX3",
+                  "Ashnar2602/X360-Mobile---OFFICIAL",
+                  "AzaharPlus/AzaharPlus",
+                  "Droid-Deck/DroidDeck",
+                  "GlazedBelmont/es-de-android-custom-systems",
+                  "JICA98/Bachata-S4",
+                  "KreitinnSoftware/MiceWine",
+                  "Medard22/Dolphin-MMJR2-VBI",
+                  "Producdevity/gamehub-lite",
+                  "RPCSX/rpcsx-ui-android",
+                  "SSimco/Cemu",
+                  "SapphireRhodonite/WatermelonDS",
+                  "Swordfish90/Lemuroid",
+                  "Trixarian/NetherSX2-classic",
+                  "Trixarian/NetherSX2-patch",
+                  "Vita3K/Vita3K",
+                  "aenu1/aps3e",
+                  "azahar-emu/azahar",
+                  "brunodev85/winlator",
+                  "coffincolors/winlator",
+                  "flyinghead/flycast",
+                  "igawa6/peanuts-native",
+                  "izzy2lost/PSX2",
+                  "izzy2lost/xemu",
+                  "oxters168/Pluvia",
+                  "phforner0/Xendroid-Plus",
+                  "rafaelvcaetano/melonDS-android",
+                  "rfandango/hakuX",
+                  "seleuco/MAME4droid-Current",
+                  "skylersaleh/SkyEmu",
+                  "utkarshdalal/GameNative",
+                  "weihuoya/citra",
+                  "MrPurple666/purple-turnip",
+                  "eden-emulator/GameHub-8Elite-Drivers",
+                  "K11MCH1/AdrenoToolsDrivers",
+                  "whitebelyash/AdrenoToolsDrivers",
+                  "StevenMXZ/Adreno-Tools-Drivers",
+                  "Droid-Deck/Drivers",
+                  "The412Banner/Banners-Turnip",
+                  "WinNative-Emu/Drivers",
+                  "Weab-chan/freedreno_turnip-CI",
+                  "Balemuni/Balemunis-Aurora",
+                  "faux123/turnip-faux123-driver",
+                  "bmdhacks/armsx2-turnip",
+                  "bmdhacks/malisx2",
+                  "FristOneRR/FristOneRR-Panvk-Driver",
+                  "faux123/panvk-faux123-driver-rp4pro",
+                  "MineGraph-bilibili/panvk-Android",
+                  "The412Banner/droiddeck-nonadreno-drivers",
+                  "zenithblue-oss/panvk-kbase-android",
+                  "JimVulkan/mali-panvk",
+                  "AlexSanz0902/turnip-sd865-z",
+                  "Vauzi-17/710",
+                  "zoerakk/qualcomm-adreno-driver"
+                ]
+              }
+            },
+            "required": [
+              "kind",
+              "repo"
+            ],
+            "additionalProperties": false
+          },
+          {
+            "type": "object",
+            "properties": {
+              "kind": {
+                "type": "string",
+                "enum": [
+                  "tag"
+                ]
+              },
+              "repo": {
+                "type": "string",
+                "enum": [
+                  "ARMSX2/ARMSX2",
+                  "ARMSX2/ARMSX3",
+                  "Ashnar2602/X360-Mobile---OFFICIAL",
+                  "AzaharPlus/AzaharPlus",
+                  "Droid-Deck/DroidDeck",
+                  "GlazedBelmont/es-de-android-custom-systems",
+                  "JICA98/Bachata-S4",
+                  "KreitinnSoftware/MiceWine",
+                  "Medard22/Dolphin-MMJR2-VBI",
+                  "Producdevity/gamehub-lite",
+                  "RPCSX/rpcsx-ui-android",
+                  "SSimco/Cemu",
+                  "SapphireRhodonite/WatermelonDS",
+                  "Swordfish90/Lemuroid",
+                  "Trixarian/NetherSX2-classic",
+                  "Trixarian/NetherSX2-patch",
+                  "Vita3K/Vita3K",
+                  "aenu1/aps3e",
+                  "azahar-emu/azahar",
+                  "brunodev85/winlator",
+                  "coffincolors/winlator",
+                  "flyinghead/flycast",
+                  "igawa6/peanuts-native",
+                  "izzy2lost/PSX2",
+                  "izzy2lost/xemu",
+                  "oxters168/Pluvia",
+                  "phforner0/Xendroid-Plus",
+                  "rafaelvcaetano/melonDS-android",
+                  "rfandango/hakuX",
+                  "seleuco/MAME4droid-Current",
+                  "skylersaleh/SkyEmu",
+                  "utkarshdalal/GameNative",
+                  "weihuoya/citra",
+                  "MrPurple666/purple-turnip",
+                  "eden-emulator/GameHub-8Elite-Drivers",
+                  "K11MCH1/AdrenoToolsDrivers",
+                  "whitebelyash/AdrenoToolsDrivers",
+                  "StevenMXZ/Adreno-Tools-Drivers",
+                  "Droid-Deck/Drivers",
+                  "The412Banner/Banners-Turnip",
+                  "WinNative-Emu/Drivers",
+                  "Weab-chan/freedreno_turnip-CI",
+                  "Balemuni/Balemunis-Aurora",
+                  "faux123/turnip-faux123-driver",
+                  "bmdhacks/armsx2-turnip",
+                  "bmdhacks/malisx2",
+                  "FristOneRR/FristOneRR-Panvk-Driver",
+                  "faux123/panvk-faux123-driver-rp4pro",
+                  "MineGraph-bilibili/panvk-Android",
+                  "The412Banner/droiddeck-nonadreno-drivers",
+                  "zenithblue-oss/panvk-kbase-android",
+                  "JimVulkan/mali-panvk",
+                  "AlexSanz0902/turnip-sd865-z",
+                  "Vauzi-17/710",
+                  "zoerakk/qualcomm-adreno-driver"
+                ]
+              },
+              "tag": {
+                "type": "string",
+                "minLength": 1,
+                "maxLength": 255
+              }
+            },
+            "required": [
+              "kind",
+              "repo",
+              "tag"
+            ],
+            "additionalProperties": false
+          }
+        ]
+      },
+      "GitHubReleaseResultSchema": {
+        "oneOf": [
+          {
+            "type": "object",
+            "properties": {
+              "checkedAt": {
+                "type": "string",
+                "format": "date-time",
+                "pattern": "^(?:(?:\\d\\d[2468][048]|\\d\\d[13579][26]|\\d\\d0[48]|[02468][048]00|[13579][26]00)-02-29|\\d{4}-(?:(?:0[13578]|1[02])-(?:0[1-9]|[12]\\d|3[01])|(?:0[469]|11)-(?:0[1-9]|[12]\\d|30)|(?:02)-(?:0[1-9]|1\\d|2[0-8])))T(?:(?:[01]\\d|2[0-3]):[0-5]\\d:[0-5]\\d(?:\\.\\d+)?(?:Z))$"
+              },
+              "stale": {
+                "type": "boolean",
+                "enum": [
+                  true
+                ]
+              },
+              "kind": {
+                "type": "string",
+                "enum": [
+                  "page"
+                ]
+              },
+              "releases": {
+                "type": "array",
+                "items": {
+                  "type": "object",
+                  "properties": {
+                    "id": {
+                      "type": "integer",
+                      "exclusiveMinimum": true,
+                      "maximum": 9007199254740991,
+                      "minimum": 0
+                    },
+                    "tag_name": {
+                      "type": "string",
+                      "minLength": 1
+                    },
+                    "name": {
+                      "type": "string",
+                      "nullable": true
+                    },
+                    "body": {
+                      "type": "string",
+                      "nullable": true
+                    },
+                    "html_url": {
+                      "type": "string",
+                      "format": "uri"
+                    },
+                    "prerelease": {
+                      "type": "boolean"
+                    },
+                    "published_at": {
+                      "type": "string",
+                      "format": "date-time",
+                      "pattern": "^(?:(?:\\d\\d[2468][048]|\\d\\d[13579][26]|\\d\\d0[48]|[02468][048]00|[13579][26]00)-02-29|\\d{4}-(?:(?:0[13578]|1[02])-(?:0[1-9]|[12]\\d|3[01])|(?:0[469]|11)-(?:0[1-9]|[12]\\d|30)|(?:02)-(?:0[1-9]|1\\d|2[0-8])))T(?:(?:[01]\\d|2[0-3]):[0-5]\\d:[0-5]\\d(?:\\.\\d+)?(?:Z))$"
+                    },
+                    "assets": {
+                      "type": "array",
+                      "items": {
+                        "type": "object",
+                        "properties": {
+                          "id": {
+                            "type": "integer",
+                            "exclusiveMinimum": true,
+                            "maximum": 9007199254740991,
+                            "minimum": 0
+                          },
+                          "name": {
+                            "type": "string"
+                          },
+                          "browser_download_url": {
+                            "type": "string",
+                            "format": "uri"
+                          },
+                          "size": {
+                            "type": "integer",
+                            "minimum": 0,
+                            "maximum": 9007199254740991
+                          },
+                          "digest": {
+                            "type": "string",
+                            "nullable": true
+                          },
+                          "updated_at": {
+                            "type": "string",
+                            "format": "date-time",
+                            "pattern": "^(?:(?:\\d\\d[2468][048]|\\d\\d[13579][26]|\\d\\d0[48]|[02468][048]00|[13579][26]00)-02-29|\\d{4}-(?:(?:0[13578]|1[02])-(?:0[1-9]|[12]\\d|3[01])|(?:0[469]|11)-(?:0[1-9]|[12]\\d|30)|(?:02)-(?:0[1-9]|1\\d|2[0-8])))T(?:(?:[01]\\d|2[0-3]):[0-5]\\d:[0-5]\\d(?:\\.\\d+)?(?:Z))$"
+                          }
+                        },
+                        "required": [
+                          "id",
+                          "name",
+                          "browser_download_url",
+                          "size",
+                          "digest",
+                          "updated_at"
+                        ]
+                      }
+                    }
+                  },
+                  "required": [
+                    "id",
+                    "tag_name",
+                    "name",
+                    "body",
+                    "html_url",
+                    "prerelease",
+                    "published_at",
+                    "assets"
+                  ]
+                }
+              },
+              "more": {
+                "type": "boolean"
+              }
+            },
+            "required": [
+              "checkedAt",
+              "kind",
+              "releases",
+              "more"
+            ]
+          },
+          {
+            "type": "object",
+            "properties": {
+              "checkedAt": {
+                "type": "string",
+                "format": "date-time",
+                "pattern": "^(?:(?:\\d\\d[2468][048]|\\d\\d[13579][26]|\\d\\d0[48]|[02468][048]00|[13579][26]00)-02-29|\\d{4}-(?:(?:0[13578]|1[02])-(?:0[1-9]|[12]\\d|3[01])|(?:0[469]|11)-(?:0[1-9]|[12]\\d|30)|(?:02)-(?:0[1-9]|1\\d|2[0-8])))T(?:(?:[01]\\d|2[0-3]):[0-5]\\d:[0-5]\\d(?:\\.\\d+)?(?:Z))$"
+              },
+              "stale": {
+                "type": "boolean",
+                "enum": [
+                  true
+                ]
+              },
+              "release": {
+                "type": "object",
+                "properties": {
+                  "id": {
+                    "type": "integer",
+                    "exclusiveMinimum": true,
+                    "maximum": 9007199254740991,
+                    "minimum": 0
+                  },
+                  "tag_name": {
+                    "type": "string",
+                    "minLength": 1
+                  },
+                  "name": {
+                    "type": "string",
+                    "nullable": true
+                  },
+                  "body": {
+                    "type": "string",
+                    "nullable": true
+                  },
+                  "html_url": {
+                    "type": "string",
+                    "format": "uri"
+                  },
+                  "prerelease": {
+                    "type": "boolean"
+                  },
+                  "published_at": {
+                    "type": "string",
+                    "format": "date-time",
+                    "pattern": "^(?:(?:\\d\\d[2468][048]|\\d\\d[13579][26]|\\d\\d0[48]|[02468][048]00|[13579][26]00)-02-29|\\d{4}-(?:(?:0[13578]|1[02])-(?:0[1-9]|[12]\\d|3[01])|(?:0[469]|11)-(?:0[1-9]|[12]\\d|30)|(?:02)-(?:0[1-9]|1\\d|2[0-8])))T(?:(?:[01]\\d|2[0-3]):[0-5]\\d:[0-5]\\d(?:\\.\\d+)?(?:Z))$"
+                  },
+                  "assets": {
+                    "type": "array",
+                    "items": {
+                      "type": "object",
+                      "properties": {
+                        "id": {
+                          "type": "integer",
+                          "exclusiveMinimum": true,
+                          "maximum": 9007199254740991,
+                          "minimum": 0
+                        },
+                        "name": {
+                          "type": "string"
+                        },
+                        "browser_download_url": {
+                          "type": "string",
+                          "format": "uri"
+                        },
+                        "size": {
+                          "type": "integer",
+                          "minimum": 0,
+                          "maximum": 9007199254740991
+                        },
+                        "digest": {
+                          "type": "string",
+                          "nullable": true
+                        },
+                        "updated_at": {
+                          "type": "string",
+                          "format": "date-time",
+                          "pattern": "^(?:(?:\\d\\d[2468][048]|\\d\\d[13579][26]|\\d\\d0[48]|[02468][048]00|[13579][26]00)-02-29|\\d{4}-(?:(?:0[13578]|1[02])-(?:0[1-9]|[12]\\d|3[01])|(?:0[469]|11)-(?:0[1-9]|[12]\\d|30)|(?:02)-(?:0[1-9]|1\\d|2[0-8])))T(?:(?:[01]\\d|2[0-3]):[0-5]\\d:[0-5]\\d(?:\\.\\d+)?(?:Z))$"
+                        }
+                      },
+                      "required": [
+                        "id",
+                        "name",
+                        "browser_download_url",
+                        "size",
+                        "digest",
+                        "updated_at"
+                      ]
+                    }
+                  }
+                },
+                "required": [
+                  "id",
+                  "tag_name",
+                  "name",
+                  "body",
+                  "html_url",
+                  "prerelease",
+                  "published_at",
+                  "assets"
+                ],
+                "nullable": true
+              },
+              "kind": {
+                "type": "string",
+                "enum": [
+                  "latest"
+                ]
+              }
+            },
+            "required": [
+              "checkedAt",
+              "release",
+              "kind"
+            ]
+          },
+          {
+            "type": "object",
+            "properties": {
+              "checkedAt": {
+                "type": "string",
+                "format": "date-time",
+                "pattern": "^(?:(?:\\d\\d[2468][048]|\\d\\d[13579][26]|\\d\\d0[48]|[02468][048]00|[13579][26]00)-02-29|\\d{4}-(?:(?:0[13578]|1[02])-(?:0[1-9]|[12]\\d|3[01])|(?:0[469]|11)-(?:0[1-9]|[12]\\d|30)|(?:02)-(?:0[1-9]|1\\d|2[0-8])))T(?:(?:[01]\\d|2[0-3]):[0-5]\\d:[0-5]\\d(?:\\.\\d+)?(?:Z))$"
+              },
+              "stale": {
+                "type": "boolean",
+                "enum": [
+                  true
+                ]
+              },
+              "release": {
+                "type": "object",
+                "properties": {
+                  "id": {
+                    "type": "integer",
+                    "exclusiveMinimum": true,
+                    "maximum": 9007199254740991,
+                    "minimum": 0
+                  },
+                  "tag_name": {
+                    "type": "string",
+                    "minLength": 1
+                  },
+                  "name": {
+                    "type": "string",
+                    "nullable": true
+                  },
+                  "body": {
+                    "type": "string",
+                    "nullable": true
+                  },
+                  "html_url": {
+                    "type": "string",
+                    "format": "uri"
+                  },
+                  "prerelease": {
+                    "type": "boolean"
+                  },
+                  "published_at": {
+                    "type": "string",
+                    "format": "date-time",
+                    "pattern": "^(?:(?:\\d\\d[2468][048]|\\d\\d[13579][26]|\\d\\d0[48]|[02468][048]00|[13579][26]00)-02-29|\\d{4}-(?:(?:0[13578]|1[02])-(?:0[1-9]|[12]\\d|3[01])|(?:0[469]|11)-(?:0[1-9]|[12]\\d|30)|(?:02)-(?:0[1-9]|1\\d|2[0-8])))T(?:(?:[01]\\d|2[0-3]):[0-5]\\d:[0-5]\\d(?:\\.\\d+)?(?:Z))$"
+                  },
+                  "assets": {
+                    "type": "array",
+                    "items": {
+                      "type": "object",
+                      "properties": {
+                        "id": {
+                          "type": "integer",
+                          "exclusiveMinimum": true,
+                          "maximum": 9007199254740991,
+                          "minimum": 0
+                        },
+                        "name": {
+                          "type": "string"
+                        },
+                        "browser_download_url": {
+                          "type": "string",
+                          "format": "uri"
+                        },
+                        "size": {
+                          "type": "integer",
+                          "minimum": 0,
+                          "maximum": 9007199254740991
+                        },
+                        "digest": {
+                          "type": "string",
+                          "nullable": true
+                        },
+                        "updated_at": {
+                          "type": "string",
+                          "format": "date-time",
+                          "pattern": "^(?:(?:\\d\\d[2468][048]|\\d\\d[13579][26]|\\d\\d0[48]|[02468][048]00|[13579][26]00)-02-29|\\d{4}-(?:(?:0[13578]|1[02])-(?:0[1-9]|[12]\\d|3[01])|(?:0[469]|11)-(?:0[1-9]|[12]\\d|30)|(?:02)-(?:0[1-9]|1\\d|2[0-8])))T(?:(?:[01]\\d|2[0-3]):[0-5]\\d:[0-5]\\d(?:\\.\\d+)?(?:Z))$"
+                        }
+                      },
+                      "required": [
+                        "id",
+                        "name",
+                        "browser_download_url",
+                        "size",
+                        "digest",
+                        "updated_at"
+                      ]
+                    }
+                  }
+                },
+                "required": [
+                  "id",
+                  "tag_name",
+                  "name",
+                  "body",
+                  "html_url",
+                  "prerelease",
+                  "published_at",
+                  "assets"
+                ],
+                "nullable": true
+              },
+              "kind": {
+                "type": "string",
+                "enum": [
+                  "tag"
+                ]
+              }
+            },
+            "required": [
+              "checkedAt",
+              "release",
+              "kind"
+            ]
+          }
+        ]
       },
       "MobileGetGpusSchema": {
         "default": {},
@@ -14266,6 +14934,10 @@
       "description": "General related endpoints"
     },
     {
+      "name": "githubReleases",
+      "description": "GithubReleases related endpoints"
+    },
+    {
       "name": "gpus",
       "description": "Gpus related endpoints"
     },
@@ -14968,7 +15640,7 @@
           {
             "name": "input",
             "in": "query",
-            "required": false,
+            "required": true,
             "schema": {
               "type": "string",
               "description": "SuperJSON wrapped input object"
@@ -17426,7 +18098,7 @@
           {
             "name": "input",
             "in": "query",
-            "required": false,
+            "required": true,
             "schema": {
               "type": "string",
               "description": "SuperJSON wrapped input object"
@@ -18356,6 +19028,333 @@
                             "code": "BAD_REQUEST",
                             "httpStatus": 400,
                             "path": "games.filterCounts",
+                            "zodError": {
+                              "formErrors": [
+                                "Required"
+                              ],
+                              "fieldErrors": {}
+                            }
+                          }
+                        }
+                      }
+                    }
+                  }
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Unauthorized - Authentication required",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/TRPCError"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Forbidden - Insufficient permissions",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/TRPCError"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Not Found - Resource not found",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/TRPCError"
+                }
+              }
+            }
+          },
+          "500": {
+            "description": "Internal Server Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/TRPCError"
+                }
+              }
+            }
+          }
+        },
+        "security": []
+      }
+    },
+    "/games.titles": {
+      "get": {
+        "summary": "The titles of all games of the systems, so that an app can match a user's files without sending their names",
+        "description": "The titles of all games of the systems, so that an app can match a user's files without sending their names",
+        "tags": [
+          "games"
+        ],
+        "parameters": [
+          {
+            "name": "input",
+            "in": "query",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "description": "SuperJSON wrapped input object"
+            },
+            "description": "SuperJSON wrapped input matching GetGameTitlesSchema schema. See components/schemas/GetGameTitlesSchema for structure.",
+            "example": "{\"json\":{\"systemIds\":[\"00000000-0000-4000-8000-000000000011\",\"00000000-0000-4000-8000-000000000012\"]}}"
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful tRPC response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "result": {
+                      "type": "object",
+                      "description": "tRPC result wrapper containing the actual response data",
+                      "properties": {
+                        "data": {
+                          "type": "object",
+                          "properties": {
+                            "json": {
+                              "$ref": "#/components/schemas/GameTitlesSchema"
+                            },
+                            "meta": {
+                              "type": "object",
+                              "description": "Names the fields that hold a date or another type JSON does not have"
+                            }
+                          },
+                          "required": [
+                            "json"
+                          ]
+                        }
+                      }
+                    }
+                  },
+                  "required": [
+                    "result"
+                  ]
+                },
+                "examples": {
+                  "success": {
+                    "summary": "Successful response",
+                    "value": {
+                      "result": {
+                        "data": {
+                          "json": {
+                            "games": [
+                              {
+                                "id": "00000000-0000-4000-8000-000000000001",
+                                "systemId": "00000000-0000-4000-8000-000000000001",
+                                "title": "example",
+                                "coverUrl": null,
+                                "reportCount": 1
+                              }
+                            ]
+                          }
+                        }
+                      }
+                    }
+                  }
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Bad Request - Invalid input parameters or malformed JSON",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/TRPCError"
+                },
+                "examples": {
+                  "invalidInput": {
+                    "summary": "Invalid input example",
+                    "value": {
+                      "error": {
+                        "json": {
+                          "message": "Input validation failed",
+                          "code": -32600,
+                          "data": {
+                            "code": "BAD_REQUEST",
+                            "httpStatus": 400,
+                            "path": "games.titles",
+                            "zodError": {
+                              "formErrors": [
+                                "Required"
+                              ],
+                              "fieldErrors": {}
+                            }
+                          }
+                        }
+                      }
+                    }
+                  }
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Unauthorized - Authentication required",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/TRPCError"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Forbidden - Insufficient permissions",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/TRPCError"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Not Found - Resource not found",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/TRPCError"
+                }
+              }
+            }
+          },
+          "500": {
+            "description": "Internal Server Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/TRPCError"
+                }
+              }
+            }
+          }
+        },
+        "security": []
+      },
+      "post": {
+        "summary": "The titles of all games of the systems, so that an app can match a user's files without sending their names (long input)",
+        "description": "The titles of all games of the systems, so that an app can match a user's files without sending their names",
+        "tags": [
+          "games"
+        ],
+        "parameters": [],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "properties": {
+                  "json": {
+                    "$ref": "#/components/schemas/GetGameTitlesSchema"
+                  }
+                },
+                "required": [
+                  "json"
+                ]
+              },
+              "example": {
+                "json": {
+                  "systemIds": [
+                    "00000000-0000-4000-8000-000000000011",
+                    "00000000-0000-4000-8000-000000000012"
+                  ]
+                }
+              }
+            }
+          },
+          "description": "The same input as the GET request, for lists that are too long for an address."
+        },
+        "responses": {
+          "200": {
+            "description": "Successful tRPC response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "result": {
+                      "type": "object",
+                      "description": "tRPC result wrapper containing the actual response data",
+                      "properties": {
+                        "data": {
+                          "type": "object",
+                          "properties": {
+                            "json": {
+                              "$ref": "#/components/schemas/GameTitlesSchema"
+                            },
+                            "meta": {
+                              "type": "object",
+                              "description": "Names the fields that hold a date or another type JSON does not have"
+                            }
+                          },
+                          "required": [
+                            "json"
+                          ]
+                        }
+                      }
+                    }
+                  },
+                  "required": [
+                    "result"
+                  ]
+                },
+                "examples": {
+                  "success": {
+                    "summary": "Successful response",
+                    "value": {
+                      "result": {
+                        "data": {
+                          "json": {
+                            "games": [
+                              {
+                                "id": "00000000-0000-4000-8000-000000000001",
+                                "systemId": "00000000-0000-4000-8000-000000000001",
+                                "title": "example",
+                                "coverUrl": null,
+                                "reportCount": 1
+                              }
+                            ]
+                          }
+                        }
+                      }
+                    }
+                  }
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Bad Request - Invalid input parameters or malformed JSON",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/TRPCError"
+                },
+                "examples": {
+                  "invalidInput": {
+                    "summary": "Invalid input example",
+                    "value": {
+                      "error": {
+                        "json": {
+                          "message": "Input validation failed",
+                          "code": -32600,
+                          "data": {
+                            "code": "BAD_REQUEST",
+                            "httpStatus": 400,
+                            "path": "games.titles",
                             "zodError": {
                               "formErrors": [
                                 "Required"
@@ -22052,6 +23051,158 @@
                             "code": "BAD_REQUEST",
                             "httpStatus": 400,
                             "path": "general.trustLevels",
+                            "zodError": {
+                              "formErrors": [
+                                "Required"
+                              ],
+                              "fieldErrors": {}
+                            }
+                          }
+                        }
+                      }
+                    }
+                  }
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Unauthorized - Authentication required",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/TRPCError"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Forbidden - Insufficient permissions",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/TRPCError"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Not Found - Resource not found",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/TRPCError"
+                }
+              }
+            }
+          },
+          "500": {
+            "description": "Internal Server Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/TRPCError"
+                }
+              }
+            }
+          }
+        },
+        "security": []
+      }
+    },
+    "/githubReleases.get": {
+      "get": {
+        "summary": "Published releases of a supported emulator or driver project: one page, the latest stable release or one tag.",
+        "description": "Published releases of a supported emulator or driver project: one page, the latest stable release or one tag.",
+        "tags": [
+          "githubReleases"
+        ],
+        "parameters": [
+          {
+            "name": "input",
+            "in": "query",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "description": "SuperJSON wrapped input object"
+            },
+            "description": "SuperJSON wrapped input matching GitHubReleaseQuerySchema schema. See components/schemas/GitHubReleaseQuerySchema for structure.",
+            "example": "{\"json\":{\"kind\":\"page\",\"repo\":\"flyinghead/flycast\",\"page\":1}}"
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful tRPC response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "result": {
+                      "type": "object",
+                      "description": "tRPC result wrapper containing the actual response data",
+                      "properties": {
+                        "data": {
+                          "type": "object",
+                          "properties": {
+                            "json": {
+                              "$ref": "#/components/schemas/GitHubReleaseResultSchema"
+                            },
+                            "meta": {
+                              "type": "object",
+                              "description": "Names the fields that hold a date or another type JSON does not have"
+                            }
+                          },
+                          "required": [
+                            "json"
+                          ]
+                        }
+                      }
+                    }
+                  },
+                  "required": [
+                    "result"
+                  ]
+                },
+                "examples": {
+                  "success": {
+                    "summary": "Successful response",
+                    "value": {
+                      "result": {
+                        "data": {
+                          "json": {
+                            "checkedAt": "2026-01-01T00:00:00Z",
+                            "kind": "page",
+                            "releases": [],
+                            "more": false
+                          }
+                        }
+                      }
+                    }
+                  }
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Bad Request - Invalid input parameters or malformed JSON",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/TRPCError"
+                },
+                "examples": {
+                  "invalidInput": {
+                    "summary": "Invalid input example",
+                    "value": {
+                      "error": {
+                        "json": {
+                          "message": "Input validation failed",
+                          "code": -32600,
+                          "data": {
+                            "code": "BAD_REQUEST",
+                            "httpStatus": 400,
+                            "path": "githubReleases.get",
                             "zodError": {
                               "formErrors": [
                                 "Required"
@@ -28976,7 +30127,7 @@
           {
             "name": "input",
             "in": "query",
-            "required": false,
+            "required": true,
             "schema": {
               "type": "string",
               "description": "SuperJSON wrapped input object"
@@ -31985,7 +33136,7 @@
           {
             "name": "input",
             "in": "query",
-            "required": false,
+            "required": true,
             "schema": {
               "type": "string",
               "description": "SuperJSON wrapped input object"
@@ -32145,7 +33296,7 @@
           {
             "name": "input",
             "in": "query",
-            "required": false,
+            "required": true,
             "schema": {
               "type": "string",
               "description": "SuperJSON wrapped input object"
@@ -32305,7 +33456,7 @@
           {
             "name": "input",
             "in": "query",
-            "required": false,
+            "required": true,
             "schema": {
               "type": "string",
               "description": "SuperJSON wrapped input object"
@@ -37786,7 +38937,7 @@
           {
             "name": "input",
             "in": "query",
-            "required": false,
+            "required": true,
             "schema": {
               "type": "string",
               "description": "SuperJSON wrapped input object"
@@ -37959,7 +39110,7 @@
           {
             "name": "input",
             "in": "query",
-            "required": false,
+            "required": true,
             "schema": {
               "type": "string",
               "description": "SuperJSON wrapped input object"

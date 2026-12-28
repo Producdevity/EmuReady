@@ -322,3 +322,13 @@ describe('generated notification endpoints', () => {
     )
   })
 })
+
+it('marks an input with several kinds as required', () => {
+  const file = resolve(import.meta.dirname, '../../../public/api-docs/mobile-openapi.json')
+  const document: unknown = JSON.parse(readFileSync(file, 'utf8'))
+  expect(document).toMatchObject({
+    paths: {
+      '/githubReleases.get': { get: { parameters: [{ name: 'input', required: true }] } },
+    },
+  })
+})

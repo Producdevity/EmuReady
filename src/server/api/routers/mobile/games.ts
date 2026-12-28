@@ -8,7 +8,9 @@ import {
   BrowsedGamesSchema,
   BrowseGamesSchema,
   GameFilterCountsSchema,
+  GameTitlesSchema,
   GetGameFilterCountsSchema,
+  GetGameTitlesSchema,
 } from '@/features/reports/games/shared/browse-games.schemas'
 import { createReportVerdictService } from '@/features/reports/verdicts/server/report-verdict.service'
 import {
@@ -99,6 +101,16 @@ export const mobileGamesRouter = createMobileTRPCRouter({
         input,
         ctx.session?.user?.showNsfw === true,
       ),
+    ),
+
+  /**
+   * The titles of all games of the systems, so that an app can match a user's files without sending their names
+   */
+  titles: mobilePublicProcedure
+    .input(GetGameTitlesSchema)
+    .output(GameTitlesSchema)
+    .query(({ ctx, input }) =>
+      createBrowseGamesService(ctx.prisma).titles(input, ctx.session?.user?.showNsfw === true),
     ),
 
   /**
