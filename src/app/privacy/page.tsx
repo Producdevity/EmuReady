@@ -15,7 +15,7 @@ function PrivacyPolicyPage() {
         <h1 className="text-4xl font-bold text-gray-900 dark:text-white mb-8">Privacy Policy</h1>
 
         <p className="text-gray-600 dark:text-gray-400 mb-8">
-          <strong>Last updated:</strong> December 17, 2026
+          <strong>Last updated:</strong> December 28, 2026
         </p>
 
         <div className="space-y-8">
@@ -88,7 +88,9 @@ function PrivacyPolicyPage() {
                 <strong>Operating System:</strong> Version and device model/manufacturer
               </li>
               <li>
-                <strong>Crash Logs:</strong> Technical data to help us fix app issues
+                <strong>Crash Logs:</strong> What failed, your system language, approximate location
+                and a random ID, to help us fix app issues. Your account is not included. You can
+                turn this off in Settings in version 2 of the app.
               </li>
             </ul>
 
