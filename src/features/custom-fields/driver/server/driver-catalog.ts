@@ -1,6 +1,7 @@
 import axios from 'axios'
 import { LRUCache } from 'lru-cache'
 import { CACHE_DURATIONS } from '@/data/constants'
+import { DRIVER_SOURCES, type DriverSource, isDriverFile } from '@/data/driver-sources'
 import {
   GameNativeManifestSchema,
   type GitHubReleases,
@@ -22,7 +23,6 @@ import {
   isGitHubRateLimit,
 } from '@/server/utils/github-releases'
 import getErrorMessage from '@/utils/getErrorMessage'
-import { DRIVER_SOURCES, type DriverSource, isDriverFile } from './driver-sources'
 
 const RELEASES_PER_PAGE = 100
 const MAX_PAGES = 5

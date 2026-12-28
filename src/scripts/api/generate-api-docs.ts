@@ -3,7 +3,7 @@
 import { mkdirSync, readdirSync, readFileSync, writeFileSync } from 'fs'
 import { join } from 'path'
 import { z } from 'zod'
-import { ReleaseResultSchema } from '@/features/emulators/releases/shared/release.schemas'
+import { GitHubReleaseResultSchema } from '@/features/github-releases/shared/github-release.schemas'
 import {
   HandheldFilterCountsSchema,
   PcFilterCountsSchema,
@@ -65,8 +65,9 @@ function createGenericResponse(routerName: string, procedureName: string): unkno
 }
 
 function getResponseExampleOverride(outputSchemaName: string | undefined): unknown {
-  if (outputSchemaName === 'ReleaseResultSchema')
-    return ReleaseResultSchema.parse({
+  if (outputSchemaName === 'GitHubReleaseResultSchema')
+    return GitHubReleaseResultSchema.parse({
+      kind: 'page',
       checkedAt: '2026-01-01T00:00:00Z',
       more: false,
       releases: [],
@@ -743,7 +744,7 @@ function superJsonResponseSchema(schema: Record<string, unknown>) {
 }
 
 const INPUT_EXAMPLES: Record<string, unknown> = {
-  ReleaseQuerySchema: { kind: 'page', repo: 'flyinghead/flycast', page: 1 },
+  GitHubReleaseQuerySchema: { kind: 'page', repo: 'flyinghead/flycast', page: 1 },
   UpdatePrivacySchema: { followingVisible: false },
   BatchBySteamAppIdsSchema: { steamAppIds: ['220', '620'] },
   GetDeviceCompatibilitySchema: { deviceBrandName: 'Retroid', deviceModelName: 'Pocket 5' },
@@ -803,15 +804,11 @@ function generateSwaggerEndpoints(routerInfos: RouterInfo[]): {
             )
           } else {
             const schemaExample = generateInputExample(schemaName, schema, jsonSchema)
-            const resolvedInputSchema = resolveReferencedSchema(jsonSchema)
-            const hasRequiredFields =
-              Array.isArray(resolvedInputSchema.required) && resolvedInputSchema.required.length > 0
-
             parameters = [
               {
                 name: 'input',
                 in: 'query',
-                required: hasRequiredFields,
+                required: !schema.safeParse(undefined).success,
                 schema: {
                   type: 'string',
                   description: 'SuperJSON wrapped input object',

@@ -306,33 +306,40 @@ Send a `User-Agent` that starts with your app's name and version, such as `MyApp
 
 #### 40. **get**
 - **Method**: GET
+- **Path**: `/githubReleases.get`
+- **Description**: Published releases of a supported emulator or driver project: one page, the latest stable release or one tag.
+- **Tags**: githubReleases
+
+
+#### 41. **get**
+- **Method**: GET
 - **Path**: `/gpus.get`
 - **Description**: Get GPUs with search, filtering, and pagination.
 - **Tags**: gpus
 
 
-#### 41. **getById**
+#### 42. **getById**
 - **Method**: GET
 - **Path**: `/gpus.getById`
 - **Description**: Get GPU by ID.
 - **Tags**: gpus
 
 
-#### 42. **checkUserHasReports**
+#### 43. **checkUserHasReports**
 - **Method**: GET
 - **Path**: `/listingReports.checkUserHasReports`
 - **Description**: Whether a user's reports have been flagged, so the app can show a warning.
 - **Tags**: listingReports
 
 
-#### 43. **driverVersions**
+#### 44. **driverVersions**
 - **Method**: GET
 - **Path**: `/listings.driverVersions`
 - **Description**: Get every driver version at once. Use driverVersions.search instead; installed apps still need this one
 - **Tags**: listings
 
 
-#### 44. **get**
+#### 45. **get**
 - **Method**: GET OR POST
 - **Path**: `/listings.get`
 - **Description**: get - listings
@@ -340,7 +347,7 @@ Send a `User-Agent` that starts with your app's name and version, such as `MyApp
 - **Request Body (POST)**: `{"json": …}`, required
 - **Content-Type**: application/json
 
-#### 45. **filterCounts**
+#### 46. **filterCounts**
 - **Method**: GET OR POST
 - **Path**: `/listings.filterCounts`
 - **Description**: Reports per option and rating, best first. Each group ignores its own selection. Options with no matching reports are omitted.
@@ -348,7 +355,7 @@ Send a `User-Agent` that starts with your app's name and version, such as `MyApp
 - **Request Body (POST)**: `{"json": …}`, required
 - **Content-Type**: application/json
 
-#### 46. **getListings**
+#### 47. **getListings**
 - **Method**: GET OR POST
 - **Path**: `/listings.getListings`
 - **Description**: Use 'get' instead - kept for backwards compatibility with Eden
@@ -356,56 +363,56 @@ Send a `User-Agent` that starts with your app's name and version, such as `MyApp
 - **Request Body (POST)**: `{"json": …}`, required
 - **Content-Type**: application/json
 
-#### 47. **featured**
+#### 48. **featured**
 - **Method**: GET
 - **Path**: `/listings.featured`
 - **Description**: featured - listings
 - **Tags**: listings
 
 
-#### 48. **byGame**
+#### 49. **byGame**
 - **Method**: GET
 - **Path**: `/listings.byGame`
 - **Description**: Legacy: up to 100 full reports for a game. Kept for app 1.1.x (game screen and compatibility tool); remove once the minimum supported app version uses byGamePaged.
 - **Tags**: listings
 
 
-#### 49. **byGamePaged**
+#### 50. **byGamePaged**
 - **Method**: GET
 - **Path**: `/listings.byGamePaged`
 - **Description**: Get a page of a game's reports, newest first. Pass the returned nextCursor to read the next page.
 - **Tags**: listings
 
 
-#### 50. **byId**
+#### 51. **byId**
 - **Method**: GET
 - **Path**: `/listings.byId`
 - **Description**: byId - listings
 - **Tags**: listings
 
 
-#### 51. **comments**
+#### 52. **comments**
 - **Method**: GET
 - **Path**: `/listings.comments`
 - **Description**: Get every visible comment of a Handheld report, oldest first, with parentId for nesting replies.
 - **Tags**: listings
 
 
-#### 52. **getEmulatorConfig**
+#### 53. **getEmulatorConfig**
 - **Method**: GET
 - **Path**: `/listings.getEmulatorConfig`
 - **Description**: The settings the app starts the game with, for a report the viewer may open.
 - **Tags**: listings
 
 
-#### 53. **byId**
+#### 54. **byId**
 - **Method**: GET
 - **Path**: `/pcListings.byId`
 - **Description**: Get a single PC listing by ID (mobile) Matches web visibility rules and returns materialized stats + userVote
 - **Tags**: pcListings
 
 
-#### 54. **get**
+#### 55. **get**
 - **Method**: GET OR POST
 - **Path**: `/pcListings.get`
 - **Description**: Get approved PC reports, newest first, with optional filters.
@@ -413,7 +420,7 @@ Send a `User-Agent` that starts with your app's name and version, such as `MyApp
 - **Request Body (POST)**: `{"json": …}`, required
 - **Content-Type**: application/json
 
-#### 55. **filterCounts**
+#### 56. **filterCounts**
 - **Method**: GET OR POST
 - **Path**: `/pcListings.filterCounts`
 - **Description**: Reports per option and rating, best first. Each group ignores its own selection. Options with no matching reports are omitted.
@@ -421,60 +428,53 @@ Send a `User-Agent` that starts with your app's name and version, such as `MyApp
 - **Request Body (POST)**: `{"json": …}`, required
 - **Content-Type**: application/json
 
-#### 56. **byGamePaged**
+#### 57. **byGamePaged**
 - **Method**: GET
 - **Path**: `/pcListings.byGamePaged`
 - **Description**: Get a page of a game's PC reports, newest first. Pass the returned nextCursor to read the next page.
 - **Tags**: pcListings
 
 
-#### 57. **comments**
+#### 58. **comments**
 - **Method**: GET
 - **Path**: `/pcListings.comments`
 - **Description**: Get every visible comment of a PC report, oldest first, with parentId for nesting replies.
 - **Tags**: pcListings
 
 
-#### 58. **cpus**
+#### 59. **cpus**
 - **Method**: GET
 - **Path**: `/pcListings.cpus`
 - **Description**: Get CPUs for PC compatibility report filters.
 - **Tags**: pcListings
 
 
-#### 59. **gpus**
+#### 60. **gpus**
 - **Method**: GET
 - **Path**: `/pcListings.gpus`
 - **Description**: Get GPUs for PC compatibility report filters.
 - **Tags**: pcListings
 
 
-#### 60. **searchGameImages**
+#### 61. **searchGameImages**
 - **Method**: GET
 - **Path**: `/rawg.searchGameImages`
 - **Description**: Search for game images in RAWG database
 - **Tags**: rawg
 
 
-#### 61. **searchGames**
+#### 62. **searchGames**
 - **Method**: GET
 - **Path**: `/rawg.searchGames`
 - **Description**: Search for games in RAWG database
 - **Tags**: rawg
 
 
-#### 62. **getGameImages**
+#### 63. **getGameImages**
 - **Method**: GET
 - **Path**: `/rawg.getGameImages`
 - **Description**: Get game images by ID
 - **Tags**: rawg
-
-
-#### 63. **get**
-- **Method**: GET
-- **Path**: `/releases.get`
-- **Description**: Published GitHub releases for a supported project, by page, latest stable or tag.
-- **Tags**: releases
 
 
 #### 64. **getFollowers**

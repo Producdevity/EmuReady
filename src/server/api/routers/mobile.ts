@@ -12,6 +12,7 @@ import { mobileDriverVersionsRouter } from './mobile/driverVersions'
 import { mobileEmulatorsRouter } from './mobile/emulators'
 import { mobileGamesRouter } from './mobile/games'
 import { mobileGeneralRouter } from './mobile/general'
+import { mobileGitHubReleasesRouter } from './mobile/githubReleases'
 import { mobileGpusRouter } from './mobile/gpus'
 import { mobileListingReportsRouter } from './mobile/listingReports'
 import { mobileListingsRouter } from './mobile/listings'
@@ -21,7 +22,6 @@ import { mobilePcListingsRouter } from './mobile/pcListings'
 import { mobilePcPresetsRouter } from './mobile/pcPresets'
 import { mobilePreferencesRouter } from './mobile/preferences'
 import { mobileRawgRouter } from './mobile/rawg'
-import { mobileReleasesRouter } from './mobile/releases'
 import { mobileSocialRouter } from './mobile/social'
 import { mobileSocsRouter } from './mobile/socs'
 import { mobileTgdbRouter } from './mobile/tgdb'
@@ -42,6 +42,7 @@ export const mobileRouter = createMobileTRPCRouter({
   preferences: mobilePreferencesRouter,
   developers: mobileDevelopersRouter,
   general: mobileGeneralRouter,
+  githubReleases: mobileGitHubReleasesRouter,
   listingReports: mobileListingReportsRouter,
   pcListingReports: mobilePcListingReportsRouter,
   trust: mobileTrustRouter,
@@ -53,7 +54,6 @@ export const mobileRouter = createMobileTRPCRouter({
   drivers: mobileDriversRouter,
   driverVersions: mobileDriverVersionsRouter,
   rawg: mobileRawgRouter,
-  releases: mobileReleasesRouter,
   social: mobileSocialRouter,
   tgdb: mobileTgdbRouter,
   users: mobileUsersRouter,

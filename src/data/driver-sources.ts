@@ -114,6 +114,28 @@ export const DRIVER_SOURCES: DriverSource[] = [
   },
   {
     type: 'github-releases',
+    name: 'zenithblue PanVK',
+    repository: 'zenithblue-oss/panvk-kbase-android',
+    files: /(?:-adrenotools|\.adpkg)\.zip$/,
+  },
+  {
+    type: 'github-releases',
+    name: 'JimVulkan PanVK',
+    repository: 'JimVulkan/mali-panvk',
+    files: /^mali-panvk-\d[\w.-]*\.zip$/,
+  },
+  {
+    type: 'github-releases',
+    name: 'TurnipZ',
+    repository: 'AlexSanz0902/turnip-sd865-z',
+  },
+  {
+    type: 'github-releases',
+    name: 'Vauzi-17 Turnip',
+    repository: 'Vauzi-17/710',
+  },
+  {
+    type: 'github-releases',
     name: 'Qualcomm Adreno',
     repository: 'zoerakk/qualcomm-adreno-driver',
     skipListedFiles: true,
