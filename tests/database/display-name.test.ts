@@ -36,6 +36,7 @@ describe('first display name', () => {
   it('treats an underscore as an ordinary character', async () => {
     await signUp(`${prefix}-ab`)
     expect((await signUp(`${prefix}_ab`)).name).toBe(`${prefix}_ab`)
+    expect((await signUp(`${prefix}_AB`)).name).toBeNull()
   })
 
   it('stays empty when there is no username or someone already uses it', async () => {

@@ -39,7 +39,7 @@ async function handleUserCreated(data: ClerkUserId) {
     : clerkUser.emailAddresses[0]
 
   if (!primaryEmail) {
-    logger.error('Clerk user has no primary email', undefined, { clerkId: data.id })
+    logger.error('Clerk user has no primary email')
     return
   }
 
@@ -58,7 +58,7 @@ async function handleUserUpdated(data: ClerkUserUpdated) {
     : data.email_addresses[0]
 
   if (!primaryEmail) {
-    logger.error('Clerk user has no primary email', undefined, { clerkId: data.id })
+    logger.error('Clerk user has no primary email')
     return
   }
 

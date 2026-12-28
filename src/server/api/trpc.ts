@@ -47,7 +47,6 @@ async function createSessionFromClerkUserId(userId: string): Promise<Nullable<Se
 
       if (!clerkUser.ok) {
         logger.error('Clerk refused to return the signed-in user', undefined, {
-          clerkId: userId,
           status: clerkUser.status,
         })
       } else {
@@ -66,11 +65,11 @@ async function createSessionFromClerkUserId(userId: string): Promise<Nullable<Se
             profileImage: clerkData.image_url || null,
           })
         } else {
-          logger.error('Clerk user has no primary email', undefined, { clerkId: userId })
+          logger.error('Clerk user has no primary email')
         }
       }
     } catch (error) {
-      logger.error('Creating the signed-in user failed', error, { clerkId: userId })
+      logger.error('Creating the signed-in user failed', error)
     }
   }
 
