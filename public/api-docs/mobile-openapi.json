@@ -10077,14 +10077,15 @@
           "userId"
         ]
       },
-      "UpdateProfileSchema": {
+      "UpdateUserSchema": {
         "type": "object",
         "properties": {
           "name": {
             "type": "string"
           },
           "bio": {
-            "type": "string"
+            "type": "string",
+            "maxLength": 500
           }
         }
       },
@@ -34005,7 +34006,7 @@
                 "type": "object",
                 "properties": {
                   "json": {
-                    "$ref": "#/components/schemas/UpdateProfileSchema"
+                    "$ref": "#/components/schemas/UpdateUserSchema"
                   }
                 },
                 "required": [
@@ -34017,7 +34018,7 @@
               }
             }
           },
-          "description": "SuperJSON wrapped input matching UpdateProfileSchema schema."
+          "description": "SuperJSON wrapped input matching UpdateUserSchema schema."
         },
         "responses": {
           "200": {

@@ -166,11 +166,11 @@ describe('Clerk webhook route', () => {
 
     expect((await POST(request)).status).toBe(200)
     expect(mocks.getUser).toHaveBeenCalledWith('user_clerk_1')
-    expect(mocks.user.create).toHaveBeenCalledWith({
+    expect(mocks.user.create.mock.calls[0]?.[0]).toMatchObject({
       data: {
         clerkId: 'user_clerk_1',
         email: 'current@example.com',
-        name: 'currentuser',
+        name: 'CurrentUser',
         profileImage: 'https://example.com/current.png',
         role: Role.MODERATOR,
         settings: { create: {} },
@@ -271,7 +271,10 @@ describe('Clerk webhook route', () => {
   })
   it('never copies a Clerk role into the database and restores the stored role in Clerk', async () => {
     mocks.verifyWebhook.mockResolvedValueOnce(updatedEvent(Role.ADMIN))
-    mocks.user.update.mockResolvedValueOnce({ id: 'database_user_1', role: Role.USER })
+    mocks.user.update.mockResolvedValueOnce({
+      id: 'database_user_1',
+      role: Role.USER,
+    })
     storedRole(Role.USER)
 
     const response = await POST(request)
@@ -284,7 +287,10 @@ describe('Clerk webhook route', () => {
 
   it('leaves Clerk alone when its role matches the stored role', async () => {
     mocks.verifyWebhook.mockResolvedValueOnce(updatedEvent(Role.MODERATOR))
-    mocks.user.update.mockResolvedValueOnce({ id: 'database_user_1', role: Role.MODERATOR })
+    mocks.user.update.mockResolvedValueOnce({
+      id: 'database_user_1',
+      role: Role.MODERATOR,
+    })
 
     const response = await POST(request)
 
@@ -295,12 +301,26 @@ describe('Clerk webhook route', () => {
 
   it('skips the Clerk write when the stored role caught up before the lock was taken', async () => {
     mocks.verifyWebhook.mockResolvedValueOnce(updatedEvent(Role.ADMIN))
-    mocks.user.update.mockResolvedValueOnce({ id: 'database_user_1', role: Role.USER })
+    mocks.user.update.mockResolvedValueOnce({
+      id: 'database_user_1',
+      role: Role.USER,
+    })
     storedRole(Role.ADMIN)
 
     const response = await POST(request)
 
     expect(response.status).toBe(200)
     expect(mocks.publishRoleToClerk).not.toHaveBeenCalled()
+  })
+
+  it('keeps the display name when the account changes in Clerk', async () => {
+    mocks.verifyWebhook.mockResolvedValueOnce(updatedEvent(Role.USER))
+    mocks.user.update.mockResolvedValueOnce({ id: 'database_user_1', role: Role.USER })
+
+    expect((await POST(request)).status).toBe(200)
+    expect(mocks.user.update.mock.calls[0]?.[0].data).toEqual({
+      email: 'test@example.com',
+      profileImage: 'https://example.com/avatar.png',
+    })
   })
 })

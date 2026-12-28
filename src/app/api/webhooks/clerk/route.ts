@@ -3,6 +3,7 @@ import { clerkClient, type User } from '@clerk/nextjs/server'
 import { verifyWebhook, type WebhookEvent } from '@clerk/nextjs/webhooks'
 import { NextResponse } from 'next/server'
 import { UserRepository } from '@/features/users/server/user.repository'
+import { logger } from '@/lib/logger'
 import {
   type ClerkUserId,
   ClerkUserIdSchema,
@@ -11,9 +12,9 @@ import {
 } from '@/schemas/clerkWebhook'
 import { createAccountDeletionService } from '@/server/api/users-composition'
 import { prisma } from '@/server/db'
-import { isPrismaError, PRISMA_ERROR_CODES } from '@/server/utils/prisma-errors'
+import { SessionUsersRepository } from '@/server/repositories/session-users.repository'
 import { publishRoleToClerk } from '@/server/utils/roleSync'
-import { Prisma, Role } from '@orm'
+import { Role } from '@orm'
 import type { NextRequest } from 'next/server'
 
 async function handleUserCreated(data: ClerkUserId) {
@@ -38,50 +39,17 @@ async function handleUserCreated(data: ClerkUserId) {
     : clerkUser.emailAddresses[0]
 
   if (!primaryEmail) {
-    console.error('❌ No primary email found for user:', data.id)
+    logger.error('Clerk user has no primary email')
     return
   }
 
-  const role =
-    Object.values(Role).find((role) => role === clerkUser.publicMetadata.role) ?? Role.USER
-
-  let displayName: string | null = null
-  if (clerkUser.username) {
-    const sanitizedUsername = clerkUser.username.trim().toLowerCase()
-    const isValidUsername = /^[a-z0-9_-]{3,30}$/.test(sanitizedUsername)
-
-    if (isValidUsername) {
-      displayName = sanitizedUsername
-    } else {
-      console.warn(
-        `⚠️ Invalid username format during user creation: "${clerkUser.username}" (normalized: "${sanitizedUsername}") for user ${data.id}. Creating user without username.`,
-      )
-    }
-  }
-
-  try {
-    await prisma.user.create({
-      data: {
-        clerkId: data.id,
-        email: primaryEmail.emailAddress,
-        name: displayName,
-        profileImage: clerkUser.imageUrl ?? null,
-        role: role,
-        settings: { create: {} },
-      },
-    })
-  } catch (error) {
-    if (isPrismaError(error, PRISMA_ERROR_CODES.UNIQUE_CONSTRAINT_VIOLATION)) {
-      const concurrentlyCreatedUser = await prisma.user.findUnique({
-        where: { clerkId: data.id },
-        select: { id: true },
-      })
-      if (concurrentlyCreatedUser) return
-    }
-
-    console.error('❌ Failed to create user in database:', error)
-    throw error
-  }
+  await new SessionUsersRepository(prisma).createForClerkUser({
+    clerkId: data.id,
+    email: primaryEmail.emailAddress,
+    username: clerkUser.username,
+    profileImage: clerkUser.imageUrl ?? null,
+    role: Object.values(Role).find((role) => role === clerkUser.publicMetadata.role),
+  })
 }
 
 async function handleUserUpdated(data: ClerkUserUpdated) {
@@ -90,52 +58,15 @@ async function handleUserUpdated(data: ClerkUserUpdated) {
     : data.email_addresses[0]
 
   if (!primaryEmail) {
-    console.error('❌ No primary email found for user:', data.id)
+    logger.error('Clerk user has no primary email')
     return
   }
 
-  let displayName: string | null = null
-  if (data.username) {
-    const sanitizedUsername = data.username.trim().toLowerCase()
-    const isValidUsername = /^[a-z0-9_-]{3,30}$/.test(sanitizedUsername)
-
-    if (!isValidUsername) {
-      console.warn(
-        `⚠️ Invalid username format: "${data.username}" (normalized: "${sanitizedUsername}") for user ${data.id}. Skipping username update.`,
-      )
-    } else {
-      displayName = sanitizedUsername
-    }
-  }
-
-  if (displayName) {
-    const existingUserWithName = await prisma.user.findFirst({
-      where: {
-        name: { equals: displayName, mode: Prisma.QueryMode.insensitive },
-        clerkId: { not: data.id },
-      },
-    })
-
-    if (existingUserWithName) {
-      console.warn(
-        `⚠️ Username conflict: "${displayName}" already exists for another user. Skipping username update for user ${data.id}`,
-      )
-      displayName = null
-    }
-  }
-
-  const updateData = {
-    email: primaryEmail.email_address,
-    ...(displayName !== null && { name: displayName }),
-    profileImage: data.image_url ?? null,
-  }
-
-  const user = await prisma.user
-    .update({ where: { clerkId: data.id }, data: updateData, select: { id: true, role: true } })
-    .catch((error: unknown) => {
-      console.error('❌ Failed to update user in database:', error)
-      throw error
-    })
+  const user = await prisma.user.update({
+    where: { clerkId: data.id },
+    data: { email: primaryEmail.email_address, profileImage: data.image_url ?? null },
+    select: { id: true, role: true },
+  })
 
   // The database owns roles. A Clerk role that differs, such as a late write from an older role
   // change, is overwritten with the stored role instead of being copied into the database.
@@ -147,29 +78,22 @@ async function handleUserUpdated(data: ClerkUserUpdated) {
 }
 
 async function handleUserDeleted(data: ClerkUserId) {
-  try {
-    await createAccountDeletionService(prisma).deleteAccountData({
-      clerkId: data.id,
-    })
-  } catch (error) {
-    console.error('❌ Failed to delete user from database:', error)
-    throw error
-  }
+  await createAccountDeletionService(prisma).deleteAccountData({ clerkId: data.id })
 }
 
 export async function POST(request: NextRequest) {
   const WEBHOOK_SECRET = process.env.CLERK_WEBHOOK_SECRET
 
   if (!WEBHOOK_SECRET) {
-    console.error('❌ Missing CLERK_WEBHOOK_SECRET environment variable')
+    logger.error('CLERK_WEBHOOK_SECRET is missing')
     return NextResponse.json({ error: 'Missing webhook secret' }, { status: 500 })
   }
 
   let evt: WebhookEvent
   try {
     evt = await verifyWebhook(request, { signingSecret: WEBHOOK_SECRET })
-  } catch (err) {
-    console.error('❌ Error verifying webhook:', err)
+  } catch {
+    logger.warn('Clerk webhook has an invalid signature')
     return NextResponse.json({ error: 'Invalid signature' }, { status: 400 })
   }
 
@@ -187,12 +111,12 @@ export async function POST(request: NextRequest) {
         await handleUserDeleted(ClerkUserIdSchema.parse(data))
         break
       default:
-        console.log(`Unhandled webhook type: ${type}`)
+        logger.warn('Clerk webhook type is not handled', { type })
     }
 
     return NextResponse.json({ success: true })
   } catch (error) {
-    console.error(`❌ Error handling webhook ${type}:`, error)
+    logger.error('Clerk webhook failed', error, { type })
     return NextResponse.json({ error: 'Internal error' }, { status: 500 })
   }
 }
