@@ -204,10 +204,15 @@ describe('private connections', () => {
         await block(blocker, reader)
         await ban(banned)
         await ban(shown, new Date(0))
-        for (const peer of [privatePeer, shown, blocked, blocker, banned]) {
+        for (const [index, peer] of [privatePeer, shown, blocked, blocker, banned].entries()) {
           const [sender, receiver] = direction === 'sent' ? [reader, peer] : [peer, reader]
           await db.userRelationship.create({
-            data: { senderId: sender.id, receiverId: receiver.id, status },
+            data: {
+              senderId: sender.id,
+              receiverId: receiver.id,
+              status,
+              createdAt: new Date(2026, 0, index + 1),
+            },
           })
         }
         const { web, mobile } = caller(reader)
