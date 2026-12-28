@@ -29,6 +29,7 @@ import {
 } from '@/components/ui'
 import storageKeys from '@/data/storageKeys'
 import { FLAG_SORT_FIELDS } from '@/features/reports/flag/shared/report-flag.schemas'
+import { AdminUserFlags } from '@/features/users/flag/client/admin/AdminUserFlags'
 import { useColumnVisibility, type ColumnDefinition } from '@/hooks'
 import { useAdminTable } from '@/hooks/admin'
 import { api } from '@/lib/api'
@@ -293,35 +294,32 @@ function AdminReportsClientPage() {
   const isDeletePending = deleteListingReport.isPending || deletePcListingReport.isPending
   const isUpdateStatusPending = updateListingStatus.isPending || updatePcListingStatus.isPending
 
-  if (activeReportsQuery.isPending) return <LoadingSpinner />
+  const showingUsers = selectedReportKind === 'users'
+  if (!showingUsers && activeReportsQuery.isPending) return <LoadingSpinner />
 
-  return (
-    <AdminPageLayout
-      title="Report Management"
-      description="Manage user reports for compatibility reports"
-      headerActions={
-        <ColumnVisibilityControl columns={REPORT_COLUMNS} columnVisibility={columnVisibility} />
+  const filters = (
+    <AdminSearchFilters
+      table={table}
+      searchPlaceholder={
+        showingUsers
+          ? 'Search by user or reporter name'
+          : 'Search by compatibility report, user, or description'
       }
+      onClear={() => {
+        setSelectedReason('')
+        setSelectedStatus('')
+      }}
     >
-      <AdminStatsDisplay stats={statsData} isLoading={activeStatsQuery.isPending} />
-
-      <AdminSearchFilters
-        table={table}
-        searchPlaceholder="Search reports by compatibility report, user, or description..."
-        onClear={() => {
-          setSelectedReason('')
-          setSelectedStatus('')
-        }}
-      >
-        <div className="flex flex-wrap gap-2">
-          <Select
-            label="Report type"
-            hideLabel
-            options={REPORT_TYPES}
-            value={selectedReportKind}
-            onChange={(value) => table.setAdditionalParam('type', value)}
-            className="w-full sm:w-52"
-          />
+      <div className="flex flex-wrap gap-2">
+        <Select
+          label="Report type"
+          hideLabel
+          options={REPORT_TYPES}
+          value={selectedReportKind}
+          onChange={(value) => table.setAdditionalParam('type', value)}
+          className="w-full sm:w-52"
+        />
+        {!showingUsers && (
           <Select
             label="Reason"
             hideLabel
@@ -330,16 +328,50 @@ function AdminReportsClientPage() {
             onChange={setSelectedReason}
             className="w-full sm:w-56"
           />
-          <Select
-            label="Status"
-            hideLabel
-            options={REPORT_STATUSES}
-            value={selectedStatus}
-            onChange={setSelectedStatus}
-            className="w-full sm:w-44"
-          />
-        </div>
-      </AdminSearchFilters>
+        )}
+        <Select
+          label="Status"
+          hideLabel
+          options={REPORT_STATUSES}
+          value={selectedStatus}
+          onChange={(status) => {
+            setSelectedStatus(status)
+            table.setPage(1)
+          }}
+          className="w-full sm:w-44"
+        />
+      </div>
+    </AdminSearchFilters>
+  )
+  if (showingUsers) {
+    return (
+      <AdminPageLayout title="User flags" description="Review flags on user profiles.">
+        {filters}
+        <AdminUserFlags
+          query={{
+            search: reportQueryInput.search,
+            status: reportQueryInput.status,
+            page: table.page,
+            limit: table.limit,
+          }}
+          onPageChange={table.setPage}
+          canManage={hasPermission(userQuery.data?.permissions, PERMISSIONS.MANAGE_USER_BANS)}
+        />
+      </AdminPageLayout>
+    )
+  }
+
+  return (
+    <AdminPageLayout
+      title="Report Management"
+      description="Review flags on compatibility reports and user profiles."
+      headerActions={
+        <ColumnVisibilityControl columns={REPORT_COLUMNS} columnVisibility={columnVisibility} />
+      }
+    >
+      <AdminStatsDisplay stats={statsData} isLoading={activeStatsQuery.isPending} />
+
+      {filters}
 
       <AdminTableContainer>
         {reports.length === 0 ? (

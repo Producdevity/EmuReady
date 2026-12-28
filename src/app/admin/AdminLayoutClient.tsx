@@ -66,7 +66,9 @@ export default function AdminLayoutClient(props: PropsWithChildren) {
   const isSuperAdmin = roleIncludesRole(userQuery.data?.role, Role.SUPER_ADMIN)
 
   const flagStatsOptions = {
-    enabled: !!userQuery.data && isSuperAdmin,
+    enabled:
+      hasPermission(userQuery.data?.permissions, PERMISSIONS.VIEW_STATISTICS) &&
+      hasPermission(userQuery.data?.permissions, PERMISSIONS.VIEW_USER_BANS),
     refetchInterval: POLLING_INTERVALS.SHORT,
     staleTime: CACHE_DURATIONS.VERY_SHORT,
     refetchOnMount: true,
@@ -74,9 +76,14 @@ export default function AdminLayoutClient(props: PropsWithChildren) {
   }
   const handheldFlagStatsQuery = api.listingReports.stats.useQuery(undefined, flagStatsOptions)
   const pcFlagStatsQuery = api.pcListingReports.stats.useQuery(undefined, flagStatsOptions)
-  const pendingFlags =
-    handheldFlagStatsQuery.data && pcFlagStatsQuery.data
-      ? handheldFlagStatsQuery.data.pending + pcFlagStatsQuery.data.pending
+  const userFlagsQuery = api.userFlags.countOpen.useQuery(undefined, flagStatsOptions)
+  const openFlags =
+    handheldFlagStatsQuery.data && pcFlagStatsQuery.data && userFlagsQuery.data !== undefined
+      ? handheldFlagStatsQuery.data.pending +
+        handheldFlagStatsQuery.data.underReview +
+        pcFlagStatsQuery.data.pending +
+        pcFlagStatsQuery.data.underReview +
+        userFlagsQuery.data
       : null
   const isAdmin = roleIncludesRole(userQuery.data?.role, Role.ADMIN)
   const isModerator = roleIncludesRole(userQuery.data?.role, Role.MODERATOR)
@@ -119,7 +126,10 @@ export default function AdminLayoutClient(props: PropsWithChildren) {
 
   if (!hasAdminPanelAccess) return null
 
-  const adminNavItemsWithCounts = adminNavItems.map((item) => {
+  function withCounts(item: AdminNavItem) {
+    if (item.href === ADMIN_ROUTES.REPORTS && openFlags !== null) {
+      return { ...item, count: openFlags }
+    }
     if (item.href === ADMIN_ROUTES.GAME_APPROVALS && gameStatsQuery.data) {
       return { ...item, count: gameStatsQuery.data.pending }
     }
@@ -130,35 +140,18 @@ export default function AdminLayoutClient(props: PropsWithChildren) {
       return { ...item, count: pcListingStatsQuery.data.pending }
     }
     return item
-  })
-
-  const superAdminNavItemsWithCounts = superAdminNavItems.map((item) => {
-    return item.href === ADMIN_ROUTES.REPORTS && pendingFlags !== null
-      ? { ...item, count: pendingFlags }
-      : item
-  })
+  }
 
   let navItems: AdminNavItem[] = []
   let superAdminItems: AdminNavItem[] = []
 
   if (isSuperAdmin) {
-    navItems = adminNavItemsWithCounts
-    superAdminItems = superAdminNavItemsWithCounts
+    navItems = adminNavItems.map(withCounts)
+    superAdminItems = superAdminNavItems
   } else if (isAdmin) {
-    navItems = adminNavItemsWithCounts
+    navItems = adminNavItems.map(withCounts)
   } else if (isModerator) {
-    navItems = moderatorNavItems.map((item) => {
-      if (item.href === ADMIN_ROUTES.GAME_APPROVALS && gameStatsQuery.data) {
-        return { ...item, count: gameStatsQuery.data.pending }
-      }
-      if (item.href === ADMIN_ROUTES.LISTING_APPROVALS && listingStatsQuery.data) {
-        return { ...item, count: listingStatsQuery.data.pending }
-      }
-      if (item.href === ADMIN_ROUTES.PC_LISTING_APPROVALS && pcListingStatsQuery.data) {
-        return { ...item, count: pcListingStatsQuery.data.pending }
-      }
-      return item
-    })
+    navItems = moderatorNavItems.map(withCounts)
   } else if (isDeveloper && verifiedEmulatorsQuery.data) {
     const emulatorIds = verifiedEmulatorsQuery.data.map((e) => e.id)
     navItems = getDeveloperNavItems(emulatorIds)
