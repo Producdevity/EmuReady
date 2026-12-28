@@ -1,23 +1,17 @@
 'use client'
 
-import { Users } from 'lucide-react'
 import { type ReactNode } from 'react'
-import { Pagination, Skeleton } from '@/components/ui'
+import { Pagination } from '@/components/ui'
 import { ConnectionUserRow } from './ConnectionUserRow'
+import { EmptyState } from './EmptyState'
+import { SocialConnectionListSkeleton } from './SocialConnectionListSkeleton'
 import type { RouterOutput } from '@/types/trpc'
 
 type VisibleFollowers = Extract<RouterOutput['social']['getFollowers'], { visibility: 'visible' }>
-export type SocialUser = VisibleFollowers['items'][number]['follower']
-type PaginationMeta = VisibleFollowers['pagination']
 
-function EmptyState(props: { message: string }) {
-  return (
-    <div className="text-center py-8">
-      <Users className="w-12 h-12 text-gray-300 dark:text-gray-600 mx-auto mb-3" />
-      <p className="text-gray-500 dark:text-gray-400">{props.message}</p>
-    </div>
-  )
-}
+export type SocialUser = VisibleFollowers['items'][number]['follower']
+
+type PaginationMeta = VisibleFollowers['pagination']
 
 interface Props {
   items: { id: string; user: SocialUser }[] | undefined
@@ -30,34 +24,6 @@ interface Props {
   showActionSkeleton?: boolean
   actionSkeletonClassName?: string
   skeletonRows?: number
-}
-
-function SocialConnectionListSkeleton(props: {
-  actionClassName: string
-  showAction: boolean
-  rows: number
-}) {
-  return (
-    <div className="space-y-1" aria-label="Loading social connections">
-      {Array.from({ length: props.rows }, (_, index) => (
-        <div key={index} className="flex items-center gap-4 py-3 px-2 rounded-lg">
-          <div className="flex items-center gap-3 flex-1 min-w-0">
-            <Skeleton className="h-10 w-10 flex-shrink-0 rounded-full" />
-            <div className="min-w-0 flex-1">
-              <Skeleton className="h-6 w-32" />
-              <div className="flex items-center gap-2 mt-0.5">
-                <Skeleton className="h-5 w-20 rounded-full" />
-                <Skeleton className="h-6 w-24 rounded-full" />
-              </div>
-            </div>
-          </div>
-          {props.showAction && (
-            <Skeleton className={`${props.actionClassName} h-8 flex-shrink-0 rounded-md`} />
-          )}
-        </div>
-      ))}
-    </div>
-  )
 }
 
 export function SocialConnectionList(props: Props) {

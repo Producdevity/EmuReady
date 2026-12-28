@@ -1,7 +1,5 @@
 'use client'
 
-import { Suspense } from 'react'
-import { LoadingSpinner } from '@/components/ui'
 import { PAGINATION } from '@/data/constants'
 import { PC_OS_LABELS } from '@/data/pc-os'
 import storageKeys from '@/data/storageKeys'
@@ -53,7 +51,7 @@ const HARDWARE_COLUMNS: ReportListColumn<PcReport>[] = [
   },
 ]
 
-function PcListingsPage() {
+export function PcListingsPage() {
   const state = useReportListState({
     storageKey: storageKeys.pagination.pcListingsPageSize,
     maxLimit: PAGINATION.PUBLIC_MAX_LIMIT,
@@ -109,13 +107,5 @@ function PcListingsPage() {
         />
       )}
     />
-  )
-}
-
-export default function Page() {
-  return (
-    <Suspense fallback={<LoadingSpinner size="lg" />}>
-      <PcListingsPage />
-    </Suspense>
   )
 }

@@ -1,8 +1,8 @@
 import { render, screen } from '@testing-library/react'
 import { type ComponentProps } from 'react'
 import { beforeEach, describe, expect, it, vi } from 'vitest'
-import DevicesPage from './devices/DevicesPage'
-import EmulatorsPage from './emulators/EmulatorsPage'
+import { DevicesPage } from './devices/DevicesPage'
+import { EmulatorsPage } from './emulators/EmulatorsPage'
 import type DeviceViewModal from './devices/components/DeviceViewModal'
 import type EmulatorViewModal from './emulators/components/EmulatorViewModal'
 

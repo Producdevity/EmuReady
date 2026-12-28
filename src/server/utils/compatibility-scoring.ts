@@ -35,19 +35,6 @@ export interface ScoringListingWithMetadata extends ScoringListing {
   isVerifiedDeveloper: boolean
 }
 
-export interface ScoreWeights {
-  performance: number
-  voteConfidence: number
-  developerVerification: number
-}
-
-/** Must sum to 1.0. */
-const DEFAULT_SCORE_WEIGHTS: ScoreWeights = {
-  performance: 0.5,
-  voteConfidence: 0.3,
-  developerVerification: 0.2,
-}
-
 // TODO(EMU-149): settle these weights.
 const SCORING_CONFIG = {
   verification: {
@@ -64,6 +51,9 @@ const SCORING_CONFIG = {
   voteWeight: {
     logBase: 10,
     offset: 10, // Prevents log(0).
+    /** Counted with the real votes, so that one vote does not decide alone. */
+    assumedUpvotes: 1,
+    assumedDownvotes: 1,
   },
   recencyWeight: {
     halfLifeDays: 180,
@@ -125,32 +115,19 @@ export function calculateTrustBoost(userTrustScore: number): number {
   return Math.min(config.maxBoost, userTrustScore * config.multiplier)
 }
 
-export function calculateListingScore(
-  listing: ScoringListingWithMetadata,
-  weights: ScoreWeights = DEFAULT_SCORE_WEIGHTS,
-): number {
+/** The result the author reported. Votes do not change it: they decide how much the report counts. */
+export function calculateListingScore(listing: ScoringListingWithMetadata): number {
   const userTrustScore = listing.author?.trustScore ?? 0
   if (userTrustScore < 0) {
     return 0
   }
 
-  const performanceScore = getPerformanceQualityScore(listing.performance.rank)
+  const score =
+    getPerformanceQualityScore(listing.performance.rank) +
+    getVerificationBoost(listing) +
+    calculateTrustBoost(userTrustScore)
 
-  const verificationBoost = getVerificationBoost(listing)
-
-  if (listing.voteCount === 0) {
-    const trustBoost = calculateTrustBoost(userTrustScore)
-    const finalScore = Math.min(100, performanceScore + verificationBoost + trustBoost)
-    return Math.round(finalScore)
-  }
-
-  const voteConfidence = listing.successRate * 100
-
-  const baseScore = performanceScore * weights.performance + voteConfidence * weights.voteConfidence
-
-  const finalScore = Math.min(100, baseScore + verificationBoost)
-
-  return Math.round(finalScore)
+  return Math.round(Math.min(100, score))
 }
 
 export interface AggregationWeights {
@@ -163,10 +140,19 @@ const DEFAULT_AGGREGATION_WEIGHTS: AggregationWeights = {
   recency: 0.0,
 }
 
-export function calculateVoteWeight(voteCount: number): number {
-  const config = SCORING_CONFIG.voteWeight
+type VoteCounts = Pick<ScoringListing, 'upvoteCount' | 'downvoteCount'>
 
-  return Math.log(voteCount + config.offset) / Math.log(config.logBase)
+/** 1 without votes. Upvotes raise it and downvotes lower it, the more of them the further. */
+export function calculateVoteWeight({ upvoteCount, downvoteCount }: VoteCounts): number {
+  const { offset, logBase, assumedUpvotes, assumedDownvotes } = SCORING_CONFIG.voteWeight
+  const votes = upvoteCount + downvoteCount
+  const assumedVotes = assumedUpvotes + assumedDownvotes
+
+  const upvoteShare = (upvoteCount + assumedUpvotes) / (votes + assumedVotes)
+  const shareWithoutVotes = assumedUpvotes / assumedVotes
+  const evidence = Math.log(votes + offset) / Math.log(logBase)
+
+  return (evidence * upvoteShare) / shareWithoutVotes
 }
 
 export function calculateRecencyWeight(createdAt: Date, now: Date = new Date()): number {
@@ -192,7 +178,7 @@ export function aggregateSystemScore(
   for (const listing of listings) {
     const listingScore = calculateListingScore(listing)
 
-    const voteWeight = calculateVoteWeight(listing.voteCount)
+    const voteWeight = calculateVoteWeight(listing)
     const recencyWeight = calculateRecencyWeight(listing.createdAt, now)
 
     const compositeWeight = voteWeight * weights.voteCount + recencyWeight * weights.recency

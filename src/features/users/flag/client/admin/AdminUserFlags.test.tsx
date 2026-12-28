@@ -1,0 +1,69 @@
+import { render, screen, waitFor } from '@testing-library/react'
+import userEvent from '@testing-library/user-event'
+import { expect, it, vi } from 'vitest'
+import { createApiWrapper } from '@/test/api'
+import { ReportStatus, UserFlagReason } from '@orm'
+import { AdminUserFlags } from './AdminUserFlags'
+
+const flag = {
+  id: 'flag',
+  user: { id: 'target', name: 'Ada' },
+  reportedBy: { id: 'reporter', name: 'Sam' },
+  reason: UserFlagReason.HARASSMENT,
+  description: 'Unwanted messages',
+  createdAt: new Date(),
+  reviewedAt: new Date(),
+  reviewedBy: { id: 'mod', name: 'Alex' },
+  reviewNotes: 'Checking messages',
+  status: ReportStatus.UNDER_REVIEW,
+}
+
+function mount(canManage: boolean, status: ReportStatus = ReportStatus.UNDER_REVIEW) {
+  const get = vi.fn().mockReturnValue({ flags: [{ ...flag, status }], pagination: { pages: 1 } })
+  const update = vi.fn().mockReturnValue({ id: flag.id, status: ReportStatus.DISMISSED })
+  render(
+    <AdminUserFlags query={{ page: 1, limit: 20 }} canManage={canManage} onPageChange={vi.fn()} />,
+    {
+      wrapper: createApiWrapper({ 'userFlags.get': get, 'userFlags.updateStatus': update }),
+    },
+  )
+  return { get, update, user: userEvent.setup() }
+}
+
+it('links both profiles and shows the reason, description and notes to a viewer', async () => {
+  mount(false)
+  expect(await screen.findByRole('link', { name: 'Ada' })).toHaveAttribute('href', '/users/target')
+  expect(screen.getByRole('link', { name: 'Sam' })).toHaveAttribute('href', '/users/reporter')
+  expect(screen.getByText('Harassment')).toBeVisible()
+  expect(screen.getByText('Unwanted messages')).toBeVisible()
+  expect(screen.getByText('Under review')).toBeVisible()
+  expect(screen.getByText(/Checking messages/)).toBeVisible()
+  expect(screen.queryByRole('button', { name: 'Review flag' })).not.toBeInTheDocument()
+})
+
+it('submits a decision and refreshes the queue', async () => {
+  const { user, get, update } = mount(true)
+  await user.click(await screen.findByRole('button', { name: 'Review flag' }))
+  await user.selectOptions(
+    screen.getByRole('combobox', { name: 'New status' }),
+    ReportStatus.DISMISSED,
+  )
+  const notes = screen.getByRole('textbox', { name: 'Review notes' })
+  expect(notes).toHaveValue(flag.reviewNotes)
+  await user.clear(notes)
+  await user.type(notes, '  No violation  ')
+  await user.click(screen.getByRole('button', { name: 'Save review' }))
+  await waitFor(() => expect(get).toHaveBeenCalledTimes(2))
+  expect(update).toHaveBeenCalledExactlyOnceWith({
+    id: flag.id,
+    status: ReportStatus.DISMISSED,
+    reviewNotes: 'No violation',
+  })
+  expect(screen.queryByRole('dialog')).not.toBeInTheDocument()
+})
+
+it('does not offer to reopen closed flags', async () => {
+  mount(true, ReportStatus.RESOLVED)
+  expect(await screen.findByText('Resolved')).toBeVisible()
+  expect(screen.queryByRole('button', { name: 'Review flag' })).not.toBeInTheDocument()
+})

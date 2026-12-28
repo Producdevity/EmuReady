@@ -4,6 +4,7 @@ import Link from 'next/link'
 import { PerformanceBadge, LocalizedDate } from '@/components/ui'
 import { reportHref } from '@/data/report-kinds'
 import { type RouterOutput } from '@/types/trpc'
+import { brandedName, graphicsLabel } from '@/utils/hardware-label'
 
 type ListingVisibleResult = Extract<
   RouterOutput['bookmarks']['getListingBookmarks'],
@@ -27,7 +28,7 @@ function getRowData(props: Props) {
     return {
       href: reportHref('handheld', listing.id),
       title: listing.game.title,
-      subtitle: `${listing.device.brand.name} ${listing.device.modelName}${listing.emulator ? ` · ${listing.emulator.name}` : ''}`,
+      subtitle: `${brandedName(listing.device)}${listing.emulator ? ` · ${listing.emulator.name}` : ''}`,
       performance: listing.performance,
       createdAt: props.item.createdAt,
     }
@@ -37,7 +38,7 @@ function getRowData(props: Props) {
   return {
     href: reportHref('pc', pcListing.id),
     title: pcListing.game.title,
-    subtitle: `${pcListing.cpu.brand.name} ${pcListing.cpu.modelName}${pcListing.gpu ? ` · ${pcListing.gpu.brand.name} ${pcListing.gpu.modelName}` : ''}${pcListing.emulator ? ` · ${pcListing.emulator.name}` : ''}`,
+    subtitle: `${brandedName(pcListing.cpu)} · ${graphicsLabel(pcListing.gpu)}${pcListing.emulator ? ` · ${pcListing.emulator.name}` : ''}`,
     performance: pcListing.performance,
     createdAt: props.item.createdAt,
   }

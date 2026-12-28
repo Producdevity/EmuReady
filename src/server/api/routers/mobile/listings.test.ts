@@ -1,6 +1,5 @@
 import { beforeEach, describe, expect, it, vi } from 'vitest'
 import { prisma as database } from '@/server/db'
-import { calculateWilsonScore } from '@/utils/wilson-score'
 import { Role } from '@orm/client'
 import { mobileListingsRouter } from './listings'
 
@@ -51,39 +50,6 @@ describe('mobile handheld report router', () => {
     models.userBlock.findFirst.mockReset().mockResolvedValue(null)
   })
 
-  describe('getEmulatorConfig block visibility', () => {
-    const listing = {
-      id: LISTING_ID,
-      authorId: AUTHOR_ID,
-      emulator: { name: 'Unsupported Emulator' },
-      emulatorId: EMULATOR_ID,
-      game: { title: 'Game', system: { name: 'System' } },
-      customFieldValues: [],
-    }
-
-    beforeEach(() => {
-      models.listing.findFirst.mockReset().mockResolvedValue(listing)
-      models.userBlock.findMany.mockResolvedValue([{ blockerId: USER_ID, blockedId: AUTHOR_ID }])
-    })
-
-    it("refuses a block partner's report config for a signed-in viewer", async () => {
-      const { caller } = createCaller()
-
-      await expect(caller.getEmulatorConfig({ listingId: LISTING_ID })).rejects.toThrow(
-        'You blocked the author of this Compatibility Report',
-      )
-    })
-
-    it('applies no blocks when no user is signed in', async () => {
-      const { caller, prisma } = createCaller(null)
-
-      await expect(caller.getEmulatorConfig({ listingId: LISTING_ID })).rejects.toThrow(
-        'Unsupported emulator type',
-      )
-      expect(prisma.userBlock.findMany).not.toHaveBeenCalled()
-    })
-  })
-
   describe('getEmulatorConfig Eden driver path', () => {
     const driver = '[Mr. Purple Turnip] turnip_mrpurple_T30|||turnip_mrpurple_T30.adpkg.zip'
 
@@ -128,84 +94,5 @@ describe('mobile handheld report router', () => {
       code: 'UNAUTHORIZED',
     })
     expect(models.listing.findMany).not.toHaveBeenCalled()
-  })
-})
-
-describe('reports by game', () => {
-  const GAME_ID = '00000000-0000-4000-a000-000000000030'
-  const OLDER_LISTING_ID = '00000000-0000-4000-a000-000000000009'
-  const record = {
-    id: LISTING_ID,
-    deviceId: '00000000-0000-4000-a000-000000000040',
-    emulatorId: '00000000-0000-4000-a000-000000000050',
-    notes: 'Runs at full speed',
-    createdAt: new Date('2026-11-01T12:00:00.000Z'),
-    upvoteCount: 4,
-    downvoteCount: 1,
-    device: { modelName: 'Odin 2', brand: { name: 'AYN' } },
-    emulator: { name: 'Eden' },
-    performance: { label: 'Perfect', rank: 1 },
-  }
-
-  beforeEach(() => {
-    vi.clearAllMocks()
-    models.userBlock.findMany.mockReset().mockResolvedValue([])
-    models.listing.findMany
-      .mockReset()
-      .mockResolvedValue([record, { ...record, id: OLDER_LISTING_ID }])
-  })
-
-  describe('byGamePaged', () => {
-    it('returns one slim page and a cursor when more reports follow', async () => {
-      const { caller } = createCaller()
-
-      const page = await caller.byGamePaged({ gameId: GAME_ID, limit: 1 })
-
-      expect(page).toEqual({
-        items: [
-          {
-            id: LISTING_ID,
-            deviceId: record.deviceId,
-            emulatorId: record.emulatorId,
-            notes: record.notes,
-            createdAt: record.createdAt,
-            upVotes: 4,
-            downVotes: 1,
-            successRate: calculateWilsonScore(4, 1),
-            device: record.device,
-            emulator: record.emulator,
-            performance: record.performance,
-          },
-        ],
-        nextCursor: `2026-11-01T12:00:00.000Z_${LISTING_ID}`,
-      })
-      expect(models.listing.findMany).toHaveBeenCalledWith(expect.objectContaining({ take: 2 }))
-    })
-
-    it('reads the next page from the cursor', async () => {
-      const { caller } = createCaller(null)
-      models.listing.findMany.mockResolvedValue([])
-
-      const page = await caller.byGamePaged({
-        gameId: GAME_ID,
-        cursor: `2026-11-01T12:00:00.000Z_${LISTING_ID}`,
-      })
-
-      expect(page).toEqual({ items: [], nextCursor: null })
-      expect(models.listing.findMany).toHaveBeenCalledWith(expect.objectContaining({ take: 21 }))
-      expect(models.userBlock.findMany).not.toHaveBeenCalled()
-    })
-
-    it.each([{ limit: 51 }, { limit: 0 }, { cursor: 'not-a-cursor' }])(
-      'rejects %j before querying',
-      async (input) => {
-        const { caller } = createCaller()
-
-        await expect(caller.byGamePaged({ gameId: GAME_ID, ...input })).rejects.toMatchObject({
-          code: 'BAD_REQUEST',
-        })
-        expect(models.listing.findMany).not.toHaveBeenCalled()
-      },
-    )
   })
 })

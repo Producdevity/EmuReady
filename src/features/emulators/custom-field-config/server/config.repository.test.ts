@@ -12,7 +12,7 @@ describe('configuration persistence', () => {
     database.$transaction.mockRejectedValue(error)
     const repository = new CustomFieldConfigRepository(prisma)
     await expect(repository.transaction(async () => undefined)).rejects.toMatchObject({
-      code: 'CONFLICT',
+      kind: 'CONFLICT',
     })
     expect(database.$transaction).toHaveBeenCalledWith(expect.any(Function), {
       isolationLevel: Prisma.TransactionIsolationLevel.Serializable,
@@ -26,7 +26,7 @@ describe('configuration persistence', () => {
     const repository = new CustomFieldConfigRepository(prisma)
 
     await expect(repository.transaction(async () => undefined)).rejects.toMatchObject({
-      code: 'INTERNAL_SERVER_ERROR',
+      kind: 'INTERNAL_SERVER_ERROR',
       message: 'Database error during apply custom field configuration',
       cause,
     })

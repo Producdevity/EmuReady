@@ -82,7 +82,8 @@ export class NotificationRecipientsService {
         return this.notifyRejection(eventId, event)
       case NotificationEventType.LISTING_DELETED:
         return this.notifyDeletion(eventId, event)
-      case NotificationEventType.ABUSE_REPORT_CREATED:
+      case NotificationEventType.ABUSE_REPORT_CREATED: {
+        const userFlag = event.subjectType === NotificationSubjectType.USER
         // Moderators see every abuse report, so blocks do not apply.
         return [
           this.draft(
@@ -90,10 +91,11 @@ export class NotificationRecipientsService {
             event,
             { kind: 'staff' },
             NotificationType.REPORT_CREATED,
-            { kind: 'abuseReports' },
-            { groupKey: 'abuse-reports' },
+            userFlag ? { kind: 'userFlags' } : { kind: 'abuseReports' },
+            { groupKey: userFlag ? 'user-flags' : 'abuse-reports' },
           ),
         ]
+      }
       case NotificationEventType.ABUSE_REPORT_RESOLVED:
         return this.notifyReporter(eventId, event)
       case NotificationEventType.USER_ROLE_CHANGED:

@@ -6,5 +6,5 @@ if [ -f /.dockerenv ] || [ -n "$DOCKER_CONTAINER" ]; then
     exec "$@"
 else
     # Outside Docker - use .env.local
-    exec dotenv -e .env.local -- "$@"
+    exec dotenv-cli -e .env.local -- "$@"
 fi 

@@ -5,7 +5,7 @@ import { useState } from 'react'
 import { Button, Input } from '@/components/ui'
 import { logger } from '@/lib/logger'
 
-interface BulkActionsProps {
+interface Props {
   selectedIds: string[]
   totalCount: number
   onSelectAll: (selected: boolean) => void
@@ -34,7 +34,7 @@ interface BulkActionsProps {
   }
 }
 
-export function BulkActions(props: BulkActionsProps) {
+export function BulkActions(props: Props) {
   const { approve, delete: remove } = props.actions ?? {}
   const [isLoading, setIsLoading] = useState(false)
   const [rejectionNotes, setRejectionNotes] = useState('')

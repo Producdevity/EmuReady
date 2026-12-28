@@ -11,6 +11,11 @@ export type GameReportSort = z.output<typeof GameReportSortSchema>
 
 const IdsSchema = z.array(z.uuid()).max(100).default([])
 
+export const INTEGRATED_GRAPHICS_ID = 'integrated'
+export const GpuFilterIdsSchema = z
+  .array(z.union([z.uuid(), z.literal(INTEGRATED_GRAPHICS_ID)]))
+  .max(100)
+
 const GameReportListInputSchema = z.object({
   gameId: z.uuid(),
   page: z.number().int().positive().max(10_000).default(1),
@@ -31,7 +36,7 @@ export const GetGameHandheldReportsSchema = GameReportListInputSchema.extend({
 
 export const GetGamePcReportsSchema = GameReportListInputSchema.extend({
   cpuIds: IdsSchema,
-  gpuIds: IdsSchema,
+  gpuIds: GpuFilterIdsSchema.default([]),
   osList: z.array(z.enum(PcOs)).max(Object.keys(PcOs).length).default([]),
 })
 
@@ -122,6 +127,7 @@ export const GameReportFacetsSchema = z.object({
     total: z.number().int().min(0),
     cpus: z.array(HardwareFacetSchema),
     gpus: z.array(HardwareFacetSchema),
+    integratedGraphicsCount: z.number().int().min(0),
     os: z.array(z.object({ os: z.enum(PcOs), count: CountSchema })),
     emulators: z.array(EmulatorFacetSchema),
     performance: z.array(PerformanceFacetSchema),

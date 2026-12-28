@@ -1,9 +1,7 @@
-import { TRPCError } from '@trpc/server'
-import { getHTTPStatusCodeFromError } from '@trpc/server/http'
 import { connection, type NextRequest, NextResponse } from 'next/server'
 import { ZodError } from 'zod'
 import { validateAndConsumeApiKey } from '@/lib/api/validateApiKey'
-import { ERROR_CODES } from '@/lib/errors'
+import { DomainError, ERROR_CODES, ERROR_HTTP_STATUS } from '@/lib/errors'
 import { logger } from '@/lib/logger'
 import { GetDeviceCompatibilitySchema } from '@/schemas/mobile'
 import { recordApiCall } from '@/server/api/client-usage'
@@ -51,15 +49,15 @@ export async function GET(request: NextRequest) {
       },
     })
   } catch (error) {
-    if (error instanceof TRPCError) {
+    if (error instanceof DomainError) {
       return NextResponse.json(
         {
           error: {
-            code: error.code,
+            code: error.kind,
             message: error.message,
           },
         },
-        { status: getHTTPStatusCodeFromError(error) },
+        { status: ERROR_HTTP_STATUS[error.kind] },
       )
     }
 

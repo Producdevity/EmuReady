@@ -6,7 +6,7 @@ const lintStagedConfig = {
     'git add public/sw.js pnpm-lock.yaml',
   ],
   '*.{json,css,md,js,jsx,mjs,ts,tsx}': ['prettier --write'],
-  '*.{js,jsx,mjs,ts,tsx}': ['oxlint --fix'],
+  '*.{js,jsx,mjs,ts,tsx}': ['oxlint --fix --no-error-on-unmatched-pattern'],
 }
 
 export default lintStagedConfig

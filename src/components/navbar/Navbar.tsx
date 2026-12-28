@@ -5,7 +5,7 @@ import { Menu, X, Search } from 'lucide-react'
 import Link from 'next/link'
 import { usePathname } from 'next/navigation'
 import { useState, useCallback, useEffect } from 'react'
-import { LogoIcon, LoadingIcon } from '@/components/icons'
+import { LogoIcon } from '@/components/icons'
 import NotificationCenter from '@/components/notifications/NotificationCenter'
 import { ThemeToggle } from '@/components/ui'
 import useMounted from '@/hooks/useMounted'
@@ -13,17 +13,10 @@ import { trackEvent } from '@/lib/analytics'
 import { api } from '@/lib/api'
 import { roleIncludesRole } from '@/utils/permission-system'
 import { Role } from '@orm'
+import { AuthLoadingIndicator } from './AuthLoadingIndicator'
 import { navbarItems } from './data'
 import MobileSearchOverlay from './MobileSearchOverlay'
 import NavbarExpandableSearch from './NavbarExpandableSearch'
-
-function AuthLoadingIndicator() {
-  return (
-    <div className="flex items-center justify-center w-8 h-8">
-      <LoadingIcon />
-    </div>
-  )
-}
 
 function Navbar() {
   const { user, isLoaded } = useUser()

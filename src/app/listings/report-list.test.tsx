@@ -2,8 +2,8 @@ import { render, screen, waitFor, within } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
 import { type PropsWithChildren } from 'react'
 import { beforeEach, describe, expect, it, vi } from 'vitest'
-import ListingsPage from '@/app/listings/ListingsPage'
-import PcListingsPage from '@/app/pc-listings/PcListingsPage'
+import { ListingsPage } from '@/app/listings/ListingsPage'
+import { PcListingsPage } from '@/app/pc-listings/PcListingsPage'
 import {
   GetHandheldReportsSchema,
   GetPcReportsSchema,

@@ -21,7 +21,7 @@ import {
 } from '@/server/cache/invalidation'
 import { assertCanEditOwnPendingGame } from '@/server/policies/game-edit.policy'
 import { assertGameImageUrlsAllowed } from '@/server/policies/game-image-url.policy'
-import { gameStatsCache } from '@/server/utils/cache'
+import { browsedGamesCache, gameStatsCache } from '@/server/utils/cache'
 import { paginationResult, resolvePagination } from '@/server/utils/pagination'
 import { SpamCheckService } from '@/server/utils/spam-check'
 import { submissionBalance } from '@/server/utils/submission-balance'
@@ -173,6 +173,7 @@ export class GameCatalogService {
     const result = await this.applyUpdate(id, data, existing)
 
     if (result.isErotic !== existing.isErotic) {
+      browsedGamesCache.clear()
       await withdrawGameFromPublicCaches(id)
     } else {
       await invalidateGame(id)

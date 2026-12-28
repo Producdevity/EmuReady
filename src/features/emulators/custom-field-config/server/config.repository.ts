@@ -1,10 +1,9 @@
 import { randomUUID } from 'node:crypto'
-import { TRPCError } from '@trpc/server'
 import {
   type ConfigField,
   type CustomFieldConfig,
 } from '@/features/emulators/custom-field-config/shared/config.schemas'
-import { AppError, ResourceError } from '@/lib/errors'
+import { AppError, DomainError, ResourceError } from '@/lib/errors'
 import {
   isTransactionClient,
   PrismaRepository,
@@ -39,7 +38,7 @@ export class CustomFieldConfigRepository extends PrismaRepository {
         },
       )
     } catch (error) {
-      if (error instanceof TRPCError) throw error
+      if (error instanceof DomainError) throw error
       if (isPrismaError(error, PRISMA_ERROR_CODES.TRANSACTION_FAILED)) {
         return AppError.conflict('The configuration changed while saving. Reload it and try again.')
       }

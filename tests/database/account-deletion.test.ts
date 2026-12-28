@@ -360,10 +360,10 @@ describe('account deletion against PostgreSQL', () => {
       downvoteCount: 0,
     })
     await expect(reportDetails.handheld(report.id, signedOut)).rejects.toMatchObject({
-      code: 'NOT_FOUND',
+      kind: 'NOT_FOUND',
     })
     await expect(reportDetails.pc(pcReport.id, signedOut)).rejects.toMatchObject({
-      code: 'NOT_FOUND',
+      kind: 'NOT_FOUND',
     })
     const reportsOnGamePage = await gameReportIds(fixtures.game.id)
     expect(reportsOnGamePage.handheld).not.toContain(report.id)

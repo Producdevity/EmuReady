@@ -43,13 +43,13 @@ describe('following a game', () => {
     const rejected = await fixtures.createGame({ status: ApprovalStatus.REJECTED })
 
     await expect(repository.follow(user.id, pending.id)).rejects.toMatchObject({
-      code: 'BAD_REQUEST',
+      kind: 'BAD_REQUEST',
     })
     await expect(repository.follow(user.id, rejected.id)).rejects.toMatchObject({
-      code: 'BAD_REQUEST',
+      kind: 'BAD_REQUEST',
     })
     await expect(repository.follow(user.id, crypto.randomUUID())).rejects.toMatchObject({
-      code: 'NOT_FOUND',
+      kind: 'NOT_FOUND',
     })
     expect(await db.gameFollow.count({ where: { userId: user.id } })).toBe(0)
   })

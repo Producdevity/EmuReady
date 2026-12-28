@@ -1,6 +1,5 @@
 'use client'
 
-import Link from 'next/link'
 import { type ReactNode, useMemo, useState } from 'react'
 import {
   type ReportHardwareColumn,
@@ -23,7 +22,6 @@ import {
   DeleteButton,
   DisplayToggleButton,
   EditButton,
-  ImageRenderer,
   LoadingSpinner,
   LocalizedDate,
   Pagination,
@@ -58,9 +56,9 @@ import {
 import { type ReportType } from '@/lib/analytics'
 import { api } from '@/lib/api'
 import { BooleanPreferenceSchema } from '@/schemas/preferences'
-import getGameImageUrl from '@/utils/images/getGameImageUrl'
 import { hasPermission, PERMISSIONS } from '@/utils/permission-system'
 import { ApprovalStatus, type Game } from '@orm'
+import { GameCell } from './GameCell'
 import {
   DELETED_FILTER,
   type ManagedReportSortField,
@@ -81,9 +79,10 @@ const STATUS_OPTIONS_WITH_DELETED: SelectChoice<ManagedStatusFilter>[] = [
 ]
 
 const HEADER_CLASS = 'px-6 py-3 text-left'
+
 const CELL_CLASS = 'px-6 py-4 text-sm text-gray-900 dark:text-gray-100'
 
-interface ManagedReport {
+export interface ManagedReport {
   id: string
   status: ApprovalStatus
   createdAt: Date
@@ -461,37 +460,5 @@ export function ManageReportsAdminPage<TReport extends ManagedReport, THardware 
         />
       )}
     </AdminPageLayout>
-  )
-}
-
-interface GameCellProps {
-  report: ManagedReport
-}
-
-function GameCell(props: GameCellProps) {
-  return (
-    <div className="flex items-center">
-      <div className="flex-shrink-0 h-16 w-20 flex justify-center items-center">
-        <ImageRenderer
-          src={getGameImageUrl(props.report.game)}
-          alt={props.report.game.title}
-          width={80}
-          height={64}
-          className="rounded-md object-contain max-h-16 max-w-20"
-          unoptimized
-        />
-      </div>
-      <div className="ml-4 flex-1 min-w-0">
-        <Link
-          href={`/games/${props.report.game.id}`}
-          className="text-sm font-medium text-blue-600 dark:text-blue-400 hover:underline"
-        >
-          {props.report.game.title}
-        </Link>
-        <p className="text-sm text-gray-500 dark:text-gray-400 truncate">
-          ID: {props.report.id.slice(0, 8)}...
-        </p>
-      </div>
-    </div>
   )
 }

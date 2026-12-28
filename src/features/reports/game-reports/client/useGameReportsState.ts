@@ -2,6 +2,7 @@ import { useCallback } from 'react'
 import { z } from 'zod'
 import {
   GameReportSortSchema,
+  GpuFilterIdsSchema,
   type GameReportSort,
   type GetGameHandheldReportsSchema,
   type GetGamePcReportsSchema,
@@ -27,6 +28,7 @@ const FILTER_KEYS: GameReportFilterKey[] = [
 const ReportTypeParamSchema = z.enum(['handheld', 'pc']).nullable().catch(null)
 const SortParamSchema = GameReportSortSchema.catch('newest')
 const IdsParamSchema = z.array(z.uuid()).catch([])
+const GpuIdsParamSchema = GpuFilterIdsSchema.catch([])
 const OsParamSchema = z.array(z.enum(PcOs)).catch([])
 
 export function useGameReportsState() {
@@ -92,7 +94,7 @@ export function useGameReportsState() {
     sort: SortParamSchema.parse(params.get('sort')),
     deviceIds: IdsParamSchema.parse(parseArrayParam(params.get('deviceIds'))),
     cpuIds: IdsParamSchema.parse(parseArrayParam(params.get('cpuIds'))),
-    gpuIds: IdsParamSchema.parse(parseArrayParam(params.get('gpuIds'))),
+    gpuIds: GpuIdsParamSchema.parse(parseArrayParam(params.get('gpuIds'))),
     osList: OsParamSchema.parse(parseArrayParam(params.get('os'))),
     emulatorIds: IdsParamSchema.parse(parseArrayParam(params.get('emulatorIds'))),
     performanceIds: parseNumberArrayParam(params.get('performanceIds')),

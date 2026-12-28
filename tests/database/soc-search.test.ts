@@ -128,6 +128,6 @@ describe('reading a SoC', () => {
   })
 
   it('reports an unknown SoC as not found', async () => {
-    await expect(service.byId(crypto.randomUUID())).rejects.toMatchObject({ code: 'NOT_FOUND' })
+    await expect(service.byId(crypto.randomUUID())).rejects.toMatchObject({ kind: 'NOT_FOUND' })
   })
 })

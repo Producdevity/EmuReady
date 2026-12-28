@@ -176,7 +176,7 @@ describe('ordering custom fields', () => {
 describe('developer access', () => {
   it('lets a developer manage only the emulators they are verified for', async () => {
     const s = setup()
-    await expect(s.service.delete(developer, FIELD_ID)).rejects.toMatchObject({ code: 'FORBIDDEN' })
+    await expect(s.service.delete(developer, FIELD_ID)).rejects.toMatchObject({ kind: 'FORBIDDEN' })
 
     s.getManaged.mockResolvedValue(
       managedRecord({

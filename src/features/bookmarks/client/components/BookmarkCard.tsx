@@ -8,6 +8,7 @@ import { Badge, LocalizedDate, PerformanceBadge, SuccessRateBar } from '@/compon
 import { reportHref } from '@/data/report-kinds'
 import { type BookmarkStatus } from '@/features/bookmarks/client/hooks/useBulkBookmarkStatuses'
 import { cn } from '@/lib/utils'
+import { brandedName, graphicsLabel } from '@/utils/hardware-label'
 import BookmarkButton from './BookmarkButton'
 import type { RouterOutput } from '@/types/trpc'
 
@@ -36,7 +37,7 @@ function BookmarkCard(props: Props) {
 
   const subtitle = isPC
     ? formatPcSubtitle(props.item.pcListing)
-    : formatHandheldSubtitle(props.item.listing)
+    : brandedName(props.item.listing.device)
 
   return (
     <motion.div
@@ -155,22 +156,8 @@ function BookmarkCard(props: Props) {
   )
 }
 
-function formatHandheldSubtitle(listing: ListingBookmarkItem['listing']): string {
-  return (
-    [listing.device?.brand.name, listing.device?.modelName].filter(Boolean).join(' ').trim() ||
-    'Unknown device'
-  )
-}
-
 function formatPcSubtitle(pcListing: PcListingBookmarkItem['pcListing']): string {
-  const cpu = [pcListing.cpu?.brand?.name, pcListing.cpu?.modelName]
-    .filter(Boolean)
-    .join(' ')
-    .trim()
-  const gpu = pcListing.gpu
-    ? [pcListing.gpu.brand?.name, pcListing.gpu.modelName].filter(Boolean).join(' ').trim()
-    : null
-  return [cpu, gpu].filter(Boolean).join(' · ') || 'Unknown hardware'
+  return `${brandedName(pcListing.cpu)} · ${graphicsLabel(pcListing.gpu)}`
 }
 
 export default BookmarkCard

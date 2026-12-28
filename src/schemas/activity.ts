@@ -19,7 +19,7 @@ export const DashboardQuerySchema = z.object({
   usersTimeRange: TimeRangeSchema.optional().default('24h').describe('Time range for recent users'),
   listingsTimeRange: TimeRangeSchema.optional()
     .default('24h')
-    .describe('Time range for recent listings'),
+    .describe('Time range for recent handheld reports'),
   commentsTimeRange: TimeRangeSchema.optional()
     .default('24h')
     .describe('Time range for recent comments'),

@@ -83,6 +83,7 @@ const nextConfig: NextConfig = {
 
   experimental: {
     agentUpgrade: false,
+    useTypeScriptCli: true,
     optimizePackageImports: [
       '@clerk/nextjs',
       '@tanstack/react-query',

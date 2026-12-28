@@ -257,7 +257,7 @@ describe('template attribute persistence', () => {
         { name: 'api', displayOrder: 0, categoryId: CATEGORY_ID, categoryOrder: 2_147_483_646 },
       ],
     })
-    await expect(service().apply(actor, applyInput)).rejects.toMatchObject({ code: 'BAD_REQUEST' })
+    await expect(service().apply(actor, applyInput)).rejects.toMatchObject({ kind: 'BAD_REQUEST' })
     expect(transaction.customFieldDefinition.create).not.toHaveBeenCalled()
   })
 
@@ -287,7 +287,7 @@ describe('template attribute persistence', () => {
       ])
     }
 
-    await expect(service().apply(actor, applyInput)).rejects.toMatchObject({ code: 'BAD_REQUEST' })
+    await expect(service().apply(actor, applyInput)).rejects.toMatchObject({ kind: 'BAD_REQUEST' })
     expect(transaction.customFieldCategory.create).not.toHaveBeenCalled()
     expect(transaction.customFieldDefinition.create).not.toHaveBeenCalled()
   })
@@ -335,7 +335,7 @@ describe('template attribute persistence', () => {
       ],
     })
     await expect(service().apply(actor, applyInput)).rejects.toMatchObject({
-      code: 'BAD_REQUEST',
+      kind: 'BAD_REQUEST',
       message: 'All fields from the selected templates already exist for this emulator',
     })
     expect(transaction.customFieldCategory.create).not.toHaveBeenCalled()

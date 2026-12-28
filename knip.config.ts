@@ -13,7 +13,7 @@ const config: KnipConfig = {
     'src/types/igdb.ts': ['enumMembers'], // IGDB's game type values
   },
   ignoreDependencies: [
-    'dotenv-cli', // `dotenv` binary used by scripts/db-cmd.sh
+    'dotenv-cli', // binary used by scripts/db-cmd.sh
   ],
 }
 

@@ -63,7 +63,7 @@ describe('updateProfile', () => {
 
     await expect(
       service.updateProfile(crypto.randomUUID(), { firstName: 'Ada' }),
-    ).rejects.toMatchObject({ code: 'NOT_FOUND' })
+    ).rejects.toMatchObject({ kind: 'NOT_FOUND' })
     expect(updateUser).not.toHaveBeenCalled()
   })
 })

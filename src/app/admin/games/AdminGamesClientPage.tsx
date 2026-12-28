@@ -5,7 +5,7 @@ import Link from 'next/link'
 import { useState } from 'react'
 import { isEmpty } from 'remeda'
 import { z } from 'zod'
-import ImageIndicators from '@/app/admin/components/ImageIndicators'
+import { GameThumbnail } from '@/app/admin/games/components/GameThumbnail'
 import { ImagePreviewModal } from '@/app/admin/games/components/ImagePreviewModal'
 import {
   AdminPageLayout,
@@ -21,7 +21,6 @@ import {
   Button,
   DeleteButton,
   EditButton,
-  ImageRenderer,
   LoadingSpinner,
   Pagination,
   RejectButton,
@@ -45,12 +44,11 @@ import toast from '@/lib/toast'
 import { GameSortField } from '@/schemas/game'
 import { type RouterOutput, type RouterInput } from '@/types/trpc'
 import getErrorMessage from '@/utils/getErrorMessage'
-import getGameImageUrl from '@/utils/images/getGameImageUrl'
 import { hasPermission, PERMISSIONS } from '@/utils/permission-system'
 import { truncateText } from '@/utils/text'
 import { ApprovalStatus } from '@orm'
 
-type Game = RouterOutput['games']['get']['games'][number]
+export type Game = RouterOutput['games']['get']['games'][number]
 
 const STATUS_OPTIONS: SelectChoice<ApprovalStatus | ''>[] = [
   { value: '', label: 'All Status' },
@@ -74,36 +72,6 @@ const GAMES_COLUMNS: ColumnDefinition[] = [
   { key: 'submittedAt', label: 'Submitted', defaultVisible: false },
   { key: 'actions', label: 'Actions', alwaysVisible: true },
 ]
-
-interface Props {
-  game: Game
-  onClick: (game: Game) => void
-}
-
-function GameThumbnail(props: Props) {
-  return (
-    <div className="flex-shrink-0 h-16 w-16 flex justify-center items-center relative">
-      <button
-        type="button"
-        onClick={() => props.onClick(props.game)}
-        className="group relative block"
-      >
-        <ImageRenderer
-          src={getGameImageUrl(props.game)}
-          alt={props.game.title}
-          width={64}
-          height={64}
-          className="rounded-md object-cover max-h-16 cursor-pointer hover:opacity-80 transition-opacity"
-          style={{ width: 'auto', height: 'auto' }}
-          unoptimized
-        />
-        <div className="absolute -bottom-1 -right-1">
-          <ImageIndicators game={props.game} />
-        </div>
-      </button>
-    </div>
-  )
-}
 
 function AdminGamesClientPage() {
   const [isImagePreviewOpen, setIsImagePreviewOpen] = useState(false)

@@ -1,9 +1,9 @@
 'use client'
 
-import { LinkIcon, UnlinkIcon } from 'lucide-react'
 import Link from 'next/link'
 import { useState } from 'react'
 import EmulatorModal from '@/app/admin/emulators/components/EmulatorModal'
+import { UrlIndicator } from '@/app/admin/emulators/components/UrlIndicator'
 import {
   AdminPageLayout,
   AdminSearchFilters,
@@ -23,7 +23,6 @@ import {
   QuickEditButton,
   SettingsButton,
   SortableHeader,
-  TableButton,
   useConfirmDialog,
 } from '@/components/ui'
 import storageKeys from '@/data/storageKeys'
@@ -33,7 +32,6 @@ import { api } from '@/lib/api'
 import toast from '@/lib/toast'
 import { EmulatorSortField } from '@/schemas/emulator'
 import { type RouterInput, type RouterOutput } from '@/types/trpc'
-import { copyToClipboard } from '@/utils/copyToClipboard'
 import getErrorMessage from '@/utils/getErrorMessage'
 import { hasPermission, PERMISSIONS, roleIncludesRole } from '@/utils/permission-system'
 import { Role } from '@orm'
@@ -382,23 +380,3 @@ function AdminEmulatorsClientPage() {
 }
 
 export default AdminEmulatorsClientPage
-
-function UrlIndicator(props: { url?: string | null; label: string }) {
-  const isPresent = Boolean(props.url)
-  const title = props.url || 'No URL'
-  const Icon = isPresent ? LinkIcon : UnlinkIcon
-
-  return (
-    <div className="inline-flex">
-      <TableButton
-        title={title}
-        icon={Icon}
-        color={isPresent ? 'blue' : 'gray'}
-        disabled={!isPresent}
-        onClick={() => {
-          if (props.url) copyToClipboard(props.url, props.label)
-        }}
-      />
-    </div>
-  )
-}

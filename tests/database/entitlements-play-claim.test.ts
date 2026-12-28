@@ -81,7 +81,7 @@ describe('claiming a Google Play order', () => {
 
     expect(results.filter((result) => result.status === 'fulfilled')).toHaveLength(1)
     expect(results.find((result) => result.status === 'rejected')?.reason).toMatchObject({
-      code: 'CONFLICT',
+      kind: 'CONFLICT',
     })
     expect(await playEntitlements(orderId)).toHaveLength(1)
   })

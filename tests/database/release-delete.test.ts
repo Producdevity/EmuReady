@@ -167,7 +167,7 @@ describe('deleting a release', () => {
 
   it('rejects a release that does not exist', async () => {
     await expect(service.delete(randomUUID(), { deleteFile: true })).rejects.toMatchObject({
-      code: 'NOT_FOUND',
+      kind: 'NOT_FOUND',
     })
   })
 })
@@ -190,6 +190,6 @@ describe('publishing a release as latest', () => {
   })
 
   it('rejects a release that does not exist', async () => {
-    await expect(service.publishLatest(randomUUID())).rejects.toMatchObject({ code: 'NOT_FOUND' })
+    await expect(service.publishLatest(randomUUID())).rejects.toMatchObject({ kind: 'NOT_FOUND' })
   })
 })

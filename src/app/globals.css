@@ -4,6 +4,7 @@
 @plugin '@tailwindcss/typography';
 
 @custom-variant dark (&:where(.dark, .dark *));
+@custom-variant app-bar (&:where([data-app-bar] *));
 
 @theme inline {
   --radius-sm: calc(var(--radius) - 4px);
