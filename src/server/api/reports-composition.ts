@@ -14,6 +14,8 @@ import { GameReportListService } from '@/features/reports/game-reports/server/ga
 import { GameReportsService } from '@/features/reports/game-reports/server/game-reports.service'
 import { PcReportsService } from '@/features/reports/list/server/pc-reports.service'
 import { createReportDetailService } from '@/features/reports/list/server/report-detail.service'
+import { ReportFilterCountsRepository } from '@/features/reports/list/server/report-filter-counts.repository'
+import { ReportFilterCountsService } from '@/features/reports/list/server/report-filter-counts.service'
 import { createReportMuteService } from '@/features/reports/mute/server/report-mute.service'
 import { createReportListService } from '@/features/reports/server/report-list.service'
 import { createReportVoteService } from '@/features/reports/votes/server/report-vote.service'
@@ -23,6 +25,13 @@ import { ApprovalStatus, type Prisma, type PrismaClient } from '@orm/client'
 
 export function reportLists(prisma: PrismaClient) {
   return createReportListService(prisma, createUserBlockService(prisma))
+}
+
+export function reportFilterCounts(prisma: PrismaClient) {
+  return new ReportFilterCountsService(
+    reportLists(prisma),
+    new ReportFilterCountsRepository(prisma),
+  )
 }
 
 export function gameReportLists(prisma: PrismaClient) {

@@ -23,6 +23,11 @@ import {
   GetOwnReportsSchema,
   OwnHandheldReportsPageSchema,
 } from '@/features/reports/history/shared/history.schemas'
+import { mobileHandheldFilters } from '@/features/reports/list/server/mobile-report-filters'
+import {
+  GetHandheldFilterCountsSchema,
+  HandheldFilterCountsSchema,
+} from '@/features/reports/list/shared/report-filter-counts.schemas'
 import {
   FeaturedHandheldReportsSchema,
   HandheldReportDetailSchema,
@@ -60,6 +65,7 @@ import {
   reportConfigs,
   reportDeletion,
   reportDetails,
+  reportFilterCounts,
   reportLists,
   reportVotes,
 } from '@/server/api/reports-composition'
@@ -71,19 +77,9 @@ function approvedReportsPage(
 ) {
   const lists = reportLists(ctx.prisma)
   const viewer = reportViewer(ctx.session)
-  const query = {
-    gameIds: input.gameIds,
-    systemIds: input.systemIds,
-    deviceIds: input.deviceIds,
-    socIds: input.socIds,
-    emulatorIds: input.emulatorIds,
-    performanceIds: input.performanceIds,
-    search: input.search,
-    approvalStatus: ApprovalStatus.APPROVED,
-    page: input.page,
-    limit: input.limit,
-  }
-  return input.includeCustomFieldValues
+  const { includeCustomFieldValues, ...filters } = input
+  const query = mobileHandheldFilters(filters)
+  return includeCustomFieldValues
     ? lists.handheldDetailPage(query, viewer)
     : lists.handheldPageWithNotes(query, viewer)
 }
@@ -105,6 +101,17 @@ export const mobileListingsRouter = createMobileTRPCRouter({
     .input(GetListingsSchema)
     .output(MobileHandheldReportListSchema)
     .query(({ ctx, input }) => approvedReportsPage(ctx, input)),
+
+  /**
+   * Reports per option and rating, best first. Each group ignores its own selection.
+   * Options with no matching reports are omitted.
+   */
+  filterCounts: mobilePublicProcedure
+    .input(GetHandheldFilterCountsSchema)
+    .output(HandheldFilterCountsSchema)
+    .query(({ ctx, input }) =>
+      reportFilterCounts(ctx.prisma).handheld(input, reportViewer(ctx.session)),
+    ),
 
   /**
    * Use 'get' instead - kept for backwards compatibility with Eden

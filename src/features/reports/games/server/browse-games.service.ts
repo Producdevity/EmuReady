@@ -4,8 +4,8 @@ import {
   type GameFilterCounts,
   type GameFilterCountsInput,
   type GameSort,
-  RATING_COUNT,
 } from '@/features/reports/games/shared/browse-games.schemas'
+import { emptyRatingCounts } from '@/features/reports/shared/rating-counts'
 import { type PrismaRepositoryClient } from '@/server/persistence/prisma.repository'
 import { browsedGamesCache, deviceRatingsCache } from '@/server/utils/cache/instances'
 import { paginationResult, resolvePagination } from '@/server/utils/pagination'
@@ -71,7 +71,7 @@ export class BrowseGamesService {
       if (!hasWords(game, words)) continue
       const system = (systems[game.systemId] ??= {
         total: 0,
-        ratings: Array.from({ length: RATING_COUNT }, () => 0),
+        ratings: emptyRatingCounts(),
       })
       system.total += 1
       const count = game.rank === null ? undefined : system.ratings[game.rank - 1]

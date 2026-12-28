@@ -15,6 +15,7 @@ import * as gameReportsSchemas from '@/features/reports/game-reports/shared/game
 import * as browseGamesSchemas from '@/features/reports/games/shared/browse-games.schemas'
 import * as reportHistorySchemas from '@/features/reports/history/shared/history.schemas'
 import * as pcReportsSchemas from '@/features/reports/list/shared/pc-reports.schemas'
+import * as reportFilterCountsSchemas from '@/features/reports/list/shared/report-filter-counts.schemas'
 import * as reportListSchemas from '@/features/reports/list/shared/report-list.schemas'
 import * as reportSchemas from '@/features/reports/shared/report.schemas'
 import * as reportVerdictSchemas from '@/features/reports/verdicts/shared/report-verdict.schemas'
@@ -65,6 +66,7 @@ const schemaModules: Record<string, Record<string, unknown>> = {
   '@/features/reports/game-reports/shared/game-reports.schemas': gameReportsSchemas,
   '@/features/reports/history/shared/history.schemas': reportHistorySchemas,
   '@/features/reports/list/shared/pc-reports.schemas': pcReportsSchemas,
+  '@/features/reports/list/shared/report-filter-counts.schemas': reportFilterCountsSchemas,
   '@/features/reports/list/shared/report-list.schemas': reportListSchemas,
   '@/features/reports/shared/report.schemas': reportSchemas,
   '@/features/reports/verdicts/shared/report-verdict.schemas': reportVerdictSchemas,
