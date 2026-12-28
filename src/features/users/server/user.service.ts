@@ -1,9 +1,9 @@
 import * as Sentry from '@sentry/nextjs'
 import { type z } from 'zod'
 import { type UserRepository } from '@/features/users/server/user.repository'
+import { DisplayNameSchema } from '@/features/users/shared/display-name'
 import {
   type PublicUserProfileOutputSchema,
-  type UpdateUserOutputSchema,
   type UserReportsProfileOutputSchema,
 } from '@/features/users/shared/user-output.schemas'
 import {
@@ -14,7 +14,7 @@ import {
   type UpdateUserRoleSchema,
   type UpdateUserSchema,
 } from '@/features/users/shared/user.schemas'
-import { ResourceError } from '@/lib/errors'
+import { AppError, ResourceError } from '@/lib/errors'
 import { getTrustLevel } from '@/lib/trust/config'
 import { type MutationSuccess } from '@/schemas/common'
 import { requireActorPermission, requireUserActor, type Actor } from '@/server/auth/actor'
@@ -246,43 +246,29 @@ export class UserService {
     return access
   }
 
-  async update(
-    actor: Actor,
-    input: z.output<typeof UpdateUserSchema>,
-  ): Promise<z.output<typeof UpdateUserOutputSchema>> {
-    const actorUser = requireUserActor(actor)
-    const user = await this.repository.updateSource(actorUser.userId)
+  async update(actor: Actor, input: z.output<typeof UpdateUserSchema>) {
+    const { userId } = requireUserActor(actor)
+    const user = await this.repository.updateSource(userId)
     if (!user) return ResourceError.user.notFound()
-    if (
-      input.email &&
-      input.email !== user.email &&
-      (await this.repository.emailOwner(input.email))
-    ) {
-      return ResourceError.user.emailExists()
-    }
-    if (
-      input.name?.trim() &&
-      (await this.repository.usernameOwner(input.name.trim(), actorUser.userId))
-    ) {
-      return ResourceError.user.usernameExists()
-    }
-    if (input.name !== undefined && user.clerkId) {
-      try {
-        const { clerkClient } = await import('@clerk/nextjs/server')
-        const clerk = await clerkClient()
-        await clerk.users.updateUser(user.clerkId, { username: input.name || undefined })
-      } catch (error) {
-        console.error('Failed to sync username to Clerk:', error)
-      }
-    }
-    const profile = await this.repository.updateProfile(actorUser.userId, {
-      ...(input.name !== undefined && { name: input.name.trim() || null }),
-      ...(input.email && { email: input.email }),
-      ...(input.profileImage && { profileImage: input.profileImage }),
+
+    const name = input.name?.trim()
+    const nameChanged = name !== undefined && name !== (user.name ?? '')
+    if (nameChanged) await this.checkDisplayName(userId, name)
+
+    const profile = await this.repository.updateProfile(userId, {
+      ...(nameChanged && { name }),
       ...(input.bio !== undefined && { bio: input.bio ? sanitizeBio(input.bio) : null }),
     })
-    await invalidateUser(actorUser.userId)
-    return { success: true, profile }
+    await invalidateUser(userId)
+    return { success: true as const, profile }
+  }
+
+  private async checkDisplayName(userId: string, name: string) {
+    const result = DisplayNameSchema.safeParse(name)
+    if (!result.success) return AppError.badRequest(result.error.issues[0]?.message)
+    if (await this.repository.displayNameOwner(name, userId)) {
+      return ResourceError.user.usernameExists()
+    }
   }
 
   getAdminUsers(actor: Actor, input: z.output<typeof GetAllUsersSchema>) {

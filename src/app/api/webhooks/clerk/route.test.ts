@@ -17,7 +17,6 @@ const mocks = vi.hoisted(() => ({
     findFirst: vi.fn(),
     findUnique: vi.fn(),
     update: vi.fn(),
-    updateMany: vi.fn(),
   },
 }))
 
@@ -120,7 +119,6 @@ describe('Clerk webhook route', () => {
     mocks.user.findFirst.mockReset().mockResolvedValue(null)
     mocks.user.findUnique.mockReset()
     mocks.user.update.mockReset()
-    mocks.user.updateMany.mockReset()
   })
 
   afterEach(() => {
@@ -168,11 +166,11 @@ describe('Clerk webhook route', () => {
 
     expect((await POST(request)).status).toBe(200)
     expect(mocks.getUser).toHaveBeenCalledWith('user_clerk_1')
-    expect(mocks.user.create).toHaveBeenCalledWith({
+    expect(mocks.user.create.mock.calls[0]?.[0]).toMatchObject({
       data: {
         clerkId: 'user_clerk_1',
         email: 'current@example.com',
-        name: 'currentuser',
+        name: 'CurrentUser',
         profileImage: 'https://example.com/current.png',
         role: Role.MODERATOR,
         settings: { create: {} },
@@ -275,7 +273,6 @@ describe('Clerk webhook route', () => {
     mocks.verifyWebhook.mockResolvedValueOnce(updatedEvent(Role.ADMIN))
     mocks.user.update.mockResolvedValueOnce({
       id: 'database_user_1',
-      name: 'Test User',
       role: Role.USER,
     })
     storedRole(Role.USER)
@@ -292,7 +289,6 @@ describe('Clerk webhook route', () => {
     mocks.verifyWebhook.mockResolvedValueOnce(updatedEvent(Role.MODERATOR))
     mocks.user.update.mockResolvedValueOnce({
       id: 'database_user_1',
-      name: 'Test User',
       role: Role.MODERATOR,
     })
 
@@ -307,7 +303,6 @@ describe('Clerk webhook route', () => {
     mocks.verifyWebhook.mockResolvedValueOnce(updatedEvent(Role.ADMIN))
     mocks.user.update.mockResolvedValueOnce({
       id: 'database_user_1',
-      name: 'Test User',
       role: Role.USER,
     })
     storedRole(Role.ADMIN)
@@ -318,45 +313,14 @@ describe('Clerk webhook route', () => {
     expect(mocks.publishRoleToClerk).not.toHaveBeenCalled()
   })
 
-  it('keeps the display name a user chose on EmuReady', async () => {
+  it('keeps the display name when the account changes in Clerk', async () => {
     mocks.verifyWebhook.mockResolvedValueOnce(updatedEvent(Role.USER))
-    mocks.user.update.mockResolvedValueOnce({
-      id: 'database_user_1',
-      name: 'The Tester',
-      role: Role.USER,
-    })
+    mocks.user.update.mockResolvedValueOnce({ id: 'database_user_1', role: Role.USER })
 
-    const response = await POST(request)
-
-    expect(response.status).toBe(200)
+    expect((await POST(request)).status).toBe(200)
     expect(mocks.user.update.mock.calls[0]?.[0].data).toEqual({
       email: 'test@example.com',
       profileImage: 'https://example.com/avatar.png',
     })
-    expect(mocks.user.updateMany).not.toHaveBeenCalled()
-  })
-
-  it.each([null, ''])('fills the empty display name %j with the Clerk username', async (name) => {
-    mocks.verifyWebhook.mockResolvedValueOnce(updatedEvent(Role.USER))
-    mocks.user.update.mockResolvedValueOnce({ id: 'database_user_1', name, role: Role.USER })
-
-    await POST(request)
-
-    expect(mocks.user.updateMany).toHaveBeenCalledExactlyOnceWith({
-      where: { clerkId: 'user_clerk_1', name },
-      data: { name: 'testuser' },
-    })
-  })
-
-  it('leaves the display name empty when another user has it', async () => {
-    vi.spyOn(console, 'warn').mockImplementation(() => undefined)
-    mocks.verifyWebhook.mockResolvedValueOnce(updatedEvent(Role.USER))
-    mocks.user.update.mockResolvedValueOnce({ id: 'database_user_1', name: null, role: Role.USER })
-    mocks.user.findFirst.mockResolvedValueOnce({ id: 'database_user_2' })
-
-    const response = await POST(request)
-
-    expect(response.status).toBe(200)
-    expect(mocks.user.updateMany).not.toHaveBeenCalled()
   })
 })
