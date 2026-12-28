@@ -1,3 +1,5 @@
+import { handheldReportOrderBy } from '@/features/reports/server/report-list-order'
+import { type DriverResultsInput } from '@/features/reports/verdicts/shared/report-verdict.schemas'
 import {
   PrismaRepository,
   type PrismaRepositoryClient,
@@ -5,6 +7,7 @@ import {
 import {
   DEVICE_SOC_SELECT,
   type DeviceSocRecord,
+  driverReportSelect,
   EMULATOR_NAME_SELECT,
   type EmulatorNameRecord,
   handheldVerdictWhere,
@@ -37,13 +40,28 @@ export class ReportVerdictRepository extends PrismaRepository {
     })
   }
 
+  driverReports(
+    input: DriverResultsInput,
+    showAdultGames: boolean,
+    hiddenUserIds: readonly string[],
+  ) {
+    return this.prisma.listing.findMany({
+      where: {
+        ...handheldVerdictWhere(input, showAdultGames, hiddenUserIds),
+        authorId: { not: null },
+      },
+      select: driverReportSelect(input),
+      orderBy: handheldReportOrderBy(),
+    })
+  }
+
   /** On hardware, a report on the device itself counts for `device`, any other for `soc`. */
   async handheldTallies(
     gameIds: readonly string[],
     hardware: HandheldVerdictHardware,
     showAdultGames: boolean,
   ): Promise<VerdictTally[]> {
-    const where = handheldVerdictWhere(gameIds, hardware, showAdultGames)
+    const where = handheldVerdictWhere({ gameIds, ...hardware }, showAdultGames)
     if (!hardware.deviceId && !hardware.socId) {
       const groups = await this.prisma.listing.groupBy({
         by: ['gameId', 'emulatorId', 'performanceId'],

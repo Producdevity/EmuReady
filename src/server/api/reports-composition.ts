@@ -1,3 +1,4 @@
+import { reportedDriverId } from '@/features/custom-fields/driver/server/reported-driver'
 import { ApprovalTrustRepository } from '@/features/reports/approval/server/approval-trust.repository'
 import { ApprovalTrustService } from '@/features/reports/approval/server/approval-trust.service'
 import { createReportCommentService } from '@/features/reports/comments/server/report-comment.service'
@@ -18,6 +19,9 @@ import { ReportFilterCountsRepository } from '@/features/reports/list/server/rep
 import { ReportFilterCountsService } from '@/features/reports/list/server/report-filter-counts.service'
 import { createReportMuteService } from '@/features/reports/mute/server/report-mute.service'
 import { createReportListService } from '@/features/reports/server/report-list.service'
+import { type ListViewer } from '@/features/reports/server/report-visibility.policy'
+import { createReportVerdictService } from '@/features/reports/verdicts/server/report-verdict.service'
+import { type DriverResultsInput } from '@/features/reports/verdicts/shared/report-verdict.schemas'
 import { createReportVoteService } from '@/features/reports/votes/server/report-vote.service'
 import { createUserBlockService } from '@/features/user-blocks/server/user-block.service'
 import { type ListingType } from '@/schemas/common'
@@ -25,6 +29,20 @@ import { ApprovalStatus, type Prisma, type PrismaClient } from '@orm/client'
 
 export function reportLists(prisma: PrismaClient) {
   return createReportListService(prisma, createUserBlockService(prisma))
+}
+
+export async function driverResults(
+  prisma: PrismaClient,
+  input: DriverResultsInput,
+  viewer: ListViewer,
+) {
+  const hidden = await createUserBlockService(prisma).hiddenUserIds(viewer.id)
+  return createReportVerdictService(prisma).driverResults(
+    input,
+    viewer.showNsfw === true,
+    hidden,
+    reportedDriverId,
+  )
 }
 
 export function reportFilterCounts(prisma: PrismaClient) {

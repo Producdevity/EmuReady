@@ -7,6 +7,7 @@ import {
   HandheldFilterCountsSchema,
   PcFilterCountsSchema,
 } from '@/features/reports/list/shared/report-filter-counts.schemas'
+import { DriverResultsSchema } from '@/features/reports/verdicts/shared/report-verdict.schemas'
 import {
   FollowListSchema,
   OwnFriendRequestsOutputSchema,
@@ -63,6 +64,14 @@ function createGenericResponse(routerName: string, procedureName: string): unkno
 }
 
 function getResponseExampleOverride(outputSchemaName: string | undefined): unknown {
+  if (outputSchemaName === 'DriverResultsSchema')
+    return DriverResultsSchema.parse([
+      {
+        fileId: 'KIMCHI Turnip|||Turnip_R8.zip',
+        people: 3,
+        counts: { 1: 2, 2: 1, 3: 0, 4: 0, 5: 0, 6: 0, 7: 0, 8: 0 },
+      },
+    ])
   const ratings = [3, 1, 0, 0, 0, 0, 0, 0]
   const byId = { [SAMPLE_UUID]: ratings }
   if (outputSchemaName === 'HandheldFilterCountsSchema')
