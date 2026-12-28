@@ -27,6 +27,7 @@ export interface BrowsedGame {
   id: string
   title: string
   normalizedTitle: string | null
+  coverUrl: string | null
   systemId: string
   isErotic: boolean
   reportCount: number
@@ -50,7 +51,15 @@ export class BrowseGamesRepository extends PrismaRepository {
     const [games, reports] = await Promise.all([
       this.prisma.game.findMany({
         where: { status: ApprovalStatus.APPROVED },
-        select: { id: true, title: true, normalizedTitle: true, systemId: true, isErotic: true },
+        select: {
+          id: true,
+          title: true,
+          normalizedTitle: true,
+          imageUrl: true,
+          boxartUrl: true,
+          systemId: true,
+          isErotic: true,
+        },
       }),
       this.prisma.listing.groupBy({
         by: ['gameId'],
@@ -60,10 +69,11 @@ export class BrowseGamesRepository extends PrismaRepository {
       }),
     ])
     const reportsOf = new Map(reports.map((group) => [group.gameId, group]))
-    return games.map((game) => {
+    return games.map(({ boxartUrl, imageUrl, ...game }) => {
       const group = reportsOf.get(game.id)
       return {
         ...game,
+        coverUrl: boxartUrl ?? imageUrl,
         reportCount: group?._count._all ?? 0,
         latestReportAt: group?._max.createdAt ?? null,
       }

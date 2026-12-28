@@ -2189,6 +2189,11 @@
                 "title": {
                   "type": "string"
                 },
+                "coverUrl": {
+                  "description": "The box art, or the other image of a game without box art",
+                  "type": "string",
+                  "nullable": true
+                },
                 "reportCount": {
                   "type": "integer",
                   "minimum": 0,
@@ -2200,6 +2205,7 @@
                 "id",
                 "systemId",
                 "title",
+                "coverUrl",
                 "reportCount"
               ]
             }
@@ -19147,6 +19153,7 @@
                                 "id": "00000000-0000-4000-8000-000000000001",
                                 "systemId": "00000000-0000-4000-8000-000000000001",
                                 "title": "example",
+                                "coverUrl": null,
                                 "reportCount": 1
                               }
                             ]
@@ -19316,6 +19323,7 @@
                                 "id": "00000000-0000-4000-8000-000000000001",
                                 "systemId": "00000000-0000-4000-8000-000000000001",
                                 "title": "example",
+                                "coverUrl": null,
                                 "reportCount": 1
                               }
                             ]

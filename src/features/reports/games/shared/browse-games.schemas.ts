@@ -100,6 +100,10 @@ export const GameTitlesSchema = z.object({
       id: z.uuid(),
       systemId: z.uuid(),
       title: z.string(),
+      coverUrl: z
+        .string()
+        .nullable()
+        .describe('The box art, or the other image of a game without box art'),
       reportCount: z
         .number()
         .int()

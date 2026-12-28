@@ -26,6 +26,7 @@ function game(
     id: title,
     title,
     normalizedTitle: normalizeString(title),
+    coverUrl: null,
     systemId,
     isErotic,
     reportCount,
@@ -36,7 +37,7 @@ function game(
 const GAMES = [
   game('Okami', PS2, 5, 20),
   game('Mario Kart 8', SWITCH, 90, 3),
-  game('Super Mario Odyssey', SWITCH, 120, 9),
+  { ...game('Super Mario Odyssey', SWITCH, 120, 9), coverUrl: 'https://covers.test/odyssey.png' },
   game('Mario', PSP, 0, null),
   game('God of War', PS2, 40, 12),
   game('Grown-ups only', PS2, 200, 25, true),
@@ -164,18 +165,25 @@ describe('BrowseGamesService.filterCounts', () => {
 })
 
 describe('BrowseGamesService.titles', () => {
-  it('lists the games of the requested systems with their reports, and nothing more', async () => {
+  it('lists the games of the requested systems with their covers and reports, and nothing more', async () => {
     const { games } = await service.titles({ systemIds: [SWITCH, PSP] }, false)
 
     expect(games).toEqual([
-      { id: 'Mario Kart 8', systemId: SWITCH, title: 'Mario Kart 8', reportCount: 90 },
+      {
+        id: 'Mario Kart 8',
+        systemId: SWITCH,
+        title: 'Mario Kart 8',
+        coverUrl: null,
+        reportCount: 90,
+      },
       {
         id: 'Super Mario Odyssey',
         systemId: SWITCH,
         title: 'Super Mario Odyssey',
+        coverUrl: 'https://covers.test/odyssey.png',
         reportCount: 120,
       },
-      { id: 'Mario', systemId: PSP, title: 'Mario', reportCount: 0 },
+      { id: 'Mario', systemId: PSP, title: 'Mario', coverUrl: null, reportCount: 0 },
     ])
   })
 

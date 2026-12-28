@@ -76,4 +76,24 @@ describe('games.titles', () => {
     expect(games.map(({ reportCount }) => reportCount).toSorted((a, b) => a - b)).toEqual([0, 1, 3])
     expect(new Set(games.map((game) => game.systemId))).toEqual(new Set([systemId]))
   })
+
+  it('takes the box art as the cover, and the image of a game without it', async () => {
+    const { id } = await fixtures.createSystem()
+    const imageUrl = 'https://covers.test/image.png'
+    const boxartUrl = 'https://covers.test/boxart.png'
+    await fixtures.createGame({ systemId: id, title: 'A', imageUrl, boxartUrl })
+    await fixtures.createGame({ systemId: id, title: 'B', imageUrl })
+    await fixtures.createGame({ systemId: id, title: 'C' })
+    browsedGamesCache.clear()
+
+    const { games } = await visitor.titles({ systemIds: [id] })
+
+    expect(new Map(games.map(({ title, coverUrl }) => [title, coverUrl]))).toEqual(
+      new Map([
+        ['A', boxartUrl],
+        ['B', imageUrl],
+        ['C', null],
+      ]),
+    )
+  })
 })

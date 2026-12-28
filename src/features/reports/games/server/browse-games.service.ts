@@ -88,7 +88,13 @@ export class BrowseGamesService {
     return {
       games: games
         .filter(({ systemId }) => systemIds.has(systemId))
-        .map(({ id, systemId, title, reportCount }) => ({ id, systemId, title, reportCount })),
+        .map(({ id, systemId, title, coverUrl, reportCount }) => ({
+          id,
+          systemId,
+          title,
+          coverUrl,
+          reportCount,
+        })),
     }
   }
 
