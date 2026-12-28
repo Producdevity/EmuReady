@@ -4,6 +4,10 @@ import { mkdirSync, readdirSync, readFileSync, writeFileSync } from 'fs'
 import { join } from 'path'
 import { z } from 'zod'
 import {
+  HandheldFilterCountsSchema,
+  PcFilterCountsSchema,
+} from '@/features/reports/list/shared/report-filter-counts.schemas'
+import {
   FollowListSchema,
   OwnFriendRequestsOutputSchema,
   OwnFriendsOutputSchema,
@@ -11,7 +15,7 @@ import {
   SocialProfileSchema,
 } from '@/features/social/shared/social.schemas'
 import { paginate } from '@/server/utils/pagination'
-import { ApprovalStatus } from '@orm'
+import { ApprovalStatus, PcOs } from '@orm'
 import { getMobileApiSchema } from './mobile-schema-registry'
 import type { BatchBySteamAppIdsResponse } from '@/schemas/mobile'
 
@@ -59,6 +63,23 @@ function createGenericResponse(routerName: string, procedureName: string): unkno
 }
 
 function getResponseExampleOverride(outputSchemaName: string | undefined): unknown {
+  const ratings = [3, 1, 0, 0, 0, 0, 0, 0]
+  const byId = { [SAMPLE_UUID]: ratings }
+  if (outputSchemaName === 'HandheldFilterCountsSchema')
+    return HandheldFilterCountsSchema.parse({
+      systems: byId,
+      emulators: byId,
+      devices: byId,
+      socs: byId,
+    })
+  if (outputSchemaName === 'PcFilterCountsSchema')
+    return PcFilterCountsSchema.parse({
+      systems: byId,
+      emulators: byId,
+      cpus: byId,
+      gpus: byId,
+      os: { [PcOs.LINUX]: ratings },
+    })
   if (outputSchemaName === 'SocialProfileSchema')
     return SocialProfileSchema.parse({
       canFollow: true,
