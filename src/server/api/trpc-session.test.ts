@@ -4,16 +4,20 @@ import { createAppRouterTRPCContext } from './trpc'
 
 const mocks = vi.hoisted(() => ({
   auth: vi.fn(),
-  fetch: vi.fn(),
+  getUser: vi.fn(),
   findUnique: vi.fn(),
+  findFirst: vi.fn(),
   create: vi.fn(),
   rolePermissions: vi.fn(),
 }))
 
-vi.mock('@clerk/nextjs/server', () => ({ auth: mocks.auth }))
+vi.mock('@clerk/nextjs/server', () => ({
+  auth: mocks.auth,
+  clerkClient: async () => ({ users: { getUser: mocks.getUser } }),
+}))
 vi.mock('@/server/db', () => ({
   prisma: {
-    user: { findUnique: mocks.findUnique, create: mocks.create },
+    user: { findUnique: mocks.findUnique, findFirst: mocks.findFirst, create: mocks.create },
     rolePermission: { findMany: mocks.rolePermissions },
   },
 }))
@@ -31,24 +35,22 @@ function databaseUser() {
 describe('web session user synchronization', () => {
   beforeEach(() => {
     vi.resetAllMocks()
-    vi.stubGlobal('fetch', mocks.fetch)
     vi.spyOn(console, 'log').mockImplementation(() => undefined)
     vi.spyOn(console, 'warn').mockImplementation(() => undefined)
     vi.spyOn(console, 'error').mockImplementation(() => undefined)
     mocks.auth.mockResolvedValue({ userId: 'user_authenticated' })
     mocks.rolePermissions.mockResolvedValue([{ permission: { key: 'report:create' } }])
-    mocks.fetch.mockResolvedValue({
-      ok: true,
-      json: async () => ({
-        primary_email_address_id: 'email_primary',
-        email_addresses: [{ id: 'email_primary', email_address: 'person@example.com' }],
-        username: 'person',
-      }),
+    mocks.getUser.mockResolvedValue({
+      primaryEmailAddressId: 'email_primary',
+      emailAddresses: [{ id: 'email_primary', emailAddress: 'person@example.com' }],
+      username: 'person',
+      hasImage: false,
+      imageUrl: 'https://img.clerk.com/generated',
+      publicMetadata: {},
     })
   })
 
   afterEach(() => {
-    vi.unstubAllGlobals()
     vi.restoreAllMocks()
   })
 
@@ -57,7 +59,7 @@ describe('web session user synchronization', () => {
 
     expect((await createAppRouterTRPCContext()).session).toBeNull()
     expect(mocks.findUnique).not.toHaveBeenCalled()
-    expect(mocks.fetch).not.toHaveBeenCalled()
+    expect(mocks.getUser).not.toHaveBeenCalled()
   })
 
   it('uses an existing database user without calling Clerk or creating another user', async () => {
@@ -70,7 +72,7 @@ describe('web session user synchronization', () => {
       permissions: ['report:create'],
       showNsfw: true,
     })
-    expect(mocks.fetch).not.toHaveBeenCalled()
+    expect(mocks.getUser).not.toHaveBeenCalled()
     expect(mocks.create).not.toHaveBeenCalled()
   })
 
@@ -84,7 +86,8 @@ describe('web session user synchronization', () => {
         data: expect.objectContaining({
           clerkId: 'user_authenticated',
           email: 'person@example.com',
-          role: Role.USER,
+          name: 'person',
+          profileImage: null,
           settings: { create: {} },
         }),
       }),

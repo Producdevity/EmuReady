@@ -3,8 +3,10 @@ import { initTRPC } from '@trpc/server'
 import { type FetchCreateContextFnOptions } from '@trpc/server/adapters/fetch'
 import superjson from 'superjson'
 import { z, ZodError } from 'zod'
+import { createAccountFromClerk } from '@/features/users/server/clerk-account'
 import { getSerializableAppError } from '@/lib/app-error-cause'
 import { AppError } from '@/lib/errors'
+import { logger } from '@/lib/logger'
 import { prisma } from '@/server/db'
 import { SessionUsersRepository } from '@/server/repositories/session-users.repository'
 import { type Nullable } from '@/types/utils'
@@ -34,49 +36,14 @@ function createInnerTRPCContext(opts: CreateContextOptions & { headers?: Headers
 }
 
 async function createSessionFromClerkUserId(userId: string): Promise<Nullable<Session>> {
-  const sessionUsers = new SessionUsersRepository(prisma)
-  let user = await sessionUsers.findByClerkId(userId)
+  let user = await new SessionUsersRepository(prisma).findByClerkId(userId)
 
   // This handles cases where webhooks aren't configured or during development
   if (!user) {
     try {
-      const clerkUser = await fetch(`https://api.clerk.com/v1/users/${userId}`, {
-        headers: { Authorization: `Bearer ${process.env.CLERK_SECRET_KEY}` },
-      })
-
-      if (clerkUser.ok) {
-        const clerkData = await clerkUser.json()
-        const primaryEmail =
-          clerkData.email_addresses?.find(
-            (email: { id: string; email_address: string }) =>
-              email.id === clerkData.primary_email_address_id,
-          ) || clerkData.email_addresses?.[0]
-
-        if (primaryEmail) {
-          console.log(`🔧 Auto-creating user with clerkId ${userId} in database`)
-          user = await sessionUsers.createForClerkUser({
-            clerkId: userId,
-            email: primaryEmail.email_address,
-            name: clerkData.username || clerkData.first_name || null,
-            profileImage: clerkData.image_url || null,
-          })
-        }
-      }
+      user = await createAccountFromClerk(prisma, userId)
     } catch (error) {
-      console.error('Failed to auto-create user:', error)
-    }
-
-    if (!user) {
-      if (process.env.NODE_ENV === 'development') {
-        console.warn(
-          `🔧 Dev mode: User with clerkId ${userId} not found in database and auto-creation failed.`,
-        )
-        console.warn('   Either run the seeder (pnpm db:seed) or set up webhooks for auto-sync.')
-      } else {
-        console.warn(
-          `User with clerkId ${userId} not found in database and auto-creation failed. Check webhook configuration.`,
-        )
-      }
+      logger.error('Creating the signed-in user failed', error)
     }
   }
 

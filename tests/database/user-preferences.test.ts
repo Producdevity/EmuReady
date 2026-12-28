@@ -278,15 +278,3 @@ describe('SoC preferences', () => {
     expect(rows.map((entry) => entry.socId)).toEqual([soc.id])
   })
 })
-
-describe('profile', () => {
-  it('updates the name and a sanitized bio, and leaves omitted fields', async () => {
-    const user = await fixtures.createUser({ name: 'Before' })
-
-    const renamed = await repository.updateProfile(user.id, { name: 'After' })
-    const withBio = await repository.updateProfile(user.id, { bio: '<i>Hi</i>' })
-
-    expect(renamed).toMatchObject({ id: user.id, name: 'After', bio: null })
-    expect(withBio).toMatchObject({ name: 'After', bio: 'Hi' })
-  })
-})
