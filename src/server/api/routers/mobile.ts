@@ -7,6 +7,7 @@ import { mobileCustomFieldDefinitionsRouter } from './mobile/customFieldDefiniti
 import { mobileDevelopersRouter } from './mobile/developers'
 import { mobileDeviceBrandsRouter } from './mobile/deviceBrands'
 import { mobileDevicesRouter } from './mobile/devices'
+import { mobileDriversRouter } from './mobile/drivers'
 import { mobileDriverVersionsRouter } from './mobile/driverVersions'
 import { mobileEmulatorsRouter } from './mobile/emulators'
 import { mobileGamesRouter } from './mobile/games'
@@ -48,6 +49,7 @@ export const mobileRouter = createMobileTRPCRouter({
   gpus: mobileGpusRouter,
   socs: mobileSocsRouter,
   deviceBrands: mobileDeviceBrandsRouter,
+  drivers: mobileDriversRouter,
   driverVersions: mobileDriverVersionsRouter,
   rawg: mobileRawgRouter,
   social: mobileSocialRouter,
