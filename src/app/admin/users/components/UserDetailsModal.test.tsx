@@ -38,6 +38,22 @@ function renderModal(answers: ApiAnswers, onClose = vi.fn(), initialTab?: string
   })
 }
 
+it('omits the social total when either follow count is hidden', async () => {
+  renderModal({
+    'users.getUserById': () => ({
+      id: 'user-1',
+      name: 'Alex',
+      role: Role.USER,
+      trustScore: 10,
+      createdAt: new Date(),
+      userBadges: [],
+      _count: { followers: null, following: 4 },
+    }),
+  })
+
+  expect(await screen.findByRole('button', { name: 'Social' })).toBeVisible()
+})
+
 it('stays open while a trust score adjustment is saved', async () => {
   const saving = Promise.withResolvers<unknown>()
   const onClose = vi.fn()

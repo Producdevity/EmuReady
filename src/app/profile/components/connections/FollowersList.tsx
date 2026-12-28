@@ -4,9 +4,11 @@ import { skipToken } from '@tanstack/react-query'
 import { UserMinus } from 'lucide-react'
 import { Button } from '@/components/ui'
 import { api } from '@/lib/api'
+import { logger } from '@/lib/logger'
 import toast from '@/lib/toast'
 import getErrorMessage from '@/utils/getErrorMessage'
 import { SocialConnectionList } from './SocialConnectionList'
+import type { RouterInput } from '@/types/trpc'
 
 interface Props {
   variant: 'followers' | 'following'
@@ -50,23 +52,21 @@ function FollowConnectionList(props: Props) {
 
   const config = CONFIG[props.variant]
 
-  const removeFollowerMutation = api.social.removeFollower.useMutation({
-    onSuccess: () => {
+  const mutationOptions = {
+    onSuccess: (_result: unknown, peer: RouterInput['social']['unfollow']) => {
       toast.success(config.successMessage)
-      utils.social.getFollowers.invalidate({ userId: props.userId }).catch(console.error)
-      utils.social.getFollowCounts.invalidate({ userId: props.userId }).catch(console.error)
+      const list =
+        props.variant === 'followers' ? utils.social.getFollowers : utils.social.getFollowing
+      Promise.all([
+        list.invalidate({ userId: props.userId }),
+        utils.users.getUserById.invalidate({ userId: props.userId }),
+        utils.users.getUserById.invalidate(peer),
+      ]).catch((error) => logger.error('Failed to refresh follow data', error))
     },
-    onError: (error) => toast.error(getErrorMessage(error)),
-  })
-
-  const unfollowMutation = api.social.unfollow.useMutation({
-    onSuccess: () => {
-      toast.success(config.successMessage)
-      utils.social.getFollowing.invalidate({ userId: props.userId }).catch(console.error)
-      utils.social.getFollowCounts.invalidate({ userId: props.userId }).catch(console.error)
-    },
-    onError: (error) => toast.error(getErrorMessage(error)),
-  })
+    onError: (error: unknown) => toast.error(getErrorMessage(error)),
+  }
+  const removeFollowerMutation = api.social.removeFollower.useMutation(mutationOptions)
+  const unfollowMutation = api.social.unfollow.useMutation(mutationOptions)
 
   const mutation = props.variant === 'followers' ? removeFollowerMutation : unfollowMutation
 

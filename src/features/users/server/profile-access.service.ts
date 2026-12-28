@@ -1,6 +1,7 @@
 import { type z } from 'zod'
 import { UserRepository } from '@/features/users/server/user.repository'
 import { type UserPrivacySettingsSchema } from '@/features/users/shared/user-output.schemas'
+import { type RoleHolder } from '@/server/auth/actor'
 import {
   type BlockRelation,
   UserBlockRepository,
@@ -69,6 +70,20 @@ export const PRIVATE_PROFILE_SETTINGS: PrivacySettings = {
   allowFriendRequests: false,
   followersVisible: false,
   followingVisible: false,
+}
+
+export function followAccess(access: ProfileAccessResult, viewer?: RoleHolder) {
+  const settings = access.accessible ? access.privacySettings : PRIVATE_PROFILE_SETTINGS
+  const bypass = access.accessible && (access.isOwner || access.isMod)
+  return {
+    followersVisible: bypass || settings.followersVisible,
+    followingVisible: bypass || settings.followingVisible,
+    hiddenUserIds: access.accessible ? access.hiddenUserIds : [],
+    allowFollows: settings.allowFollows,
+    allowFriendRequests: settings.allowFriendRequests,
+    bypass,
+    viewer,
+  }
 }
 
 export async function checkProfileAccess(

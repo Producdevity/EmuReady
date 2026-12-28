@@ -1,5 +1,4 @@
 import { type RoleHolder } from '@/server/auth/actor'
-import { USER_PUBLIC_IDENTITY_SELECT } from '@/server/persistence/user.prisma'
 import { buildShadowBanFilter, escapeLikePattern } from '@/server/utils/query-builders'
 import { excludeUserIds } from '@/server/utils/user-block-filters'
 import { roleIncludesRole } from '@/utils/permission-system'
@@ -19,16 +18,6 @@ export type FollowAccess = {
 
 export const newestFirst = [{ createdAt: Prisma.SortOrder.desc }, { id: Prisma.SortOrder.desc }]
 export const byName = [{ name: Prisma.SortOrder.asc }, { id: Prisma.SortOrder.asc }]
-
-const identity = { select: USER_PUBLIC_IDENTITY_SELECT }
-export const followerSelect = { follower: identity } satisfies Prisma.UserFollowSelect
-export const followingSelect = { following: identity } satisfies Prisma.UserFollowSelect
-const request = { id: true, createdAt: true } satisfies Prisma.UserRelationshipSelect
-export const receivedSelect = {
-  ...request,
-  sender: identity,
-} satisfies Prisma.UserRelationshipSelect
-export const sentSelect = { ...request, receiver: identity } satisfies Prisma.UserRelationshipSelect
 
 export function visibleUserWhere(
   viewer: RoleHolder | undefined,
@@ -58,7 +47,8 @@ export function followWhere(
   direction: FollowDirection,
   access: FollowAccess,
   search?: string,
-): Prisma.UserFollowWhereInput {
+): Prisma.UserFollowWhereInput | null {
+  if (!(direction === 'followers' ? access.followersVisible : access.followingVisible)) return null
   const { viewer, hiddenUserIds, bypass } = access
   const reciprocal = direction === 'followers' ? 'followingVisible' : 'followersVisible'
   const peer = visibleUserWhere(viewer, hiddenUserIds, search, bypass ? undefined : reciprocal)
@@ -76,8 +66,22 @@ export function followableWhere(viewerId: string, userIds: string[]): Prisma.Use
   }
 }
 
+const accepted = { type: RelationshipType.FRIEND, status: RelationshipStatus.ACCEPTED }
+
+export function friendshipsWhere(
+  userId: string,
+  peer: Prisma.UserWhereInput,
+): Prisma.UserRelationshipWhereInput {
+  return {
+    ...accepted,
+    OR: [
+      { senderId: userId, receiver: peer },
+      { receiverId: userId, sender: peer },
+    ],
+  }
+}
+
 export function friendsWhere(userId: string, peer: Prisma.UserWhereInput): Prisma.UserWhereInput {
-  const accepted = { type: RelationshipType.FRIEND, status: RelationshipStatus.ACCEPTED }
   return {
     AND: [
       peer,

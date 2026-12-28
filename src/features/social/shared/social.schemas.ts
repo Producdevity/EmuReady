@@ -3,6 +3,7 @@ import { PublicAuthorSchema } from '@/schemas/common'
 import { PaginationResultSchema } from '@/schemas/pagination'
 import {
   ActivityFeedOutputSchema,
+  FollowCountsOutputSchema,
   GetActivityFeedSchema,
   GetBlockedUsersSchema,
 } from '@/schemas/social'
@@ -19,13 +20,11 @@ export const FollowListSchema = z.discriminatedUnion('visibility', [
   }),
 ])
 
-export const SocialProfileSchema = z.object({
+export const SocialProfileSchema = FollowCountsOutputSchema.extend({
   canFollow: z.boolean(),
   canSendFriendRequest: z.boolean(),
   followersVisible: z.boolean(),
   followingVisible: z.boolean(),
-  followersCount: z.number().int().nonnegative().nullable(),
-  followingCount: z.number().int().nonnegative().nullable(),
   isFollowing: z.boolean(),
   friendStatus: z
     .discriminatedUnion('status', [

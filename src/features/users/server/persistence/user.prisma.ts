@@ -1,4 +1,5 @@
 import { NOT_DELETED } from '@/server/persistence/soft-delete.prisma'
+import { activeBanWhere } from '@/server/persistence/user-bans.prisma'
 import { Prisma } from '@orm'
 import { type ProfileCountsWhere } from './user-query.prisma'
 
@@ -59,8 +60,6 @@ function profileReportCounts(counts: ProfileCountsWhere) {
     listings: { where: counts.listings },
     pcListings: { where: counts.pcListings },
     submittedGames: { where: counts.submittedGames },
-    followers: true,
-    following: true,
   } satisfies Prisma.UserCountOutputTypeSelect
 }
 
@@ -210,14 +209,11 @@ export const USER_SEARCH_SELECT = {
   trustScore: true,
 } satisfies Prisma.UserSelect
 
-export function profileAccessSelect(now: Date) {
+export function profileAccessSelect() {
   return {
     id: true,
     userBans: {
-      where: {
-        isActive: true,
-        OR: [{ expiresAt: null }, { expiresAt: { gt: now } }],
-      },
+      where: activeBanWhere(),
       select: { id: true },
     },
     settings: {

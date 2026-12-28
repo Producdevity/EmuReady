@@ -38,6 +38,7 @@ import { BlockUserButton } from '@/features/user-blocks/client/components/BlockU
 import { FlagUserButton } from '@/features/users/flag/client/FlagUserButton'
 import useDebouncedValue from '@/hooks/useDebouncedValue'
 import { api } from '@/lib/api'
+import { logger } from '@/lib/logger'
 import toast from '@/lib/toast'
 import { cn } from '@/lib/utils'
 import { getRoleVariant } from '@/utils/badge-colors'
@@ -154,7 +155,6 @@ function UserDetailsPage() {
     { userId },
     { enabled: isAuthenticated && !isOwnProfile },
   )
-  const followCountsQuery = api.social.getFollowCounts.useQuery({ userId })
   const gameFollowCountQuery = api.gameFollows.getGameFollowCount.useQuery(
     { userId },
     { enabled: !!userQuery.data },
@@ -164,24 +164,19 @@ function UserDetailsPage() {
     { enabled: !!userQuery.data },
   )
 
-  const followMutation = api.social.follow.useMutation({
+  const followOptions = {
     onSuccess: () => {
-      utils.social.isFollowing.invalidate({ userId }).catch(console.error)
-      utils.social.getFollowCounts.invalidate({ userId }).catch(console.error)
+      Promise.all([
+        utils.social.isFollowing.invalidate({ userId }),
+        utils.users.getUserById.invalidate({ userId }),
+        currentUserQuery.data &&
+          utils.users.getUserById.invalidate({ userId: currentUserQuery.data.id }),
+      ]).catch((error) => logger.error('Failed to refresh follow data', error))
     },
-    onError: (error) => {
-      toast.error(getErrorMessage(error))
-    },
-  })
-  const unfollowMutation = api.social.unfollow.useMutation({
-    onSuccess: () => {
-      utils.social.isFollowing.invalidate({ userId }).catch(console.error)
-      utils.social.getFollowCounts.invalidate({ userId }).catch(console.error)
-    },
-    onError: (error) => {
-      toast.error(getErrorMessage(error))
-    },
-  })
+    onError: (error: unknown) => toast.error(getErrorMessage(error)),
+  }
+  const followMutation = api.social.follow.useMutation(followOptions)
+  const unfollowMutation = api.social.unfollow.useMutation(followOptions)
 
   const handleTabChange = (tab: ProfileTab) => {
     setActiveTab(tab)
@@ -259,6 +254,7 @@ function UserDetailsPage() {
     return <UserDetailsPageError errorMessage={userQuery.error?.message} />
   }
 
+  const { followers, following } = userQuery.data._count
   const blockedByViewer = userQuery.data.blockedByViewer === true
   const contributionSummary = userQuery.data.contributionSummary
   const voteSummary = userQuery.data.voteSummary
@@ -336,28 +332,32 @@ function UserDetailsPage() {
                       Joined <LocalizedDate date={userQuery.data.createdAt} format="date" />
                     </span>
                   </div>
-                  {followCountsQuery.data && !blockedByViewer && (
+                  {(followers !== null || following !== null) && (
                     <div className="flex items-center gap-4 text-sm text-gray-600 dark:text-gray-400 justify-center lg:justify-start mb-3">
-                      <button
-                        type="button"
-                        onClick={() => setFollowListModal({ open: true, type: 'followers' })}
-                        className="hover:text-blue-600 dark:hover:text-blue-400 transition-colors"
-                      >
-                        <span className="font-semibold text-gray-900 dark:text-white">
-                          {followCountsQuery.data.followersCount}
-                        </span>{' '}
-                        {followCountsQuery.data.followersCount === 1 ? 'follower' : 'followers'}
-                      </button>
-                      <button
-                        type="button"
-                        onClick={() => setFollowListModal({ open: true, type: 'following' })}
-                        className="hover:text-blue-600 dark:hover:text-blue-400 transition-colors"
-                      >
-                        <span className="font-semibold text-gray-900 dark:text-white">
-                          {followCountsQuery.data.followingCount}
-                        </span>{' '}
-                        following
-                      </button>
+                      {followers !== null && (
+                        <button
+                          type="button"
+                          onClick={() => setFollowListModal({ open: true, type: 'followers' })}
+                          className="hover:text-blue-600 dark:hover:text-blue-400 transition-colors"
+                        >
+                          <span className="font-semibold text-gray-900 dark:text-white">
+                            {followers}
+                          </span>{' '}
+                          {followers === 1 ? 'follower' : 'followers'}
+                        </button>
+                      )}
+                      {following !== null && (
+                        <button
+                          type="button"
+                          onClick={() => setFollowListModal({ open: true, type: 'following' })}
+                          className="hover:text-blue-600 dark:hover:text-blue-400 transition-colors"
+                        >
+                          <span className="font-semibold text-gray-900 dark:text-white">
+                            {following}
+                          </span>{' '}
+                          following
+                        </button>
+                      )}
                     </div>
                   )}
                   {gameFollowCountQuery.data?.visibility === 'visible' &&

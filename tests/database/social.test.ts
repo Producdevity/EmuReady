@@ -1,9 +1,9 @@
 import { afterAll, beforeAll, describe, expect, it } from 'vitest'
 import { ActivityFeedOutputSchema, FriendsOutputSchema } from '@/schemas/social'
+import { socialRouter } from '@/server/api/routers/social'
 import { SocialRepository } from '@/server/repositories/social.repository'
-import { type VisibilityContext } from '@/server/repositories/types'
 import { UserBlockRepository } from '@/server/repositories/user-block.repository'
-import { RelationshipStatus, RelationshipType, Role, type User } from '@orm/client'
+import { RelationshipStatus, RelationshipType, Role, type User } from '@orm'
 import { createRepositoryFixtures } from './repository.fixtures'
 
 const fixtures = createRepositoryFixtures('social')
@@ -21,8 +21,12 @@ function hoursAgo(hours: number) {
   return minutesAgo(hours * 60)
 }
 
-function asViewer(user: User) {
-  return { requestingUserId: user.id, requestingUserRole: user.role }
+function social(viewer?: User) {
+  return socialRouter.createCaller({
+    prisma: db,
+    headers: new Headers(),
+    session: viewer ? { user: { ...viewer, permissions: [], showNsfw: false } } : null,
+  })
 }
 
 function followAt(follower: User, following: User, createdAt = new Date()) {
@@ -137,7 +141,7 @@ describe('following users', () => {
     await followAt(fan, me)
 
     const statuses = await repository.getBulkFollowStatuses(me.id, [followed.id, stranger.id])
-    const counts = await repository.getFollowCounts(me.id)
+    const counts = await social(me).getFollowCounts({ userId: me.id })
 
     expect(statuses).toEqual({ [followed.id]: true, [stranger.id]: false })
     expect(counts).toEqual({ followersCount: 1, followingCount: 1 })
@@ -151,9 +155,9 @@ describe('listing followers and following', () => {
     await followAt(newest, owner, minutesAgo(1))
     await followAt(middle, owner, minutesAgo(10))
 
-    const firstPage = visible(await repository.getFollowers(owner.id, 1, 2))
-    const secondPage = visible(await repository.getFollowers(owner.id, 2, 2))
-    const beyond = visible(await repository.getFollowers(owner.id, 3, 2))
+    const firstPage = visible(await social().getFollowers({ userId: owner.id, limit: 2 }))
+    const secondPage = visible(await social().getFollowers({ userId: owner.id, page: 2, limit: 2 }))
+    const beyond = visible(await social().getFollowers({ userId: owner.id, page: 3, limit: 2 }))
 
     expect(firstPage.items.map((item) => item.follower.id)).toEqual([newest.id, middle.id])
     expect(secondPage.items.map((item) => item.follower.id)).toEqual([oldest.id])
@@ -174,7 +178,7 @@ describe('listing followers and following', () => {
     await followAt(owner, first, minutesAgo(10))
     await followAt(owner, second, minutesAgo(1))
 
-    const result = visible(await repository.getFollowing(owner.id, 1, 10))
+    const result = visible(await social().getFollowing({ userId: owner.id }))
 
     expect(result.items.map((item) => item.following.id)).toEqual([second.id, first.id])
   })
@@ -188,8 +192,8 @@ describe('listing followers and following', () => {
     await followAt(owner, alice)
     await followAt(owner, bob)
 
-    const followers = visible(await repository.getFollowers(owner.id, 1, 10, undefined, 'WONDER'))
-    const following = visible(await repository.getFollowing(owner.id, 1, 10, undefined, 'builder'))
+    const followers = visible(await social().getFollowers({ userId: owner.id, search: 'WONDER' }))
+    const following = visible(await social().getFollowing({ userId: owner.id, search: 'builder' }))
 
     expect(followers.items.map((item) => item.follower.id)).toEqual([alice.id])
     expect(followers.pagination.total).toBe(1)
@@ -206,15 +210,15 @@ describe('listing followers and following', () => {
     await followAt(owner, other)
 
     const lists = [
-      (ctx?: VisibilityContext) => repository.getFollowers(owner.id, 1, 10, ctx),
-      (ctx?: VisibilityContext) => repository.getFollowing(owner.id, 1, 10, ctx),
+      (viewer?: User) => social(viewer).getFollowers({ userId: owner.id }),
+      (viewer?: User) => social(viewer).getFollowing({ userId: owner.id }),
     ]
 
     for (const list of lists) {
-      expect(await list(asViewer(viewer))).toEqual({ visibility: 'hidden' })
+      expect(await list(viewer)).toEqual({ visibility: 'hidden' })
       expect(await list()).toEqual({ visibility: 'hidden' })
-      expect(visible(await list(asViewer(owner))).items).toHaveLength(1)
-      expect(visible(await list(asViewer(moderator))).items).toHaveLength(1)
+      expect(visible(await list(owner)).items).toHaveLength(1)
+      expect(visible(await list(moderator)).items).toHaveLength(1)
     }
   })
 
@@ -223,12 +227,10 @@ describe('listing followers and following', () => {
     const [other, viewer] = await createUsers(2)
     await followAt(owner, other)
 
-    expect(await repository.getFollowers(owner.id, 1, 10, asViewer(viewer))).toEqual({
+    expect(await social(viewer).getFollowers({ userId: owner.id })).toEqual({
       visibility: 'hidden',
     })
-    expect(
-      visible(await repository.getFollowing(owner.id, 1, 10, asViewer(viewer))).items,
-    ).toHaveLength(1)
+    expect(visible(await social(viewer).getFollowing({ userId: owner.id })).items).toHaveLength(1)
   })
 
   it('leaves out users the viewer blocked or who blocked the viewer, and counts only the rest', async () => {
@@ -238,9 +240,9 @@ describe('listing followers and following', () => {
     await blocks.block(viewer.id, blockedByViewer.id)
     await blocks.block(blockingViewer.id, viewer.id)
 
-    const followers = visible(await repository.getFollowers(owner.id, 1, 10, asViewer(viewer)))
-    const following = visible(await repository.getFollowing(owner.id, 1, 10, asViewer(viewer)))
-    const asOwner = visible(await repository.getFollowers(owner.id, 1, 10, asViewer(owner)))
+    const followers = visible(await social(viewer).getFollowers({ userId: owner.id }))
+    const following = visible(await social(viewer).getFollowing({ userId: owner.id }))
+    const asOwner = visible(await social(owner).getFollowers({ userId: owner.id }))
 
     expect(followers.items.map((item) => item.follower.id)).toEqual([shown.id])
     expect(followers.pagination.total).toBe(1)
@@ -254,12 +256,12 @@ describe('listing followers and following', () => {
     await blocks.block(blockerOwner.id, viewer.id)
 
     for (const target of [hiddenOwner, blockerOwner]) {
-      await expect(
-        repository.getFollowers(target.id, 1, 10, asViewer(viewer)),
-      ).rejects.toMatchObject({ kind: 'FORBIDDEN' })
-      await expect(
-        repository.getFollowing(target.id, 1, 10, asViewer(viewer)),
-      ).rejects.toMatchObject({ kind: 'FORBIDDEN' })
+      await expect(social(viewer).getFollowers({ userId: target.id })).rejects.toMatchObject({
+        code: 'FORBIDDEN',
+      })
+      await expect(social(viewer).getFollowing({ userId: target.id })).rejects.toMatchObject({
+        code: 'FORBIDDEN',
+      })
     }
   })
 
@@ -276,12 +278,12 @@ describe('listing followers and following', () => {
       ],
     })
 
-    const asModerator = visible(await repository.getFollowers(owner.id, 1, 10, asViewer(moderator)))
+    const asModerator = visible(await social(moderator).getFollowers({ userId: owner.id }))
 
     expect(asModerator.items.map((item) => item.follower.id)).toContain(moderator.id)
-    await expect(repository.getFollowers(owner.id, 1, 10, asViewer(regular))).rejects.toMatchObject(
-      { kind: 'FORBIDDEN' },
-    )
+    await expect(social(regular).getFollowers({ userId: owner.id })).rejects.toMatchObject({
+      code: 'FORBIDDEN',
+    })
   })
 })
 
@@ -297,12 +299,20 @@ describe('friend requests', () => {
       type: RelationshipType.FRIEND,
       status: RelationshipStatus.PENDING,
     })
-    const sent = await repository.getFriendRequests(sender.id, 'sent', 1, 10)
-    const received = await repository.getFriendRequests(receiver.id, 'received', 1, 10)
+    const sent = await social(sender).getFriendRequests({ direction: 'sent', page: 1, limit: 10 })
+    const received = await social(receiver).getFriendRequests({
+      direction: 'received',
+      page: 1,
+      limit: 10,
+    })
     expect(sent.items.map((item) => item.id)).toEqual([request.id])
     expect(received.items.map((item) => item.sender.id)).toEqual([sender.id])
-    expect((await repository.getFriendRequests(sender.id, 'received', 1, 10)).items).toEqual([])
-    expect((await repository.getFriendRequests(receiver.id, 'sent', 1, 10)).items).toEqual([])
+    expect(
+      (await social(sender).getFriendRequests({ direction: 'received', page: 1, limit: 10 })).items,
+    ).toEqual([])
+    expect(
+      (await social(receiver).getFriendRequests({ direction: 'sent', page: 1, limit: 10 })).items,
+    ).toEqual([])
   })
 
   it('rejects requests to yourself, to a missing user and to a user who disabled them', async () => {
@@ -383,8 +393,16 @@ describe('friend requests', () => {
     await relate(declined, receiver, RelationshipStatus.DECLINED)
     await relate(accepted, receiver, RelationshipStatus.ACCEPTED)
 
-    const first = await repository.getFriendRequests(receiver.id, 'received', 1, 1)
-    const second = await repository.getFriendRequests(receiver.id, 'received', 2, 1)
+    const first = await social(receiver).getFriendRequests({
+      direction: 'received',
+      page: 1,
+      limit: 1,
+    })
+    const second = await social(receiver).getFriendRequests({
+      direction: 'received',
+      page: 2,
+      limit: 1,
+    })
 
     expect(first.items.map((item) => item.sender.id)).toEqual([newest.id])
     expect(second.items.map((item) => item.sender.id)).toEqual([oldest.id])
@@ -409,7 +427,10 @@ describe('answering friend requests', () => {
         pendingRequest: null,
       })
     }
-    expect((await repository.getFriendRequests(receiver.id, 'received', 1, 10)).items).toEqual([])
+    expect(
+      (await social(receiver).getFriendRequests({ direction: 'received', page: 1, limit: 10 }))
+        .items,
+    ).toEqual([])
   })
 
   it('declines a request without making users friends', async () => {
@@ -486,7 +507,7 @@ describe('listing friends', () => {
     await relate(receivedFrom, me, RelationshipStatus.ACCEPTED, minutesAgo(1))
     await relate(me, pending, RelationshipStatus.PENDING)
 
-    const result = await repository.getFriends(me.id, 1, 10)
+    const result = await social(me).getFriends({ userId: me.id })
 
     const friendIds = result.items.map((item) =>
       item.sender.id === me.id ? item.receiver.id : item.sender.id,
@@ -499,7 +520,7 @@ describe('listing friends', () => {
     const [me, friend] = await createUsers(2)
     await relate(me, friend, RelationshipStatus.ACCEPTED)
 
-    const result = await repository.getFriends(me.id, 1, 10)
+    const result = await social(me).getFriends({ userId: me.id })
 
     expect(FriendsOutputSchema.parse(result).items).toHaveLength(1)
   })
@@ -510,8 +531,8 @@ describe('listing friends', () => {
       await relate(me, other, RelationshipStatus.ACCEPTED, minutesAgo(index + 1))
     }
 
-    const first = await repository.getFriends(me.id, 1, 2)
-    const second = await repository.getFriends(me.id, 2, 2)
+    const first = await social(me).getFriends({ userId: me.id, limit: 2 })
+    const second = await social(me).getFriends({ userId: me.id, page: 2, limit: 2 })
 
     expect(first.items.map((item) => item.receiver.id)).toEqual([others[0]?.id, others[1]?.id])
     expect(second.items.map((item) => item.receiver.id)).toEqual([others[2]?.id])
@@ -527,7 +548,7 @@ describe('listing friends', () => {
     await relate(dave, me, RelationshipStatus.ACCEPTED)
     await relate(me, erin, RelationshipStatus.ACCEPTED)
 
-    const result = await repository.getFriends(me.id, 1, 10, undefined, 'CAROL')
+    const result = await social(me).getFriends({ userId: me.id, search: 'CAROL' })
 
     const friendIds = result.items.flatMap((item) => [item.sender.id, item.receiver.id])
     expect(friendIds).toContain(carol.id)
@@ -537,20 +558,24 @@ describe('listing friends', () => {
   })
 
   it('leaves out friends the viewer blocked or who blocked the viewer', async () => {
-    const [owner, viewer, shown, blockedByViewer, blockingViewer] = await createUsers(5)
+    const [owner, shown, blockedByViewer, blockingViewer] = await createUsers(4)
     for (const friend of [shown, blockedByViewer, blockingViewer]) {
       await relate(owner, friend, RelationshipStatus.ACCEPTED)
     }
-    await blocks.block(viewer.id, blockedByViewer.id)
-    await blocks.block(blockingViewer.id, viewer.id)
+    await db.userBlock.createMany({
+      data: [
+        { blockerId: owner.id, blockedId: blockedByViewer.id },
+        { blockerId: blockingViewer.id, blockedId: owner.id },
+      ],
+    })
 
-    const result = await repository.getFriends(owner.id, 1, 10, asViewer(viewer))
+    const result = await social(owner).getFriends({ userId: owner.id })
 
     expect(result.items.map((item) => item.receiver.id)).toEqual([shown.id])
     expect(result.pagination.total).toBe(1)
-    await expect(
-      repository.getFriends(blockingViewer.id, 1, 10, asViewer(viewer)),
-    ).rejects.toMatchObject({ kind: 'FORBIDDEN' })
+    await expect(social(owner).getFriends({ userId: blockingViewer.id })).rejects.toMatchObject({
+      code: 'FORBIDDEN',
+    })
   })
 })
 
@@ -583,7 +608,7 @@ describe('activity feed', () => {
     )
   }
 
-  function ids(feed: Awaited<ReturnType<typeof repository.getActivityFeed>>) {
+  function ids(feed: Awaited<ReturnType<ReturnType<typeof social>['getActivityFeed']>>) {
     return feed.items.map((item) => item.data.id)
   }
 
@@ -597,7 +622,7 @@ describe('activity feed', () => {
     await handheldReport(stranger, minutesAgo(5))
     await handheldReport(followedA, minutesAgo(2), 'PENDING')
 
-    const feed = await repository.getActivityFeed(viewer.id, 1, 10)
+    const feed = await social(viewer).getActivityFeed({ page: 1, limit: 10 })
 
     expect(ids(feed)).toEqual([newHandheld.id, pc.id, oldHandheld.id])
     expect(feed.items.map((item) => item.type)).toEqual(['listing', 'pcListing', 'listing'])
@@ -611,7 +636,7 @@ describe('activity feed', () => {
     await handheldReport(author, minutesAgo(2))
     await pcReport(author, minutesAgo(1))
 
-    const feed = await repository.getActivityFeed(viewer.id, 1, 10)
+    const feed = await social(viewer).getActivityFeed({ page: 1, limit: 10 })
 
     expect(feed.items.map((item) => Object.keys(item.data.author ?? {}).sort())).toEqual([
       ['id', 'name', 'profileImage'],
@@ -624,7 +649,7 @@ describe('activity feed', () => {
     const [viewer, other] = await createUsers(2)
     await handheldReport(other, minutesAgo(1))
 
-    const feed = await repository.getActivityFeed(viewer.id, 1, 10)
+    const feed = await social(viewer).getActivityFeed({ page: 1, limit: 10 })
 
     expect(feed.items).toEqual([])
     expect(feed.pagination).toMatchObject({ total: 0, pages: 0, hasNextPage: false })
@@ -639,9 +664,9 @@ describe('activity feed', () => {
     const fourth = await handheldReport(author, minutesAgo(4))
     const fifth = await pcReport(author, minutesAgo(5))
 
-    const first = await repository.getActivityFeed(viewer.id, 1, 2)
-    const middle = await repository.getActivityFeed(viewer.id, 2, 2)
-    const last = await repository.getActivityFeed(viewer.id, 3, 2)
+    const first = await social(viewer).getActivityFeed({ page: 1, limit: 2 })
+    const middle = await social(viewer).getActivityFeed({ page: 2, limit: 2 })
+    const last = await social(viewer).getActivityFeed({ page: 3, limit: 2 })
 
     expect(ids(first)).toEqual([newest.id, second.id])
     expect(ids(middle)).toEqual([third.id, fourth.id])
@@ -655,8 +680,12 @@ describe('activity feed', () => {
     const handheld = await handheldReport(author, minutesAgo(2))
     const pc = await pcReport(author, minutesAgo(1))
 
-    const handheldOnly = await repository.getActivityFeed(viewer.id, 1, 10, { type: 'listing' })
-    const pcOnly = await repository.getActivityFeed(viewer.id, 1, 10, { type: 'pcListing' })
+    const handheldOnly = await social(viewer).getActivityFeed({
+      page: 1,
+      limit: 10,
+      type: 'listing',
+    })
+    const pcOnly = await social(viewer).getActivityFeed({ page: 1, limit: 10, type: 'pcListing' })
 
     expect(ids(handheldOnly)).toEqual([handheld.id])
     expect(handheldOnly.pagination.total).toBe(1)
@@ -673,7 +702,7 @@ describe('activity feed', () => {
     await handheldReport(optedOut, minutesAgo(2))
     const fromOptedIn = await pcReport(optedIn, minutesAgo(1))
 
-    const feed = await repository.getActivityFeed(viewer.id, 1, 10)
+    const feed = await social(viewer).getActivityFeed({ page: 1, limit: 10 })
 
     expect(ids(feed)).toEqual([fromOptedIn.id, fromNoSettings.id])
     expect(feed.pagination.total).toBe(2)
@@ -687,7 +716,7 @@ describe('activity feed', () => {
     await blocks.block(viewer.id, blockedByViewer.id)
     await blocks.block(blockingViewer.id, viewer.id)
 
-    const feed = await repository.getActivityFeed(viewer.id, 1, 100, { scope: 'community' })
+    const feed = await social(viewer).getActivityFeed({ page: 1, limit: 50, scope: 'community' })
 
     expect(ids(feed)).toContain(shown.id)
     expect(ids(feed)).not.toContain(hiddenByViewer.id)

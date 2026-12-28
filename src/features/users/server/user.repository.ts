@@ -134,7 +134,7 @@ export class UserRepository extends PrismaWriteRepository<WriteContext> {
   profileAccessRecord(userId: string) {
     return this.prisma.user.findUnique({
       where: { id: userId },
-      select: selects.profileAccessSelect(new Date()),
+      select: selects.profileAccessSelect(),
     })
   }
 

@@ -5,6 +5,7 @@ import {
   recountCommentScores,
   recountReportVotes,
 } from '@/features/reports/votes/server/vote-counts'
+import { ConnectionsRepository } from '@/features/social/server/connections.repository'
 import { UserRepository } from '@/features/users/server/user.repository'
 import { UserService } from '@/features/users/server/user.service'
 import { UserBlockRepository } from '@/server/repositories/user-block.repository'
@@ -31,5 +32,6 @@ export function createUserService(prisma: PrismaClient): UserService {
     (userId) => createAccountDeletionService(prisma).deleteAccount(userId),
     new UserBlockRepository(prisma),
     new VerifiedDeveloperRepository(prisma),
+    (userId, access) => new ConnectionsRepository(prisma).followCounts(userId, access),
   )
 }

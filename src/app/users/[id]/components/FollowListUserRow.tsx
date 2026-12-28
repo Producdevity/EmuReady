@@ -5,6 +5,7 @@ import { useState } from 'react'
 import { ConnectionUserRow } from '@/app/profile/components/connections/ConnectionUserRow'
 import { Button } from '@/components/ui'
 import { api } from '@/lib/api'
+import { logger } from '@/lib/logger'
 import toast from '@/lib/toast'
 import getErrorMessage from '@/utils/getErrorMessage'
 import type { RouterOutput } from '@/types/trpc'
@@ -28,29 +29,24 @@ function FollowListUserRow(props: Props) {
   const isFollowing = optimisticFollowing ?? props.isFollowing
 
   const utils = api.useUtils()
-  const followMutation = api.social.follow.useMutation({
-    onMutate: () => setOptimisticFollowing(true),
-    onError: (error) => {
-      setOptimisticFollowing(null)
-      toast.error(getErrorMessage(error))
-    },
+  const followOptions = {
+    onError: (error: unknown) => toast.error(getErrorMessage(error)),
     onSettled: () => {
       setOptimisticFollowing(null)
-      utils.social.getBulkFollowStatuses.invalidate().catch(console.error)
-      utils.social.getFollowCounts.invalidate({ userId: props.user.id }).catch(console.error)
+      Promise.all([
+        utils.social.getBulkFollowStatuses.invalidate(),
+        utils.users.getUserById.invalidate({ userId: props.user.id }),
+        props.currentUserId && utils.users.getUserById.invalidate({ userId: props.currentUserId }),
+      ]).catch((error) => logger.error('Failed to refresh follow data', error))
     },
+  }
+  const followMutation = api.social.follow.useMutation({
+    ...followOptions,
+    onMutate: () => setOptimisticFollowing(true),
   })
   const unfollowMutation = api.social.unfollow.useMutation({
+    ...followOptions,
     onMutate: () => setOptimisticFollowing(false),
-    onError: (error) => {
-      setOptimisticFollowing(null)
-      toast.error(getErrorMessage(error))
-    },
-    onSettled: () => {
-      setOptimisticFollowing(null)
-      utils.social.getBulkFollowStatuses.invalidate().catch(console.error)
-      utils.social.getFollowCounts.invalidate({ userId: props.user.id }).catch(console.error)
-    },
   })
 
   const followAction =
