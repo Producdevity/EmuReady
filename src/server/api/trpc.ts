@@ -3,6 +3,7 @@ import { initTRPC } from '@trpc/server'
 import { type FetchCreateContextFnOptions } from '@trpc/server/adapters/fetch'
 import superjson from 'superjson'
 import { z, ZodError } from 'zod'
+import { createAccountFromClerk } from '@/features/users/server/clerk-account'
 import { getSerializableAppError } from '@/lib/app-error-cause'
 import { AppError } from '@/lib/errors'
 import { logger } from '@/lib/logger'
@@ -35,39 +36,12 @@ function createInnerTRPCContext(opts: CreateContextOptions & { headers?: Headers
 }
 
 async function createSessionFromClerkUserId(userId: string): Promise<Nullable<Session>> {
-  const sessionUsers = new SessionUsersRepository(prisma)
-  let user = await sessionUsers.findByClerkId(userId)
+  let user = await new SessionUsersRepository(prisma).findByClerkId(userId)
 
   // This handles cases where webhooks aren't configured or during development
   if (!user) {
     try {
-      const clerkUser = await fetch(`https://api.clerk.com/v1/users/${userId}`, {
-        headers: { Authorization: `Bearer ${process.env.CLERK_SECRET_KEY}` },
-      })
-
-      if (!clerkUser.ok) {
-        logger.error('Clerk refused to return the signed-in user', undefined, {
-          status: clerkUser.status,
-        })
-      } else {
-        const clerkData = await clerkUser.json()
-        const primaryEmail =
-          clerkData.email_addresses?.find(
-            (email: { id: string; email_address: string }) =>
-              email.id === clerkData.primary_email_address_id,
-          ) || clerkData.email_addresses?.[0]
-
-        if (primaryEmail) {
-          user = await sessionUsers.createForClerkUser({
-            clerkId: userId,
-            email: primaryEmail.email_address,
-            username: clerkData.username,
-            profileImage: clerkData.image_url || null,
-          })
-        } else {
-          logger.error('Clerk user has no primary email')
-        }
-      }
+      user = await createAccountFromClerk(prisma, userId)
     } catch (error) {
       logger.error('Creating the signed-in user failed', error)
     }

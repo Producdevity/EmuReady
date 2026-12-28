@@ -55,6 +55,7 @@ function createdEvent() {
       username: 'TestUser',
       primary_email_address_id: 'email_1',
       email_addresses: [{ id: 'email_1', email_address: 'test@example.com' }],
+      has_image: true,
       image_url: 'https://example.com/avatar.png',
       public_metadata: {},
     },
@@ -88,6 +89,7 @@ function currentClerkUser() {
     username: 'TestUser',
     primaryEmailAddressId: 'email_1',
     emailAddresses: [{ id: 'email_1', emailAddress: 'test@example.com' }],
+    hasImage: true,
     imageUrl: 'https://example.com/avatar.png',
     publicMetadata: {},
   }
@@ -322,5 +324,17 @@ describe('Clerk webhook route', () => {
       email: 'test@example.com',
       profileImage: 'https://example.com/avatar.png',
     })
+  })
+
+  it('stores no picture when Clerk only has a generated one', async () => {
+    const event = updatedEvent(Role.USER)
+    mocks.verifyWebhook.mockResolvedValueOnce({
+      ...event,
+      data: { ...event.data, has_image: false },
+    })
+    mocks.user.update.mockResolvedValueOnce({ id: 'database_user_1', role: Role.USER })
+
+    expect((await POST(request)).status).toBe(200)
+    expect(mocks.user.update.mock.calls[0]?.[0].data.profileImage).toBeNull()
   })
 })
