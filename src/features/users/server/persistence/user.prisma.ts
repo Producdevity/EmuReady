@@ -169,13 +169,14 @@ export const USER_PROFILE_TRUST_ACTION_SELECT = {
   createdAt: true,
 } satisfies Prisma.TrustActionLogSelect
 
-export const USER_UPDATE_SOURCE_SELECT = {
-  id: true,
-  email: true,
-  clerkId: true,
-} satisfies Prisma.UserSelect
+export const USER_UPDATE_SOURCE_SELECT = { name: true } satisfies Prisma.UserSelect
 
-export const USER_UPDATE_RESULT_SELECT = { name: true, bio: true } satisfies Prisma.UserSelect
+export const USER_UPDATE_RESULT_SELECT = {
+  id: true,
+  name: true,
+  bio: true,
+  createdAt: true,
+} satisfies Prisma.UserSelect
 
 export const USER_ADMIN_LIST_SELECT = {
   id: true,

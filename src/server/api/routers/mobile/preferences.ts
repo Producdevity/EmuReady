@@ -5,16 +5,18 @@ import {
 } from '@/features/social/shared/privacy.schemas'
 import { createUserSummaryService } from '@/features/users/server/user-summary.service'
 import { MobileOwnProfileOutputSchema } from '@/features/users/shared/user-output.schemas'
+import { UpdateUserSchema } from '@/features/users/shared/user.schemas'
 import {
   AddDevicePreferenceSchema,
   BulkUpdateDevicePreferencesSchema,
   BulkUpdateSocPreferencesSchema,
   GetUserProfileSchema,
   RemoveDevicePreferenceSchema,
-  UpdateProfileSchema,
   UpdateUserPreferencesSchema,
 } from '@/schemas/mobile'
 import { createMobileTRPCRouter, mobileProtectedProcedure } from '@/server/api/mobileContext'
+import { createUserService } from '@/server/api/users-composition'
+import { createActorFromSession } from '@/server/auth/actor'
 import { UserPreferencesRepository } from '@/server/repositories/user-preferences.repository'
 
 export const mobilePreferencesRouter = createMobileTRPCRouter({
@@ -70,10 +72,10 @@ export const mobilePreferencesRouter = createMobileTRPCRouter({
     ),
 
   updateProfile: mobileProtectedProcedure
-    .input(UpdateProfileSchema)
+    .input(UpdateUserSchema)
     .mutation(async ({ ctx, input }) => {
-      const repo = new UserPreferencesRepository(ctx.prisma)
-      return repo.updateProfile(ctx.session.user.id, input)
+      const service = createUserService(ctx.prisma)
+      return (await service.update(createActorFromSession(ctx.session), input)).profile
     }),
 
   privacy: mobileProtectedProcedure

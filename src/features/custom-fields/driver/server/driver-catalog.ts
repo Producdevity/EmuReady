@@ -16,7 +16,7 @@ import {
 } from '@/features/custom-fields/driver/shared/driver-version.schemas'
 import { logger } from '@/lib/logger'
 import getErrorMessage from '@/utils/getErrorMessage'
-import { DRIVER_SOURCES, type DriverSource } from './driver-sources'
+import { DRIVER_SOURCES, type DriverSource, isDriverFile } from './driver-sources'
 
 const GITHUB_API_URL = 'https://api.github.com/repos'
 const RELEASES_PER_PAGE = 100
@@ -59,11 +59,7 @@ function isRateLimitError(error: unknown): boolean {
 function getDriverFiles(source: ReleasesSource, release: GitHubReleases[number]): string[] {
   const files = release.assets
     .map((asset) => asset.name)
-    .filter((name) =>
-      source.files
-        ? source.files.test(name)
-        : /\.(?:zip|adpkg)$/i.test(name) && !name.toLowerCase().includes('source'),
-    )
+    .filter((name) => isDriverFile(source, name))
   return files.sort((a, b) => Number(isDriverPackage(b)) - Number(isDriverPackage(a)))
 }
 
