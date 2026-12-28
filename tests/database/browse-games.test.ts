@@ -64,3 +64,16 @@ describe('games.browse', () => {
     expect(systems[systemId]?.ratings.reduce((sum, count) => sum + count, 0)).toBe(1)
   })
 })
+
+describe('games.titles', () => {
+  it('lists approved games of the system with their approved reports', async () => {
+    await fixtures.createGame({ systemId, status: ApprovalStatus.PENDING })
+    await fixtures.createGame({ systemId, isErotic: true })
+    browsedGamesCache.clear()
+
+    const { games } = await visitor.titles({ systemIds: [systemId] })
+
+    expect(games.map(({ reportCount }) => reportCount).toSorted((a, b) => a - b)).toEqual([0, 1, 3])
+    expect(new Set(games.map((game) => game.systemId))).toEqual(new Set([systemId]))
+  })
+})

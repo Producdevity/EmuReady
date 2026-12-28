@@ -88,3 +88,24 @@ export const GameFilterCountsSchema = z.object({
     .describe('By system ID'),
 })
 export type GameFilterCounts = z.output<typeof GameFilterCountsSchema>
+
+export const GetGameTitlesSchema = z.object({
+  systemIds: z.array(z.uuid()).min(1).max(MAX_SYSTEMS),
+})
+export type GameTitlesInput = z.output<typeof GetGameTitlesSchema>
+
+export const GameTitlesSchema = z.object({
+  games: z.array(
+    z.object({
+      id: z.uuid(),
+      systemId: z.uuid(),
+      title: z.string(),
+      reportCount: z
+        .number()
+        .int()
+        .nonnegative()
+        .describe('Approved Handheld Reports on every device'),
+    }),
+  ),
+})
+export type GameTitles = z.output<typeof GameTitlesSchema>
