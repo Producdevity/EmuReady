@@ -6,6 +6,7 @@ const mocks = vi.hoisted(() => ({
   auth: vi.fn(),
   fetch: vi.fn(),
   findUnique: vi.fn(),
+  findFirst: vi.fn(),
   create: vi.fn(),
   rolePermissions: vi.fn(),
 }))
@@ -13,7 +14,7 @@ const mocks = vi.hoisted(() => ({
 vi.mock('@clerk/nextjs/server', () => ({ auth: mocks.auth }))
 vi.mock('@/server/db', () => ({
   prisma: {
-    user: { findUnique: mocks.findUnique, create: mocks.create },
+    user: { findUnique: mocks.findUnique, findFirst: mocks.findFirst, create: mocks.create },
     rolePermission: { findMany: mocks.rolePermissions },
   },
 }))
@@ -84,7 +85,7 @@ describe('web session user synchronization', () => {
         data: expect.objectContaining({
           clerkId: 'user_authenticated',
           email: 'person@example.com',
-          role: Role.USER,
+          name: 'person',
           settings: { create: {} },
         }),
       }),
