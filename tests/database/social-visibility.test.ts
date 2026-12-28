@@ -191,7 +191,7 @@ describe('private connections', () => {
   })
 
   it.each(['sent', 'received'] as const)(
-    'filters %s requests and friendships even when old records remain',
+    'keeps private profiles in %s requests and friendships, but not blocked or banned people',
     async (direction) => {
       const reader = await createUser()
       for (const status of [RelationshipStatus.PENDING, RelationshipStatus.ACCEPTED]) {
@@ -204,7 +204,7 @@ describe('private connections', () => {
         await block(blocker, reader)
         await ban(banned)
         await ban(shown, new Date(0))
-        for (const peer of [shown, blocked, blocker, banned, privatePeer]) {
+        for (const peer of [privatePeer, shown, blocked, blocker, banned]) {
           const [sender, receiver] = direction === 'sent' ? [reader, peer] : [peer, reader]
           await db.userRelationship.create({
             data: { senderId: sender.id, receiverId: receiver.id, status },
@@ -214,11 +214,13 @@ describe('private connections', () => {
         for (const api of [web, mobile]) {
           const result =
             status === RelationshipStatus.PENDING
-              ? await api.getFriendRequests({ direction, limit: 1 })
-              : await api.getFriends({ userId: reader.id, limit: 1 })
+              ? await api.getFriendRequests({ direction })
+              : await api.getFriends({ userId: reader.id })
           expect.soft(result).toMatchObject({
-            items: [{ [direction === 'sent' ? 'receiver' : 'sender']: { id: shown.id } }],
-            pagination: { total: 1, pages: 1 },
+            items: [shown, privatePeer].map(({ id }) => ({
+              [direction === 'sent' ? 'receiver' : 'sender']: { id },
+            })),
+            pagination: { total: 2 },
           })
         }
       }

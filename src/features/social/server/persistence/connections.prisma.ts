@@ -19,27 +19,34 @@ export type FollowAccess = {
 export const newestFirst = [{ createdAt: Prisma.SortOrder.desc }, { id: Prisma.SortOrder.desc }]
 export const byName = [{ name: Prisma.SortOrder.asc }, { id: Prisma.SortOrder.asc }]
 
-export function visibleUserWhere(
+/** People the viewer is friends with or shares a request with, whatever their profile privacy. */
+export function connectedUserWhere(
   viewer: RoleHolder | undefined,
   hiddenUserIds: string[],
   search?: string,
-  reciprocal?: 'followersVisible' | 'followingVisible',
 ): Prisma.UserWhereInput {
   const hidden = excludeUserIds(hiddenUserIds)
-  const where: Prisma.UserWhereInput = {
+  return {
     ...buildShadowBanFilter(viewer?.role, viewer?.id),
     ...(hidden && { id: hidden }),
     ...(search && {
       name: { contains: escapeLikePattern(search), mode: Prisma.QueryMode.insensitive },
     }),
   }
-  if (!roleIncludesRole(viewer?.role, Role.MODERATOR)) {
-    const settings: Prisma.UserSettingsWhereInput[] = [{ profilePublic: false }]
-    if (reciprocal) settings.push({ [reciprocal]: false })
-    const visible = { NOT: { settings: { OR: settings } } }
-    where.AND = viewer ? { OR: [{ id: viewer.id }, visible] } : visible
-  }
-  return where
+}
+
+export function visibleUserWhere(
+  viewer: RoleHolder | undefined,
+  hiddenUserIds: string[],
+  search?: string,
+  reciprocal?: 'followersVisible' | 'followingVisible',
+): Prisma.UserWhereInput {
+  const where = connectedUserWhere(viewer, hiddenUserIds, search)
+  if (roleIncludesRole(viewer?.role, Role.MODERATOR)) return where
+  const settings: Prisma.UserSettingsWhereInput[] = [{ profilePublic: false }]
+  if (reciprocal) settings.push({ [reciprocal]: false })
+  const visible = { NOT: { settings: { OR: settings } } }
+  return { ...where, AND: viewer ? { OR: [{ id: viewer.id }, visible] } : visible }
 }
 
 export function followWhere(

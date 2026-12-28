@@ -52,21 +52,22 @@ function FollowConnectionList(props: Props) {
 
   const config = CONFIG[props.variant]
 
-  const mutationOptions = {
-    onSuccess: (_result: unknown, peer: RouterInput['social']['unfollow']) => {
-      toast.success(config.successMessage)
-      const list =
-        props.variant === 'followers' ? utils.social.getFollowers : utils.social.getFollowing
-      Promise.all([
-        list.invalidate({ userId: props.userId }),
-        utils.users.getUserById.invalidate({ userId: props.userId }),
-        utils.users.getUserById.invalidate(peer),
-      ]).catch((error) => logger.error('Failed to refresh follow data', error))
-    },
-    onError: (error: unknown) => toast.error(getErrorMessage(error)),
+  function refreshAfter(variant: Props['variant']) {
+    const list = variant === 'followers' ? utils.social.getFollowers : utils.social.getFollowing
+    return {
+      onSuccess: (_result: unknown, peer: RouterInput['social']['unfollow']) => {
+        toast.success(CONFIG[variant].successMessage)
+        Promise.all([
+          list.invalidate({ userId: props.userId }),
+          utils.users.getUserById.invalidate({ userId: props.userId }),
+          utils.users.getUserById.invalidate(peer),
+        ]).catch((error) => logger.error('Failed to refresh follow data', error))
+      },
+      onError: (error: unknown) => toast.error(getErrorMessage(error)),
+    }
   }
-  const removeFollowerMutation = api.social.removeFollower.useMutation(mutationOptions)
-  const unfollowMutation = api.social.unfollow.useMutation(mutationOptions)
+  const removeFollowerMutation = api.social.removeFollower.useMutation(refreshAfter('followers'))
+  const unfollowMutation = api.social.unfollow.useMutation(refreshAfter('following'))
 
   const mutation = props.variant === 'followers' ? removeFollowerMutation : unfollowMutation
 
