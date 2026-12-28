@@ -5,6 +5,7 @@ import superjson from 'superjson'
 import { z, ZodError } from 'zod'
 import { getSerializableAppError } from '@/lib/app-error-cause'
 import { AppError } from '@/lib/errors'
+import { logger } from '@/lib/logger'
 import { prisma } from '@/server/db'
 import { SessionUsersRepository } from '@/server/repositories/session-users.repository'
 import { type Nullable } from '@/types/utils'
@@ -44,7 +45,11 @@ async function createSessionFromClerkUserId(userId: string): Promise<Nullable<Se
         headers: { Authorization: `Bearer ${process.env.CLERK_SECRET_KEY}` },
       })
 
-      if (clerkUser.ok) {
+      if (!clerkUser.ok) {
+        logger.error('Clerk refused to return the signed-in user', undefined, {
+          status: clerkUser.status,
+        })
+      } else {
         const clerkData = await clerkUser.json()
         const primaryEmail =
           clerkData.email_addresses?.find(
@@ -53,30 +58,18 @@ async function createSessionFromClerkUserId(userId: string): Promise<Nullable<Se
           ) || clerkData.email_addresses?.[0]
 
         if (primaryEmail) {
-          console.log(`🔧 Auto-creating user with clerkId ${userId} in database`)
           user = await sessionUsers.createForClerkUser({
             clerkId: userId,
             email: primaryEmail.email_address,
-            name: clerkData.username || clerkData.first_name || null,
+            username: clerkData.username,
             profileImage: clerkData.image_url || null,
           })
+        } else {
+          logger.error('Clerk user has no primary email')
         }
       }
     } catch (error) {
-      console.error('Failed to auto-create user:', error)
-    }
-
-    if (!user) {
-      if (process.env.NODE_ENV === 'development') {
-        console.warn(
-          `🔧 Dev mode: User with clerkId ${userId} not found in database and auto-creation failed.`,
-        )
-        console.warn('   Either run the seeder (pnpm db:seed) or set up webhooks for auto-sync.')
-      } else {
-        console.warn(
-          `User with clerkId ${userId} not found in database and auto-creation failed. Check webhook configuration.`,
-        )
-      }
+      logger.error('Creating the signed-in user failed', error)
     }
   }
 

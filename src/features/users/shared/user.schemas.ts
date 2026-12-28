@@ -76,9 +76,7 @@ export const GetUserReportsProfileSchema = UserByIdBaseSchema.pick({
 })
 
 export const UpdateUserSchema = z.object({
-  name: z.string().min(1).optional(),
-  email: z.email().optional(),
-  profileImage: z.url().optional(),
+  name: z.string().optional(),
   bio: z.string().max(CHAR_LIMITS.DESCRIPTION).optional(),
 })
 

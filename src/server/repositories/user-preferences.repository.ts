@@ -301,20 +301,6 @@ export class UserPreferencesRepository extends BaseRepository {
     }, 'UserSocPreference')
   }
 
-  async updateProfile(userId: string, input: { name?: string; bio?: string }) {
-    return this.handleDatabaseOperation(async () => {
-      const updateData: { name?: string; bio?: string } = {}
-      if (input.name !== undefined) updateData.name = input.name
-      if (input.bio !== undefined) updateData.bio = sanitizeBio(input.bio)
-
-      return this.prisma.user.update({
-        where: { id: userId },
-        data: updateData,
-        select: { id: true, name: true, bio: true, createdAt: true },
-      })
-    }, 'UserProfile')
-  }
-
   defaultSettings() {
     return this.flattenSettings(null)
   }
