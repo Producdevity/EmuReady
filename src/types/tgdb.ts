@@ -100,8 +100,15 @@ export type TGDBGamesByName = Pick<TGDBGamesByNameResponse, 'data' | 'include'>
 export type TGDBGamesImages = Pick<TGDBGamesImagesResponse, 'data'>
 export type TGDBPlatforms = Pick<TGDBPlatformsResponse, 'data'>
 
-export type TGDBGameImageType =
-  'boxart' | 'fanart' | 'banner' | 'screenshot' | 'clearlogo' | 'titlescreen'
+export const TGDB_GAME_IMAGE_TYPES = [
+  'boxart',
+  'fanart',
+  'banner',
+  'screenshot',
+  'clearlogo',
+  'titlescreen',
+] as const
+export type TGDBGameImageType = (typeof TGDB_GAME_IMAGE_TYPES)[number]
 
 export interface GameImageOption {
   id: string

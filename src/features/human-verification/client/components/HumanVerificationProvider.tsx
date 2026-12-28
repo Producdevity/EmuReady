@@ -17,8 +17,8 @@ import {
   DialogHeader,
   DialogTitle,
 } from '@/components/ui'
+import { type HUMAN_VERIFICATION_ACTION } from '@/features/human-verification/shared/constants'
 import { env } from '@/lib/env'
-import { type HUMAN_VERIFICATION_ACTION } from '../../shared/constants'
 
 type TurnstileWidgetId = string
 

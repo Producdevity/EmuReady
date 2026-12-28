@@ -1,12 +1,14 @@
 'use client'
 
-import { type Control, type FieldErrors, type FieldValues } from 'react-hook-form'
-import { renderCustomField } from './utils/customFieldHelpers'
+import { type Control, type FieldPath, type FieldValues } from 'react-hook-form'
+import { parseCustomFieldOptions } from '@/utils/custom-fields'
+import { CustomFieldRenderer, type RenderedCustomField } from './CustomFieldRenderer'
 
 interface Props<TFieldValues extends FieldValues> {
-  fields: readonly Parameters<typeof renderCustomField>[0]['fieldDef'][]
+  fields: readonly (RenderedCustomField & { options?: unknown })[]
   control: Control<TFieldValues>
-  errors: FieldErrors<TFieldValues>
+  answerName: (index: number) => FieldPath<TFieldValues>
+  answerError: (index: number) => string | undefined
 }
 
 export function EmulatorSettingsFields<TFieldValues extends FieldValues>(
@@ -20,9 +22,15 @@ export function EmulatorSettingsFields<TFieldValues extends FieldValues>(
         Emulator Settings
       </h3>
       <div className="space-y-4">
-        {props.fields.map((fieldDef, index) =>
-          renderCustomField({ fieldDef, index, control: props.control, formErrors: props.errors }),
-        )}
+        {props.fields.map((field, index) => (
+          <CustomFieldRenderer
+            key={field.id}
+            fieldDef={{ ...field, parsedOptions: parseCustomFieldOptions(field) }}
+            fieldName={props.answerName(index)}
+            control={props.control}
+            errorMessage={props.answerError(index)}
+          />
+        ))}
       </div>
     </div>
   )

@@ -1,11 +1,4 @@
 import { beforeEach, describe, expect, it, vi } from 'vitest'
-import { MAX_INT32 } from '@/schemas/common'
-import { type UserActor } from '@/server/auth/actor'
-import { prisma } from '@/server/db'
-import { PERMISSIONS } from '@/utils/permission-system'
-import { CustomFieldType, Role } from '@orm'
-import { CustomFieldDefinitionRepository } from './definition.repository'
-import { CustomFieldDefinitionService } from './definition.service'
 import {
   CATEGORY_ID,
   customFieldInput,
@@ -14,7 +7,14 @@ import {
   layoutRecord,
   managedRecord,
   OTHER_FIELD_ID,
-} from '../tests/fixtures'
+} from '@/features/emulators/custom-field-definitions/tests/fixtures'
+import { MAX_INT32 } from '@/schemas/common'
+import { type UserActor } from '@/server/auth/actor'
+import { prisma } from '@/server/db'
+import { PERMISSIONS } from '@/utils/permission-system'
+import { CustomFieldType, Role } from '@orm'
+import { CustomFieldDefinitionRepository } from './definition.repository'
+import { CustomFieldDefinitionService } from './definition.service'
 
 vi.mock('@/server/db', () => ({ prisma: {} }))
 
@@ -176,7 +176,7 @@ describe('ordering custom fields', () => {
 describe('developer access', () => {
   it('lets a developer manage only the emulators they are verified for', async () => {
     const s = setup()
-    await expect(s.service.delete(developer, FIELD_ID)).rejects.toMatchObject({ code: 'FORBIDDEN' })
+    await expect(s.service.delete(developer, FIELD_ID)).rejects.toMatchObject({ kind: 'FORBIDDEN' })
 
     s.getManaged.mockResolvedValue(
       managedRecord({

@@ -97,7 +97,6 @@ export class UserBlockRepository extends PrismaWriteRepository<WriteContext> {
     return row !== null
   }
 
-  /** Blocking also ends follows and friend relationships in both directions. */
   block(blockerId: string, blockedId: string) {
     return this.executeWrite(
       () =>

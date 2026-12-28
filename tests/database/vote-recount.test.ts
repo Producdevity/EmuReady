@@ -57,7 +57,7 @@ const kinds = [
     createComment: (reportId: string, userId: string) =>
       db.comment.create({ data: { listingId: reportId, userId, content: 'recount' } }),
     vote: (user: User, reportId: string, value: boolean) =>
-      listingsRouter.createCaller(context(user)).vote({ listingId: reportId, value }),
+      listingsRouter.createCaller(context(user)).vote({ reportId, value }),
     voteComment: (user: User, commentId: string, value: boolean) =>
       listingsRouter.createCaller(context(user)).voteComment({ commentId, value }),
     stored: async (reportId: string, commentId: string) => ({
@@ -75,7 +75,7 @@ const kinds = [
     createComment: (reportId: string, userId: string) =>
       db.pcListingComment.create({ data: { pcListingId: reportId, userId, content: 'recount' } }),
     vote: (user: User, reportId: string, value: boolean) =>
-      pcListingsRouter.createCaller(context(user)).vote({ pcListingId: reportId, value }),
+      pcListingsRouter.createCaller(context(user)).vote({ reportId, value }),
     voteComment: (user: User, commentId: string, value: boolean) =>
       pcListingsRouter.createCaller(context(user)).voteComment({ commentId, value }),
     stored: async (reportId: string, commentId: string) => ({

@@ -4,11 +4,11 @@ import { TRPCClientError, type TRPCLink } from '@trpc/client'
 import { observable } from '@trpc/server/observable'
 import { type PropsWithChildren } from 'react'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
+import { GetReportHistorySchema } from '@/features/reports/history/shared/history.schemas'
 import { api } from '@/lib/api'
 import { type AppRouter, type RouterInput, type RouterOutput } from '@/types/trpc'
 import { ApprovalStatus } from '@orm'
 import { ReportHistory } from './ReportHistory'
-import { GetReportHistorySchema } from '../shared/history.schemas'
 
 const requests: RouterInput['reportHistory']['get'][] = []
 const rawRequests: unknown[] = []

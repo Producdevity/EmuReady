@@ -42,7 +42,7 @@ const transports = [
     createReport: fixtures.createHandheldReport,
     subjectType: NotificationSubjectType.LISTING,
     vote: (user: User, reportId: string, value: boolean) =>
-      listingsRouter.createCaller(context(user)).vote({ listingId: reportId, value }),
+      listingsRouter.createCaller(context(user)).vote({ reportId, value }),
     counts: (reportId: string) =>
       db.listing.findUniqueOrThrow({ where: { id: reportId }, select: COUNTS }),
     storedVote: (userId: string, reportId: string) =>
@@ -64,7 +64,7 @@ const transports = [
     createReport: fixtures.createPcReport,
     subjectType: NotificationSubjectType.PC_LISTING,
     vote: (user: User, reportId: string, value: boolean) =>
-      pcListingsRouter.createCaller(context(user)).vote({ pcListingId: reportId, value }),
+      pcListingsRouter.createCaller(context(user)).vote({ reportId, value }),
     counts: (reportId: string) =>
       db.pcListing.findUniqueOrThrow({ where: { id: reportId }, select: COUNTS }),
     storedVote: (userId: string, reportId: string) =>

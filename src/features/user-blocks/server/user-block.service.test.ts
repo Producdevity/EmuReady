@@ -1,6 +1,5 @@
-import { TRPCError } from '@trpc/server'
 import { beforeEach, describe, expect, it, vi } from 'vitest'
-import { APP_ERROR_CODES } from '@/lib/errors'
+import { APP_ERROR_CODES, DomainError } from '@/lib/errors'
 import { prisma } from '@/server/db'
 import { createUserBlockService } from './user-block.service'
 
@@ -9,14 +8,14 @@ const mocks = vi.hoisted(() => ({
 }))
 vi.mock('@/server/db', () => ({ prisma: mocks }))
 
-async function captureError(promise: Promise<unknown>): Promise<TRPCError> {
+async function captureError(promise: Promise<unknown>): Promise<DomainError> {
   try {
     await promise
   } catch (error) {
-    if (error instanceof TRPCError) return error
+    if (error instanceof DomainError) return error
     throw error
   }
-  throw new Error('Expected a TRPCError')
+  throw new Error('Expected a DomainError')
 }
 
 beforeEach(() => {
@@ -89,8 +88,8 @@ describe('UserBlockService', () => {
 
       const error = await captureError(service().assertReportVisible('me', 'author'))
 
-      expect(error.code).toBe('NOT_FOUND')
-      expect(error.cause).toMatchObject({
+      expect(error.kind).toBe('NOT_FOUND')
+      expect(error.details).toMatchObject({
         code: APP_ERROR_CODES.BLOCKED_CONTENT,
         blockedByViewer: true,
         userId: 'author',
@@ -103,11 +102,11 @@ describe('UserBlockService', () => {
       const error = await captureError(service().assertReportVisible('me', 'author'))
 
       expect(error.message).toBe('This Compatibility Report is not available')
-      expect(error.cause).toMatchObject({
+      expect(error.details).toMatchObject({
         code: APP_ERROR_CODES.BLOCKED_CONTENT,
         blockedByViewer: false,
       })
-      expect(error.cause).not.toHaveProperty('userId')
+      expect(error.details).not.toHaveProperty('userId')
     })
 
     it('skips the lookup for anonymous viewers and authors viewing their own report', async () => {

@@ -151,34 +151,22 @@ export class EmulatorsRepository extends BaseRepository {
     const orderBy = this.buildOrderBy(sortField, sortDirection)
     const resolved = resolvePagination(filters)
 
-    const include = options?.minimal
-      ? EmulatorsRepository.includes.minimal
-      : EmulatorsRepository.includes.withDevelopersAndCounts
+    const page = { where, orderBy, take: resolved.take, skip: resolved.skip }
 
     const [total, emulators] = await Promise.all([
       this.prisma.emulator.count({ where }),
-      this.prisma.emulator.findMany({
-        where,
-        include,
-        orderBy,
-        take: resolved.take,
-        skip: resolved.skip,
-      }),
+      options?.minimal
+        ? this.prisma.emulator.findMany({
+            ...page,
+            include: EmulatorsRepository.includes.minimal,
+          })
+        : this.prisma.emulator.findMany({
+            ...page,
+            include: EmulatorsRepository.includes.withDevelopersAndCounts,
+          }),
     ])
 
-    const pagination = paginationResult(total, resolved)
-
-    if (options?.minimal) {
-      return {
-        emulators: emulators as MinimalEmulatorListItem[],
-        pagination,
-      }
-    }
-
-    return {
-      emulators: emulators as DetailedEmulatorListItem[],
-      pagination,
-    }
+    return { emulators, pagination: paginationResult(total, resolved) }
   }
 
   byId(id: string): Promise<DetailedEmulatorDetail | null>

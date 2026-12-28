@@ -1,7 +1,8 @@
 import { z } from 'zod'
 import { JsonValueSchema, SortDirectionSchema } from '@/schemas/common'
 
-const SystemSortField = z.enum(['name', 'key', 'gamesCount'])
+export const SystemSortField = z.enum(['name', 'key', 'gamesCount'])
+export type SystemSortField = z.output<typeof SystemSortField>
 
 export const GetSystemsSchema = z
   .object({

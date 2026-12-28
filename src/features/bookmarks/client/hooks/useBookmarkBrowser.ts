@@ -2,11 +2,12 @@
 
 import { useState } from 'react'
 import { UI_CONSTANTS } from '@/data/constants'
-import useDebouncedValue from '@/hooks/useDebouncedValue'
 import {
   BookmarkFiltersSchema,
   refineBookmarkMemoryRange,
-} from '../../shared/bookmark-filters.schemas'
+} from '@/features/bookmarks/shared/bookmark-filters.schemas'
+import useDebouncedValue from '@/hooks/useDebouncedValue'
+import { type ListingType } from '@/schemas/common'
 import type { z } from 'zod'
 
 const initialFilters = BookmarkFiltersSchema.parse({})
@@ -24,7 +25,7 @@ function parseMemoryDrafts(drafts: typeof initialMemoryDrafts) {
 }
 
 export function useBookmarkBrowser() {
-  const [variant, setVariant] = useState<'handheld' | 'pc'>('handheld')
+  const [variant, setVariant] = useState<ListingType>('handheld')
   const [page, setPage] = useState(1)
   const [search, setSearch] = useState('')
   const [filters, setFilters] = useState(initialFilters)

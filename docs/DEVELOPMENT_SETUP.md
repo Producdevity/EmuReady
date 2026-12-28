@@ -3,7 +3,7 @@
 ## Local App
 
 1. Copy `.env.example` to `.env.local` and fill in the database and Clerk values.
-2. Enable pnpm with `corepack enable pnpm`, then install dependencies with `pnpm install`.
+2. Install [pnpm](https://pnpm.io/installation), then the dependencies with `pnpm install`.
 3. Apply migrations with `pnpm db:migrate:dev`.
 4. Generate the Prisma client and typed SQL with `pnpm db:generate`.
 5. Seed local data with `pnpm db:seed`.

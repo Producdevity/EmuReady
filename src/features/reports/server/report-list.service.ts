@@ -127,7 +127,6 @@ export class ReportListService {
     }
   }
 
-  /** Newest first, starting after `cursor`. */
   async handheldCards(input: HandheldListFilters & CursorInput, viewer: ListViewer) {
     const { cursor, limit, ...filters } = input
     const visible = await this.handheldWhere(filters, viewer)
@@ -139,7 +138,6 @@ export class ReportListService {
     return cursorPage(records, limit)
   }
 
-  /** Newest first, starting after `cursor`. */
   async pcCards(input: PcListFilters & CursorInput, viewer: ListViewer) {
     const { cursor, limit, ...filters } = input
     const visible = await this.pcWhere(filters, viewer)

@@ -14,7 +14,7 @@ import {
   ApiKeyUsageRepository,
   type ApiKeyWithUser,
 } from '@/server/repositories/api-keys.repository'
-import { hasRolePermission } from '@/utils/permissions'
+import { roleIncludesRole } from '@/utils/permission-system'
 import { type PrismaClient, ApiUsagePeriod, Role } from '@orm/client'
 
 interface GenerateKeyResult {
@@ -23,11 +23,11 @@ interface GenerateKeyResult {
 }
 
 function assertCanUseKey(actor: RoleHolder, key: ApiKeyWithUser) {
-  if (key.user.id !== actor.id && !hasRolePermission(actor.role, Role.ADMIN)) AppError.forbidden()
+  if (key.user.id !== actor.id && !roleIncludesRole(actor.role, Role.ADMIN)) AppError.forbidden()
 }
 
 function assertCanWriteKey(actor: RoleHolder, key: { isSystemKey?: boolean }) {
-  if (key.isSystemKey && !hasRolePermission(actor.role, Role.SUPER_ADMIN)) {
+  if (key.isSystemKey && !roleIncludesRole(actor.role, Role.SUPER_ADMIN)) {
     AppError.insufficientRole(Role.SUPER_ADMIN)
   }
 }

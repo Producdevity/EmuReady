@@ -12,6 +12,7 @@ const storageKeys = {
   popups: {
     voteReminderDismissed: `${PREFIX}vote_reminder_dismissed`,
     supportBannerDismissed: `${PREFIX}support_banner_dismissed`,
+    openInAppClosedAt: `${PREFIX}open_in_app_closed_at`,
   },
   analytics: {
     trackedSessionId: `${PREFIX}analytics_tracked_session_id`,

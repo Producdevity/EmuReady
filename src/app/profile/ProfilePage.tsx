@@ -15,12 +15,11 @@ import {
 } from 'lucide-react'
 import Link from 'next/link'
 import { usePathname, useSearchParams } from 'next/navigation'
-import { Suspense } from 'react'
 import { Button, PageSkeletonLoading } from '@/components/ui'
 import { ReportHistory } from '@/features/reports/history/client/ReportHistory'
 import { trackEvent } from '@/lib/analytics'
 import { api } from '@/lib/api'
-import { hasRolePermission } from '@/utils/permissions'
+import { roleIncludesRole } from '@/utils/permission-system'
 import { Role } from '@orm'
 import AccountSettings from './components/AccountSettings'
 import BookmarksManager from './components/BookmarksManager'
@@ -89,7 +88,7 @@ const baseTabs = [
   },
 ]
 
-function ProfilePage() {
+export function ProfilePage() {
   const { user, isLoaded } = useUser()
   const searchParams = useSearchParams()
   const pathname = usePathname()
@@ -122,7 +121,7 @@ function ProfilePage() {
   if (userQuery.error && !userQuery.data) return <ProfilePageError />
 
   const visibleTabs = baseTabs.filter((tab) =>
-    tab.id === 'admin' ? hasRolePermission(userQuery.data?.role, Role.MODERATOR) : true,
+    tab.id === 'admin' ? roleIncludesRole(userQuery.data?.role, Role.MODERATOR) : true,
   )
 
   return (
@@ -161,7 +160,7 @@ function ProfilePage() {
             <NotificationPreferences notificationPreferencesQuery={notificationPreferencesQuery} />
           )}
 
-          {activeTab === 'admin' && hasRolePermission(userQuery.data?.role, Role.MODERATOR) && (
+          {activeTab === 'admin' && roleIncludesRole(userQuery.data?.role, Role.MODERATOR) && (
             <SettingsSection
               title="Admin Tools"
               description="Quick access to administrative areas"
@@ -185,13 +184,3 @@ function ProfilePage() {
     </div>
   )
 }
-
-function ProfilePageWithSuspense() {
-  return (
-    <Suspense fallback={<PageSkeletonLoading />}>
-      <ProfilePage />
-    </Suspense>
-  )
-}
-
-export default ProfilePageWithSuspense

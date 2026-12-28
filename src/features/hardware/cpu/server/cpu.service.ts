@@ -1,3 +1,12 @@
+import {
+  CpuListResponseSchema,
+  CpuOptionsResponseSchema,
+  CpuStatsSchema,
+  CpusByIdsResponseSchema,
+  MobileCpuListItemSchema,
+  MobileCpuListResponseSchema,
+  MobilePcListingCpuResponseSchema,
+} from '@/features/hardware/cpu/shared/cpu.schemas'
 import { ResourceError } from '@/lib/errors'
 import { createMutationSuccess, type MutationSuccess } from '@/schemas/common'
 import { type Actor } from '@/server/auth/actor'
@@ -7,15 +16,6 @@ import { toCpuDetailDto, toCpuSummaryDto } from './cpu.mapper'
 import { assertCanManageCpu, assertCanViewCpuStats } from './cpu.policy'
 import { CpuRepository } from './cpu.repository'
 import { assertCpuCanBeDeleted, assertCpuModelNameAvailable } from './cpu.rules'
-import {
-  CpuListResponseSchema,
-  CpuOptionsResponseSchema,
-  CpuStatsSchema,
-  CpusByIdsResponseSchema,
-  MobileCpuListItemSchema,
-  MobileCpuListResponseSchema,
-  MobilePcListingCpuResponseSchema,
-} from '../shared/cpu.schemas'
 import type {
   CreateCpuInput,
   DeleteCpuInput,
@@ -33,7 +33,7 @@ import type {
   MobilePcListingCpusInput,
   MobilePcListingCpuResponse,
   UpdateCpuInput,
-} from '../shared/cpu.types'
+} from '@/features/hardware/cpu/shared/cpu.types'
 
 export class CpuService {
   constructor(private readonly repository: CpuRepository) {}

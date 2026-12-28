@@ -36,7 +36,7 @@ import { Prisma } from '@orm'
 import EditVerifiedDeveloperModal from './components/EditVerifiedDeveloperModal'
 import VerifyDeveloperModal from './components/VerifyDeveloperModal'
 
-type VerifiedDeveloperSortField = 'verifiedAt' | 'user.name' | 'emulator.name'
+const SORT_FIELDS = ['verifiedAt', 'user.name', 'emulator.name'] as const
 
 const VERIFIED_DEVELOPERS_COLUMNS: ColumnDefinition[] = [
   { key: 'user', label: 'Developer', defaultVisible: true },
@@ -52,7 +52,8 @@ type VerifiedDeveloper =
 
 function AdminVerifiedDevelopersClientPage() {
   const utils = api.useUtils()
-  const table = useAdminTable<VerifiedDeveloperSortField>({
+  const table = useAdminTable({
+    sortFields: SORT_FIELDS,
     defaultLimit: 20,
     defaultSortField: 'verifiedAt',
     defaultSortDirection: Prisma.SortOrder.desc,
@@ -73,7 +74,7 @@ function AdminVerifiedDevelopersClientPage() {
   const verifiedDevelopersQuery = api.verifiedDevelopers.getVerifiedDevelopers.useQuery({
     page: table.page,
     limit: table.limit,
-    search: table.search || null,
+    search: table.debouncedSearch || null,
     emulatorFilter: emulatorFilter || null,
   })
 
@@ -164,7 +165,7 @@ function AdminVerifiedDevelopersClientPage() {
         />
       )}
 
-      <AdminSearchFilters<VerifiedDeveloperSortField>
+      <AdminSearchFilters
         table={table}
         searchPlaceholder="Search developers, emulators, or notes..."
         onClear={() => setEmulatorFilter('')}

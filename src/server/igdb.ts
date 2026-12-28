@@ -104,6 +104,8 @@ function getClientSecret(): string {
   return clientSecret
 }
 
+const TOKEN_EXPIRY_MARGIN_SECONDS = 300
+
 let accessToken: string | null = null
 let tokenExpiry: number | null = null
 
@@ -139,8 +141,7 @@ async function getAccessToken(): Promise<string> {
   }
 
   accessToken = token.data.access_token
-  // Set expiry to 5 minutes before actual expiry for safety
-  tokenExpiry = Date.now() + (token.data.expires_in - 300) * 1000
+  tokenExpiry = Date.now() + (token.data.expires_in - TOKEN_EXPIRY_MARGIN_SECONDS) * 1000
 
   return accessToken
 }

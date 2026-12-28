@@ -9,7 +9,6 @@ interface Params {
   onEmulatorChange: (emulatorId: string) => void
 }
 
-/** The game and emulator of a new report. Another game always clears the emulator. */
 export function useReportTarget(params: Params) {
   const { gameIdFromUrl } = params
   const [game, setGame] = useState<GameChoice | null>(null)

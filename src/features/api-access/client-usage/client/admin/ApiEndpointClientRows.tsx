@@ -23,7 +23,7 @@ export function ApiEndpointClientRows(props: Props) {
     return (
       <UsageMessageRow
         level="endpointClient"
-        message={clientsQuery.isError ? 'Apps could not load.' : 'Loading apps...'}
+        message={clientsQuery.isError ? "Couldn't load the apps." : 'Loading apps...'}
       />
     )
   }

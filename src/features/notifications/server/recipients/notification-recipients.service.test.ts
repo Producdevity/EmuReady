@@ -13,7 +13,7 @@ import {
   NotificationSubjectRepository,
   type ReportSubject,
 } from './notification-subject.repository'
-import type { NotificationEventInput } from '../../shared/notification-events.schemas'
+import type { NotificationEventInput } from '@/features/notifications/shared/notification-events.schemas'
 
 const handheldReport: ReportSubject = {
   subjectType: NotificationSubjectType.LISTING,
@@ -305,6 +305,25 @@ describe('NotificationRecipientsService', () => {
 
     expect(drafts.map((draft) => [draft.type, draft.groupKey])).toEqual([
       [NotificationType.FOLLOWED_GAME_NEW_PC_LISTING, 'new-reports:game:game-1:pc'],
+    ])
+  })
+
+  it('groups user flags separately for staff', async () => {
+    const drafts = await service().plan('event-1', {
+      type: NotificationEventType.ABUSE_REPORT_CREATED,
+      actorId: 'reporter-1',
+      subjectType: NotificationSubjectType.USER,
+      subjectId: 'user-1',
+      params: { abuseReportId: 'flag-1' },
+    })
+    expect(drafts).toMatchObject([
+      {
+        audience: { kind: 'staff' },
+        type: NotificationType.REPORT_CREATED,
+        groupKey: 'user-flags',
+        params: { kind: 'userFlags' },
+        applyBlockFilter: false,
+      },
     ])
   })
 

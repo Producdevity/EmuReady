@@ -3,7 +3,7 @@ import { ApprovalStatus, Role, type PrismaClient } from '@orm/client'
 
 type GameData = {
   title: string
-  systemName: string // We'll use this to look up the system ID
+  systemName: string
   imageUrl?: string
 }
 
@@ -831,11 +831,9 @@ const pendingGames: GameData[] = [
 async function gamesSeeder(prisma: PrismaClient) {
   console.info('🌱 Seeding games...')
 
-  // Get all systems first
   const systems = await prisma.system.findMany()
   const systemMap = new Map(systems.map((system) => [system.name, system.id]))
 
-  // Get the seeded users for submission tracking
   const seededUsers = await prisma.user.findMany({
     where: {
       email: {
@@ -862,18 +860,15 @@ async function gamesSeeder(prisma: PrismaClient) {
     console.warn('No admin users found, approved games will not have approvers')
   }
 
-  // Helper function to get random element from array
   const getRandomElement = <T>(array: T[]): T | undefined => {
     return array.length > 0 ? array[Math.floor(Math.random() * array.length)] : undefined
   }
 
-  // Helper function to get random date in the past (within last 90 days)
   const getRandomPastDate = (maxDaysAgo = 90): Date => {
     const daysAgo = Math.floor(Math.random() * maxDaysAgo)
     return new Date(Date.now() - daysAgo * 24 * 60 * 60 * 1000)
   }
 
-  // Process approved games
   console.info(`📝 Processing ${games.length} approved games...`)
   for (const game of games) {
     const systemId = systemMap.get(game.systemName)
@@ -885,7 +880,7 @@ async function gamesSeeder(prisma: PrismaClient) {
     const submitter = getRandomElement(seededUsers)
     const approver = getRandomElement(adminUsers)
     const submittedAt = getRandomPastDate(90)
-    const approvedAt = new Date(submittedAt.getTime() + Math.random() * 7 * 24 * 60 * 60 * 1000) // Approved within 7 days of submission
+    const approvedAt = new Date(submittedAt.getTime() + Math.random() * 7 * 24 * 60 * 60 * 1000)
 
     await prisma.game.upsert({
       where: { title_systemId: { title: game.title, systemId } },
@@ -912,7 +907,6 @@ async function gamesSeeder(prisma: PrismaClient) {
     })
   }
 
-  // Process pending games
   console.info(`📝 Processing ${pendingGames.length} pending games...`)
   for (const game of pendingGames) {
     const systemId = systemMap.get(game.systemName)
@@ -922,7 +916,7 @@ async function gamesSeeder(prisma: PrismaClient) {
     }
 
     const submitter = getRandomElement(seededUsers)
-    const submittedAt = getRandomPastDate(30) // Pending games submitted more recently
+    const submittedAt = getRandomPastDate(30)
 
     await prisma.game.upsert({
       where: { title_systemId: { title: game.title, systemId } },

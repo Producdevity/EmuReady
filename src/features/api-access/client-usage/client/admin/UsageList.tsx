@@ -33,7 +33,9 @@ export function UsageList<TItem>(props: Props<TItem>) {
     <AdminTableContainer>
       {!data || (isPlaceholderData && data.items.length === 0) ? (
         props.query.isError ? (
-          <p className="p-6 text-sm text-red-600 dark:text-red-400">API usage could not load.</p>
+          <p className="p-6 text-sm text-red-600 dark:text-red-400">
+            Couldn&apos;t load the API usage.
+          </p>
         ) : (
           <div className="flex justify-center py-12">
             <LoadingSpinner text="Loading API usage..." />

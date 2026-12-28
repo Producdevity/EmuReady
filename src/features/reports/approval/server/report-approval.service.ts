@@ -1,5 +1,9 @@
 import { chunk } from 'remeda'
 import { type z } from 'zod'
+import {
+  type BulkApprovalResultSchema,
+  type BulkRejectionResultSchema,
+} from '@/features/reports/approval/shared/report-approval.schemas'
 import { AppError, ResourceError } from '@/lib/errors'
 import { type ListingType } from '@/schemas/common'
 import { VerifiedDeveloperRepository } from '@/server/repositories/verified-developers.repository'
@@ -14,10 +18,6 @@ import {
   type ApprovalActor,
 } from './report-approval.policy'
 import { ReportApprovalRepository } from './report-approval.repository'
-import {
-  type BulkApprovalResultSchema,
-  type BulkRejectionResultSchema,
-} from '../shared/report-approval.schemas'
 
 type ChangeStatusInput = {
   reportId: string

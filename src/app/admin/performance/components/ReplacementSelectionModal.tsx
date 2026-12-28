@@ -1,11 +1,11 @@
 'use client'
 
 import { useState } from 'react'
+import { type PerformanceScaleForDeletion } from '@/app/admin/performance/types'
 import { Button, Modal, Select } from '@/components/ui'
 import { api } from '@/lib/api'
 import { type RouterInput } from '@/types/trpc'
 import getErrorMessage from '@/utils/getErrorMessage'
-import { type PerformanceScaleForDeletion } from '../types'
 
 interface Props {
   isOpen: boolean

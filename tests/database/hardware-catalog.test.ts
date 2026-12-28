@@ -1,10 +1,14 @@
+import { randomUUID } from 'node:crypto'
 import { afterAll, describe, expect, it } from 'vitest'
 import { CpuRepository } from '@/features/hardware/cpu/server/cpu.repository'
+import { cpuRouter } from '@/features/hardware/cpu/server/cpu.router'
 import { GpuRepository } from '@/features/hardware/gpu/server/gpu.repository'
+import { gpuRouter } from '@/features/hardware/gpu/server/gpu.router'
 import { mobileCpusRouter } from '@/server/api/routers/mobile/cpus'
 import { mobileGpusRouter } from '@/server/api/routers/mobile/gpus'
 import { mobilePcListingsRouter } from '@/server/api/routers/mobile/pcListings'
-import { type Prisma } from '@orm/client'
+import { PERMISSIONS } from '@/utils/permission-system'
+import { type Prisma, Role } from '@orm/client'
 import { createRepositoryFixtures } from './repository.fixtures'
 
 const fixtures = createRepositoryFixtures('hardware-catalog')
@@ -21,6 +25,15 @@ const mobileContext = {
 const mobileCpus = mobileCpusRouter.createCaller(mobileContext)
 const mobileGpus = mobileGpusRouter.createCaller(mobileContext)
 const mobilePcReports = mobilePcListingsRouter.createCaller(mobileContext)
+
+function webContext(permissions: string[]) {
+  const user = { id: randomUUID(), name: null, email: null, role: Role.ADMIN, showNsfw: false }
+  return {
+    prisma: fixtures.db,
+    headers: new Headers(),
+    session: { user: { ...user, permissions } },
+  }
+}
 
 afterAll(fixtures.cleanup)
 
@@ -39,6 +52,14 @@ const hardware = [
       detail: (id: string) => mobileCpus.getById({ id }),
       reportFilter: async (brandId: string) => (await mobilePcReports.cpus({ brandId })).cpus,
     },
+    web: {
+      list: async (input: { brandId: string; page: number; limit: number }) => {
+        const { cpus: items, pagination } = await cpuRouter.createCaller(webContext([])).get(input)
+        return { items, pagination }
+      },
+      create: (permissions: string[], input: { brandId: string; modelName: string }) =>
+        cpuRouter.createCaller(webContext(permissions)).create(input),
+    },
   },
   {
     kind: 'GPU',
@@ -55,6 +76,14 @@ const hardware = [
       detail: (id: string) => mobileGpus.getById({ id }),
       reportFilter: async (brandId: string) => (await mobilePcReports.gpus({ brandId })).gpus,
     },
+    web: {
+      list: async (input: { brandId: string; page: number; limit: number }) => {
+        const { gpus: items, pagination } = await gpuRouter.createCaller(webContext([])).get(input)
+        return { items, pagination }
+      },
+      create: (permissions: string[], input: { brandId: string; modelName: string }) =>
+        gpuRouter.createCaller(webContext(permissions)).create(input),
+    },
   },
 ]
 
@@ -70,7 +99,7 @@ async function createPcReport({ cpuId, gpuId }: { cpuId: string; gpuId?: string 
 
 describe.each(hardware)(
   '$kind catalog',
-  ({ kind, repository, within, options, report, mobile }) => {
+  ({ kind, repository, within, options, report, mobile, web }) => {
     it('finds a model name of the same brand whatever its case', async () => {
       const brandId = (await fixtures.createBrand()).id
       const otherBrandId = (await fixtures.createBrand()).id
@@ -129,6 +158,42 @@ describe.each(hardware)(
 
       expect(await repository.findDeleteGuardById(id)).toMatchObject({ _count: { pcListings: 1 } })
     })
+
+    it('pages the admin list with the brand and report count of each model', async () => {
+      const brand = await fixtures.createBrand()
+      const brandId = brand.id
+      const { id } = await repository.create({ brandId, modelName: 'B' })
+      await repository.create({ brandId, modelName: 'A' })
+      await report(id)
+
+      expect(await web.list({ brandId, page: 2, limit: 1 })).toEqual({
+        items: [
+          { id, modelName: 'B', brand: { id: brandId, name: brand.name }, pcListingCount: 1 },
+        ],
+        pagination: {
+          total: 2,
+          pages: 2,
+          page: 2,
+          offset: 1,
+          limit: 1,
+          hasNextPage: false,
+          hasPreviousPage: true,
+        },
+      })
+    })
+
+    it('adds a model with a tidied name, only with the permission to manage devices', async () => {
+      const brandId = (await fixtures.createBrand()).id
+      const input = { brandId, modelName: '  Model   X ' }
+
+      await expect(web.create([], input)).rejects.toThrow('manage_devices')
+      expect((await web.list({ brandId, page: 1, limit: 10 })).items).toEqual([])
+
+      const created = await web.create([PERMISSIONS.MANAGE_DEVICES], input)
+      expect(created).toMatchObject({ modelName: 'Model X', brand: { id: brandId } })
+      expect((await web.list({ brandId, page: 1, limit: 10 })).items).toEqual([created])
+    })
+
     it('gives the mobile app the model with its brand and report count', async () => {
       const brand = await fixtures.createBrand()
       const { id } = await repository.create({ brandId: brand.id, modelName: 'Model X' })

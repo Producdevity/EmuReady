@@ -4,7 +4,14 @@ import { SortDirectionSchema } from '@/schemas/common'
 import { refinePaginationOffset } from '@/schemas/pagination'
 import { AuditAction, AuditEntityType, Prisma } from '@orm'
 
-const AuditLogSortField = z.enum(['createdAt', 'action', 'entityType', 'actorId', 'targetUserId'])
+export const AuditLogSortField = z.enum([
+  'createdAt',
+  'action',
+  'entityType',
+  'actorId',
+  'targetUserId',
+])
+export type AuditLogSortField = z.output<typeof AuditLogSortField>
 
 export const GetAuditLogsSchema = z
   .object({

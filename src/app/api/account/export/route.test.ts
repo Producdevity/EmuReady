@@ -5,6 +5,7 @@ const mocks = vi.hoisted(() => ({
   auth: vi.fn(),
   listInbox: vi.fn(),
   findUser: vi.fn(),
+  submittedFlags: vi.fn(),
   rows: {} as Record<string, unknown[]>,
 }))
 
@@ -35,6 +36,7 @@ vi.mock('@/features/notifications/server/inbox/notification-inbox.service', () =
 vi.mock('@/server/db', () => ({
   prisma: {
     user: { findUnique: mocks.findUser },
+    userFlag: { findMany: mocks.submittedFlags },
     ...Object.fromEntries(
       models.map((model) => [
         model,
@@ -58,6 +60,7 @@ describe('GET /api/account/export', () => {
     mocks.auth.mockResolvedValue({ userId: 'user_clerk' })
     mocks.findUser.mockResolvedValue({ id: 'user-1', clerkId: 'user_clerk' })
     mocks.rows = {}
+    mocks.submittedFlags.mockResolvedValue([])
     mocks.listInbox.mockResolvedValue({
       notifications: [
         {
@@ -115,6 +118,24 @@ describe('GET /api/account/export', () => {
       totalPcVotes: 1,
       totalPcCommentVotes: 1,
     })
+  })
+
+  it('exports submitted user flags without reporter or moderator details', async () => {
+    mocks.submittedFlags.mockResolvedValue([{ id: 'flag-1', description: 'Details' }])
+    const body = await (await GET()).json()
+
+    expect(mocks.submittedFlags).toHaveBeenCalledExactlyOnceWith({
+      where: { reportedById: 'user-1' },
+      select: {
+        id: true,
+        userId: true,
+        reason: true,
+        description: true,
+        status: true,
+        createdAt: true,
+      },
+    })
+    expect(body.content.userFlags).toEqual([{ id: 'flag-1', description: 'Details' }])
   })
 
   it('reads no notifications for an unknown user', async () => {

@@ -1,4 +1,10 @@
 import { type z } from 'zod'
+import {
+  TEMPLATE_NAME_MAX_LENGTH,
+  type CreateCustomFieldTemplateSchema,
+  type UpdateCustomFieldTemplateSchema,
+  type ApplyCustomFieldTemplateSchema,
+} from '@/features/emulators/custom-field-templates/shared/template.schemas'
 import { AppError, ResourceError } from '@/lib/errors'
 import { createMutationSuccess, SignedInt32Schema } from '@/schemas/common'
 import { type Actor } from '@/server/auth/actor'
@@ -7,12 +13,6 @@ import { type TemplateTarget } from './persistence/template.prisma'
 import { parseStoredTemplateField } from './template.mapper'
 import { assertCanReadTemplates, assertCanWriteTemplates } from './template.policy'
 import { CustomFieldTemplateRepository } from './template.repository'
-import {
-  TEMPLATE_NAME_MAX_LENGTH,
-  type CreateCustomFieldTemplateSchema,
-  type UpdateCustomFieldTemplateSchema,
-  type ApplyCustomFieldTemplateSchema,
-} from '../shared/template.schemas'
 
 export class CustomFieldTemplateService {
   constructor(private readonly repository: CustomFieldTemplateRepository) {}

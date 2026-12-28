@@ -1,13 +1,13 @@
-import { AppError, ResourceError } from '@/lib/errors'
-import { type ListingType } from '@/schemas/common'
-import { PERMISSIONS } from '@/utils/permission-system'
-import { type ApprovalStatus } from '@orm'
 import {
   canDeleteReport,
   canEraseDeletedReports,
   canManageDeletedReports,
   type DeleteActor,
-} from '../shared/report-delete.rules'
+} from '@/features/reports/delete/shared/report-delete.rules'
+import { AppError, ResourceError } from '@/lib/errors'
+import { type ListingType } from '@/schemas/common'
+import { PERMISSIONS } from '@/utils/permission-system'
+import { type ApprovalStatus } from '@orm'
 
 interface DeletableReport {
   reportType: ListingType

@@ -34,11 +34,7 @@ function applyDevNoStoreHeader<T extends NextResponse | Response>(
 }
 
 export function getClientIdentifier(req: NextRequest): string {
-  // Prefer cf-connecting-ip only when the origin is reachable exclusively
-  // through Cloudflare, signaled by TRUST_CF_CONNECTING_IP=true. On deployments
-  // without that restriction (e.g. Vercel) the header is client-settable and
-  // forgeable, so the default order is x-forwarded-for (populated by the
-  // platform) first.
+  // Clients can forge cf-connecting-ip unless the origin is reachable only through Cloudflare.
   if (process.env.TRUST_CF_CONNECTING_IP === 'true') {
     const cfConnectingIp = req.headers.get('cf-connecting-ip')
     if (cfConnectingIp) return cfConnectingIp.trim()

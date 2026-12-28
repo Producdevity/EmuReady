@@ -1,7 +1,8 @@
 import { z } from 'zod'
 import { SignedInt32Schema, SortDirectionSchema } from '@/schemas/common'
 
-const PerformanceScaleSortField = z.enum(['label', 'rank'])
+export const PerformanceScaleSortField = z.enum(['label', 'rank'])
+export type PerformanceScaleSortField = z.output<typeof PerformanceScaleSortField>
 
 export const GetPerformanceScalesSchema = z
   .object({
@@ -32,7 +33,7 @@ export const DeletePerformanceScaleSchema = z
     replacementId: SignedInt32Schema.optional(),
   })
   .refine((data) => data.replacementId === undefined || data.replacementId !== data.id, {
-    message: 'Replacement performance scale must be different from the deleted scale',
+    error: 'Replacement performance scale must be different from the deleted scale',
     path: ['replacementId'],
   })
 

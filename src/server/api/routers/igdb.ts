@@ -9,7 +9,7 @@ import {
 } from '@/schemas/igdb'
 import { createTRPCRouter, publicProcedure, protectedProcedure } from '@/server/api/trpc'
 import * as igdb from '@/server/igdb'
-import { hasRolePermission } from '@/utils/permissions'
+import { roleIncludesRole } from '@/utils/permission-system'
 import { Role } from '@orm/client'
 
 export const igdbRouter = createTRPCRouter({
@@ -103,7 +103,7 @@ export const igdbRouter = createTRPCRouter({
     }),
 
   getGameImages: protectedProcedure.input(GetGameImagesSchema).query(async ({ ctx, input }) => {
-    if (!hasRolePermission(ctx.session.user.role, Role.MODERATOR)) {
+    if (!roleIncludesRole(ctx.session.user.role, Role.MODERATOR)) {
       return AppError.insufficientRole(Role.MODERATOR)
     }
 
@@ -119,7 +119,7 @@ export const igdbRouter = createTRPCRouter({
   }),
 
   searchPlatforms: protectedProcedure.input(SearchPlatformsSchema).query(async ({ ctx, input }) => {
-    if (!hasRolePermission(ctx.session.user.role, Role.ADMIN)) {
+    if (!roleIncludesRole(ctx.session.user.role, Role.ADMIN)) {
       return AppError.insufficientRole(Role.ADMIN)
     }
 

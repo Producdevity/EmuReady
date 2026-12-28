@@ -1,8 +1,11 @@
 import { describe, expect, it } from 'vitest'
 import { z } from 'zod'
+import {
+  customField,
+  customFieldInput,
+} from '@/features/emulators/custom-field-definitions/tests/fixtures'
 import { CustomFieldType } from '@orm'
 import { FieldFormSchema, type FieldFormValues, toFieldFormValues } from './field-form'
-import { customField, customFieldInput } from '../../tests/fixtures'
 
 function parse(overrides: Partial<FieldFormValues> = {}) {
   return FieldFormSchema.safeParse({ ...toFieldFormValues(customField()), ...overrides })

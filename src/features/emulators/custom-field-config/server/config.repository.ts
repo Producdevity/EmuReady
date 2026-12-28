@@ -1,14 +1,17 @@
 import { randomUUID } from 'node:crypto'
-import { TRPCError } from '@trpc/server'
-import { AppError, ResourceError } from '@/lib/errors'
 import {
+  type ConfigField,
+  type CustomFieldConfig,
+} from '@/features/emulators/custom-field-config/shared/config.schemas'
+import { AppError, DomainError, ResourceError } from '@/lib/errors'
+import {
+  isTransactionClient,
   PrismaRepository,
   type PrismaRepositoryClient,
 } from '@/server/persistence/prisma.repository'
 import { isPrismaError, PRISMA_ERROR_CODES } from '@/server/utils/prisma-errors'
 import { CustomFieldType, Prisma } from '@orm/client'
 import { CONFIG_EMULATOR_SELECT } from './persistence/config.prisma'
-import { type ConfigField, type CustomFieldConfig } from '../shared/config.schemas'
 
 export class CustomFieldConfigRepository extends PrismaRepository {
   constructor(prisma: PrismaRepositoryClient) {
@@ -25,7 +28,7 @@ export class CustomFieldConfigRepository extends PrismaRepository {
   async transaction<T>(
     operation: (repository: CustomFieldConfigRepository) => Promise<T>,
   ): Promise<T> {
-    if (!('$transaction' in this.prisma)) return operation(this)
+    if (isTransactionClient(this.prisma)) return operation(this)
     try {
       return await this.prisma.$transaction(
         (tx) => operation(new CustomFieldConfigRepository(tx)),
@@ -35,7 +38,7 @@ export class CustomFieldConfigRepository extends PrismaRepository {
         },
       )
     } catch (error) {
-      if (error instanceof TRPCError) throw error
+      if (error instanceof DomainError) throw error
       if (isPrismaError(error, PRISMA_ERROR_CODES.TRANSACTION_FAILED)) {
         return AppError.conflict('The configuration changed while saving. Reload it and try again.')
       }

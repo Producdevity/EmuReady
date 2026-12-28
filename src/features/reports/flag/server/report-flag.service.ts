@@ -1,3 +1,4 @@
+import { type FlagPageQuery } from '@/features/reports/flag/shared/report-flag.schemas'
 import { refreshReportCaches } from '@/features/reports/server/report-caches'
 import {
   reportDetailWhere,
@@ -29,7 +30,6 @@ import {
 } from './persistence/report-flag.prisma'
 import { type FlagModerationRecord, type ReportFlagStore } from './report-flag.store'
 import { HandheldFlagStore, PcFlagStore } from './report-flag.stores'
-import { type FlagPageQuery } from '../shared/report-flag.schemas'
 
 export interface FlagRejection {
   reportType: ListingType

@@ -133,4 +133,23 @@ describe('Switch catalog loading', () => {
     expect(fetchMock).toHaveBeenCalledTimes(2)
     expect(results[0]?.titleId).toBe(games[0].program_id)
   })
+
+  it('skips an odd entry and keeps the rest', async () => {
+    const odd = [null, { program_id: 1, name: 'Number' }, { program_id: '0100', name: null }]
+    fetchMock.mockResolvedValue(Response.json([...odd, ...games]))
+    const catalog = await import('./switchGameSearch')
+
+    expect((await catalog.findTitleIdForGameName('Test Adventure'))[0]?.titleId).toBe(
+      games[0].program_id,
+    )
+    expect((await catalog.getSwitchGamesStats()).totalGames).toBe(1)
+  })
+
+  it('rejects a catalog without any valid entry', async () => {
+    vi.spyOn(console, 'error').mockImplementation(() => {})
+    fetchMock.mockResolvedValue(Response.json([{ id: 'renamed', title: 'Test Adventure' }]))
+    const catalog = await import('./switchGameSearch')
+
+    await expect(catalog.refreshSwitchGamesData()).rejects.toThrow('no valid entries')
+  })
 })

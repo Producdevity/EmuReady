@@ -3,11 +3,14 @@
 import { Copy, FileJson, Save } from 'lucide-react'
 import { useState } from 'react'
 import { Button, Modal, TextArea, useConfirmDialog } from '@/components/ui'
+import {
+  parseConfigJson,
+  type CustomFieldConfigSnapshot,
+} from '@/features/emulators/custom-field-config/shared/config.schemas'
 import { api } from '@/lib/api'
 import toast from '@/lib/toast'
 import { copyToClipboard } from '@/utils/copyToClipboard'
 import getErrorMessage from '@/utils/getErrorMessage'
-import { parseConfigJson, type CustomFieldConfigSnapshot } from '../../shared/config.schemas'
 
 interface Props {
   emulator: { id: string; name: string }

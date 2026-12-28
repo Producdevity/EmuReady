@@ -5,7 +5,7 @@ const imageUrlSchema = z
   .string()
   .transform((val) => val.trim())
   .refine((val) => !getGameImageUrlValidationError(val), {
-    message: 'Must be a valid HTTPS image URL',
+    error: 'Must be a valid HTTPS image URL',
   })
   .transform((val) => val || null)
   .optional()

@@ -4,6 +4,7 @@ import {
   getAnsweredCustomFields,
   getCustomFieldFormValues,
   getSavedCustomFieldFormValues,
+  hasAnswerPerField,
   isCustomFieldValueEmpty,
   parseCustomFieldOptions,
 } from './custom-fields'
@@ -125,13 +126,16 @@ describe('getCustomFieldFormValues', () => {
       getCustomFieldFormValues([cache], [answer('cache', true), answer('cache', false)]),
     ).toEqual([answer('cache', false)])
   })
+})
 
-  it('ignores holes and entries without a field, as left by inputs that mounted first', () => {
-    const answers = [{ value: '' }, undefined, answer('cache', false)]
-    expect(getCustomFieldFormValues([version, cache], answers)).toEqual([
-      answer('version', null),
-      answer('cache', false),
-    ])
+describe('hasAnswerPerField', () => {
+  it('needs one answer per field, in the same order', () => {
+    const answers = [answer('version', null), answer('cache', true)]
+    expect(hasAnswerPerField([version, cache], answers)).toBe(true)
+    expect(hasAnswerPerField([cache, version], answers)).toBe(false)
+    expect(hasAnswerPerField([version, cache, scale], answers)).toBe(false)
+    expect(hasAnswerPerField([version], answers)).toBe(false)
+    expect(hasAnswerPerField([version], undefined)).toBe(false)
   })
 })
 

@@ -54,7 +54,7 @@ describe('handheld report core router', () => {
       developerVerification.verify.mockResolvedValue(verification)
       const { caller } = createCaller(Role.DEVELOPER)
 
-      const result = await caller.verifyListing({ listingId: LISTING_ID })
+      const result = await caller.verify({ reportId: LISTING_ID })
 
       expect(developerVerification.verify).toHaveBeenCalledWith({
         reportType: 'handheld',
@@ -64,7 +64,7 @@ describe('handheld report core router', () => {
       })
       expect(result).toEqual({
         id: 'verification-1',
-        listingId: LISTING_ID,
+        reportId: LISTING_ID,
         verifiedBy: USER_ID,
         verifiedAt: verification.verifiedAt,
         notes: null,
@@ -75,7 +75,7 @@ describe('handheld report core router', () => {
     it('requires the developer role', async () => {
       const { caller } = createCaller(Role.USER)
 
-      await expect(caller.verifyListing({ listingId: LISTING_ID })).rejects.toThrow()
+      await expect(caller.verify({ reportId: LISTING_ID })).rejects.toThrow()
       expect(developerVerification.verify).not.toHaveBeenCalled()
     })
 

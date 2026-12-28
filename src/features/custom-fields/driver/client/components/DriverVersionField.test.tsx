@@ -2,13 +2,13 @@ import { render, screen, waitFor } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
 import { useForm, useWatch } from 'react-hook-form'
 import { beforeEach, expect, it, vi } from 'vitest'
-import { createApiWrapper } from '@/test/api'
-import DriverVersionField from './DriverVersionField'
 import {
   type DriverRelease,
   type DriverVersionsPage,
   type SearchDriverVersionsInput,
-} from '../../shared/driver-version.schemas'
+} from '@/features/custom-fields/driver/shared/driver-version.schemas'
+import { createApiWrapper } from '@/test/api'
+import DriverVersionField from './DriverVersionField'
 
 const submit = vi.fn()
 const search = vi.fn<(input: SearchDriverVersionsInput) => Promise<DriverVersionsPage>>()
@@ -152,7 +152,7 @@ it.each([
   search.mockResolvedValue({ ...page([]), ...problem })
   const user = mount()
   await user.click(getField())
-  expect(await screen.findByText(/Type the name of your driver/)).toBeInTheDocument()
+  expect(await screen.findByText(/type its name/)).toBeInTheDocument()
   expect(screen.queryByText(/GitHub API said no/)).not.toBeInTheDocument()
 })
 

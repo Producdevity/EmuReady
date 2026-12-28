@@ -1,16 +1,22 @@
 import axios, { isAxiosError } from 'axios'
 import { LRUCache } from 'lru-cache'
 import { CACHE_DURATIONS } from '@/data/constants'
-import { logger } from '@/lib/logger'
-import getErrorMessage from '@/utils/getErrorMessage'
-import { DRIVER_SOURCES, type DriverSource } from './driver-sources'
 import {
   GameNativeManifestSchema,
   type GitHubReleases,
   GitHubReleasesSchema,
-} from '../shared/driver-source.schemas'
-import { buildDriverValue, getDriverFilename } from '../shared/driver-version'
-import { type DriverRelease, type DriverVersions } from '../shared/driver-version.schemas'
+} from '@/features/custom-fields/driver/shared/driver-source.schemas'
+import {
+  buildDriverValue,
+  getDriverFilename,
+} from '@/features/custom-fields/driver/shared/driver-version'
+import {
+  type DriverRelease,
+  type DriverVersions,
+} from '@/features/custom-fields/driver/shared/driver-version.schemas'
+import { logger } from '@/lib/logger'
+import getErrorMessage from '@/utils/getErrorMessage'
+import { DRIVER_SOURCES, type DriverSource } from './driver-sources'
 
 const GITHUB_API_URL = 'https://api.github.com/repos'
 const RELEASES_PER_PAGE = 100

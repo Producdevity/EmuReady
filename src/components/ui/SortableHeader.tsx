@@ -4,16 +4,16 @@ import { ChevronUp, ChevronDown } from 'lucide-react'
 import { Prisma } from '@orm'
 import type { SortDirection } from '@/types/api'
 
-interface Props {
+interface Props<TField extends string> {
   label: string
-  field: string
+  field: TField
   currentSortField: string | null
   currentSortDirection: SortDirection | null
-  onSort: (field: string) => void
+  onSort: (field: TField) => void
   className?: string
 }
 
-export function SortableHeader(props: Props) {
+export function SortableHeader<TField extends string>(props: Props<TField>) {
   const isActive = props.currentSortField === props.field
 
   return (

@@ -96,7 +96,7 @@ async function answerRequiredBooleanFields(page: Page) {
   for (const field of await fields.all()) await field.locator('label').last().click()
 }
 
-async function fillAllRequiredCustomFields(page: Page) {
+export async function fillAllRequiredCustomFields(page: Page) {
   await fillEmptySelects(page)
   await fillRequiredPickers(page)
   await fillEmptyTextInputs(page)

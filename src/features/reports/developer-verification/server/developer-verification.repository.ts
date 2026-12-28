@@ -178,7 +178,7 @@ export class DeveloperVerificationRepository extends PrismaWriteRepository<Listi
   }
 
   async recordVerified(target: VerificationTarget): Promise<void> {
-    await recordDeveloperVerified(this.prisma, {
+    await recordDeveloperVerified(this.requireTransaction(), {
       reportType: target.reportType,
       reportId: target.reportId,
       actorId: target.developerId,

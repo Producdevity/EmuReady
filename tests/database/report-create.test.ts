@@ -122,3 +122,53 @@ describe.each(endpoints)('creating a report: $name', (endpoint) => {
     expect(await endpoint.countBy(author.id)).toBe(2)
   })
 })
+
+const CLEARED = { notes: null, customFieldValues: null }
+
+const kinds = [
+  {
+    kind: 'handheld',
+    create: async (user: User) => {
+      const input = { ...(await handheldInput()), ...CLEARED }
+      const { id } = await handheldRouter.createCaller(context(user)).create(input)
+      return db.listing.findUniqueOrThrow({ where: { id }, include: { customFieldValues: true } })
+    },
+    clear: async (user: User, id: string, performanceId: number) => {
+      await handheldRouter.createCaller(context(user)).update({ id, performanceId, ...CLEARED })
+      return db.listing.findUniqueOrThrow({ where: { id } })
+    },
+    setNotes: (id: string) => db.listing.update({ where: { id }, data: { notes: 'Old notes' } }),
+  },
+  {
+    kind: 'pc',
+    create: async (user: User) => {
+      const input = { ...(await pcInput()), gpuId: null, ...CLEARED }
+      const { id } = await pcRouter.createCaller(context(user)).create(input)
+      return db.pcListing.findUniqueOrThrow({ where: { id }, include: { customFieldValues: true } })
+    },
+    clear: async (user: User, id: string, performanceId: number) => {
+      const system = { memorySize: 32, os: PcOs.WINDOWS, osVersion: '11' }
+      await pcRouter
+        .createCaller(context(user))
+        .update({ id, performanceId, ...system, ...CLEARED })
+      return db.pcListing.findUniqueOrThrow({ where: { id } })
+    },
+    setNotes: (id: string) => db.pcListing.update({ where: { id }, data: { notes: 'Old notes' } }),
+  },
+]
+
+describe.each(kinds)('empty fields of a $kind report', (kind) => {
+  it('creates a report from null notes and settings', async () => {
+    const author = await fixtures.createUser({ role: Role.AUTHOR })
+
+    expect(await kind.create(author)).toMatchObject({ notes: null, customFieldValues: [] })
+  })
+
+  it('clears the notes when an edit sends null', async () => {
+    const author = await fixtures.createUser({ role: Role.AUTHOR })
+    const report = await kind.create(author)
+    await kind.setNotes(report.id)
+
+    expect(await kind.clear(author, report.id, report.performanceId)).toMatchObject({ notes: null })
+  })
+})

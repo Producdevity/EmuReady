@@ -6,7 +6,7 @@ import type {
   GpuSortField,
   MobileGetGpusInput,
   MobilePcListingGpusInput,
-} from '../../shared/gpu.types'
+} from '@/features/hardware/gpu/shared/gpu.types'
 
 type GpuOrderByFactory = (direction: Prisma.SortOrder) => Prisma.GpuOrderByWithRelationInput[]
 

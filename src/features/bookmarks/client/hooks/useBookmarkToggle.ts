@@ -4,123 +4,58 @@ import { useState } from 'react'
 import { STALE_TIMES } from '@/data/constants'
 import { api } from '@/lib/api'
 import toast from '@/lib/toast'
+import { type ListingType } from '@/schemas/common'
 import getErrorMessage from '@/utils/getErrorMessage'
 import { type BookmarkStatus } from './useBulkBookmarkStatuses'
 
-interface ListingBookmarkConfig {
-  type: 'listing'
-  listingId: string
+export interface BookmarkedReport {
+  reportType: ListingType
+  reportId: string
 }
 
-interface PcListingBookmarkConfig {
-  type: 'pcListing'
-  pcListingId: string
-}
-
-export type BookmarkConfig = ListingBookmarkConfig | PcListingBookmarkConfig
-
-export function useBookmarkToggle(config: BookmarkConfig, status?: BookmarkStatus) {
+export function useBookmarkToggle(report: BookmarkedReport, status?: BookmarkStatus) {
   const { user } = useUser()
   const utils = api.useUtils()
   const [optimisticBookmarked, setOptimisticBookmarked] = useState<boolean | null>(null)
 
-  const reportId = config.type === 'listing' ? config.listingId : config.pcListingId
-  const identity = `${config.type}:${reportId}`
+  const { reportType, reportId } = report
+  const identity = `${reportType}:${reportId}`
   const [previousIdentity, setPreviousIdentity] = useState(identity)
   if (previousIdentity !== identity) {
     setPreviousIdentity(identity)
     setOptimisticBookmarked(null)
   }
 
-  const isListing = config.type === 'listing'
-
-  const listingStatusQuery = api.bookmarks.isBookmarked.useQuery(
-    user && isListing && !status ? { listingId: config.listingId } : skipToken,
+  const statusQuery = api.bookmarks.isBookmarked.useQuery(
+    user && !status ? { reportType, reportId } : skipToken,
     { staleTime: STALE_TIMES.USER_ACTION },
   )
-
-  const pcListingStatusQuery = api.bookmarks.isPcBookmarked.useQuery(
-    user && !isListing && !status ? { pcListingId: config.pcListingId } : skipToken,
-    { staleTime: STALE_TIMES.USER_ACTION },
-  )
-
-  const statusQuery = isListing ? listingStatusQuery : pcListingStatusQuery
 
   const resetOptimistic = () => setOptimisticBookmarked(null)
-  const onError = (error: unknown) => {
-    resetOptimistic()
-    toast.error(getErrorMessage(error))
+  const mutationOptions = {
+    onSuccess: async () => {
+      await Promise.all([
+        utils.bookmarks.isBookmarked.invalidate({ reportType, reportId }),
+        utils.bookmarks.getBulkStatuses.invalidate({ reportType }),
+      ])
+      resetOptimistic()
+      const list =
+        reportType === 'handheld'
+          ? utils.bookmarks.getListingBookmarks
+          : utils.bookmarks.getPcListingBookmarks
+      await Promise.all([list.invalidate(), utils.bookmarks.getCounts.invalidate()])
+    },
+    onError: (error: unknown) => {
+      resetOptimistic()
+      toast.error(getErrorMessage(error))
+    },
   }
-
-  async function refreshListingStatuses() {
-    if (config.type !== 'listing') return
-    await Promise.all([
-      utils.bookmarks.isBookmarked.invalidate({ listingId: config.listingId }),
-      utils.bookmarks.getBulkListingBookmarkStatuses.invalidate(),
-    ])
-  }
-
-  async function refreshPcListingStatuses() {
-    if (config.type !== 'pcListing') return
-    await Promise.all([
-      utils.bookmarks.isPcBookmarked.invalidate({ pcListingId: config.pcListingId }),
-      utils.bookmarks.getBulkPcListingBookmarkStatuses.invalidate(),
-    ])
-  }
-
-  const bookmarkMutation = api.bookmarks.bookmark.useMutation({
-    onSuccess: async () => {
-      await refreshListingStatuses()
-      resetOptimistic()
-      await Promise.all([
-        utils.bookmarks.getListingBookmarks.invalidate(),
-        utils.bookmarks.getCounts.invalidate(),
-      ])
-    },
-    onError,
-  })
-
-  const unbookmarkMutation = api.bookmarks.unbookmark.useMutation({
-    onSuccess: async () => {
-      await refreshListingStatuses()
-      resetOptimistic()
-      await Promise.all([
-        utils.bookmarks.getListingBookmarks.invalidate(),
-        utils.bookmarks.getCounts.invalidate(),
-      ])
-    },
-    onError,
-  })
-
-  const pcBookmarkMutation = api.bookmarks.pcBookmark.useMutation({
-    onSuccess: async () => {
-      await refreshPcListingStatuses()
-      resetOptimistic()
-      await Promise.all([
-        utils.bookmarks.getPcListingBookmarks.invalidate(),
-        utils.bookmarks.getCounts.invalidate(),
-      ])
-    },
-    onError,
-  })
-
-  const pcUnbookmarkMutation = api.bookmarks.pcUnbookmark.useMutation({
-    onSuccess: async () => {
-      await refreshPcListingStatuses()
-      resetOptimistic()
-      await Promise.all([
-        utils.bookmarks.getPcListingBookmarks.invalidate(),
-        utils.bookmarks.getCounts.invalidate(),
-      ])
-    },
-    onError,
-  })
+  const bookmarkMutation = api.bookmarks.bookmark.useMutation(mutationOptions)
+  const unbookmarkMutation = api.bookmarks.unbookmark.useMutation(mutationOptions)
 
   const isBookmarked =
     optimisticBookmarked ?? status?.isBookmarked ?? statusQuery.data?.isBookmarked ?? false
-  const isPending = isListing
-    ? bookmarkMutation.isPending || unbookmarkMutation.isPending
-    : pcBookmarkMutation.isPending || pcUnbookmarkMutation.isPending
+  const isPending = bookmarkMutation.isPending || unbookmarkMutation.isPending
 
   const isStatusPending = status?.isPending ?? (statusQuery.isPending || statusQuery.isFetching)
   const isStatusError = status?.isError ?? statusQuery.isError
@@ -130,19 +65,8 @@ export function useBookmarkToggle(config: BookmarkConfig, status?: BookmarkStatu
 
     setOptimisticBookmarked(!isBookmarked)
 
-    if (isListing) {
-      if (isBookmarked) {
-        unbookmarkMutation.mutate({ listingId: config.listingId })
-      } else {
-        bookmarkMutation.mutate({ listingId: config.listingId })
-      }
-    } else {
-      if (isBookmarked) {
-        pcUnbookmarkMutation.mutate({ pcListingId: config.pcListingId })
-      } else {
-        pcBookmarkMutation.mutate({ pcListingId: config.pcListingId })
-      }
-    }
+    const mutation = isBookmarked ? unbookmarkMutation : bookmarkMutation
+    mutation.mutate({ reportType, reportId })
   }
 
   return {

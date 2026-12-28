@@ -1,9 +1,9 @@
 import { fireEvent, render, screen } from '@testing-library/react'
 import { describe, expect, it, vi } from 'vitest'
-import BrandModal from '../brands/components/BrandModal'
-import PerformanceScaleModal from '../performance/components/PerformanceScaleModal'
-import SocModal from '../socs/components/SocModal'
-import SystemModal from '../systems/components/SystemModal'
+import BrandModal from '@/app/admin/brands/components/BrandModal'
+import PerformanceScaleModal from '@/app/admin/performance/components/PerformanceScaleModal'
+import SocModal from '@/app/admin/socs/components/SocModal'
+import SystemModal from '@/app/admin/systems/components/SystemModal'
 
 vi.mock('@/lib/api', () => {
   const mutation = () => ({ mutateAsync: vi.fn(), isPending: false })

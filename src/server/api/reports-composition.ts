@@ -61,6 +61,10 @@ export function pcReportComments(prisma: PrismaClient) {
   return createReportCommentService(prisma, 'pc', createUserBlockService(prisma))
 }
 
+export function reportComments(prisma: PrismaClient, reportType: ListingType) {
+  return reportType === 'handheld' ? handheldReportComments(prisma) : pcReportComments(prisma)
+}
+
 function reconcileRejectionTrust(tx: Prisma.TransactionClient, rejection: FlagRejection) {
   return new ApprovalTrustService(new ApprovalTrustRepository(tx)).reconcile({
     ...rejection,

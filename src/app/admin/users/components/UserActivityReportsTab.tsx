@@ -4,6 +4,7 @@ import { Flag, Monitor, Smartphone } from 'lucide-react'
 import Link from 'next/link'
 import { Badge, LocalizedDate, Pagination, Select, type SelectChoice } from '@/components/ui'
 import { type BadgeVariant } from '@/components/ui/Badge'
+import { reportHref } from '@/data/report-kinds'
 import { cn } from '@/lib/utils'
 import { type RouterOutput } from '@/types/trpc'
 import { formatCountLabel } from '@/utils/text'
@@ -89,11 +90,7 @@ function UserActivityReportsTab(props: Props) {
                   <div className="min-w-0">
                     <div className="flex items-center gap-2 flex-wrap">
                       <Link
-                        href={
-                          report.listingType === 'handheld'
-                            ? `/listings/${report.listingId}`
-                            : `/pc-listings/${report.listingId}`
-                        }
+                        href={reportHref(report.listingType, report.listingId)}
                         className="text-sm font-medium text-blue-600 dark:text-blue-400 hover:underline truncate"
                       >
                         {report.gameTitle}

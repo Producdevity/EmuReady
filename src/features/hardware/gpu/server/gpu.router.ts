@@ -1,7 +1,3 @@
-import { MutationSuccessSchema } from '@/schemas/common'
-import { createTRPCRouter, protectedProcedure, publicProcedure } from '@/server/api/trpc'
-import { createActorFromSession } from '@/server/auth/actor'
-import { createGpuService } from './gpu.service'
 import {
   CreateGpuSchema,
   DeleteGpuSchema,
@@ -15,7 +11,11 @@ import {
   GpuStatsSchema,
   GpusByIdsResponseSchema,
   UpdateGpuSchema,
-} from '../shared/gpu.schemas'
+} from '@/features/hardware/gpu/shared/gpu.schemas'
+import { MutationSuccessSchema } from '@/schemas/common'
+import { createTRPCRouter, protectedProcedure, publicProcedure } from '@/server/api/trpc'
+import { createActorFromSession } from '@/server/auth/actor'
+import { createGpuService } from './gpu.service'
 
 export const gpuRouter = createTRPCRouter({
   get: publicProcedure

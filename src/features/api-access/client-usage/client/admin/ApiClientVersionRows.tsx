@@ -20,7 +20,7 @@ export function ApiClientVersionRows(props: Props) {
     return (
       <UsageMessageRow
         level="version"
-        message={versionsQuery.isError ? 'Versions could not load.' : 'Loading versions...'}
+        message={versionsQuery.isError ? "Couldn't load the versions." : 'Loading versions...'}
       />
     )
   }

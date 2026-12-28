@@ -1,11 +1,11 @@
 import { z } from 'zod'
-import { CustomFieldType } from '@orm'
 import {
   CustomFieldAttributesSchema,
   CustomFieldLabelSchema,
   CustomFieldNameSchema,
   validateCustomFieldAttributes,
-} from '../../shared/custom-field-attributes.schemas'
+} from '@/features/emulators/shared/custom-field-attributes.schemas'
+import { CustomFieldType } from '@orm'
 
 const FieldInputSchema = CustomFieldAttributesSchema.extend({
   name: CustomFieldNameSchema,

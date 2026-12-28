@@ -72,7 +72,7 @@ export default function EditEmulatorClientPage(props: Props) {
         message={
           isNotFound
             ? 'The emulator you are trying to edit was not found or is no longer available.'
-            : 'The emulator data could not be loaded. Please try again.'
+            : "Couldn't load the emulator data. Please try again."
         }
         onRetry={() => void emulatorsQuery.refetch()}
       />
@@ -83,7 +83,7 @@ export default function EditEmulatorClientPage(props: Props) {
     return (
       <AdminErrorState
         title="Unable to load systems"
-        message="The system list could not be loaded. Please try again."
+        message="Couldn't load the system list. Please try again."
         onRetry={() => void systemsQuery.refetch()}
       />
     )
@@ -103,7 +103,7 @@ export default function EditEmulatorClientPage(props: Props) {
     return (
       <AdminErrorState
         title="Unable to load systems"
-        message="The system list could not be loaded. Please try again."
+        message="Couldn't load the system list. Please try again."
         onRetry={() => window.location.reload()}
       />
     )

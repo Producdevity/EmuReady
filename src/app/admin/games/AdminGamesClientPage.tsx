@@ -3,8 +3,9 @@
 import { useUser } from '@clerk/nextjs'
 import Link from 'next/link'
 import { useState } from 'react'
-import { isEmpty, isNullish } from 'remeda'
-import ImageIndicators from '@/app/admin/components/ImageIndicators'
+import { isEmpty } from 'remeda'
+import { z } from 'zod'
+import { GameThumbnail } from '@/app/admin/games/components/GameThumbnail'
 import { ImagePreviewModal } from '@/app/admin/games/components/ImagePreviewModal'
 import {
   AdminPageLayout,
@@ -20,7 +21,6 @@ import {
   Button,
   DeleteButton,
   EditButton,
-  ImageRenderer,
   LoadingSpinner,
   Pagination,
   RejectButton,
@@ -41,16 +41,14 @@ import { useAdminTable, useAdminFilters } from '@/hooks/admin'
 import { api } from '@/lib/api'
 import { logger } from '@/lib/logger'
 import toast from '@/lib/toast'
+import { GameSortField } from '@/schemas/game'
 import { type RouterOutput, type RouterInput } from '@/types/trpc'
-import { type Nullable } from '@/types/utils'
 import getErrorMessage from '@/utils/getErrorMessage'
-import getGameImageUrl from '@/utils/images/getGameImageUrl'
 import { hasPermission, PERMISSIONS } from '@/utils/permission-system'
 import { truncateText } from '@/utils/text'
 import { ApprovalStatus } from '@orm'
 
-type Game = RouterOutput['games']['get']['games'][number]
-type GameSortField = 'title' | 'system.name' | 'listingsCount' | 'submittedAt' | 'status'
+export type Game = RouterOutput['games']['get']['games'][number]
 
 const STATUS_OPTIONS: SelectChoice<ApprovalStatus | ''>[] = [
   { value: '', label: 'All Status' },
@@ -58,6 +56,11 @@ const STATUS_OPTIONS: SelectChoice<ApprovalStatus | ''>[] = [
   { value: ApprovalStatus.PENDING, label: 'Pending' },
   { value: ApprovalStatus.REJECTED, label: 'Rejected' },
 ]
+
+const FiltersSchema = z.object({
+  systemId: z.string().catch(''),
+  status: z.enum(ApprovalStatus).nullable().catch(null),
+})
 
 const GAMES_COLUMNS: ColumnDefinition[] = [
   { key: 'game', label: 'Game', defaultVisible: true },
@@ -70,36 +73,6 @@ const GAMES_COLUMNS: ColumnDefinition[] = [
   { key: 'actions', label: 'Actions', alwaysVisible: true },
 ]
 
-interface Props {
-  game: Game
-  onClick: (game: Game) => void
-}
-
-function GameThumbnail(props: Props) {
-  return (
-    <div className="flex-shrink-0 h-16 w-16 flex justify-center items-center relative">
-      <button
-        type="button"
-        onClick={() => props.onClick(props.game)}
-        className="group relative block"
-      >
-        <ImageRenderer
-          src={getGameImageUrl(props.game)}
-          alt={props.game.title}
-          width={64}
-          height={64}
-          className="rounded-md object-cover max-h-16 cursor-pointer hover:opacity-80 transition-opacity"
-          style={{ width: 'auto', height: 'auto' }}
-          unoptimized
-        />
-        <div className="absolute -bottom-1 -right-1">
-          <ImageIndicators game={props.game} />
-        </div>
-      </button>
-    </div>
-  )
-}
-
 function AdminGamesClientPage() {
   const [isImagePreviewOpen, setIsImagePreviewOpen] = useState(false)
   const [selectedGameForImagePreview, setSelectedGameForImagePreview] = useState<Game | null>(null)
@@ -107,27 +80,8 @@ function AdminGamesClientPage() {
   const [processingAction, setProcessingAction] = useState<'approve' | 'reject' | null>(null)
   const confirm = useConfirmDialog()
 
-  const table = useAdminTable<GameSortField>({ defaultLimit: 20 })
-  const { filters, setFilter, clearAll } = useAdminFilters<{
-    systemId: string
-    status: Nullable<ApprovalStatus>
-  }>(table, {
-    systemId: {
-      parse: (s) => s || '',
-      serialize: (v) => v || '',
-      defaultValue: '',
-    },
-    status: {
-      parse: (s) =>
-        s === ApprovalStatus.APPROVED ||
-        s === ApprovalStatus.PENDING ||
-        s === ApprovalStatus.REJECTED
-          ? s
-          : null,
-      serialize: (v) => v ?? '',
-      defaultValue: null,
-    },
-  })
+  const table = useAdminTable({ sortFields: GameSortField.options, defaultLimit: 20 })
+  const { filters, setFilter, clearAll } = useAdminFilters(table, FiltersSchema)
 
   const columnVisibility = useColumnVisibility(GAMES_COLUMNS, {
     storageKey: storageKeys.columnVisibility.adminGames,
@@ -139,13 +93,13 @@ function AdminGamesClientPage() {
 
   const systemsQuery = api.systems.get.useQuery()
   const gamesQuery = api.games.get.useQuery({
-    search: isEmpty(table.search) ? null : table.search,
+    search: isEmpty(table.debouncedSearch) ? null : table.debouncedSearch,
     systemId: isEmpty(filters.systemId) ? null : filters.systemId,
     page: table.page,
     limit: table.limit,
     sortField: table.sortField ?? null,
     sortDirection: table.sortDirection ?? null,
-    status: isNullish(filters.status) ? null : filters.status,
+    status: filters.status,
     listingFilter: 'all',
   })
 

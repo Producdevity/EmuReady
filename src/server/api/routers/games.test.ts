@@ -14,6 +14,7 @@ const mocks = vi.hoisted(() => ({
   db: {},
   spamCheck: vi.fn().mockResolvedValue(undefined),
   gameStatsCacheDelete: vi.fn(),
+  browsedGamesCacheClear: vi.fn(),
 }))
 
 vi.mock('@/server/db', () => ({ prisma: mocks.db }))
@@ -26,6 +27,7 @@ vi.mock('@/server/utils/spam-check', () => ({
 
 vi.mock('@/server/utils/cache', () => ({
   gameStatsCache: { delete: mocks.gameStatsCacheDelete, get: vi.fn(), set: vi.fn() },
+  browsedGamesCache: { clear: mocks.browsedGamesCacheClear },
 }))
 
 vi.mock('@/server/cache/invalidation', () => ({
@@ -184,6 +186,7 @@ describe('games router', () => {
       })
 
       expect(withdrawGameFromPublicCaches).toHaveBeenCalledWith(GAME_ID)
+      expect(mocks.browsedGamesCacheClear).toHaveBeenCalledOnce()
       expect(invalidateGame).not.toHaveBeenCalled()
       expect(revalidateByTag).not.toHaveBeenCalledWith(`game-${GAME_ID}`)
     })

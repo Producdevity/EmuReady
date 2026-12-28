@@ -1,8 +1,8 @@
 import { fireEvent, render, screen, waitFor } from '@testing-library/react'
 import { describe, expect, it, vi } from 'vitest'
 import { ConfirmDialogProvider } from '@/components/ui'
+import { TARGET_ID } from '@/features/emulators/custom-field-config/tests/fixtures'
 import { CustomFieldConfigEditor } from './CustomFieldConfigEditor'
-import { TARGET_ID } from '../../tests/fixtures'
 
 vi.mock('@/lib/api', () => ({
   api: {

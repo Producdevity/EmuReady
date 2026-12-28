@@ -30,14 +30,13 @@ import { useAdminTable } from '@/hooks/admin'
 import { api } from '@/lib/api'
 import { RolePermissionMatrix } from '@/lib/dynamic-imports'
 import toast from '@/lib/toast'
+import { PermissionSortField } from '@/schemas/permission'
 import { type RouterInput } from '@/types/trpc'
 import { getPermissionCategoryBadgeVariant, getRoleVariant } from '@/utils/badge-colors'
 import getErrorMessage from '@/utils/getErrorMessage'
 import { hasPermission, PERMISSIONS } from '@/utils/permission-system'
 import { PermissionCategory } from '@orm'
 import PermissionModal from './components/PermissionModal'
-
-type PermissionSortField = 'label' | 'key' | 'category' | 'createdAt' | 'updatedAt'
 
 const PERMISSION_COLUMNS: ColumnDefinition[] = [
   { key: 'id', label: 'ID', defaultVisible: false },
@@ -60,7 +59,7 @@ const PERMISSION_CATEGORIES: SelectChoice<PermissionCategory | ''>[] = [
 ]
 
 function AdminPermissionsClientPage() {
-  const table = useAdminTable<PermissionSortField>({ defaultLimit: 50 })
+  const table = useAdminTable({ sortFields: PermissionSortField.options, defaultLimit: 50 })
   const confirm = useConfirmDialog()
   const utils = api.useUtils()
   const [selectedCategory, setSelectedCategory] = useState<PermissionCategory | ''>('')

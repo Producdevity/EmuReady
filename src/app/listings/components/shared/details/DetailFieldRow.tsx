@@ -2,13 +2,13 @@
 
 import { type ReactNode } from 'react'
 
-interface DetailFieldRowProps {
+interface Props {
   icon?: ReactNode
   label: ReactNode
   value: ReactNode
 }
 
-export function DetailFieldRow(props: DetailFieldRowProps) {
+export function DetailFieldRow(props: Props) {
   return (
     <div className="detail-field-grid grid w-full gap-y-1 grid-cols-1">
       {props.icon ? (

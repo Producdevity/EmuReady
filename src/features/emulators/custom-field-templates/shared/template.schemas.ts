@@ -1,11 +1,11 @@
 import { z } from 'zod'
-import { CustomFieldType } from '@orm'
 import {
   CustomFieldAttributesSchema,
   CustomFieldOptionSchema,
   normalizeRangeDefault,
   validateCustomFieldAttributes,
-} from '../../shared/custom-field-attributes.schemas'
+} from '@/features/emulators/shared/custom-field-attributes.schemas'
+import { CustomFieldType } from '@orm'
 
 const templateOptionSchema = CustomFieldOptionSchema.extend({
   value: z.string().trim().min(1).max(50),

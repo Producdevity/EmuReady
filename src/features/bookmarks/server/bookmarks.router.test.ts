@@ -143,18 +143,12 @@ describe.each(['handheld', 'pc'] as const)('%s bookmark transport', (variant) =>
   })
 
   it('uses the session owner for writes even when input includes another user', async () => {
-    if (variant === 'handheld') {
-      const input = { listingId: reportId, userId: reportId }
-      await expect(caller(true).bookmark(input)).resolves.toEqual({ success: true })
-      expect(mocks.listingBookmark.upsert).toHaveBeenCalledWith(
-        expect.objectContaining({ create: { userId, listingId: reportId } }),
-      )
-    } else {
-      const input = { pcListingId: reportId, userId: reportId }
-      await expect(caller(true).pcBookmark(input)).resolves.toEqual({ success: true })
-      expect(mocks.pcListingBookmark.upsert).toHaveBeenCalledWith(
-        expect.objectContaining({ create: { userId, pcListingId: reportId } }),
-      )
-    }
+    const input = { reportType: variant, reportId, userId: reportId }
+    await expect(caller(true).bookmark(input)).resolves.toEqual({ success: true })
+    const [model, created] =
+      variant === 'handheld'
+        ? [mocks.listingBookmark, { userId, listingId: reportId }]
+        : [mocks.pcListingBookmark, { userId, pcListingId: reportId }]
+    expect(model.upsert).toHaveBeenCalledWith(expect.objectContaining({ create: created }))
   })
 })

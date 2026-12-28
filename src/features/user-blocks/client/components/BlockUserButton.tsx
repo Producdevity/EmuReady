@@ -2,7 +2,7 @@
 
 import { Ban, ShieldOff } from 'lucide-react'
 import { Button } from '@/components/ui'
-import { useUserBlockActions } from '../hooks/useUserBlockActions'
+import { useUserBlockActions } from '@/features/user-blocks/client/hooks/useUserBlockActions'
 
 interface Props {
   userId: string

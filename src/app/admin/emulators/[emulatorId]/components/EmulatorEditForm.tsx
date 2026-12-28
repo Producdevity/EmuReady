@@ -4,6 +4,9 @@ import { zodResolver } from '@hookform/resolvers/zod'
 import { motion } from 'framer-motion'
 import { Check, Save, X, ExternalLink } from 'lucide-react'
 import { useForm, useWatch } from 'react-hook-form'
+import updateEmulatorSchema, {
+  type UpdateEmulatorFormData,
+} from '@/app/admin/emulators/[emulatorId]/form-schemas/updateEmulatorSchema'
 import { EmulatorIcon, GitHubIcon } from '@/components/icons'
 import { Button, Input } from '@/components/ui'
 import { api } from '@/lib/api'
@@ -11,9 +14,6 @@ import { MarkdownEditor } from '@/lib/dynamic-imports'
 import toast from '@/lib/toast'
 import { type RouterOutput } from '@/types/trpc'
 import getErrorMessage from '@/utils/getErrorMessage'
-import updateEmulatorSchema, {
-  type UpdateEmulatorFormData,
-} from '../form-schemas/updateEmulatorSchema'
 
 type Emulator = NonNullable<RouterOutput['emulators']['byId']>
 

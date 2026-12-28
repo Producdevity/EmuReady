@@ -1,17 +1,17 @@
 import { createHash } from 'node:crypto'
-import { AppError } from '@/lib/errors'
-import { CustomFieldType } from '@orm'
-import { type ConfigEmulatorRecord } from './persistence/config.prisma'
-import {
-  parseStoredDefault,
-  supportsPlaceholder,
-} from '../../shared/custom-field-attributes.schemas'
 import {
   ConfigCategorySchema,
   ConfigFieldSchema,
   CustomFieldConfigSchema,
   type CustomFieldConfigSnapshot,
-} from '../shared/config.schemas'
+} from '@/features/emulators/custom-field-config/shared/config.schemas'
+import {
+  parseStoredDefault,
+  supportsPlaceholder,
+} from '@/features/emulators/shared/custom-field-attributes.schemas'
+import { AppError } from '@/lib/errors'
+import { CustomFieldType } from '@orm'
+import { type ConfigEmulatorRecord } from './persistence/config.prisma'
 
 type ConfigFieldRecord = ConfigEmulatorRecord['customFieldDefinitions'][number]
 

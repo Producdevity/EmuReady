@@ -178,6 +178,22 @@ describe.each(lists)('$route', ({ create, ids, showsOwnPending, showsWindowsGame
   })
 })
 
+describe.each(['get', 'getListings'] as const)('listings.%s by games', (route) => {
+  it('lists the reports of every given game and of no other', async () => {
+    const author = await fixtures.createUser()
+    const games = await Promise.all([0, 1, 2].map(() => fixtures.createGame()))
+    const reports = await Promise.all(
+      games.map((game) => createHandheld(game.id, { authorId: author.id })),
+    )
+    const [first, second] = games
+
+    const result = await handheld()[route]({ gameIds: [first.id, second.id] })
+
+    expect(idsOf(result.listings).sort()).toEqual([reports[0].id, reports[1].id].sort())
+    expect(result.pagination.total).toBe(2)
+  })
+})
+
 describe('page sizes', () => {
   async function gameWithReports(create: typeof createHandheld | typeof createPc, count: number) {
     const author = await fixtures.createUser()

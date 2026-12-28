@@ -1,9 +1,9 @@
 'use client'
 
-import { LinkIcon, UnlinkIcon } from 'lucide-react'
 import Link from 'next/link'
 import { useState } from 'react'
 import EmulatorModal from '@/app/admin/emulators/components/EmulatorModal'
+import { UrlIndicator } from '@/app/admin/emulators/components/UrlIndicator'
 import {
   AdminPageLayout,
   AdminSearchFilters,
@@ -23,7 +23,6 @@ import {
   QuickEditButton,
   SettingsButton,
   SortableHeader,
-  TableButton,
   useConfirmDialog,
 } from '@/components/ui'
 import storageKeys from '@/data/storageKeys'
@@ -31,16 +30,13 @@ import { type ColumnDefinition, useColumnVisibility, useEmulatorLogos } from '@/
 import { useAdminTable } from '@/hooks/admin'
 import { api } from '@/lib/api'
 import toast from '@/lib/toast'
+import { EmulatorSortField } from '@/schemas/emulator'
 import { type RouterInput, type RouterOutput } from '@/types/trpc'
-import { copyToClipboard } from '@/utils/copyToClipboard'
 import getErrorMessage from '@/utils/getErrorMessage'
-import { hasPermission, PERMISSIONS } from '@/utils/permission-system'
-import { hasRolePermission } from '@/utils/permissions'
+import { hasPermission, PERMISSIONS, roleIncludesRole } from '@/utils/permission-system'
 import { Role } from '@orm'
 
 type AdminEmulator = RouterOutput['emulators']['getForAdmin']['emulators'][number]
-
-type EmulatorSortField = 'name' | 'systemCount' | 'listingCount'
 
 const EMULATORS_COLUMNS: ColumnDefinition[] = [
   { key: 'name', label: 'Name', defaultVisible: true },
@@ -53,7 +49,7 @@ const EMULATORS_COLUMNS: ColumnDefinition[] = [
 ]
 
 function AdminEmulatorsClientPage() {
-  const table = useAdminTable<EmulatorSortField>({ defaultLimit: 20 })
+  const table = useAdminTable({ sortFields: EmulatorSortField.options, defaultLimit: 20 })
   const utils = api.useUtils()
   const emulatorLogos = useEmulatorLogos()
   const columnVisibility = useColumnVisibility(EMULATORS_COLUMNS, {
@@ -64,7 +60,7 @@ function AdminEmulatorsClientPage() {
   const currentUserRole = userQuery.data?.role
   const currentUserId = userQuery.data?.id
   const userPermissions = userQuery.data?.permissions
-  const isAdminOrHigher = hasRolePermission(currentUserRole, Role.ADMIN)
+  const isAdminOrHigher = roleIncludesRole(currentUserRole, Role.ADMIN)
   const isDeveloper = currentUserRole === Role.DEVELOPER
   const hasManageEmulatorsPermission = hasPermission(userPermissions, PERMISSIONS.MANAGE_EMULATORS)
   const hasManageCustomFieldsPermission = hasPermission(
@@ -78,7 +74,7 @@ function AdminEmulatorsClientPage() {
     enabled: canViewStatistics,
   })
   const emulatorsQuery = api.emulators.getForAdmin.useQuery({
-    search: table.search ?? undefined,
+    search: table.debouncedSearch || undefined,
     sortField: table.sortField ?? undefined,
     sortDirection: table.sortDirection ?? undefined,
     page: table.page,
@@ -384,23 +380,3 @@ function AdminEmulatorsClientPage() {
 }
 
 export default AdminEmulatorsClientPage
-
-function UrlIndicator(props: { url?: string | null; label: string }) {
-  const isPresent = Boolean(props.url)
-  const title = isPresent ? (props.url as string) : 'No URL'
-  const Icon = isPresent ? LinkIcon : UnlinkIcon
-
-  return (
-    <div className="inline-flex">
-      <TableButton
-        title={title}
-        icon={Icon}
-        color={isPresent ? 'blue' : 'gray'}
-        disabled={!isPresent}
-        onClick={() => {
-          if (props.url) copyToClipboard(props.url, props.label)
-        }}
-      />
-    </div>
-  )
-}

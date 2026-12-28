@@ -1,8 +1,8 @@
 import { getQueryKey } from '@trpc/react-query'
 import { type RemoteOptions, type SelectOption } from '@/components/ui/form/combobox/types'
+import { type GpuSummary } from '@/features/hardware/gpu/shared/gpu.types'
 import { api } from '@/lib/api'
 import { brandedName } from '@/utils/hardware-label'
-import { type GpuSummary } from '../../shared/gpu.types'
 
 export function toGpuOption(gpu: GpuSummary): SelectOption {
   return {

@@ -1,7 +1,7 @@
 import { type z } from 'zod'
+import { type ReportApprovalResultSchema } from '@/features/reports/approval/shared/report-approval.schemas'
 import { refreshReportCaches } from '@/features/reports/server/report-caches'
 import { type ReportApprovalRepository } from './report-approval.repository'
-import { type ReportApprovalResultSchema } from '../shared/report-approval.schemas'
 
 interface ApprovalEffectsInput {
   report: NonNullable<Awaited<ReturnType<ReportApprovalRepository['find']>>>

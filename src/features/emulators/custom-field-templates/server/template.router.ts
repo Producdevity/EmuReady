@@ -1,15 +1,18 @@
-import { MutationSuccessSchema } from '@/schemas/common'
-import { createTRPCRouter, adminProcedure, superAdminProcedure } from '@/server/api/trpc'
-import { createActorFromSession } from '@/server/auth/actor'
-import { createCustomFieldTemplateService } from './template.service'
-import { TemplateOutputSchema, ApplyTemplateOutputSchema } from '../shared/template-output.schemas'
+import {
+  TemplateOutputSchema,
+  ApplyTemplateOutputSchema,
+} from '@/features/emulators/custom-field-templates/shared/template-output.schemas'
 import {
   CreateCustomFieldTemplateSchema,
   UpdateCustomFieldTemplateSchema,
   GetCustomFieldTemplateByIdSchema,
   DeleteCustomFieldTemplateSchema,
   ApplyCustomFieldTemplateSchema,
-} from '../shared/template.schemas'
+} from '@/features/emulators/custom-field-templates/shared/template.schemas'
+import { MutationSuccessSchema } from '@/schemas/common'
+import { createTRPCRouter, adminProcedure, superAdminProcedure } from '@/server/api/trpc'
+import { createActorFromSession } from '@/server/auth/actor'
+import { createCustomFieldTemplateService } from './template.service'
 
 export const customFieldTemplateRouter = createTRPCRouter({
   get: adminProcedure

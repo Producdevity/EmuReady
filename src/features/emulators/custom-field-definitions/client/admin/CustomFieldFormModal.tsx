@@ -4,6 +4,12 @@ import { zodResolver } from '@hookform/resolvers/zod'
 import { Controller, FormProvider, useForm, useWatch } from 'react-hook-form'
 import { toSnakeCase } from 'remeda'
 import { Button, Checkbox, Input, Modal, Select } from '@/components/ui'
+import {
+  type CustomFieldInput,
+  type CustomFieldOutput,
+} from '@/features/emulators/custom-field-definitions/shared/definition.schemas'
+import { supportsPlaceholder } from '@/features/emulators/shared/custom-field-attributes.schemas'
+import { CUSTOM_FIELD_TYPE_OPTIONS } from '@/features/emulators/shared/custom-field-types'
 import { api } from '@/lib/api'
 import toast from '@/lib/toast'
 import { CustomFieldType } from '@orm'
@@ -12,9 +18,6 @@ import { FieldFormSchema, type FieldFormValues, toFieldFormValues } from './fiel
 import { FormField } from './FormField'
 import { OptionsEditor } from './OptionsEditor'
 import { RangeSettings } from './RangeSettings'
-import { supportsPlaceholder } from '../../../shared/custom-field-attributes.schemas'
-import { CUSTOM_FIELD_TYPE_OPTIONS } from '../../../shared/custom-field-types'
-import { type CustomFieldInput, type CustomFieldOutput } from '../../shared/definition.schemas'
 
 interface Props {
   emulatorId: string

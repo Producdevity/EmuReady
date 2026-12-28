@@ -1,3 +1,8 @@
+import { PrivacyRepository } from '@/features/social/server/privacy.repository'
+import {
+  PrivacySettingsSchema,
+  UpdatePrivacySchema,
+} from '@/features/social/shared/privacy.schemas'
 import { createUserSummaryService } from '@/features/users/server/user-summary.service'
 import { MobileOwnProfileOutputSchema } from '@/features/users/shared/user-output.schemas'
 import {
@@ -70,4 +75,15 @@ export const mobilePreferencesRouter = createMobileTRPCRouter({
       const repo = new UserPreferencesRepository(ctx.prisma)
       return repo.updateProfile(ctx.session.user.id, input)
     }),
+
+  privacy: mobileProtectedProcedure
+    .output(PrivacySettingsSchema)
+    .query(({ ctx }) => new PrivacyRepository(ctx.prisma).privacy(ctx.session.user.id)),
+
+  updatePrivacy: mobileProtectedProcedure
+    .input(UpdatePrivacySchema)
+    .output(PrivacySettingsSchema)
+    .mutation(({ ctx, input }) =>
+      new PrivacyRepository(ctx.prisma).updatePrivacy(ctx.session.user.id, input),
+    ),
 })

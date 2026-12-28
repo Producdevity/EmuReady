@@ -1,3 +1,4 @@
+import { isIncludedIn, keys } from 'remeda'
 import { Role, ApprovalStatus, type PrismaClient } from '@orm/client'
 import {
   createCustomFieldDefinitionCache,
@@ -13,7 +14,7 @@ function getRandomUniqueElements<T>(array: T[], count: number): T[] {
   return shuffled.slice(0, Math.min(count, array.length))
 }
 
-const sampleNotes = {
+export const sampleNotes = {
   Perfect: [
     'Runs flawlessly at full speed with no issues.',
     'Perfect emulation with enhanced graphics.',
@@ -72,7 +73,7 @@ const sampleNotes = {
   ],
 }
 
-const sampleComments = [
+export const sampleComments = [
   'Thanks for this report! Very helpful.',
   'I can confirm this works on my device too.',
   'Did you try adjusting the graphics settings?',
@@ -120,12 +121,11 @@ type SeedEmulator = { id: string; name: string; systems: { id: string }[] }
 type SeedPerformanceScale = { id: number; label: string }
 
 async function createVotesAndComments(prisma: PrismaClient, listingId: string, users: SeedUser[]) {
-  // Add some random votes (60% upvotes, 40% downvotes)
-  const votersCount = Math.floor(Math.random() * 8) + 2 // 2-9 voters
+  const votersCount = Math.floor(Math.random() * 8) + 2
   const voters = getRandomUniqueElements(users, votersCount)
 
   for (const voter of voters) {
-    const isUpvote = Math.random() > 0.4 // 60% chance of upvote
+    const isUpvote = Math.random() > 0.4
 
     await prisma.vote.create({
       data: {
@@ -136,9 +136,8 @@ async function createVotesAndComments(prisma: PrismaClient, listingId: string, u
     })
   }
 
-  // Add some random comments (30% chance per listing)
   if (Math.random() < 0.3) {
-    const commenterCount = Math.floor(Math.random() * 3) + 1 // 1-3 comments
+    const commenterCount = Math.floor(Math.random() * 3) + 1
     const commenters = getRandomUniqueElements(users, commenterCount)
 
     for (const commenter of commenters) {
@@ -149,7 +148,7 @@ async function createVotesAndComments(prisma: PrismaClient, listingId: string, u
           content,
           userId: commenter.id,
           listingId,
-          score: Math.floor(Math.random() * 10) - 2, // -2 to 7 score
+          score: Math.floor(Math.random() * 10) - 2,
         },
       })
     }
@@ -159,7 +158,6 @@ async function createVotesAndComments(prisma: PrismaClient, listingId: string, u
 async function listingsSeeder(prisma: PrismaClient) {
   console.info('🌱 Seeding listings with comprehensive test data...')
 
-  // Get all required data
   const users = await prisma.user.findMany()
   const adminUsers = users.filter(
     (user) => user.role === Role.ADMIN || user.role === Role.SUPER_ADMIN,
@@ -194,11 +192,9 @@ async function listingsSeeder(prisma: PrismaClient) {
   let totalCommentsCreated = 0
   let totalCustomFieldValuesSynced = 0
 
-  // Create 2 listings per device
   for (const device of devices) {
     console.info(`Creating listings for ${device.brand.name} ${device.modelName}...`)
 
-    // Find compatible games (games that have emulators supporting their system)
     const compatibleGames = games.filter((game) =>
       emulators.some((emulator) => emulator.systems.some((system) => system.id === game.systemId)),
     )
@@ -210,13 +206,11 @@ async function listingsSeeder(prisma: PrismaClient) {
       continue
     }
 
-    // Pick 2 different games for this device
     const selectedGames = getRandomUniqueElements(compatibleGames, 2)
 
     for (let i = 0; i < selectedGames.length; i++) {
       const game = selectedGames[i]
 
-      // Find compatible emulators for this game's system
       const compatibleEmulators = emulators.filter((emulator) =>
         emulator.systems.some((system) => system.id === game.systemId),
       )
@@ -230,17 +224,16 @@ async function listingsSeeder(prisma: PrismaClient) {
       const selectedPerformance = getRandomElement(performanceScales)
       const author = getRandomElement(users)
 
-      // Get sample notes for this performance level
-      const notesForLevel = sampleNotes[selectedPerformance.label as keyof typeof sampleNotes]
-      const notes = getRandomElement(notesForLevel)
+      const label = selectedPerformance.label
+      const notes = isIncludedIn(label, keys(sampleNotes))
+        ? getRandomElement(sampleNotes[label])
+        : null
 
-      // First listing per device: PENDING
-      // Second listing per device: APPROVED
       const isApproved = i === 1
       const processor = isApproved ? getRandomElement(adminUsers) : null
 
       const processedAt = isApproved
-        ? new Date(Date.now() - Math.floor(Math.random() * 30) * 24 * 60 * 60 * 1000) // Random date in last 30 days
+        ? new Date(Date.now() - Math.floor(Math.random() * 30) * 24 * 60 * 60 * 1000)
         : null
 
       const processedNotes =
@@ -275,7 +268,6 @@ async function listingsSeeder(prisma: PrismaClient) {
           totalListingsCreated,
         )
 
-        // Add votes and comments to this listing
         const votesBefore = await prisma.vote.count()
         const commentsBefore = await prisma.comment.count()
 

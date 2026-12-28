@@ -59,6 +59,7 @@ afterAll(async () => {
 
 interface Report {
   gameId: string
+  emulatorId?: string
   hardwareId: string
   performanceId: number
   status?: ApprovalStatus
@@ -83,6 +84,7 @@ const handheld = {
       { gameId: report.gameId, deviceId: report.hardwareId },
       {
         performanceId: report.performanceId,
+        emulatorId: report.emulatorId ?? catalog.emulator.id,
         status: report.status ?? ApprovalStatus.APPROVED,
         authorId: report.authorId === undefined ? author.id : report.authorId,
         ...(report.createdAt ? { createdAt: report.createdAt } : {}),
@@ -93,7 +95,7 @@ const handheld = {
   approve: (id: string) =>
     handheldAdmin
       .createCaller(sessionContext(moderator, [PERMISSIONS.APPROVE_LISTINGS]))
-      .approve({ listingId: id }),
+      .approve({ reportId: id }),
 }
 
 const pc = {
@@ -109,6 +111,7 @@ const pc = {
       { gameId: report.gameId, cpuId: report.hardwareId },
       {
         performanceId: report.performanceId,
+        emulatorId: report.emulatorId ?? catalog.emulator.id,
         status: report.status ?? ApprovalStatus.APPROVED,
         authorId: report.authorId === undefined ? author.id : report.authorId,
         ...(report.createdAt ? { createdAt: report.createdAt } : {}),
@@ -119,7 +122,7 @@ const pc = {
   approve: (id: string) =>
     pcAdmin
       .createCaller(sessionContext(moderator, [PERMISSIONS.APPROVE_LISTINGS]))
-      .approve({ pcListingId: id }),
+      .approve({ reportId: id }),
 }
 
 const kinds = [handheld, pc]
@@ -150,6 +153,12 @@ describe.each(kinds)('$kind report verdicts', (kind) => {
         rank: 2,
         reportCount: 2,
         latestReportAt: new Date('2026-11-02T00:00:00.000Z'),
+        bestEmulator: {
+          id: catalog.emulator.id,
+          name: catalog.emulator.name,
+          rank: 2,
+          reportCount: 2,
+        },
       },
     ])
   })
@@ -202,6 +211,32 @@ describe.each(kinds)('$kind report verdicts', (kind) => {
       { scope: 'all', rank: 2, reportCount: 3 },
       { scope: 'all', rank: 5, reportCount: 1 },
       { scope: null, rank: null, reportCount: 0 },
+    ])
+  })
+
+  it('names the best emulator of each game', async () => {
+    const { exact } = await kind.hardware()
+    const { emulator: other } = await fixtures.createReportCatalog()
+    const [mixed, single] = await Promise.all([fixtures.createGame(), fixtures.createGame()])
+    const report = (gameId: string, emulatorId: string, performanceId: number) =>
+      kind.report({ gameId, hardwareId: exact, performanceId, emulatorId })
+    await report(mixed.id, catalog.emulator.id, poor)
+    await report(mixed.id, catalog.emulator.id, poor)
+    await report(mixed.id, other.id, great)
+    await report(single.id, catalog.emulator.id, poor)
+
+    const result = await verdicts.verdicts({
+      gameIds: [mixed.id, single.id],
+      ...kind.scopeInput(exact),
+    })
+
+    expect(result.verdicts).toMatchObject([
+      {
+        rank: 5,
+        reportCount: 3,
+        bestEmulator: { id: other.id, name: other.name, rank: 2, reportCount: 1 },
+      },
+      { rank: 5, reportCount: 1, bestEmulator: { id: catalog.emulator.id, rank: 5 } },
     ])
   })
 

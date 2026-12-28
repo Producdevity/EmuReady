@@ -16,8 +16,9 @@ interface Props {
 export function ModeratorInfoPanel(props: Props) {
   const [isExpanded, setIsExpanded] = useState(false)
 
-  const moderatorInfoQuery = api.listings.moderatorInfo.useQuery(
-    { id: props.listingId, type: props.listingType },
+  const router = props.listingType === 'handheld' ? api.listings : api.pcListings
+  const moderatorInfoQuery = router.moderatorInfo.useQuery(
+    { id: props.listingId },
     { enabled: isExpanded, refetchOnWindowFocus: false },
   )
 

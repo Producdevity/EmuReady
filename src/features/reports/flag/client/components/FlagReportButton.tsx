@@ -14,7 +14,6 @@ interface Props {
   onSuccess: () => void
 }
 
-/** Lets a signed-in user tell the moderators about someone else's compatibility report. */
 export function FlagReportButton(props: Props) {
   const [isDialogOpen, setIsDialogOpen] = useState(false)
 

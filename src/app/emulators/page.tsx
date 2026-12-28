@@ -1,6 +1,8 @@
 import { type Metadata } from 'next'
+import { Suspense } from 'react'
+import { LoadingSpinner } from '@/components/ui'
 import { generatePageMetadata } from '@/lib/seo/metadata'
-import EmulatorsPage from './EmulatorsPage'
+import { EmulatorsPage } from './EmulatorsPage'
 
 export const metadata: Metadata = generatePageMetadata(
   'Emulators',
@@ -9,5 +11,9 @@ export const metadata: Metadata = generatePageMetadata(
 )
 
 export default function Page() {
-  return <EmulatorsPage />
+  return (
+    <Suspense fallback={<LoadingSpinner text="Loading emulators..." />}>
+      <EmulatorsPage />
+    </Suspense>
+  )
 }

@@ -62,15 +62,13 @@ function threadPage(input: ThreadInput) {
 const kinds = [
   {
     reportType: 'handheld' as const,
-    threadPath: 'listings.getSortedComments',
+    threadPath: 'listings.getComments',
     createPath: 'listings.createComment',
-    reportKey: 'listingId',
   },
   {
     reportType: 'pc' as const,
     threadPath: 'pcListings.getComments',
     createPath: 'pcListings.createComment',
-    reportKey: 'pcListingId',
   },
 ]
 
@@ -121,7 +119,7 @@ describe.each(kinds)('$reportType report comments', (kind) => {
     expect(await screen.findByText('Comment number 25')).toBeInTheDocument()
     expect(screen.queryByRole('button', { name: 'Show more comments' })).not.toBeInTheDocument()
     expect(thread).toHaveBeenLastCalledWith(
-      expect.objectContaining({ [kind.reportKey]: reportId, limit: 40, offset: 0 }),
+      expect.objectContaining({ reportId, limit: 40, offset: 0 }),
     )
   })
 
@@ -154,7 +152,7 @@ describe.each(kinds)('$reportType report comments', (kind) => {
 
     await waitFor(() =>
       expect(create).toHaveBeenCalledWith(
-        expect.objectContaining({ [kind.reportKey]: reportId, content: 'Runs fine on my setup' }),
+        expect.objectContaining({ reportId, content: 'Runs fine on my setup' }),
       ),
     )
     await waitFor(() => expect(onCommentsChange).toHaveBeenCalledOnce())

@@ -1,12 +1,7 @@
 import Fuse from 'fuse.js'
 import { LRUCache } from 'lru-cache'
 import { CACHE_DURATIONS } from '@/data/constants'
-
-interface SwitchGameEntry {
-  program_id: string
-  name: string
-  title_normalized: string
-}
+import { type SwitchGameEntry, SwitchGamesSchema } from '@/schemas/titleSources'
 
 interface SwitchGameSearchResult {
   titleId: string
@@ -59,19 +54,17 @@ async function fetchSwitchGamesData(): Promise<SwitchGameEntry[]> {
     throw new Error(`Failed to fetch Switch games data: ${response.status} ${response.statusText}`)
   }
 
-  const data = (await response.json()) as SwitchGameEntry[]
+  const games = SwitchGamesSchema.safeParse(await response.json())
 
-  if (!Array.isArray(data)) {
+  if (!games.success) {
     throw new Error('Invalid Switch games data format: expected array')
   }
 
-  for (const entry of data.slice(0, 5)) {
-    if (!entry.program_id || !entry.name || !entry.title_normalized) {
-      throw new Error('Invalid Switch game entry structure')
-    }
+  if (games.data.length === 0) {
+    throw new Error('Switch dataset contained no valid entries')
   }
 
-  return data
+  return games.data
 }
 
 async function getSwitchGamesData(): Promise<SwitchGameEntry[]> {

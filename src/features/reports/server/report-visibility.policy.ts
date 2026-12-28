@@ -53,7 +53,7 @@ export function reportAuthorVisibilityWhere(viewer: ReportViewer): ReportWhere |
  */
 export function reportStatusWhere(
   viewer: ReportViewer,
-  requestedStatus?: ApprovalStatus,
+  requestedStatus?: ApprovalStatus | null,
 ): ReportWhere | undefined {
   if (canReviewAnyReport(viewer)) return requestedStatus ? { status: requestedStatus } : undefined
   if (requestedStatus === ApprovalStatus.APPROVED) return { status: ApprovalStatus.APPROVED }

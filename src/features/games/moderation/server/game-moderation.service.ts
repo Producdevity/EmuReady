@@ -1,4 +1,5 @@
 import { type z } from 'zod'
+import { type GameModerationStatus } from '@/features/games/moderation/shared/game-moderation.schemas'
 import { GAME_STATS_CACHE_KEY } from '@/features/games/server/game-stats-cache'
 import { AppError, ResourceError } from '@/lib/errors'
 import { logger } from '@/lib/logger'
@@ -20,7 +21,6 @@ import { type PrismaClient } from '@orm/client'
 import { requireGameStatusOverride } from './game-moderation.policy'
 import { GameModerationRepository } from './game-moderation.repository'
 import { type GameModerationRecord } from './persistence/game-moderation.prisma'
-import { type GameModerationStatus } from '../shared/game-moderation.schemas'
 
 type GameStatusOverride = Pick<z.infer<typeof OverrideGameStatusSchema>, 'gameId' | 'newStatus'>
 

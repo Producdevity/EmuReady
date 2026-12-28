@@ -1,5 +1,5 @@
 import { z } from 'zod'
-import { HUMAN_VERIFICATION_ACTION } from '../../shared/constants'
+import { HUMAN_VERIFICATION_ACTION } from '@/features/human-verification/shared/constants'
 
 const TURNSTILE_SITEVERIFY_URL = 'https://challenges.cloudflare.com/turnstile/v0/siteverify'
 const TURNSTILE_SITEVERIFY_TIMEOUT_MS = 5000
@@ -111,9 +111,6 @@ function getAllowedHostnames(): Set<string> {
 
   addCommaSeparatedHostnames(hostnames, process.env.TURNSTILE_ALLOWED_HOSTNAMES)
   addHostnameFromUrl(hostnames, process.env.NEXT_PUBLIC_APP_URL)
-  addHostnameFromUrl(hostnames, process.env.VERCEL_URL)
-  addHostnameFromUrl(hostnames, process.env.VERCEL_BRANCH_URL)
-  addHostnameFromUrl(hostnames, process.env.VERCEL_PROJECT_PRODUCTION_URL)
 
   if (process.env.NODE_ENV !== 'production' || process.env.NEXT_PUBLIC_APP_ENV === 'test') {
     for (const hostname of LOCAL_DEVELOPMENT_HOSTNAMES) hostnames.add(hostname)

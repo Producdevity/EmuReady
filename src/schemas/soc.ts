@@ -7,7 +7,8 @@ import {
   refinePaginationOffset,
 } from '@/schemas/pagination'
 
-const SoCSortField = z.enum(['name', 'manufacturer', 'devicesCount'])
+export const SoCSortField = z.enum(['name', 'manufacturer', 'devicesCount'])
+export type SoCSortField = z.output<typeof SoCSortField>
 
 export const GetSoCsSchema = z
   .object({

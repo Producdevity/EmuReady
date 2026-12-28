@@ -1,16 +1,16 @@
-import { MutationSuccessSchema } from '@/schemas/common'
-import { GetCustomFieldDefinitionsByEmulatorSchema } from '@/schemas/customFieldDefinition'
-import { createTRPCRouter, permissionProcedure, protectedProcedure } from '@/server/api/trpc'
-import { createActorFromSession } from '@/server/auth/actor'
-import { PERMISSIONS } from '@/utils/permission-system'
-import { createCustomFieldDefinitionService } from './definition.service'
 import {
   CreateCustomFieldSchema,
   CustomFieldOutputSchema,
   DeleteCustomFieldSchema,
   ReorderCustomFieldsSchema,
   UpdateCustomFieldSchema,
-} from '../shared/definition.schemas'
+} from '@/features/emulators/custom-field-definitions/shared/definition.schemas'
+import { MutationSuccessSchema } from '@/schemas/common'
+import { GetCustomFieldDefinitionsByEmulatorSchema } from '@/schemas/customFieldDefinition'
+import { createTRPCRouter, permissionProcedure, protectedProcedure } from '@/server/api/trpc'
+import { createActorFromSession } from '@/server/auth/actor'
+import { PERMISSIONS } from '@/utils/permission-system'
+import { createCustomFieldDefinitionService } from './definition.service'
 
 const manageCustomFieldsProcedure = permissionProcedure(PERMISSIONS.MANAGE_CUSTOM_FIELDS)
 

@@ -1,8 +1,5 @@
 import { beforeEach, describe, expect, it, vi } from 'vitest'
-import {
-  GetListingBookmarksSchema,
-  GetPcListingBookmarksSchema,
-} from '@/features/bookmarks/shared/bookmark.schemas'
+import { GetReportBookmarksSchema } from '@/features/bookmarks/shared/bookmark.schemas'
 import { prisma } from '@/server/db'
 import { Role } from '@orm'
 import { BookmarkRepository } from './bookmark.repository'
@@ -47,11 +44,11 @@ it('hides the bookmark counts of a block partner', async () => {
 })
 
 describe.each(['handheld', 'pc'] as const)('%s bookmark browsing', (variant) => {
-  function list(input: Parameters<typeof GetListingBookmarksSchema.parse>[0], context = owner) {
+  function list(input: Parameters<typeof GetReportBookmarksSchema.parse>[0], context = owner) {
     const repository = new BookmarkRepository(prisma)
     return variant === 'handheld'
-      ? repository.list(GetListingBookmarksSchema.parse(input), context)
-      : repository.pcList(GetPcListingBookmarksSchema.parse(input), context)
+      ? repository.listHandheld(GetReportBookmarksSchema.parse(input), context)
+      : repository.listPc(GetReportBookmarksSchema.parse(input), context)
   }
   function model() {
     return variant === 'handheld' ? mocks.listingBookmark : mocks.pcListingBookmark
@@ -77,12 +74,12 @@ describe.each(['handheld', 'pc'] as const)('%s bookmark browsing', (variant) => 
 
   it('preserves moderator access to private bookmarks', async () => {
     const repository = new BookmarkRepository(prisma)
-    const input = GetListingBookmarksSchema.parse({ userId })
+    const input = GetReportBookmarksSchema.parse({ userId })
     const context = { requestingUserRole: Role.MODERATOR }
     const result =
       variant === 'handheld'
-        ? await repository.list(input, context)
-        : await repository.pcList(input, context)
+        ? await repository.listHandheld(input, context)
+        : await repository.listPc(input, context)
     expect(result.visibility).toBe('visible')
     expect(mocks.user.findUnique).not.toHaveBeenCalled()
   })

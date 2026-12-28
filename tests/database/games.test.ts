@@ -484,7 +484,7 @@ describe('reading, writing and counting games', () => {
 
     await expect(
       repository.create({ title: `${prefix}-twin`, system: { connect: { id: system.id } } }),
-    ).rejects.toMatchObject({ code: 'CONFLICT' })
+    ).rejects.toMatchObject({ kind: 'CONFLICT' })
   })
 
   it('reports an unknown game on update and delete, and refuses to delete one with reports', async () => {
@@ -493,12 +493,12 @@ describe('reading, writing and counting games', () => {
     await addHandheldReport(reported.id)
 
     await expect(repository.update(crypto.randomUUID(), { title: 'x' })).rejects.toMatchObject({
-      code: 'NOT_FOUND',
+      kind: 'NOT_FOUND',
     })
     await expect(repository.delete(crypto.randomUUID())).rejects.toMatchObject({
-      code: 'NOT_FOUND',
+      kind: 'NOT_FOUND',
     })
-    await expect(repository.delete(reported.id)).rejects.toMatchObject({ code: 'BAD_REQUEST' })
+    await expect(repository.delete(reported.id)).rejects.toMatchObject({ kind: 'BAD_REQUEST' })
     expect(await db.game.findUnique({ where: { id: reported.id } })).not.toBeNull()
   })
 })

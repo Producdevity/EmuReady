@@ -1,12 +1,14 @@
 import crypto from 'node:crypto'
+import { z } from 'zod'
 
-type Payload = {
-  sub: string
-  iat: number
-  exp: number
-  n: string
-  ru?: string
-}
+const PayloadSchema = z.object({
+  sub: z.string().min(1),
+  iat: z.number(),
+  exp: z.number(),
+  n: z.string(),
+  ru: z.string().optional(),
+})
+type Payload = z.output<typeof PayloadSchema>
 
 function base64url(input: Buffer | string) {
   const b = Buffer.isBuffer(input) ? input : Buffer.from(input)
@@ -40,7 +42,7 @@ export const oauthState = {
     if (!crypto.timingSafeEqual(Buffer.from(s), Buffer.from(expected))) {
       throw new Error('Invalid signature')
     }
-    const payload = JSON.parse(Buffer.from(p, 'base64').toString('utf8')) as Payload
+    const payload = PayloadSchema.parse(JSON.parse(Buffer.from(p, 'base64').toString('utf8')))
     if (payload.exp < Math.floor(Date.now() / 1000)) throw new Error('State token expired')
     return payload
   },

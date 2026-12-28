@@ -10,14 +10,3 @@ export function toHandheldVerification(verification: DeveloperVerification) {
     developer: verification.developer,
   }
 }
-
-export function toPcVerification(verification: DeveloperVerification) {
-  return {
-    id: verification.id,
-    pcListingId: verification.reportId,
-    verifiedBy: verification.verifiedBy,
-    verifiedAt: verification.verifiedAt,
-    notes: verification.notes,
-    developer: verification.developer,
-  }
-}

@@ -1,15 +1,10 @@
 'use client'
 
-import { type SubmitEvent, useEffect, useRef, useState } from 'react'
-import { Autocomplete, Button, Modal, TextArea } from '@/components/ui'
-import { useEmulatorOptions } from '@/features/emulators/client/hooks/useEmulatorOptions'
-import { useUserOptions } from '@/features/users/client/hooks/useUserOptions'
+import { Modal } from '@/components/ui'
 import { api } from '@/lib/api'
-import toast from '@/lib/toast'
-import getErrorMessage from '@/utils/getErrorMessage'
-import { Role } from '@orm'
+import { VerifyDeveloperForm } from './VerifyDeveloperForm'
 
-interface Props {
+export interface Props {
   isOpen: boolean
   onClose: () => void
   onSuccess: () => void
@@ -36,118 +31,6 @@ function VerifyDeveloperModal(props: Props) {
         mutation={mutation}
       />
     </Modal>
-  )
-}
-
-type FormProps = Omit<Props, 'isOpen'> & {
-  mutation: ReturnType<typeof api.verifiedDevelopers.verifyDeveloper.useMutation>
-}
-
-function VerifyDeveloperForm(props: FormProps) {
-  const active = useRef(false)
-  useEffect(() => {
-    active.current = true
-    return () => {
-      active.current = false
-    }
-  }, [])
-  const [userId, setUserId] = useState('')
-  const [emulatorId, setEmulatorId] = useState('')
-  const [notes, setNotes] = useState('')
-  const [error, setError] = useState('')
-
-  const userOptions = useUserOptions(Role.DEVELOPER)
-  const emulatorOptions = useEmulatorOptions()
-  const verifyDeveloperMutation = props.mutation
-
-  const handleSubmit = async (ev: SubmitEvent) => {
-    ev.preventDefault()
-    if (verifyDeveloperMutation.isPending) return
-    setError('')
-
-    if (!userId || !emulatorId) {
-      setError('Please select both a user and an emulator')
-      return
-    }
-
-    try {
-      await verifyDeveloperMutation.mutateAsync({
-        userId,
-        emulatorId,
-        notes: notes || undefined,
-      })
-
-      toast.success('Developer verified successfully!')
-      props.onSuccess()
-      if (active.current) props.onClose()
-    } catch (err) {
-      const errorMessage = getErrorMessage(err)
-      if (active.current) setError(errorMessage)
-      toast.error(`Failed to verify developer: ${errorMessage}`)
-    }
-  }
-
-  return (
-    <form onSubmit={handleSubmit} className="space-y-4">
-      <div>
-        <Autocomplete
-          label="User"
-          value={userId}
-          onChange={(value) => setUserId(value ?? '')}
-          options={userOptions}
-          placeholder="Search for a developer..."
-          searchPlaceholder="Search by name or email..."
-          aria-required
-        />
-      </div>
-
-      <div>
-        <Autocomplete
-          label="Emulator"
-          value={emulatorId}
-          onChange={(value) => setEmulatorId(value ?? '')}
-          options={emulatorOptions}
-          placeholder="Select an emulator..."
-          searchPlaceholder="Search emulators..."
-          aria-required
-        />
-      </div>
-
-      <div>
-        <label htmlFor="notes" className="block mb-2 font-medium text-gray-700 dark:text-gray-300">
-          Notes (Optional)
-        </label>
-        <TextArea
-          id="notes"
-          value={notes}
-          onChange={(e) => setNotes(e.target.value)}
-          placeholder="Optional notes about this verification..."
-          rows={3}
-        />
-      </div>
-
-      {error && (
-        <div className="text-red-500 text-sm bg-red-50 dark:bg-red-900/20 p-3 rounded">{error}</div>
-      )}
-
-      <div className="flex justify-end space-x-3 pt-4 border-t border-gray-200 dark:border-gray-700">
-        <Button
-          type="button"
-          variant="outline"
-          onClick={props.onClose}
-          disabled={verifyDeveloperMutation.isPending}
-        >
-          Cancel
-        </Button>
-        <Button
-          type="submit"
-          isLoading={verifyDeveloperMutation.isPending}
-          disabled={verifyDeveloperMutation.isPending}
-        >
-          Verify Developer
-        </Button>
-      </div>
-    </form>
   )
 }
 

@@ -30,6 +30,7 @@ import { useAdminTable } from '@/hooks/admin'
 import { api } from '@/lib/api'
 import toast from '@/lib/toast'
 import { TRUST_ACTIONS } from '@/lib/trust/config'
+import { TrustLogSortField } from '@/schemas/trust'
 import { type RouterOutput } from '@/types/trpc'
 import { getTrustActionBadgeColor } from '@/utils/badge-colors'
 import { Prisma, TrustAction } from '@orm'
@@ -43,7 +44,6 @@ const ACTION_OPTIONS: SelectChoice<TrustAction | ''>[] = [
 ]
 
 type TrustLog = RouterOutput['trust']['getTrustLogs']['logs'][number]
-type TrustSortField = 'createdAt' | 'action' | 'weight' | 'user.trustScore'
 
 const TRUST_LOGS_COLUMNS: ColumnDefinition[] = [
   { key: 'user', label: 'User', defaultVisible: true },
@@ -55,7 +55,8 @@ const TRUST_LOGS_COLUMNS: ColumnDefinition[] = [
 ]
 
 function AdminTrustLogsClientPage() {
-  const table = useAdminTable<TrustSortField>({
+  const table = useAdminTable({
+    sortFields: TrustLogSortField.options,
     defaultLimit: 50,
     defaultSortField: 'createdAt',
     defaultSortDirection: Prisma.SortOrder.desc,
@@ -72,7 +73,7 @@ function AdminTrustLogsClientPage() {
     limit: table.limit,
     sortField: table.sortField ?? undefined,
     sortDirection: table.sortDirection ?? undefined,
-    search: isEmpty(table.search) ? undefined : table.search,
+    search: isEmpty(table.debouncedSearch) ? undefined : table.debouncedSearch,
     action: selectedAction || undefined,
   })
 

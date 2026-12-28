@@ -70,13 +70,13 @@ function review(reportType: ReportType, user: User, permissions: string[] = []) 
         (await queue.getProcessed(input)).listings,
       autoRejectPreview: () => queue.autoRejectRiskyPreview(),
       autoReject: () => queue.autoRejectRisky(),
-      approve: (listingId: string) => queue.approve({ listingId }),
+      approve: (reportId: string) => queue.approve({ reportId }),
       byId: (id: string) => core.byId({ id }),
       manage: async (search: string) =>
         (
           await handheldAdmin
             .createCaller(context(user, [PERMISSIONS.APPROVE_LISTINGS]))
-            .get({ page: 1, limit: 100, search })
+            .getAll({ page: 1, limit: 100, search })
         ).listings,
     }
   }
@@ -89,13 +89,13 @@ function review(reportType: ReportType, user: User, permissions: string[] = []) 
       (await queue.getProcessed(input)).pcListings,
     autoRejectPreview: () => queue.autoRejectRiskyPreview(),
     autoReject: () => queue.autoRejectRisky(),
-    approve: (pcListingId: string) => queue.approve({ pcListingId }),
+    approve: (reportId: string) => queue.approve({ reportId }),
     byId: (id: string) => core.byId({ id }),
     manage: async (search: string) =>
       (
         await pcAdmin
           .createCaller(context(user, [PERMISSIONS.APPROVE_LISTINGS]))
-          .get({ page: 1, limit: 100, search })
+          .getAll({ page: 1, limit: 100, search })
       ).pcListings,
   }
 }

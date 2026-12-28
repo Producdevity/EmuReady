@@ -12,7 +12,6 @@ const ENV_VALUES = {
   empty: '',
   false: 'false',
   local: 'local',
-  preview: 'preview',
   production: 'production',
   test: 'test',
   true: 'true',
@@ -68,17 +67,6 @@ describe('env', () => {
     })
 
     expect(env.APP_ENV).toBe(ENV_VALUES.local)
-    expect(env.IS_PUBLIC_PRODUCTION).toBe(false)
-    expect(env.IS_PRODUCTION_BUILD).toBe(true)
-  })
-
-  it('uses explicit public preview app env for Vercel preview builds', async () => {
-    const { env } = await loadEnv({
-      [ENV_KEYS.nodeEnv]: ENV_VALUES.production,
-      [ENV_KEYS.appEnv]: ENV_VALUES.preview,
-    })
-
-    expect(env.APP_ENV).toBe(ENV_VALUES.preview)
     expect(env.IS_PUBLIC_PRODUCTION).toBe(false)
     expect(env.IS_PRODUCTION_BUILD).toBe(true)
   })

@@ -57,7 +57,6 @@ export class CustomFieldCategoryRepository extends PrismaRepository {
     })
   }
 
-  /** Fields of the deleted category stay and become uncategorized. */
   delete(id: string) {
     return this.inTransaction(async (tx) => {
       await tx.customFieldDefinition.updateMany({

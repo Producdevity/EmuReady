@@ -480,7 +480,7 @@ describe('Autocomplete with a server list', () => {
       })
       await settle()
       expect(getOptionNames()).toEqual(['Cherry'])
-      expect(screen.queryByText(/Could not load/)).not.toBeInTheDocument()
+      expect(screen.queryByText(/Couldn't load/)).not.toBeInTheDocument()
     },
   )
 
@@ -515,12 +515,12 @@ describe('Autocomplete with a server list', () => {
       return pages.all
     })
     await openWithMouse(user)
-    expect(await screen.findByText('Could not load the options.')).toBeInTheDocument()
+    expect(await screen.findByText("Couldn't load the options.")).toBeInTheDocument()
     expect(screen.queryByText('No results found.')).not.toBeInTheDocument()
     isDown = false
     await user.click(screen.getByRole('button', { name: 'Try again' }))
     expect(await screen.findByRole('option', { name: 'Apple' })).toBeInTheDocument()
-    expect(screen.queryByText('Could not load the options.')).not.toBeInTheDocument()
+    expect(screen.queryByText("Couldn't load the options.")).not.toBeInTheDocument()
   })
 
   it('loads the next page near the end of the list, once', async () => {
@@ -558,7 +558,7 @@ describe('Autocomplete with a server list', () => {
       fixedOptions: [{ id: 'none', name: 'None' }],
     })
     await openWithMouse(user)
-    expect(await screen.findByText('Could not load the options.')).toBeInTheDocument()
+    expect(await screen.findByText("Couldn't load the options.")).toBeInTheDocument()
     await user.click(screen.getByRole('option', { name: 'None' }))
     expect(onChange).toHaveBeenCalledExactlyOnceWith('none', { id: 'none', name: 'None' })
   })

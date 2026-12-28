@@ -2,8 +2,8 @@ import { ResourceError } from '@/lib/errors'
 import { TRUST_ACTIONS } from '@/lib/trust/config'
 import { type ListingType } from '@/schemas/common'
 import { VerifiedDeveloperRepository } from '@/server/repositories/verified-developers.repository'
-import { isModerator } from '@/utils/permissions'
-import { type Role, TrustAction, type TrustActionLog } from '@orm'
+import { roleIncludesRole } from '@/utils/permission-system'
+import { Role, TrustAction, type TrustActionLog } from '@orm'
 import { type PrismaClient } from '@orm/client'
 import { DeveloperVerificationRepository } from './developer-verification.repository'
 import {
@@ -74,7 +74,10 @@ export class DeveloperVerificationService {
     return this.repository.transaction(async (repository) => {
       const verification = await repository.find(input.reportType, input.verificationId)
       if (!verification) return ResourceError.verification.notFound()
-      if (verification.verifiedBy !== input.actorId && !isModerator(input.requestingUserRole)) {
+      if (
+        verification.verifiedBy !== input.actorId &&
+        !roleIncludesRole(input.requestingUserRole, Role.MODERATOR)
+      ) {
         return ResourceError.verification.canOnlyRemoveOwn()
       }
       await repository.delete(input.reportType, verification.id)

@@ -1,6 +1,10 @@
 import { describe, expect, it } from 'vitest'
 import { buildGamesSearchQuery } from '@/server/igdb'
-import { getIGDBPlatformId, systemNameToPlatformKey } from './system-platform-mapping'
+import {
+  getIGDBPlatformId,
+  getPlatformId,
+  systemNameToPlatformKey,
+} from './system-platform-mapping'
 
 describe('Nintendo Switch platform mappings', () => {
   it('maps the Switch 2 key to its own platform for game search', () => {
@@ -61,3 +65,10 @@ describe('requested mobile and fantasy-console platforms', () => {
     expect(getIGDBPlatformId('Microsoft Windows')).toBe(6)
   })
 })
+
+it.each([null, undefined, '', 'unknown_system', 'toString'])(
+  'has no provider platform for the system key %j',
+  (key) => {
+    expect(getPlatformId('tgdb', key)).toBeNull()
+  },
+)

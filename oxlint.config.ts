@@ -1,4 +1,5 @@
-import { existsSync, readdirSync, readFileSync } from 'node:fs'
+import { readdirSync, readFileSync } from 'node:fs'
+import { builtinModules } from 'node:module'
 import { defineConfig, type DummyRuleMap } from 'oxlint'
 
 type Selector = { selector: string; message: string }
@@ -7,28 +8,13 @@ const featureNames = readdirSync('./src/features', { withFileTypes: true })
   .filter((entry) => entry.isDirectory())
   .map((entry) => entry.name)
 
-const featureScopeNames = new Set(['client', 'components', 'hooks', 'server', 'shared', 'utils'])
+const featureLayers = new Set(['client', 'components', 'hooks', 'server', 'shared', 'utils'])
 
-function hasFeatureScopeDirectory(featurePath: string) {
-  if (!existsSync(featurePath)) return false
-
-  return readdirSync(featurePath, { withFileTypes: true }).some(
-    (entry) => entry.isDirectory() && featureScopeNames.has(entry.name),
-  )
-}
-
-const featureModuleNames = featureNames.flatMap((featureName) =>
+const featureModules = featureNames.flatMap((featureName) =>
   readdirSync(`./src/features/${featureName}`, { withFileTypes: true })
-    .filter((entry) => entry.isDirectory() && !featureScopeNames.has(entry.name))
-    .map((entry) => `${featureName}/${entry.name}`),
+    .filter((entry) => entry.isDirectory() && !featureLayers.has(entry.name))
+    .map((entry) => ({ featureName, moduleName: entry.name })),
 )
-
-const featureLayerRootNames = [
-  ...featureNames.filter((featureName) =>
-    hasFeatureScopeDirectory(`./src/features/${featureName}`),
-  ),
-  ...featureModuleNames,
-]
 
 const featureBoundaryZones = [
   ...featureNames.map((featureName) => ({
@@ -37,52 +23,28 @@ const featureBoundaryZones = [
     except: [`./${featureName}`],
     message: 'Features must not import from other features. Compose features at the route layer.',
   })),
-  ...featureModuleNames.map((featureModuleName) => {
-    const [domainName, moduleName] = featureModuleName.split('/')
-    return {
-      target: `./src/features/${featureModuleName}`,
-      from: `./src/features/${domainName}`,
-      except: [`./${moduleName}`, './shared', './server'],
-      message:
-        'Feature modules must not import from sibling modules. Extract shared domain code or compose modules at the route layer.',
-    }
-  }),
-  ...featureModuleNames.flatMap((featureModuleName) => {
-    const [domainName] = featureModuleName.split('/')
-    return ['client', 'shared'].map((layer) => ({
-      target: `./src/features/${featureModuleName}/${layer}`,
-      from: `./src/features/${domainName}/server`,
-      message: 'Only the server layer of a feature module may import the domain server code.',
-    }))
-  }),
-  ...featureLayerRootNames.flatMap((root) => [
-    {
-      target: `./src/features/${root}/shared`,
-      from: `./src/features/${root}`,
-      except: ['./shared'],
-      message: 'Feature shared code must not import from client, server, or workflow layers.',
-    },
-    {
-      target: `./src/features/${root}/client`,
-      from: `./src/features/${root}/server`,
-      message: 'Feature client code must not import server code.',
-    },
-    {
-      target: `./src/features/${root}/client`,
-      from: './src/server',
-      message: 'Feature client code must not import app-wide server code.',
-    },
-    {
-      target: `./src/features/${root}/server`,
-      from: `./src/features/${root}/client`,
-      message: 'Feature server code must not import client code.',
-    },
-    {
-      target: `./src/features/${root}/shared`,
-      from: './src/server',
-      message: 'Feature shared code must stay client-safe and must not import server utilities.',
-    },
-  ]),
+  ...featureModules.map(({ featureName, moduleName }) => ({
+    target: `./src/features/${featureName}/${moduleName}`,
+    from: `./src/features/${featureName}`,
+    except: [`./${moduleName}`, './shared', './server'],
+    message:
+      'Feature modules must not import from sibling modules. Extract shared domain code or compose modules at the route layer.',
+  })),
+  {
+    target: './src/features/**/client/**',
+    from: ['./src/features/**/server/**', './src/server/**'],
+    message: 'Feature client code must not import server code.',
+  },
+  {
+    target: './src/features/**/server/**',
+    from: './src/features/**/client/**',
+    message: 'Feature server code must not import client code.',
+  },
+  {
+    target: './src/features/**/shared/**',
+    from: ['./src/features/**/{client,components,hooks,server,utils}/**', './src/server/**'],
+    message: 'Feature shared code must not import from other layers or from src/server.',
+  },
   {
     target: './src/features',
     from: './src/app',
@@ -122,35 +84,6 @@ const zAny: Selector = {
   message: 'Describe the shape with a real schema instead of z.any().',
 }
 
-const inlineProcedureSchema: Selector = {
-  selector:
-    "CallExpression[callee.property.name=/^(input|output)$/] > CallExpression[callee.object.name='z']",
-  message: "Move the schema to the feature's shared/*.schemas.ts (or src/schemas) and import it.",
-}
-
-const rawTrpcError: Selector = {
-  selector: "NewExpression[callee.name='TRPCError']",
-  message: 'Throw AppError or ResourceError from @/lib/errors.',
-}
-
-const topLevelArrowFunction: Selector = {
-  selector:
-    'Program > VariableDeclaration > VariableDeclarator > ArrowFunctionExpression, Program > ExportNamedDeclaration > VariableDeclaration > VariableDeclarator > ArrowFunctionExpression',
-  message: 'Use a function declaration for top-level functions.',
-}
-
-const destructuredProps: Selector = {
-  selector:
-    'FunctionDeclaration[id.name=/^[A-Z]/] > ObjectPattern.params, VariableDeclarator[id.name=/^[A-Z]/] > ArrowFunctionExpression > ObjectPattern.params',
-  message: 'Take props as `props: Props` and read them as props.foo.',
-}
-
-const destructuredPropsInBody: Selector = {
-  selector:
-    "VariableDeclarator[init.type='Identifier'][init.name='props'] > ObjectPattern.id:not(:has(> RestElement))",
-  message: 'Read props as props.foo. Destructure props only to collect ...rest for forwarding.',
-}
-
 const jsxContent = ':matches(JSXElement, JSXFragment) > JSXExpressionContainer'
 const conditionalTextMessage =
   'Build the whole text in one string or give this part its own element. Conditional text crashes translated pages.'
@@ -169,21 +102,17 @@ const conditionalText: Selector[] = [
   },
 ]
 
-const rawFormFields: Selector[] = [
-  {
-    selector: "JSXOpeningElement[name.name='select']",
-    message: 'Use Select, or Autocomplete for long lists, from @/components/ui.',
-  },
-  {
-    selector: "JSXOpeningElement[name.name='textarea']",
-    message: 'Use TextArea from @/components/ui.',
-  },
-  {
-    selector:
-      "JSXOpeningElement[name.name='input']:not(:has(JSXAttribute[name.name='type'][value.value=/^(file|hidden|range)$/]))",
-    message: 'Use Input, Checkbox or Toggle from @/components/ui.',
-  },
-]
+const rawInput: Selector = {
+  selector:
+    "JSXOpeningElement[name.name='input']:not(:has(JSXAttribute[name.name='type'][value.value=/^(file|hidden|range)$/]))",
+  message: 'Use Input, Checkbox or Toggle from @/components/ui.',
+}
+
+const adminPageWithoutSignIn: Selector = {
+  selector:
+    "Program:not(:has(CallExpression[callee.object.name='auth'][callee.property.name='protect']))",
+  message: "Call `await auth.protect()` from '@clerk/nextjs/server' in this file.",
+}
 
 const rawServerError: Selector = {
   selector: "ThrowStatement > NewExpression[callee.name='Error']",
@@ -210,84 +139,39 @@ const routerPrismaAccess: Selector[] = [
       ":matches(VariableDeclarator[init.property.name='prisma'], AssignmentExpression[right.property.name='prisma'], ObjectPattern > Property[key.name='prisma'])",
     message: routerPrismaAliasMessage,
   },
-  {
-    selector:
-      ":matches(TSTypeReference[typeName.name='PrismaClient'], TSQualifiedName[right.name='TransactionClient'])",
-    message: routerPrismaQueryMessage,
-  },
-  {
-    selector:
-      "CallExpression[callee.object.object.type='Identifier'][callee.property.name=/^(findUnique|findUniqueOrThrow|findFirst|findFirstOrThrow|findMany|create|createMany|createManyAndReturn|update|updateMany|updateManyAndReturn|upsert|delete|deleteMany|aggregate|groupBy|count)$/]",
-    message: routerPrismaQueryMessage,
-  },
-  {
-    selector:
-      'MemberExpression[property.name=/^[$](transaction|queryRaw|queryRawTyped|queryRawUnsafe|executeRaw|executeRawUnsafe)$/]',
-    message: routerPrismaQueryMessage,
-  },
-  {
-    selector: 'CallExpression[callee.name=/^with[A-Za-z]*Transaction$/]',
-    message: 'Open transactions in a service, not in a router.',
-  },
 ]
 
-const routerInlineService: Selector = {
-  selector:
-    'NewExpression:matches([callee.name=/Service$/], [callee.property.name=/Service$/], [callee.property.value=/Service$/])',
-  message: 'Build the service with its create…Service(prisma) factory, next to the service.',
-}
+const reportWordingMessage =
+  'Say "Compatibility Report", "Handheld Report" or "PC Report" in text, not "listing".'
+const visibleTextProp =
+  'JSXAttribute[name.name=/^(alt|aria-label|description|heading|hint|label|message|placeholder|title|tooltip)$/]'
+const reportWording: Selector[] = [
+  String.raw`JSXText[value=/\blistings?\b/i]`,
+  String.raw`${visibleTextProp} > Literal[value=/\blistings?\b/i]`,
+].map((selector) => ({ selector, message: reportWordingMessage }))
 
-const legacyRepositoryBase: Selector = {
-  selector: "ClassDeclaration[superClass.name='BaseRepository']",
-  message: 'Extend PrismaRepository or PrismaWriteRepository from @/server/persistence.',
-}
-
-const sourceRules = [
-  zAny,
-  inlineProcedureSchema,
-  rawTrpcError,
-  topLevelArrowFunction,
-  wholeUserRelation,
-]
-const componentRules = [
-  ...sourceRules,
-  destructuredProps,
-  destructuredPropsInBody,
-  ...conditionalText,
-]
-const featureServerRules = [...sourceRules, rawServerError, legacyRepositoryBase]
+const sourceRules = [zAny, wholeUserRelation, ...reportWording]
+const componentRules = [...sourceRules, ...conditionalText]
+const featureServerRules = [...sourceRules, rawServerError]
 
 function restrictSyntax(selectors: Selector[]): DummyRuleMap {
   return { 'eslint-js/no-restricted-syntax': ['error', ...selectors] }
 }
 
-const analyticsMessage = 'Use trackEvent or trackPageView from @/lib/analytics.'
-const confirmMessage = 'Use useConfirmDialog from @/components/ui.'
-
-function restrictBrowserGlobals(options: { analytics: boolean }): DummyRuleMap {
-  return {
-    'no-restricted-globals': [
-      'error',
-      { name: 'confirm', message: confirmMessage },
-      ...(options.analytics
-        ? [
-            { name: 'gtag', message: analyticsMessage },
-            { name: 'dataLayer', message: analyticsMessage },
-          ]
-        : []),
-    ],
-    'no-restricted-properties': [
-      'error',
-      { object: 'window', property: 'confirm', message: confirmMessage },
-      ...(options.analytics
-        ? [
-            { object: 'window', property: 'gtag', message: analyticsMessage },
-            { object: 'window', property: 'dataLayer', message: analyticsMessage },
-          ]
-        : []),
-    ],
-  }
-}
+const serverOnlyImports = [
+  ...builtinModules,
+  'server-only',
+  'jsdom',
+  'next/cache',
+  'next/headers',
+  'next/server',
+  '@clerk/backend',
+  '@clerk/nextjs/server',
+  '@orm/client',
+  '@trpc/server',
+]
+const serverOnlyImportGroups = ['node:*', '@aws-sdk/*', '@prisma/*', '@trpc/server/*']
+const serverOnlyMessage = 'This code also runs in the browser. Import server libraries in server/.'
 
 const testFiles = ['**/*.test.{ts,tsx}', '**/*.spec.{ts,tsx}', 'tests/**/*.{ts,tsx}']
 
@@ -296,7 +180,6 @@ export default defineConfig({
   jsPlugins: [
     { name: 'eslint-js', specifier: 'oxlint-plugin-eslint' },
     { name: 'import-js', specifier: 'eslint-plugin-import' },
-    './lint/emuready.plugin.mjs',
   ],
   categories: { correctness: 'error' },
   options: {
@@ -325,15 +208,16 @@ export default defineConfig({
     'test-results/**',
   ],
   rules: {
-    'emuready/no-disable-directives': 'error',
-    'emuready/todo-needs-issue': 'error',
+    'no-alert': 'error',
+    'no-warning-comments': ['error', { terms: ['eslint-disable', 'oxlint-disable'] }],
+    'react/no-multi-comp': 'error',
     'prefer-template': 'error',
     'no-unused-vars': [
       'error',
       { argsIgnorePattern: '^_', varsIgnorePattern: '^_', ignoreRestSiblings: true },
     ],
     'typescript/array-type': ['error', { default: 'array' }],
-    'typescript/ban-ts-comment': 'error',
+    'typescript/ban-ts-comment': ['error', { 'ts-expect-error': true }],
     'typescript/consistent-type-imports': [
       'error',
       { prefer: 'type-imports', fixStyle: 'inline-type-imports' },
@@ -341,8 +225,10 @@ export default defineConfig({
     'typescript/no-deprecated': 'error',
     'typescript/no-explicit-any': 'error',
     'typescript/no-empty-object-type': 'error',
+    'typescript/no-non-null-assertion': 'error',
     'typescript/no-require-imports': 'error',
     'typescript/no-unsafe-function-type': 'error',
+    'typescript/no-unsafe-type-assertion': 'error',
     'typescript/no-wrapper-object-types': 'error',
     'typescript/prefer-as-const': 'error',
     'react/rules-of-hooks': 'error',
@@ -405,15 +291,39 @@ export default defineConfig({
   overrides: [
     {
       files: ['src/**/*.{ts,tsx}'],
-      rules: { ...restrictSyntax(sourceRules), ...restrictBrowserGlobals({ analytics: true }) },
+      rules: restrictSyntax(sourceRules),
+    },
+    {
+      files: ['src/**/*.{ts,tsx}'],
+      // These two import files outside src, which the @/ alias can't reach.
+      excludeFiles: [
+        ...testFiles,
+        'src/instrumentation.ts',
+        'src/app/docs/api/swagger/SwaggerPage.tsx',
+      ],
+      rules: { 'import/no-relative-parent-imports': 'error' },
     },
     {
       files: ['src/**/*.tsx'],
-      rules: restrictSyntax([...componentRules, ...rawFormFields]),
+      rules: {
+        ...restrictSyntax([...componentRules, rawInput]),
+        'react/forbid-elements': [
+          'error',
+          {
+            forbid: [
+              {
+                element: 'select',
+                message: 'Use Select, or Autocomplete for long lists, from @/components/ui.',
+              },
+              { element: 'textarea', message: 'Use TextArea from @/components/ui.' },
+            ],
+          },
+        ],
+      },
     },
     {
       files: ['src/components/ui/form/**/*.tsx'],
-      rules: restrictSyntax(componentRules),
+      rules: { ...restrictSyntax(componentRules), 'react/forbid-elements': 'off' },
     },
     {
       files: ['src/features/**/server/**/*.ts'],
@@ -421,27 +331,64 @@ export default defineConfig({
     },
     {
       files: ['src/features/**/server/**/*.router.ts'],
-      rules: restrictSyntax([...featureServerRules, ...routerPrismaAccess, routerInlineService]),
+      rules: restrictSyntax([...featureServerRules, ...routerPrismaAccess]),
     },
     {
       files: ['src/server/api/routers/**/*.ts'],
-      rules: restrictSyntax([...sourceRules, ...routerPrismaAccess, routerInlineService]),
+      rules: restrictSyntax([...sourceRules, ...routerPrismaAccess]),
     },
     {
-      files: ['src/lib/errors.ts'],
-      rules: restrictSyntax(sourceRules.filter((rule) => rule !== rawTrpcError)),
+      files: [
+        'src/lib/**/*.{ts,tsx}',
+        'src/features/**/server/**/*.ts',
+        'src/server/repositories/**/*.ts',
+        'src/server/services/**/*.ts',
+      ],
+      excludeFiles: ['**/*.router.ts', ...testFiles],
+      rules: {
+        'no-restricted-imports': [
+          'error',
+          {
+            patterns: [
+              {
+                group: ['@trpc/server', '@trpc/server/*'],
+                message:
+                  'Only routers and src/server/api use tRPC. Throw AppError or ResourceError.',
+              },
+            ],
+          },
+        ],
+      },
     },
     {
-      files: ['src/**/persistence/**/*.ts'],
-      rules: { 'emuready/persistence-file-names': 'error' },
+      files: [
+        'src/features/**/{client,shared}/**/*.{ts,tsx}',
+        'src/shared/**/*.{ts,tsx}',
+        'src/schemas/**/*.ts',
+      ],
+      excludeFiles: testFiles,
+      rules: {
+        'no-restricted-imports': [
+          'error',
+          {
+            paths: serverOnlyImports.map((name) => ({ name, message: serverOnlyMessage })),
+            patterns: [{ group: serverOnlyImportGroups, message: serverOnlyMessage }],
+          },
+        ],
+      },
     },
     {
-      files: ['src/app/admin/**/{page,layout,template,default}.tsx', 'src/app/admin/**/route.ts'],
-      rules: { 'emuready/require-admin-auth': 'error' },
+      files: ['src/app/admin/**/{page,layout,template,default}.tsx'],
+      rules: restrictSyntax([...componentRules, rawInput, adminPageWithoutSignIn]),
     },
     {
-      files: ['src/lib/analytics/**', 'src/components/GoogleTag.tsx'],
-      rules: restrictBrowserGlobals({ analytics: false }),
+      files: ['src/app/admin/**/route.ts'],
+      rules: restrictSyntax([...sourceRules, adminPageWithoutSignIn]),
+    },
+    // The sign-in check stays in the route file, next to its Suspense wrapper.
+    {
+      files: ['src/app/admin/**/{page,layout}.tsx'],
+      rules: { 'react/no-multi-comp': 'off' },
     },
     {
       // The picker is the WAI-ARIA combobox and listbox pattern: options take no focus and the
@@ -456,9 +403,12 @@ export default defineConfig({
     {
       files: testFiles,
       rules: {
-        ...restrictSyntax([zAny, topLevelArrowFunction]),
-        ...restrictBrowserGlobals({ analytics: false }),
+        ...restrictSyntax([zAny]),
+        'react/forbid-elements': 'off',
         'nextjs/no-img-element': 'off',
+        'react/no-multi-comp': 'off',
+        'typescript/no-non-null-assertion': 'off',
+        'typescript/no-unsafe-type-assertion': 'off',
       },
     },
   ],

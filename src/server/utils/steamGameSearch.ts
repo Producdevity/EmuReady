@@ -1,19 +1,7 @@
 import Fuse from 'fuse.js'
 import { LRUCache } from 'lru-cache'
 import { CACHE_DURATIONS } from '@/data/constants'
-
-interface SteamAppEntry {
-  appid: number
-  name: string
-}
-
-interface SteamStoreApiResponse {
-  response: {
-    apps: (SteamAppEntry & { last_modified?: number; price_change_number?: number })[]
-    have_more_results?: boolean
-    last_appid?: number
-  }
-}
+import { type SteamAppEntry, SteamAppPageSchema } from '@/schemas/titleSources'
 
 interface SteamGameSearchResult {
   appId: string
@@ -94,17 +82,16 @@ async function fetchSteamGamesData(): Promise<SteamAppEntry[]> {
       throw new Error(`Failed to fetch Steam games data: ${response.status} ${response.statusText}`)
     }
 
-    const data = (await response.json()) as SteamStoreApiResponse
+    const page = SteamAppPageSchema.safeParse(await response.json())
 
-    if (!data.response || !Array.isArray(data.response.apps)) {
+    if (!page.success) {
       throw new Error('Invalid Steam games data format: expected response.apps array')
     }
 
-    for (const entry of data.response.apps) {
-      if (entry.name) allApps.push({ appid: entry.appid, name: entry.name })
-    }
+    const { apps, have_more_results: hasMore, last_appid: lastOnPage } = page.data.response
+    for (const app of apps) allApps.push(app)
 
-    lastAppId = data.response.have_more_results ? data.response.last_appid : undefined
+    lastAppId = hasMore ? lastOnPage : undefined
   } while (lastAppId !== undefined)
 
   return allApps

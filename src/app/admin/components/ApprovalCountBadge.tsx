@@ -1,5 +1,6 @@
 'use client'
 
+import { isIncludedIn } from 'remeda'
 import { Badge } from '@/components/ui'
 import { CACHE_DURATIONS } from '@/data/constants'
 import { api } from '@/lib/api'
@@ -11,12 +12,6 @@ const validHrefs = [
   '/admin/approvals',
   '/admin/pc-listing-approvals',
 ] as const
-
-type ValidHref = (typeof validHrefs)[number]
-
-function isValidHref(href: string): href is ValidHref {
-  return validHrefs.includes(href as ValidHref)
-}
 
 interface Props {
   href: string
@@ -55,7 +50,9 @@ export default function ApprovalCountBadge(props: Props) {
     '/admin/pc-listing-approvals': pcListingStatsQuery,
   } as const
 
-  const count = isValidHref(props.href) ? statsMap[props.href]?.data?.pending : undefined
+  const count = isIncludedIn(props.href, validHrefs)
+    ? statsMap[props.href].data?.pending
+    : undefined
 
   if (typeof count !== 'number' || count <= 0) return null
 

@@ -40,6 +40,16 @@ describe('report list visibility', () => {
     ).not.toHaveProperty('system')
   })
 
+  it('matches PC reports without a GPU as integrated graphics, also next to chosen GPUs', () => {
+    expect(pcReportListWhere({ viewer: visitor, integratedGraphics: true }).gpuId).toBeNull()
+    expect(
+      pcReportListWhere({ viewer: visitor, integratedGraphics: true, gpuIds: ['gpu-1'] }).OR,
+    ).toEqual([{ gpuId: null }, { gpuId: { in: ['gpu-1'] } }])
+    expect(pcReportListWhere({ viewer: visitor, gpuIds: ['gpu-1'] }).gpuId).toEqual({
+      in: ['gpu-1'],
+    })
+  })
+
   it('applies both memory bounds', () => {
     expect(pcReportListWhere({ viewer: visitor, memoryMin: 8, memoryMax: 32 }).memorySize).toEqual({
       gte: 8,

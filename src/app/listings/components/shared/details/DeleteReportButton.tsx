@@ -33,7 +33,7 @@ export function DeleteReportButton(props: Props) {
   async function handleAuthorDelete() {
     const confirmed = await confirm({
       title: 'Delete Compatibility Report',
-      description: 'It disappears from the site right away, and you cannot bring it back.',
+      description: "Your report will be deleted. You can't undo this.",
       confirmText: 'Delete',
       confirmVariant: 'destructive',
     })

@@ -1,13 +1,13 @@
 import { describe, expect, it } from 'vitest'
-import { CustomFieldType } from '@orm'
-import { customField, fieldId } from './fixtures'
 import {
   applyReusableEmulatorSettings,
   createLastEmulatorSettings,
   getReusableEmulatorSettings,
   hasCustomSettingsDraft,
-} from '../shared/settings'
-import { LastEmulatorSettingsSchema } from '../shared/settings.schemas'
+} from '@/features/reports/last-settings/shared/settings'
+import { LastEmulatorSettingsSchema } from '@/features/reports/last-settings/shared/settings.schemas'
+import { CustomFieldType } from '@orm'
+import { customField, fieldId } from './fixtures'
 
 describe('saved emulator settings', () => {
   it('retains false and zero while excluding empty, invalid and structured values', () => {

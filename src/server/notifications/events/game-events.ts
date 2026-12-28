@@ -1,11 +1,9 @@
-import { type PrismaRepositoryClient } from '@/server/persistence/prisma.repository'
+import { type TransactionOnlyClient } from '@/server/persistence/prisma.repository'
 import { ApprovalStatus, NotificationEventType, NotificationSubjectType } from '@orm'
 import { NotificationEventRepository } from './notification-event.repository'
 
-// Call inside the transaction that changes the game's status. Only a change to APPROVED or
-// REJECTED of a game someone submitted notifies.
 export async function recordGameSubmissionReviewed(
-  tx: PrismaRepositoryClient,
+  tx: TransactionOnlyClient,
   input: {
     gameId: string
     submittedBy: string | null

@@ -1,7 +1,7 @@
+import { type CompatibilityCustomFieldValue } from '@/components/compatibility/custom-fields'
 import { type AuthorRiskProfile } from '@/schemas/authorRisk'
 import { type SubmissionRiskProfile } from '@/schemas/submissionRisk'
 import { ApprovalStatus } from '@orm'
-import { type CompatibilityCustomFieldValue } from '../custom-fields'
 
 export const CompatibilityReportReviewDecision = {
   APPROVED: ApprovalStatus.APPROVED,

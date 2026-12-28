@@ -1,4 +1,5 @@
 import { useMemo, useState } from 'react'
+import { getKeyStatusLabel } from '@/app/admin/api-access/utils/key-format'
 import { AdminPageLayout, AdminSearchFilters, AdminStatsDisplay } from '@/components/admin'
 import {
   Badge,
@@ -17,7 +18,7 @@ import { useAdminTable } from '@/hooks/admin'
 import { type ColumnDefinition } from '@/hooks/useColumnVisibility'
 import { api } from '@/lib/api'
 import toast from '@/lib/toast'
-import { type ApiKeySortField } from '@/schemas/apiAccess'
+import { type ApiKeySortField, ApiKeySortFieldSchema } from '@/schemas/apiAccess'
 import { formatters, getLocale } from '@/utils/date'
 import getErrorMessage from '@/utils/getErrorMessage'
 import { ApiUsagePeriod, Prisma } from '@orm'
@@ -25,7 +26,6 @@ import { DeveloperKeyTable } from './DeveloperKeyTable'
 import { KeySecretBanner } from './KeySecretBanner'
 import { KeySecretDialog } from './KeySecretDialog'
 import { type DeveloperApiKeyRow, type DeveloperPagination, type KeyDialogState } from './types'
-import { getKeyStatusLabel } from '../utils/key-format'
 
 interface Props {
   canCreateKeys: boolean
@@ -49,7 +49,8 @@ const EMPTY_KEY_ROWS: DeveloperApiKeyRow[] = []
 export function DeveloperApiAccessPanel(props: Props) {
   const confirmDialog = useConfirmDialog()
   const canCreateKeys = props.canCreateKeys
-  const table = useAdminTable<ApiKeySortField>({
+  const table = useAdminTable({
+    sortFields: ApiKeySortFieldSchema.options,
     defaultSortField: 'createdAt',
     defaultSortDirection: Prisma.SortOrder.desc,
     defaultLimit: 10,

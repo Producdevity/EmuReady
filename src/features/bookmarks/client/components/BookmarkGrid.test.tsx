@@ -2,11 +2,11 @@ import { keepPreviousData, QueryClient, QueryClientProvider, useQuery } from '@t
 import { fireEvent, render, screen, waitFor } from '@testing-library/react'
 import { useState } from 'react'
 import { beforeEach, expect, it, vi } from 'vitest'
+import { BookmarkFiltersSchema } from '@/features/bookmarks/shared/bookmark-filters.schemas'
 import { type RouterInput, type RouterOutput } from '@/types/trpc'
 import { ApprovalStatus } from '@orm'
 import BookmarkGrid from './BookmarkGrid'
-import { BookmarkFiltersSchema } from '../../shared/bookmark-filters.schemas'
-import type * as BulkBookmarkStatuses from '../hooks/useBulkBookmarkStatuses'
+import type * as BulkBookmarkStatuses from '@/features/bookmarks/client/hooks/useBulkBookmarkStatuses'
 
 const mocks = vi.hoisted(() => ({
   handheld: vi.fn(),
@@ -22,7 +22,7 @@ vi.mock('@/lib/api', () => ({
     },
   },
 }))
-vi.mock('../hooks/useBulkBookmarkStatuses', async (importOriginal) => ({
+vi.mock('@/features/bookmarks/client/hooks/useBulkBookmarkStatuses', async (importOriginal) => ({
   ...(await importOriginal<typeof BulkBookmarkStatuses>()),
   useBulkBookmarkStatuses: () => ({ statuses: {}, isPending: false, isError: false }),
 }))

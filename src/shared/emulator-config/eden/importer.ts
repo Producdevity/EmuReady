@@ -4,8 +4,8 @@ import {
   type ImportedSetting,
   importFields,
   type ImportField,
-} from '../import-fields'
-import { type IniSections, parseIni } from '../ini'
+} from '@/shared/emulator-config/import-fields'
+import { type IniSections, parseIni } from '@/shared/emulator-config/ini'
 import { EDEN_FIELD_MAPPINGS, EDEN_RESOLUTION_FIELDS } from './mapping'
 import { findEdenResolutionOption } from './resolution'
 import { type EdenConfigSection } from './types'

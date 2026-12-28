@@ -1,10 +1,10 @@
-import type { UpdateGpuInput } from '../shared/gpu.types'
 import type {
   GpuDetailRecord,
   GpuMobileListRecord,
   GpuMobilePcListingRecord,
   GpuSummaryRecord,
 } from './persistence/gpu.prisma'
+import type { UpdateGpuInput } from '@/features/hardware/gpu/shared/gpu.types'
 import type { PaginationResult } from '@/schemas/pagination'
 
 export type {

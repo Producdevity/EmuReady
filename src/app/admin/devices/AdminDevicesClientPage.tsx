@@ -26,6 +26,7 @@ import { useColumnVisibility, type ColumnDefinition } from '@/hooks'
 import { useAdminTable } from '@/hooks/admin'
 import { api } from '@/lib/api'
 import toast from '@/lib/toast'
+import { DeviceSortField } from '@/schemas/device'
 import { type RouterInput, type RouterOutput } from '@/types/trpc'
 import getErrorMessage from '@/utils/getErrorMessage'
 import { hasPermission, PERMISSIONS } from '@/utils/permission-system'
@@ -33,7 +34,6 @@ import { Prisma } from '@orm'
 import DeviceModal from './components/DeviceModal'
 import DeviceViewModal from './components/DeviceViewModal'
 
-type DeviceSortField = 'brand' | 'modelName' | 'soc' | 'listings'
 type DeviceData = RouterOutput['devices']['get']['devices'][number]
 
 const DEVICES_COLUMNS: ColumnDefinition[] = [
@@ -45,7 +45,8 @@ const DEVICES_COLUMNS: ColumnDefinition[] = [
 ]
 
 function AdminDevicesClientPage() {
-  const table = useAdminTable<DeviceSortField>({
+  const table = useAdminTable({
+    sortFields: DeviceSortField.options,
     defaultSortField: 'brand',
     defaultSortDirection: Prisma.SortOrder.asc,
   })

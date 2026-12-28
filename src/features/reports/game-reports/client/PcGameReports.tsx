@@ -5,6 +5,8 @@ import { useMemo } from 'react'
 import { MultiSelect } from '@/components/ui'
 import { type SelectOption } from '@/components/ui/form/combobox/types'
 import { PC_OS_LABELS } from '@/data/pc-os'
+import { REPORT_KINDS, reportHref } from '@/data/report-kinds'
+import { osName } from '@/features/reports/game-reports/shared/game-report-hardware'
 import { filterAnalytics } from '@/lib/analytics/filterAnalytics'
 import { api } from '@/lib/api'
 import { brandedName, graphicsLabel } from '@/utils/hardware-label'
@@ -20,8 +22,7 @@ import {
 import { GameReportsResults } from './GameReportsResults'
 import { GameReportsTable } from './GameReportsTable'
 import { pcReportsInput, type GameReportsState } from './useGameReportsState'
-import { osName } from '../shared/game-report-hardware'
-import type { GameReportFacets } from '../shared/game-report-list.schemas'
+import type { GameReportFacets } from '@/features/reports/game-reports/shared/game-report-list.schemas'
 
 interface Props {
   gameId: string
@@ -36,7 +37,7 @@ const PC_OS_VALUES = new Set<string>(Object.values(PcOs))
 export function PcGameReports(props: Props) {
   const state = props.state
   const cpuOptions = useMemo(() => cpuFacetOptions(props.facets.cpus), [props.facets])
-  const gpuOptions = useMemo(() => gpuFacetOptions(props.facets.gpus), [props.facets])
+  const gpuOptions = useMemo(() => gpuFacetOptions(props.facets), [props.facets])
   const osOptions = useMemo(() => osFacetOptions(props.facets.os), [props.facets])
   const emulatorOptions = useMemo(
     () => emulatorFacetOptions(props.facets.emulators),
@@ -99,7 +100,7 @@ export function PcGameReports(props: Props) {
 
   return (
     <GameReportsResults
-      noun="PC Report"
+      noun={REPORT_KINDS.pc.label}
       addHref={`/pc-listings/new?gameId=${props.gameId}`}
       total={props.facets.total}
       filterColumns={3}
@@ -174,7 +175,7 @@ export function PcGameReports(props: Props) {
             osName(PC_OS_LABELS[report.os], report.osVersion),
           ].join(' · '),
         })}
-        detailHref={(id) => `/pc-listings/${id}`}
+        detailHref={(id) => reportHref('pc', id)}
         editHref={props.canEdit ? (id) => `/admin/pc-listings/${id}/edit` : null}
       />
     </GameReportsResults>

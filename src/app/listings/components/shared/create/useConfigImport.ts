@@ -36,6 +36,7 @@ interface Params {
 export function useConfigImport(params: Params) {
   const [feedback, setFeedback] = useState<Feedback>(EMPTY_FEEDBACK)
   const latestImport = useRef(0)
+  const latestFields = useRef(params.fields)
   const highlightTimeout = useRef<number | null>(null)
   const getListedDriverValue = useListedDriverValue()
   const configType = findEmulatorConfigType(params.emulatorName)
@@ -48,6 +49,10 @@ export function useConfigImport(params: Params) {
     },
     [],
   )
+
+  useEffect(() => {
+    latestFields.current = params.fields
+  }, [params.fields])
 
   async function applyImport(result: EmulatorConfigImportResult, importId: number) {
     const driverFieldId = params.fields.find(
@@ -64,11 +69,9 @@ export function useConfigImport(params: Params) {
     )
     if (importId !== latestImport.current) return
 
+    const fields = latestFields.current
     const currentValues = params.getAnswers()
-    const nextValues = getCustomFieldFormValues(params.fields, [
-      ...currentValues,
-      ...importedValues,
-    ])
+    const nextValues = getCustomFieldFormValues(fields, [...currentValues, ...importedValues])
     params.setAnswers(nextValues)
 
     const filled = importedValues.filter(
@@ -77,7 +80,7 @@ export function useConfigImport(params: Params) {
           (answer) => answer.customFieldDefinitionId === entry.customFieldDefinitionId,
         )?.value !== entry.value,
     ).length
-    const missing = params.fields
+    const missing = fields
       .filter(
         (field, index) => field.isRequired && isCustomFieldValueEmpty(nextValues[index].value),
       )

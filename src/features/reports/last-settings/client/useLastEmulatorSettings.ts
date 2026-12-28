@@ -1,15 +1,15 @@
 import storageKeys from '@/data/storageKeys'
-import { useLocalStorage } from '@/hooks/useLocalStorage'
-import toast from '@/lib/toast'
-import { type CustomFieldDefinitionWithOptions } from '@/utils/custom-field-validation'
 import {
   applyReusableEmulatorSettings,
   createLastEmulatorSettings,
   getReusableEmulatorSettings,
   hasCustomSettingsDraft,
   type SubmittedSettings,
-} from '../shared/settings'
-import { LastEmulatorSettingsSchema } from '../shared/settings.schemas'
+} from '@/features/reports/last-settings/shared/settings'
+import { LastEmulatorSettingsSchema } from '@/features/reports/last-settings/shared/settings.schemas'
+import { useLocalStorage } from '@/hooks/useLocalStorage'
+import toast from '@/lib/toast'
+import { type CustomFieldDefinitionWithOptions } from '@/utils/custom-field-validation'
 
 interface Props {
   userId: string | undefined

@@ -15,6 +15,12 @@ const NotificationInboxItemSchema = z.object({
   createdAt: z.date(),
 })
 
+const OptionalIdSchema = z.string().optional().catch(undefined)
+
+export const LegacyNotificationMetadataSchema = z
+  .object({ listingId: OptionalIdSchema, gameId: OptionalIdSchema, userId: OptionalIdSchema })
+  .catch({})
+
 export const NotificationInboxPageSchema = z.object({
   notifications: z.array(NotificationInboxItemSchema),
   pagination: PaginationResultSchema,

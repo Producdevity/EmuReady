@@ -6,7 +6,7 @@ import { api } from '@/lib/api'
 import toast from '@/lib/toast'
 import { type RouterInput } from '@/types/trpc'
 import getErrorMessage from '@/utils/getErrorMessage'
-import { hasRolePermission } from '@/utils/permissions'
+import { roleIncludesRole } from '@/utils/permission-system'
 import { Role } from '@orm'
 import UserRoleButton from './UserRoleButton'
 
@@ -29,7 +29,7 @@ function UserRoleModal(props: Props) {
   const utils = api.useUtils()
 
   const labelId = useId()
-  const isSuperAdmin = hasRolePermission(userQuery.data?.role, Role.SUPER_ADMIN)
+  const isSuperAdmin = roleIncludesRole(userQuery.data?.role, Role.SUPER_ADMIN)
   const roles = isSuperAdmin ? [...assignableRoles, Role.SUPER_ADMIN] : assignableRoles
 
   const [role, setRole] = useState<Role>(
