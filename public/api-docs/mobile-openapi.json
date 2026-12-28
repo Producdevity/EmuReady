@@ -10525,6 +10525,502 @@
           ]
         }
       },
+      "ReleaseQuerySchema": {
+        "oneOf": [
+          {
+            "type": "object",
+            "properties": {
+              "kind": {
+                "type": "string",
+                "enum": [
+                  "page"
+                ]
+              },
+              "repo": {
+                "type": "string",
+                "enum": [
+                  "ARMSX2/ARMSX2",
+                  "ARMSX2/ARMSX3",
+                  "Ashnar2602/X360-Mobile---OFFICIAL",
+                  "AzaharPlus/AzaharPlus",
+                  "Droid-Deck/DroidDeck",
+                  "GlazedBelmont/es-de-android-custom-systems",
+                  "JICA98/Bachata-S4",
+                  "KreitinnSoftware/MiceWine",
+                  "Medard22/Dolphin-MMJR2-VBI",
+                  "MrPhryaNikFrosty/Winlator-Frost",
+                  "Producdevity/gamehub-lite",
+                  "RPCSX/rpcsx-ui-android",
+                  "SSimco/Cemu",
+                  "SapphireRhodonite/WatermelonDS",
+                  "Swordfish90/Lemuroid",
+                  "Trixarian/NetherSX2-classic",
+                  "Trixarian/NetherSX2-patch",
+                  "Vita3K/Vita3K",
+                  "aenu1/aps3e",
+                  "azahar-emu/azahar",
+                  "brunodev85/winlator",
+                  "coffincolors/winlator",
+                  "emuplace/sudachi.emuplace.app",
+                  "flyinghead/flycast",
+                  "igawa6/peanuts-native",
+                  "izzy2lost/PSX2",
+                  "izzy2lost/xemu",
+                  "oxters168/Pluvia",
+                  "phforner0/Xendroid-Plus",
+                  "rafaelvcaetano/melonDS-android",
+                  "rfandango/hakuX",
+                  "seleuco/MAME4droid-Current",
+                  "skylersaleh/SkyEmu",
+                  "utkarshdalal/GameNative",
+                  "weihuoya/citra",
+                  "Droid-Deck/Drivers",
+                  "K11MCH1/AdrenoToolsDrivers",
+                  "MrPurple666/purple-turnip",
+                  "StevenMXZ/Adreno-Tools-Drivers",
+                  "bmdhacks/malisx2"
+                ]
+              },
+              "page": {
+                "type": "integer",
+                "exclusiveMinimum": true,
+                "maximum": 100,
+                "minimum": 0
+              }
+            },
+            "required": [
+              "kind",
+              "repo",
+              "page"
+            ],
+            "additionalProperties": false
+          },
+          {
+            "type": "object",
+            "properties": {
+              "kind": {
+                "type": "string",
+                "enum": [
+                  "latest"
+                ]
+              },
+              "repo": {
+                "type": "string",
+                "enum": [
+                  "ARMSX2/ARMSX2",
+                  "ARMSX2/ARMSX3",
+                  "Ashnar2602/X360-Mobile---OFFICIAL",
+                  "AzaharPlus/AzaharPlus",
+                  "Droid-Deck/DroidDeck",
+                  "GlazedBelmont/es-de-android-custom-systems",
+                  "JICA98/Bachata-S4",
+                  "KreitinnSoftware/MiceWine",
+                  "Medard22/Dolphin-MMJR2-VBI",
+                  "MrPhryaNikFrosty/Winlator-Frost",
+                  "Producdevity/gamehub-lite",
+                  "RPCSX/rpcsx-ui-android",
+                  "SSimco/Cemu",
+                  "SapphireRhodonite/WatermelonDS",
+                  "Swordfish90/Lemuroid",
+                  "Trixarian/NetherSX2-classic",
+                  "Trixarian/NetherSX2-patch",
+                  "Vita3K/Vita3K",
+                  "aenu1/aps3e",
+                  "azahar-emu/azahar",
+                  "brunodev85/winlator",
+                  "coffincolors/winlator",
+                  "emuplace/sudachi.emuplace.app",
+                  "flyinghead/flycast",
+                  "igawa6/peanuts-native",
+                  "izzy2lost/PSX2",
+                  "izzy2lost/xemu",
+                  "oxters168/Pluvia",
+                  "phforner0/Xendroid-Plus",
+                  "rafaelvcaetano/melonDS-android",
+                  "rfandango/hakuX",
+                  "seleuco/MAME4droid-Current",
+                  "skylersaleh/SkyEmu",
+                  "utkarshdalal/GameNative",
+                  "weihuoya/citra"
+                ]
+              }
+            },
+            "required": [
+              "kind",
+              "repo"
+            ],
+            "additionalProperties": false
+          },
+          {
+            "type": "object",
+            "properties": {
+              "kind": {
+                "type": "string",
+                "enum": [
+                  "tag"
+                ]
+              },
+              "repo": {
+                "type": "string",
+                "enum": [
+                  "ARMSX2/ARMSX2",
+                  "ARMSX2/ARMSX3",
+                  "Ashnar2602/X360-Mobile---OFFICIAL",
+                  "AzaharPlus/AzaharPlus",
+                  "Droid-Deck/DroidDeck",
+                  "GlazedBelmont/es-de-android-custom-systems",
+                  "JICA98/Bachata-S4",
+                  "KreitinnSoftware/MiceWine",
+                  "Medard22/Dolphin-MMJR2-VBI",
+                  "MrPhryaNikFrosty/Winlator-Frost",
+                  "Producdevity/gamehub-lite",
+                  "RPCSX/rpcsx-ui-android",
+                  "SSimco/Cemu",
+                  "SapphireRhodonite/WatermelonDS",
+                  "Swordfish90/Lemuroid",
+                  "Trixarian/NetherSX2-classic",
+                  "Trixarian/NetherSX2-patch",
+                  "Vita3K/Vita3K",
+                  "aenu1/aps3e",
+                  "azahar-emu/azahar",
+                  "brunodev85/winlator",
+                  "coffincolors/winlator",
+                  "emuplace/sudachi.emuplace.app",
+                  "flyinghead/flycast",
+                  "igawa6/peanuts-native",
+                  "izzy2lost/PSX2",
+                  "izzy2lost/xemu",
+                  "oxters168/Pluvia",
+                  "phforner0/Xendroid-Plus",
+                  "rafaelvcaetano/melonDS-android",
+                  "rfandango/hakuX",
+                  "seleuco/MAME4droid-Current",
+                  "skylersaleh/SkyEmu",
+                  "utkarshdalal/GameNative",
+                  "weihuoya/citra"
+                ]
+              },
+              "tag": {
+                "type": "string",
+                "minLength": 1,
+                "maxLength": 255
+              }
+            },
+            "required": [
+              "kind",
+              "repo",
+              "tag"
+            ],
+            "additionalProperties": false
+          }
+        ]
+      },
+      "ReleaseResultSchema": {
+        "anyOf": [
+          {
+            "type": "object",
+            "properties": {
+              "checkedAt": {
+                "type": "string",
+                "format": "date-time",
+                "pattern": "^(?:(?:\\d\\d[2468][048]|\\d\\d[13579][26]|\\d\\d0[48]|[02468][048]00|[13579][26]00)-02-29|\\d{4}-(?:(?:0[13578]|1[02])-(?:0[1-9]|[12]\\d|3[01])|(?:0[469]|11)-(?:0[1-9]|[12]\\d|30)|(?:02)-(?:0[1-9]|1\\d|2[0-8])))T(?:(?:[01]\\d|2[0-3]):[0-5]\\d:[0-5]\\d(?:\\.\\d+)?(?:Z))$"
+              },
+              "stale": {
+                "type": "boolean",
+                "enum": [
+                  true
+                ]
+              },
+              "more": {
+                "type": "boolean"
+              },
+              "releases": {
+                "maxItems": 30,
+                "type": "array",
+                "items": {
+                  "type": "object",
+                  "properties": {
+                    "tag_name": {
+                      "type": "string",
+                      "minLength": 1
+                    },
+                    "name": {
+                      "type": "string",
+                      "nullable": true
+                    },
+                    "body": {
+                      "type": "string",
+                      "nullable": true
+                    },
+                    "prerelease": {
+                      "type": "boolean"
+                    },
+                    "published_at": {
+                      "type": "string",
+                      "format": "date-time",
+                      "pattern": "^(?:(?:\\d\\d[2468][048]|\\d\\d[13579][26]|\\d\\d0[48]|[02468][048]00|[13579][26]00)-02-29|\\d{4}-(?:(?:0[13578]|1[02])-(?:0[1-9]|[12]\\d|3[01])|(?:0[469]|11)-(?:0[1-9]|[12]\\d|30)|(?:02)-(?:0[1-9]|1\\d|2[0-8])))T(?:(?:[01]\\d|2[0-3]):[0-5]\\d:[0-5]\\d(?:\\.\\d+)?(?:Z))$"
+                    },
+                    "html_url": {
+                      "type": "string",
+                      "format": "uri"
+                    },
+                    "assets": {
+                      "type": "array",
+                      "items": {
+                        "type": "object",
+                        "properties": {
+                          "name": {
+                            "type": "string"
+                          },
+                          "browser_download_url": {
+                            "type": "string",
+                            "format": "uri"
+                          },
+                          "size": {
+                            "type": "integer",
+                            "minimum": 0,
+                            "maximum": 9007199254740991
+                          },
+                          "digest": {
+                            "type": "string",
+                            "nullable": true
+                          },
+                          "updated_at": {
+                            "type": "string",
+                            "format": "date-time",
+                            "pattern": "^(?:(?:\\d\\d[2468][048]|\\d\\d[13579][26]|\\d\\d0[48]|[02468][048]00|[13579][26]00)-02-29|\\d{4}-(?:(?:0[13578]|1[02])-(?:0[1-9]|[12]\\d|3[01])|(?:0[469]|11)-(?:0[1-9]|[12]\\d|30)|(?:02)-(?:0[1-9]|1\\d|2[0-8])))T(?:(?:[01]\\d|2[0-3]):[0-5]\\d:[0-5]\\d(?:\\.\\d+)?(?:Z))$"
+                          }
+                        },
+                        "required": [
+                          "name",
+                          "browser_download_url",
+                          "size",
+                          "digest",
+                          "updated_at"
+                        ]
+                      }
+                    }
+                  },
+                  "required": [
+                    "tag_name",
+                    "name",
+                    "body",
+                    "prerelease",
+                    "published_at",
+                    "html_url",
+                    "assets"
+                  ]
+                }
+              }
+            },
+            "required": [
+              "checkedAt",
+              "more",
+              "releases"
+            ]
+          },
+          {
+            "type": "object",
+            "properties": {
+              "checkedAt": {
+                "type": "string",
+                "format": "date-time",
+                "pattern": "^(?:(?:\\d\\d[2468][048]|\\d\\d[13579][26]|\\d\\d0[48]|[02468][048]00|[13579][26]00)-02-29|\\d{4}-(?:(?:0[13578]|1[02])-(?:0[1-9]|[12]\\d|3[01])|(?:0[469]|11)-(?:0[1-9]|[12]\\d|30)|(?:02)-(?:0[1-9]|1\\d|2[0-8])))T(?:(?:[01]\\d|2[0-3]):[0-5]\\d:[0-5]\\d(?:\\.\\d+)?(?:Z))$"
+              },
+              "stale": {
+                "type": "boolean",
+                "enum": [
+                  true
+                ]
+              },
+              "more": {
+                "type": "boolean"
+              },
+              "releases": {
+                "maxItems": 15,
+                "type": "array",
+                "items": {
+                  "type": "object",
+                  "properties": {
+                    "tag_name": {
+                      "type": "string",
+                      "minLength": 1
+                    },
+                    "name": {
+                      "type": "string",
+                      "nullable": true
+                    },
+                    "body": {
+                      "type": "string",
+                      "nullable": true
+                    },
+                    "prerelease": {
+                      "type": "boolean"
+                    },
+                    "published_at": {
+                      "type": "string",
+                      "format": "date-time",
+                      "pattern": "^(?:(?:\\d\\d[2468][048]|\\d\\d[13579][26]|\\d\\d0[48]|[02468][048]00|[13579][26]00)-02-29|\\d{4}-(?:(?:0[13578]|1[02])-(?:0[1-9]|[12]\\d|3[01])|(?:0[469]|11)-(?:0[1-9]|[12]\\d|30)|(?:02)-(?:0[1-9]|1\\d|2[0-8])))T(?:(?:[01]\\d|2[0-3]):[0-5]\\d:[0-5]\\d(?:\\.\\d+)?(?:Z))$"
+                    },
+                    "id": {
+                      "type": "integer",
+                      "exclusiveMinimum": true,
+                      "maximum": 9007199254740991,
+                      "minimum": 0
+                    },
+                    "assets": {
+                      "type": "array",
+                      "items": {
+                        "type": "object",
+                        "properties": {
+                          "name": {
+                            "type": "string"
+                          },
+                          "browser_download_url": {
+                            "type": "string",
+                            "format": "uri"
+                          },
+                          "size": {
+                            "type": "integer",
+                            "minimum": 0,
+                            "maximum": 9007199254740991
+                          },
+                          "digest": {
+                            "type": "string",
+                            "nullable": true
+                          },
+                          "id": {
+                            "type": "integer",
+                            "exclusiveMinimum": true,
+                            "maximum": 9007199254740991,
+                            "minimum": 0
+                          }
+                        },
+                        "required": [
+                          "name",
+                          "browser_download_url",
+                          "size",
+                          "digest",
+                          "id"
+                        ]
+                      }
+                    }
+                  },
+                  "required": [
+                    "tag_name",
+                    "name",
+                    "body",
+                    "prerelease",
+                    "published_at",
+                    "id",
+                    "assets"
+                  ]
+                }
+              }
+            },
+            "required": [
+              "checkedAt",
+              "more",
+              "releases"
+            ]
+          },
+          {
+            "type": "object",
+            "properties": {
+              "checkedAt": {
+                "type": "string",
+                "format": "date-time",
+                "pattern": "^(?:(?:\\d\\d[2468][048]|\\d\\d[13579][26]|\\d\\d0[48]|[02468][048]00|[13579][26]00)-02-29|\\d{4}-(?:(?:0[13578]|1[02])-(?:0[1-9]|[12]\\d|3[01])|(?:0[469]|11)-(?:0[1-9]|[12]\\d|30)|(?:02)-(?:0[1-9]|1\\d|2[0-8])))T(?:(?:[01]\\d|2[0-3]):[0-5]\\d:[0-5]\\d(?:\\.\\d+)?(?:Z))$"
+              },
+              "stale": {
+                "type": "boolean",
+                "enum": [
+                  true
+                ]
+              },
+              "release": {
+                "type": "object",
+                "properties": {
+                  "tag_name": {
+                    "type": "string",
+                    "minLength": 1
+                  },
+                  "name": {
+                    "type": "string",
+                    "nullable": true
+                  },
+                  "body": {
+                    "type": "string",
+                    "nullable": true
+                  },
+                  "prerelease": {
+                    "type": "boolean"
+                  },
+                  "published_at": {
+                    "type": "string",
+                    "format": "date-time",
+                    "pattern": "^(?:(?:\\d\\d[2468][048]|\\d\\d[13579][26]|\\d\\d0[48]|[02468][048]00|[13579][26]00)-02-29|\\d{4}-(?:(?:0[13578]|1[02])-(?:0[1-9]|[12]\\d|3[01])|(?:0[469]|11)-(?:0[1-9]|[12]\\d|30)|(?:02)-(?:0[1-9]|1\\d|2[0-8])))T(?:(?:[01]\\d|2[0-3]):[0-5]\\d:[0-5]\\d(?:\\.\\d+)?(?:Z))$"
+                  },
+                  "html_url": {
+                    "type": "string",
+                    "format": "uri"
+                  },
+                  "assets": {
+                    "type": "array",
+                    "items": {
+                      "type": "object",
+                      "properties": {
+                        "name": {
+                          "type": "string"
+                        },
+                        "browser_download_url": {
+                          "type": "string",
+                          "format": "uri"
+                        },
+                        "size": {
+                          "type": "integer",
+                          "minimum": 0,
+                          "maximum": 9007199254740991
+                        },
+                        "digest": {
+                          "type": "string",
+                          "nullable": true
+                        },
+                        "updated_at": {
+                          "type": "string",
+                          "format": "date-time",
+                          "pattern": "^(?:(?:\\d\\d[2468][048]|\\d\\d[13579][26]|\\d\\d0[48]|[02468][048]00|[13579][26]00)-02-29|\\d{4}-(?:(?:0[13578]|1[02])-(?:0[1-9]|[12]\\d|3[01])|(?:0[469]|11)-(?:0[1-9]|[12]\\d|30)|(?:02)-(?:0[1-9]|1\\d|2[0-8])))T(?:(?:[01]\\d|2[0-3]):[0-5]\\d:[0-5]\\d(?:\\.\\d+)?(?:Z))$"
+                        }
+                      },
+                      "required": [
+                        "name",
+                        "browser_download_url",
+                        "size",
+                        "digest",
+                        "updated_at"
+                      ]
+                    }
+                  }
+                },
+                "required": [
+                  "tag_name",
+                  "name",
+                  "body",
+                  "prerelease",
+                  "published_at",
+                  "html_url",
+                  "assets"
+                ],
+                "nullable": true
+              }
+            },
+            "required": [
+              "checkedAt",
+              "release"
+            ]
+          }
+        ]
+      },
       "FollowUserSchema": {
         "type": "object",
         "properties": {
@@ -14300,6 +14796,10 @@
     {
       "name": "rawg",
       "description": "Rawg related endpoints"
+    },
+    {
+      "name": "releases",
+      "description": "Releases related endpoints"
     },
     {
       "name": "social",
@@ -35162,6 +35662,157 @@
                             "code": "BAD_REQUEST",
                             "httpStatus": 400,
                             "path": "rawg.getGameImages",
+                            "zodError": {
+                              "formErrors": [
+                                "Required"
+                              ],
+                              "fieldErrors": {}
+                            }
+                          }
+                        }
+                      }
+                    }
+                  }
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Unauthorized - Authentication required",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/TRPCError"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Forbidden - Insufficient permissions",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/TRPCError"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Not Found - Resource not found",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/TRPCError"
+                }
+              }
+            }
+          },
+          "500": {
+            "description": "Internal Server Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/TRPCError"
+                }
+              }
+            }
+          }
+        },
+        "security": []
+      }
+    },
+    "/releases.get": {
+      "get": {
+        "summary": "Published GitHub releases for a supported project, by page, latest stable or tag.",
+        "description": "Published GitHub releases for a supported project, by page, latest stable or tag.",
+        "tags": [
+          "releases"
+        ],
+        "parameters": [
+          {
+            "name": "input",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "string",
+              "description": "SuperJSON wrapped input object"
+            },
+            "description": "SuperJSON wrapped input matching ReleaseQuerySchema schema. See components/schemas/ReleaseQuerySchema for structure.",
+            "example": "{\"json\":{\"kind\":\"page\",\"repo\":\"flyinghead/flycast\",\"page\":1}}"
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful tRPC response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "result": {
+                      "type": "object",
+                      "description": "tRPC result wrapper containing the actual response data",
+                      "properties": {
+                        "data": {
+                          "type": "object",
+                          "properties": {
+                            "json": {
+                              "$ref": "#/components/schemas/ReleaseResultSchema"
+                            },
+                            "meta": {
+                              "type": "object",
+                              "description": "Names the fields that hold a date or another type JSON does not have"
+                            }
+                          },
+                          "required": [
+                            "json"
+                          ]
+                        }
+                      }
+                    }
+                  },
+                  "required": [
+                    "result"
+                  ]
+                },
+                "examples": {
+                  "success": {
+                    "summary": "Successful response",
+                    "value": {
+                      "result": {
+                        "data": {
+                          "json": {
+                            "checkedAt": "2026-01-01T00:00:00Z",
+                            "more": false,
+                            "releases": []
+                          }
+                        }
+                      }
+                    }
+                  }
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Bad Request - Invalid input parameters or malformed JSON",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/TRPCError"
+                },
+                "examples": {
+                  "invalidInput": {
+                    "summary": "Invalid input example",
+                    "value": {
+                      "error": {
+                        "json": {
+                          "message": "Input validation failed",
+                          "code": -32600,
+                          "data": {
+                            "code": "BAD_REQUEST",
+                            "httpStatus": 400,
+                            "path": "releases.get",
                             "zodError": {
                               "formErrors": [
                                 "Required"

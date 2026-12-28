@@ -21,6 +21,7 @@ import { mobilePcListingsRouter } from './mobile/pcListings'
 import { mobilePcPresetsRouter } from './mobile/pcPresets'
 import { mobilePreferencesRouter } from './mobile/preferences'
 import { mobileRawgRouter } from './mobile/rawg'
+import { mobileReleasesRouter } from './mobile/releases'
 import { mobileSocialRouter } from './mobile/social'
 import { mobileSocsRouter } from './mobile/socs'
 import { mobileTgdbRouter } from './mobile/tgdb'
@@ -52,6 +53,7 @@ export const mobileRouter = createMobileTRPCRouter({
   drivers: mobileDriversRouter,
   driverVersions: mobileDriverVersionsRouter,
   rawg: mobileRawgRouter,
+  releases: mobileReleasesRouter,
   social: mobileSocialRouter,
   tgdb: mobileTgdbRouter,
   users: mobileUsersRouter,

@@ -3,6 +3,7 @@
 import { mkdirSync, readdirSync, readFileSync, writeFileSync } from 'fs'
 import { join } from 'path'
 import { z } from 'zod'
+import { ReleaseResultSchema } from '@/features/emulators/releases/shared/release.schemas'
 import {
   HandheldFilterCountsSchema,
   PcFilterCountsSchema,
@@ -64,6 +65,12 @@ function createGenericResponse(routerName: string, procedureName: string): unkno
 }
 
 function getResponseExampleOverride(outputSchemaName: string | undefined): unknown {
+  if (outputSchemaName === 'ReleaseResultSchema')
+    return ReleaseResultSchema.parse({
+      checkedAt: '2026-01-01T00:00:00Z',
+      more: false,
+      releases: [],
+    })
   if (outputSchemaName === 'DriverResultsSchema')
     return DriverResultsSchema.parse([
       {
@@ -736,6 +743,7 @@ function superJsonResponseSchema(schema: Record<string, unknown>) {
 }
 
 const INPUT_EXAMPLES: Record<string, unknown> = {
+  ReleaseQuerySchema: { kind: 'page', repo: 'flyinghead/flycast', page: 1 },
   UpdatePrivacySchema: { followingVisible: false },
   BatchBySteamAppIdsSchema: { steamAppIds: ['220', '620'] },
   GetDeviceCompatibilitySchema: { deviceBrandName: 'Retroid', deviceModelName: 'Pocket 5' },
