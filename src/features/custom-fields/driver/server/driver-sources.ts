@@ -125,3 +125,9 @@ export const DRIVER_SOURCES: DriverSource[] = [
     skipListedFiles: true,
   },
 ]
+
+export function isDriverFile(source: GitHubReleasesSource, name: string) {
+  return source.files
+    ? source.files.test(name)
+    : /\.(?:zip|adpkg)$/i.test(name) && !name.toLowerCase().includes('source')
+}

@@ -1,10 +1,14 @@
+import { DRIVER_VERSION_FIELD_NAME } from '@/constants/customFields'
 import {
   handheldReportListWhere,
   pcReportListWhere,
 } from '@/features/reports/server/report-list-where'
 import { ANONYMOUS_VIEWER } from '@/features/reports/server/report-visibility.policy'
-import { ApprovalStatus, type Prisma } from '@orm/client'
-import type { VerdictScope } from '@/features/reports/verdicts/shared/report-verdict.schemas'
+import { ApprovalStatus, CustomFieldType, type Prisma } from '@orm/client'
+import type {
+  DriverResultsInput,
+  VerdictScope,
+} from '@/features/reports/verdicts/shared/report-verdict.schemas'
 
 export interface HandheldVerdictHardware {
   deviceId?: string
@@ -45,22 +49,42 @@ export const EMULATOR_NAME_SELECT = { id: true, name: true } satisfies Prisma.Em
 
 export type EmulatorNameRecord = Prisma.EmulatorGetPayload<{ select: typeof EMULATOR_NAME_SELECT }>
 
-// Verdicts are one public aggregate per game: approved reports without banned authors, the same
-// for every viewer except for adult games.
+// Moderators get the same public results as everyone else.
 const PUBLIC_APPROVED = { approvalStatus: ApprovalStatus.APPROVED, viewer: ANONYMOUS_VIEWER }
 
 export function handheldVerdictWhere(
-  gameIds: readonly string[],
-  hardware: HandheldVerdictHardware,
+  filters: HandheldVerdictHardware & { gameIds?: readonly string[]; emulatorId?: string },
   showAdultGames: boolean,
+  hiddenUserIds: readonly string[] = [],
 ): Prisma.ListingWhereInput {
-  return handheldReportListWhere({
-    ...PUBLIC_APPROVED,
-    gameIds,
-    showNsfw: showAdultGames,
-    deviceIds: hardware.deviceId ? [hardware.deviceId] : undefined,
-    socIds: hardware.socId ? [hardware.socId] : undefined,
-  })
+  return handheldReportListWhere(
+    {
+      ...PUBLIC_APPROVED,
+      gameIds: filters.gameIds,
+      showNsfw: showAdultGames,
+      deviceIds: filters.deviceId ? [filters.deviceId] : undefined,
+      socIds: filters.socId ? [filters.socId] : undefined,
+      emulatorIds: filters.emulatorId ? [filters.emulatorId] : undefined,
+    },
+    hiddenUserIds,
+  )
+}
+
+export function driverReportSelect({ emulatorId }: DriverResultsInput) {
+  return {
+    authorId: true,
+    performanceId: true,
+    customFieldValues: {
+      where: {
+        customFieldDefinition: {
+          emulatorId,
+          name: DRIVER_VERSION_FIELD_NAME,
+          type: CustomFieldType.TEXT,
+        },
+      },
+      select: { value: true },
+    },
+  } satisfies Prisma.ListingSelect
 }
 
 export function pcVerdictWhere(

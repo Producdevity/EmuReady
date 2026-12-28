@@ -1,5 +1,7 @@
 import { type DriverRelease } from './driver-version.schemas'
 
+export const SYSTEM_DRIVER_VALUE = 'Default System Driver'
+
 const FILE_SEPARATOR = '|||'
 
 export function buildDriverValue(label: string, filename: string): string {

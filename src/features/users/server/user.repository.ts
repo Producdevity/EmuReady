@@ -22,6 +22,7 @@ import {
 import { isPrismaError, PRISMA_ERROR_CODES } from '@/server/utils/prisma-errors'
 import { Prisma, Role } from '@orm'
 import { getAdminUserIdsByActivityCount, lockUserRole } from '@orm/sql'
+import { displayNameOwner } from './display-name'
 import {
   adminUserQuery,
   adminUserSearchPatterns,
@@ -297,15 +298,8 @@ export class UserRepository extends PrismaWriteRepository<WriteContext> {
     })
   }
 
-  emailOwner(email: string) {
-    return this.prisma.user.findUnique({ where: { email }, select: { id: true } })
-  }
-
-  usernameOwner(name: string, userId: string) {
-    return this.prisma.user.findFirst({
-      where: { name, id: { not: userId } },
-      select: { id: true },
-    })
+  displayNameOwner(name: string, exceptUserId: string) {
+    return displayNameOwner(this.prisma, name, exceptUserId)
   }
 
   updateProfile(userId: string, data: Prisma.UserUpdateInput) {

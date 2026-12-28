@@ -1,7 +1,7 @@
 import { type z } from 'zod'
 import { type ReportListService } from '@/features/reports/server/report-list.service'
 import { type ListViewer } from '@/features/reports/server/report-visibility.policy'
-import { ApprovalStatus } from '@orm/client'
+import { mobilePcFilters } from './mobile-report-filters'
 import type {
   GetMobilePcReportsSchema,
   MobilePcReportsPageSchema,
@@ -11,11 +11,11 @@ export class PcReportsService {
   constructor(private readonly lists: Pick<ReportListService, 'pcPageWithNotes'>) {}
 
   async page(
-    { osList, ...input }: z.output<typeof GetMobilePcReportsSchema>,
+    input: z.output<typeof GetMobilePcReportsSchema>,
     viewer: ListViewer,
   ): Promise<z.output<typeof MobilePcReportsPageSchema>> {
     const { pcListings, pagination } = await this.lists.pcPageWithNotes(
-      { ...input, osFilter: osList, approvalStatus: ApprovalStatus.APPROVED },
+      mobilePcFilters(input),
       viewer,
     )
     return {

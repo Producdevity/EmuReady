@@ -5,14 +5,8 @@ import type { Role } from '@orm/client'
 
 /** Takes the Clerk ID instead of reading it, so callers holding the user's row lock need no second connection. */
 export async function publishRoleToClerk(clerkId: string, role: Role): Promise<void> {
-  try {
-    const clerk = await clerkClient()
-    await clerk.users.updateUserMetadata(clerkId, { publicMetadata: { role } })
-    logger.log(`Synced role ${role} to Clerk for user ${clerkId}`)
-  } catch (error) {
-    logger.error('Failed to sync role to Clerk:', error)
-    throw error
-  }
+  const clerk = await clerkClient()
+  await clerk.users.updateUserMetadata(clerkId, { publicMetadata: { role } })
 }
 
 export async function syncAllRolesToClerk(): Promise<void> {
@@ -30,7 +24,7 @@ export async function syncAllRolesToClerk(): Promise<void> {
         await clerk.users.updateUserMetadata(user.clerkId, { publicMetadata: { role: user.role } })
         logger.log(`Synced role ${user.role} for user ${user.clerkId}`)
       } catch (error) {
-        logger.error(`Failed to sync role for user ${user.clerkId}:`, error)
+        logger.error('Failed to sync a role to Clerk', error)
       }
     }
 

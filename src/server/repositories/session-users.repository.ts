@@ -1,9 +1,10 @@
+import { firstDisplayName } from '@/features/users/server/display-name'
 import {
   PrismaRepository,
   type PrismaRepositoryClient,
 } from '@/server/persistence/prisma.repository'
 import { isPrismaError, PRISMA_ERROR_CODES } from '@/server/utils/prisma-errors'
-import { Role, type Prisma } from '@orm/client'
+import { type Prisma } from '@orm/client'
 
 const sessionUserSelect = {
   id: true,
@@ -13,7 +14,12 @@ const sessionUserSelect = {
   settings: { select: { showNsfw: true } },
 } satisfies Prisma.UserSelect
 
-type ClerkUserInput = Pick<Prisma.UserCreateInput, 'clerkId' | 'email' | 'name' | 'profileImage'>
+type ClerkUserInput = Pick<
+  Prisma.UserCreateInput,
+  'clerkId' | 'email' | 'profileImage' | 'role'
+> & {
+  username: string | null | undefined
+}
 
 export class SessionUsersRepository extends PrismaRepository {
   constructor(prisma: PrismaRepositoryClient) {
@@ -27,10 +33,11 @@ export class SessionUsersRepository extends PrismaRepository {
     })
   }
 
-  async createForClerkUser(data: ClerkUserInput) {
+  async createForClerkUser({ username, ...data }: ClerkUserInput) {
+    const name = await firstDisplayName(this.prisma, username)
     try {
       return await this.prisma.user.create({
-        data: { ...data, role: Role.USER, settings: { create: {} } },
+        data: { ...data, name, settings: { create: {} } },
         select: sessionUserSelect,
       })
     } catch (error) {
