@@ -10,7 +10,6 @@ const clerk = vi.hoisted(() => ({ isLoaded: false, user: null }))
 
 vi.mock('@clerk/nextjs', () => ({ useUser: () => clerk }))
 vi.mock('next/navigation', () => ({
-  useParams: () => ({ id: gameId }),
   useRouter: () => ({ back: vi.fn() }),
   notFound: () => {
     throw new Error('not found')
@@ -38,14 +37,14 @@ beforeEach(() => {
 
 it('asks for the game once, after Clerk knows the session', async () => {
   const ApiWrapper = createApiWrapper({ 'games.byId': byId })
-  const view = render(<GameDetailsPage />, {
+  const view = render(<GameDetailsPage gameId={gameId} />, {
     wrapper: (props: PropsWithChildren) => <ApiWrapper>{props.children}</ApiWrapper>,
   })
   await new Promise((resolve) => setTimeout(resolve, 0))
   expect(byId).not.toHaveBeenCalled()
 
   clerk.isLoaded = true
-  view.rerender(<GameDetailsPage />)
+  view.rerender(<GameDetailsPage gameId={gameId} />)
 
   expect(await screen.findByRole('heading', { name: /Metroid Prime/ })).toBeInTheDocument()
   await waitFor(() => expect(byId).toHaveBeenCalledOnce())

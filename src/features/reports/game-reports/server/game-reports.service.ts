@@ -8,7 +8,7 @@ import type {
   GameReportsPageSchema,
   GetGameReportsPageSchema,
   PcGameReportsPageSchema,
-} from '../shared/game-reports.schemas'
+} from '@/features/reports/game-reports/shared/game-reports.schemas'
 
 export class GameReportsService {
   constructor(private readonly lists: Pick<ReportListService, 'handheldCards' | 'pcCards'>) {}

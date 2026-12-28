@@ -150,8 +150,8 @@ export class ApiKeysRepository extends BaseRepository {
 
     const orderClauses = orderBy.length > 0 ? orderBy : [{ createdAt: Prisma.SortOrder.desc }]
 
-    const [total, keys] = await this.handleDatabaseOperation(async () =>
-      this.prisma.$transaction([
+    const [total, keys] = await this.handleDatabaseOperation(() =>
+      Promise.all([
         this.prisma.apiKey.count({ where }),
         this.prisma.apiKey.findMany({
           where,
@@ -257,7 +257,7 @@ export class ApiKeysRepository extends BaseRepository {
     const twentyFourHoursAgo = subHours(now, 24)
 
     const [total, active, system, recentUsage] = await this.handleDatabaseOperation(() =>
-      this.prisma.$transaction([
+      Promise.all([
         this.prisma.apiKey.count({ where: baseWhere }),
         this.prisma.apiKey.count({ where: activeWhere }),
         this.prisma.apiKey.count({ where: systemWhere }),

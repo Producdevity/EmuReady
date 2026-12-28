@@ -5,9 +5,11 @@ import { Bookmark, GamepadIcon, Monitor } from 'lucide-react'
 import Link from 'next/link'
 import { SystemIcon } from '@/components/icons'
 import { Badge, LocalizedDate, PerformanceBadge, SuccessRateBar } from '@/components/ui'
+import { reportHref } from '@/data/report-kinds'
+import { type BookmarkStatus } from '@/features/bookmarks/client/hooks/useBulkBookmarkStatuses'
 import { cn } from '@/lib/utils'
+import { brandedName, graphicsLabel } from '@/utils/hardware-label'
 import BookmarkButton from './BookmarkButton'
-import { type BookmarkStatus } from '../hooks/useBulkBookmarkStatuses'
 import type { RouterOutput } from '@/types/trpc'
 
 type VisibleListingResult = Extract<
@@ -30,12 +32,12 @@ type Props = { index: number; status: BookmarkStatus } & (
 function BookmarkCard(props: Props) {
   const isPC = props.variant === 'pc'
   const listing = isPC ? props.item.pcListing : props.item.listing
-  const href = isPC ? `/pc-listings/${listing.id}` : `/listings/${listing.id}`
+  const href = reportHref(props.variant, listing.id)
   const accentColor = isPC ? 'purple' : 'blue'
 
   const subtitle = isPC
     ? formatPcSubtitle(props.item.pcListing)
-    : formatHandheldSubtitle(props.item.listing)
+    : brandedName(props.item.listing.device)
 
   return (
     <motion.div
@@ -148,36 +150,14 @@ function BookmarkCard(props: Props) {
         </div>
       </Link>
       <div className="absolute bottom-3 right-3">
-        {props.variant === 'handheld' ? (
-          <BookmarkButton type="listing" listingId={props.item.listing.id} status={props.status} />
-        ) : (
-          <BookmarkButton
-            type="pcListing"
-            pcListingId={props.item.pcListing.id}
-            status={props.status}
-          />
-        )}
+        <BookmarkButton reportType={props.variant} reportId={listing.id} status={props.status} />
       </div>
     </motion.div>
   )
 }
 
-function formatHandheldSubtitle(listing: ListingBookmarkItem['listing']): string {
-  return (
-    [listing.device?.brand.name, listing.device?.modelName].filter(Boolean).join(' ').trim() ||
-    'Unknown device'
-  )
-}
-
 function formatPcSubtitle(pcListing: PcListingBookmarkItem['pcListing']): string {
-  const cpu = [pcListing.cpu?.brand?.name, pcListing.cpu?.modelName]
-    .filter(Boolean)
-    .join(' ')
-    .trim()
-  const gpu = pcListing.gpu
-    ? [pcListing.gpu.brand?.name, pcListing.gpu.modelName].filter(Boolean).join(' ').trim()
-    : null
-  return [cpu, gpu].filter(Boolean).join(' · ') || 'Unknown hardware'
+  return `${brandedName(pcListing.cpu)} · ${graphicsLabel(pcListing.gpu)}`
 }
 
 export default BookmarkCard

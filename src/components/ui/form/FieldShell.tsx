@@ -10,7 +10,6 @@ interface Props {
   children: ReactNode
 }
 
-/** The shared border, icons and states of text fields, text areas and selects. */
 export function FieldShell(props: Props) {
   return (
     <div

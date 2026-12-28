@@ -3,9 +3,9 @@
 import { useId, useState } from 'react'
 import { Button, Modal, Select, TextArea } from '@/components/ui'
 import { REPORT_DELETION_REASON_OPTIONS } from '@/data/report-deletion-reasons'
+import { DELETION_NOTE_MAX_LENGTH } from '@/features/reports/delete/shared/report-delete.schemas'
 import { DELETED_REPORT_RETENTION_DAYS } from '@/features/reports/shared/report-retention'
 import { type ReportDeletionReason } from '@orm'
-import { DELETION_NOTE_MAX_LENGTH } from '../shared/report-delete.schemas'
 
 export interface NamedReport {
   game: { title: string }
@@ -33,7 +33,7 @@ export function DeleteReportDialog(props: Props) {
       isOpen
       onClose={props.onClose}
       title="Delete Compatibility Report"
-      description={`It disappears from the site right away. You can restore it for ${DELETED_REPORT_RETENTION_DAYS} days; after that it is erased.`}
+      description={`The report will be removed from the site. You can restore it within ${DELETED_REPORT_RETENTION_DAYS} days.`}
       isBusy={props.isDeleting}
     >
       <form

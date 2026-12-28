@@ -44,6 +44,31 @@ test.describe('Admin User Management Tests - Requires Admin Role', () => {
     await expect(rows).toContainText('author@emuready.com')
   })
 
+  test('keeps the search and sort through a dialog and a reload', async ({ page }) => {
+    const searchInput = page.getByPlaceholder(/search/i)
+    const nameHeader = page.getByRole('columnheader', { name: 'Name', exact: true })
+    await searchInput.fill('author@emuready.com')
+    await expect(page).toHaveURL(/search=author%40emuready\.com/)
+    await nameHeader.getByRole('button').click()
+    await expect(nameHeader).toHaveAttribute('aria-sort', 'ascending')
+    await nameHeader.getByRole('button').click()
+    await expect(nameHeader).toHaveAttribute('aria-sort', 'descending')
+
+    await page.locator('button[title="View User Details"]').first().click()
+    const dialog = page.locator('[role="dialog"]')
+    await expect(dialog).toBeVisible()
+    await expect(page).toHaveURL(/userId=/)
+    await dialog.locator('button').filter({ hasText: /close/i }).first().click()
+    await expect(dialog).toBeHidden()
+    await expect(page).not.toHaveURL(/userId=/)
+    await expect(searchInput).toHaveValue('author@emuready.com')
+
+    await page.reload({ waitUntil: 'domcontentloaded' })
+    await expect(searchInput).toHaveValue('author@emuready.com')
+    await expect(nameHeader).toHaveAttribute('aria-sort', 'descending')
+    await expect(page.locator('tbody tr')).toHaveCount(1)
+  })
+
   test('should handle user role changes', async ({ page }) => {
     const roleButtons = page.locator('button[title="Change Role"]')
     await expect(roleButtons.first()).toBeVisible()

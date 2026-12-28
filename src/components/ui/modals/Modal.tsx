@@ -2,8 +2,14 @@
 
 import { X } from 'lucide-react'
 import { type ReactNode } from 'react'
+import {
+  Dialog,
+  DialogClose,
+  DialogDescription,
+  DialogSurface,
+  DialogTitle,
+} from '@/components/ui/Dialog'
 import { cn } from '@/lib/utils'
-import { Dialog, DialogClose, DialogDescription, DialogSurface, DialogTitle } from '../Dialog'
 
 const sizeClasses = {
   sm: 'max-w-sm',

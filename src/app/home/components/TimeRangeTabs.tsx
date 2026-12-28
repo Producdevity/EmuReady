@@ -15,13 +15,13 @@ const TIME_RANGE_TABS: readonly TimeRangeTab[] = [
   { id: 'thisWeek', label: 'This Week' },
 ] as const
 
-interface TimeRangeTabsProps {
+interface Props {
   value: TimeRangeId
   onChange: (value: TimeRangeId) => void
   className?: string
 }
 
-export function TimeRangeTabs(props: TimeRangeTabsProps) {
+export function TimeRangeTabs(props: Props) {
   return (
     <div
       className={cn(

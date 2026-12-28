@@ -1,6 +1,6 @@
+import { isListedDriverValue } from '@/features/custom-fields/driver/shared/driver-version'
 import { api } from '@/lib/api'
 import { logger } from '@/lib/logger'
-import { isListedDriverValue } from '../../shared/driver-version'
 
 export function useListedDriverValue() {
   const utils = api.useUtils()

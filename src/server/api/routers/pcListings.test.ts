@@ -58,7 +58,7 @@ describe('PC report router', () => {
       developerVerification.verify.mockResolvedValue(verification)
       const { caller } = createCaller({ role: Role.DEVELOPER })
 
-      const result = await caller.verify({ pcListingId: LISTING_ID, notes: 'Runs well' })
+      const result = await caller.verify({ reportId: LISTING_ID, notes: 'Runs well' })
 
       expect(developerVerification.verify).toHaveBeenCalledWith({
         reportType: 'pc',
@@ -68,7 +68,7 @@ describe('PC report router', () => {
       })
       expect(result).toEqual({
         id: 'verification-1',
-        pcListingId: LISTING_ID,
+        reportId: LISTING_ID,
         verifiedBy: USER_ID,
         verifiedAt: verification.verifiedAt,
         notes: 'Runs well',
@@ -79,7 +79,7 @@ describe('PC report router', () => {
     it('requires the developer role', async () => {
       const { caller } = createCaller({ role: Role.USER })
 
-      await expect(caller.verify({ pcListingId: LISTING_ID })).rejects.toThrow()
+      await expect(caller.verify({ reportId: LISTING_ID })).rejects.toThrow()
       expect(developerVerification.verify).not.toHaveBeenCalled()
     })
 
@@ -112,7 +112,7 @@ describe('PC report router', () => {
         })
       const { caller } = createCaller({ userId: ADMIN_ID, role: Role.SUPER_ADMIN })
       await caller.overrideStatus({
-        pcListingId: LISTING_ID,
+        reportId: LISTING_ID,
         newStatus: ApprovalStatus.REJECTED,
         overrideNotes: 'Incorrect hardware',
       })
@@ -132,7 +132,7 @@ describe('PC report router', () => {
         .spyOn(ReportApprovalService.prototype, 'reviewPending')
         .mockResolvedValueOnce({ approvedCount: 2, rejectedCount: 1, skippedCount: 1 })
       const { caller } = createCaller({ userId: ADMIN_ID, role: Role.MODERATOR })
-      await expect(caller.bulkApprove({ pcListingIds: [LISTING_ID] })).resolves.toMatchObject({
+      await expect(caller.bulkApprove({ reportIds: [LISTING_ID] })).resolves.toMatchObject({
         approvedCount: 2,
         rejectedCount: 1,
         skippedCount: 1,

@@ -35,7 +35,7 @@ import type {
   GetGpusInput,
   MobileGetGpusInput,
   MobilePcListingGpusInput,
-} from '../shared/gpu.types'
+} from '@/features/hardware/gpu/shared/gpu.types'
 
 export class GpuRepository extends PrismaWriteRepository<GpuWriteContext> {
   protected translateWriteError(error: unknown, context: GpuWriteContext): never {

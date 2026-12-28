@@ -1,7 +1,7 @@
 'use client'
 
 import { useUser } from '@clerk/nextjs'
-import { CheckCircle, Clock, CpuIcon, GamepadIcon, XCircle } from 'lucide-react'
+import { Clock, CpuIcon, GamepadIcon } from 'lucide-react'
 import Link from 'next/link'
 import { useRouter } from 'next/navigation'
 import { type ComponentProps, type MouseEvent, type ReactNode, useState } from 'react'
@@ -27,6 +27,7 @@ import {
   VerifiedDeveloperBadge,
   ViewButton,
 } from '@/components/ui'
+import { REPORT_KINDS, reportHref } from '@/data/report-kinds'
 import storageKeys from '@/data/storageKeys'
 import {
   type ColumnDefinition,
@@ -59,23 +60,22 @@ import { ReportFilterSidebar } from './filters/ReportFilterSidebar'
 import { reportActiveFilterItems, reportFilterBadges } from './filters/reportFilterSummary'
 import { ReportTableSkeleton } from './ReportTableSkeleton'
 import { type ReportListState } from './state/useReportListState'
+import { ViewerVote } from './ViewerVote'
 
 const KIND = {
   handheld: {
-    title: 'Handheld Reports',
+    title: `${REPORT_KINDS.handheld.label}s`,
     newHref: '/listings/new',
     addLabel: 'Add Report',
-    reportHref: (id: string) => `/listings/${id}`,
     editHref: (id: string) => `/admin/listings/${id}/edit`,
     searchPlaceholder: 'Search games, devices, emulators...',
     searchLocation: 'handheld_reports',
     columnStorageKey: storageKeys.columnVisibility.listings,
   },
   pc: {
-    title: 'PC Reports',
+    title: `${REPORT_KINDS.pc.label}s`,
     newHref: '/pc-listings/new',
     addLabel: 'Add PC Report',
-    reportHref: (id: string) => `/pc-listings/${id}`,
     editHref: (id: string) => `/admin/pc-listings/${id}/edit`,
     searchPlaceholder: 'Search games, CPUs, GPUs, emulators...',
     searchLocation: 'pc_reports',
@@ -408,14 +408,14 @@ export function ReportListPage<TReport extends ListedReport, TSortField extends 
                   )}
                 >
                   {props.reports?.map((report) => {
-                    const reportHref = kind.reportHref(report.id)
+                    const href = reportHref(props.reportType, report.id)
 
                     return (
                       <tr
                         key={report.id}
                         className="hover:bg-gray-50 dark:hover:bg-gray-700 cursor-pointer transition-colors"
-                        onClick={(event) => openReport(reportHref, event)}
-                        onAuxClick={(event) => openReport(reportHref, event)}
+                        onClick={(event) => openReport(href, event)}
+                        onAuxClick={(event) => openReport(href, event)}
                       >
                         {visible('game') && (
                           <td className="px-4 py-2 font-medium text-gray-900 dark:text-gray-100">
@@ -423,7 +423,7 @@ export function ReportListPage<TReport extends ListedReport, TSortField extends 
                               <Tooltip>
                                 <TooltipTrigger asChild>
                                   <Link
-                                    href={reportHref}
+                                    href={href}
                                     className="hover:text-blue-600 dark:hover:text-blue-400"
                                   >
                                     {truncateText(report.game.title, 30)}
@@ -538,7 +538,7 @@ export function ReportListPage<TReport extends ListedReport, TSortField extends 
                                   title="Edit Compatibility Report"
                                 />
                               )}
-                              <ViewButton href={reportHref} title="View Compatibility Report" />
+                              <ViewButton href={href} title="View Compatibility Report" />
                             </div>
                           </td>
                         )}
@@ -586,28 +586,4 @@ export function ReportListPage<TReport extends ListedReport, TSortField extends 
 
 function isButtonTarget(event: MouseEvent) {
   return event.target instanceof Element && event.target.closest('button') !== null
-}
-
-function ViewerVote(props: { vote: boolean | null }) {
-  if (props.vote === null) return null
-  const label = props.vote ? 'You confirmed this report' : 'You marked this report as inaccurate'
-  const Icon = props.vote ? CheckCircle : XCircle
-
-  return (
-    <Tooltip>
-      <TooltipTrigger asChild>
-        <span className="relative">
-          <Icon
-            aria-hidden
-            className={cn(
-              'h-4 w-4 shrink-0',
-              props.vote ? 'text-green-600 dark:text-green-400' : 'text-red-600 dark:text-red-400',
-            )}
-          />
-          <span className="sr-only">{label}</span>
-        </span>
-      </TooltipTrigger>
-      <TooltipContent>{label}</TooltipContent>
-    </Tooltip>
-  )
 }

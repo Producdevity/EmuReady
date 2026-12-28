@@ -40,6 +40,22 @@ function auditCount(banId: string, action: AuditAction) {
   return db.auditLog.count({ where: { entityId: banId, action } })
 }
 
+/** Runs the action, with something else happening after its first checks and before its transaction. */
+async function interrupt<T>(interruption: () => Promise<unknown>, action: () => Promise<T>) {
+  const runTransaction = db.$transaction.bind(db)
+  const transaction = vi
+    .spyOn(db, '$transaction')
+    .mockImplementationOnce(async (operation, options) => {
+      await interruption()
+      return runTransaction(operation, options)
+    })
+  try {
+    return await action()
+  } finally {
+    transaction.mockRestore()
+  }
+}
+
 describe('web user bans', () => {
   it('bans a user with vote nullification and restores the votes on lift', async () => {
     const { staff, caller } = await staffCaller()
@@ -126,23 +142,16 @@ describe('web user bans', () => {
   it('refuses a target promoted between the first check and the transaction', async () => {
     const { caller } = await staffCaller()
     const target = await fixtures.createUser()
-    const runTransaction = db.$transaction.bind(db)
-    const transaction = vi
-      .spyOn(db, '$transaction')
-      .mockImplementationOnce(async (operation, options) => {
-        await db.user.update({ where: { id: target.id }, data: { role: Role.MODERATOR } })
-        return runTransaction(operation, options)
-      })
 
-    try {
-      await expect(caller.create({ userId: target.id, reason: 'spam' })).rejects.toMatchObject({
-        code: 'FORBIDDEN',
-        message: 'You cannot ban a user with equal or higher role than yours',
-      })
-      expect(transaction).toHaveBeenCalledOnce()
-    } finally {
-      transaction.mockRestore()
-    }
+    await expect(
+      interrupt(
+        () => db.user.update({ where: { id: target.id }, data: { role: Role.MODERATOR } }),
+        () => caller.create({ userId: target.id, reason: 'spam' }),
+      ),
+    ).rejects.toMatchObject({
+      code: 'FORBIDDEN',
+      message: 'You cannot ban a user with equal or higher role than yours',
+    })
     expect(await db.userBan.count({ where: { userId: target.id } })).toBe(0)
   })
 
@@ -165,7 +174,13 @@ describe('web user bans', () => {
     const moderator = await staffCaller()
     const admin = await staffCaller(Role.ADMIN)
     const target = await fixtures.createUser()
-    const active = await moderator.caller.create({ userId: target.id, reason: 'first' })
+    const author = await fixtures.createUser()
+    await fixtures.castHandheldVotes(target.id, author.id, [{ value: true }])
+    const active = await moderator.caller.create({
+      userId: target.id,
+      reason: 'first',
+      nullifyVotes: true,
+    })
 
     expect(await admin.caller.delete({ id: active.id })).toMatchObject({
       isActive: false,
@@ -173,6 +188,8 @@ describe('web user bans', () => {
       notes: expect.stringContaining(`Archived by ${admin.staff.id}`),
     })
     expect(await eventCount(NotificationEventType.USER_UNBANNED, target.id)).toBe(1)
+    expect(await nullifiedVoteCount(target.id)).toBe(0)
+    expect(await auditCount(active.id, AuditAction.ARCHIVE)).toBe(1)
 
     const second = await moderator.caller.create({ userId: target.id, reason: 'second' })
     const lifted = await moderator.caller.lift({ id: second.id })
@@ -194,5 +211,62 @@ describe('web user bans', () => {
 
     expect(results.map(({ status }) => status).sort()).toEqual(['fulfilled', 'rejected'])
     expect(await db.userBan.count({ where: { userId: target.id, isActive: true } })).toBe(1)
+  })
+
+  it('refuses to lift a ban that another moderator lifted in the meantime', async () => {
+    const [first, second] = await Promise.all([staffCaller(), staffCaller()])
+    const target = await fixtures.createUser()
+    const author = await fixtures.createUser()
+    await fixtures.castHandheldVotes(target.id, author.id, [{ value: true }])
+    const ban = await first.caller.create({ userId: target.id, reason: 'spam', nullifyVotes: true })
+
+    await expect(
+      interrupt(
+        () => first.caller.lift({ id: ban.id }),
+        () => second.caller.lift({ id: ban.id }),
+      ),
+    ).rejects.toThrow('Ban is already inactive')
+
+    expect(await nullifiedVoteCount(target.id)).toBe(0)
+    expect(await eventCount(NotificationEventType.USER_UNBANNED, target.id)).toBe(1)
+    expect(await auditCount(ban.id, AuditAction.UNBAN)).toBe(1)
+  })
+
+  it('archives a ban that a moderator lifted in the meantime without a second unban event', async () => {
+    const moderator = await staffCaller()
+    const admin = await staffCaller(Role.ADMIN)
+    const target = await fixtures.createUser()
+    const ban = await moderator.caller.create({ userId: target.id, reason: 'spam' })
+
+    await interrupt(
+      () => moderator.caller.lift({ id: ban.id }),
+      () => admin.caller.delete({ id: ban.id }),
+    )
+
+    expect(await db.userBan.findUniqueOrThrow({ where: { id: ban.id } })).toMatchObject({
+      isActive: false,
+      unbannedById: moderator.staff.id,
+      notes: expect.stringContaining(`Archived by ${admin.staff.id}`),
+    })
+    expect(await eventCount(NotificationEventType.USER_UNBANNED, target.id)).toBe(1)
+  })
+
+  it('keeps votes void while an earlier ban that voided them is not lifted', async () => {
+    const { caller } = await staffCaller()
+    const target = await fixtures.createUser()
+    const author = await fixtures.createUser()
+    await fixtures.castHandheldVotes(target.id, author.id, [{ value: true }])
+    const expired = await caller.create({ userId: target.id, reason: 'first', nullifyVotes: true })
+    await db.userBan.update({
+      where: { id: expired.id },
+      data: { expiresAt: new Date(Date.now() - 1000) },
+    })
+    const second = await caller.create({ userId: target.id, reason: 'second', nullifyVotes: true })
+
+    await caller.lift({ id: second.id })
+    expect(await nullifiedVoteCount(target.id)).toBe(1)
+
+    await caller.lift({ id: expired.id })
+    expect(await nullifiedVoteCount(target.id)).toBe(0)
   })
 })

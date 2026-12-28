@@ -1,5 +1,9 @@
-import { type EmulatorConfigImportResult, importFields, type ImportField } from '../import-fields'
-import { parseIni } from '../ini'
+import {
+  type EmulatorConfigImportResult,
+  importFields,
+  type ImportField,
+} from '@/shared/emulator-config/import-fields'
+import { parseIni } from '@/shared/emulator-config/ini'
 import { AZAHAR_FIELD_MAPPINGS } from './mapping'
 
 export function importAzaharConfig(

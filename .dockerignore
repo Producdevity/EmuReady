@@ -61,6 +61,3 @@ Thumbs.db
 Dockerfile*
 docker-compose*
 .dockerignore
-
-# Vercel
-.vercel/

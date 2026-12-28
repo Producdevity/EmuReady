@@ -4,17 +4,10 @@ import {
   BookmarkFiltersSchema,
   refineBookmarkMemoryRange,
 } from '@/features/bookmarks/shared/bookmark-filters.schemas'
+import { ListingType } from '@/schemas/common'
 import { refinePaginationOffset } from '@/schemas/pagination'
 
-const listingIdSchema = z.object({
-  listingId: z.uuid(),
-})
-
-const pcListingIdSchema = z.object({
-  pcListingId: z.uuid(),
-})
-
-const bookmarkListSchema = z
+export const GetReportBookmarksSchema = z
   .object({
     userId: z.uuid(),
     page: z.number().int().min(1).default(1),
@@ -25,25 +18,12 @@ const bookmarkListSchema = z
   .superRefine(refineBookmarkMemoryRange)
   .superRefine(refinePaginationOffset)
 
-export const BookmarkListingSchema = listingIdSchema
-export const UnbookmarkListingSchema = listingIdSchema
-export const IsListingBookmarkedSchema = listingIdSchema
+export const BookmarkedReportSchema = z.object({ reportType: ListingType, reportId: z.uuid() })
 
-export const GetBulkListingBookmarkStatusesSchema = z.object({
-  listingIds: z.array(z.uuid()).min(1).max(50),
+export const GetBulkBookmarkStatusesSchema = z.object({
+  reportType: ListingType,
+  reportIds: z.array(z.uuid()).min(1).max(50),
 })
-
-export const GetListingBookmarksSchema = bookmarkListSchema
-
-export const BookmarkPcListingSchema = pcListingIdSchema
-export const UnbookmarkPcListingSchema = pcListingIdSchema
-export const IsPcListingBookmarkedSchema = pcListingIdSchema
-
-export const GetBulkPcListingBookmarkStatusesSchema = z.object({
-  pcListingIds: z.array(z.uuid()).min(1).max(50),
-})
-
-export const GetPcListingBookmarksSchema = bookmarkListSchema
 
 export const GetBookmarkCountsSchema = z.object({
   userId: z.uuid(),

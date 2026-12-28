@@ -1,9 +1,9 @@
 import { beforeEach, describe, expect, it, vi } from 'vitest'
 import { ZodError } from 'zod'
+import { GetReportHistorySchema } from '@/features/reports/history/shared/history.schemas'
 import { prisma } from '@/server/db'
 import { ApprovalStatus, Role } from '@orm'
 import { reportHistoryRouter } from './history.router'
-import { GetReportHistorySchema } from '../shared/history.schemas'
 
 const database = vi.hoisted(() => ({
   listing: { findMany: vi.fn(), count: vi.fn() },

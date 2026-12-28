@@ -21,7 +21,7 @@ import {
   mapPcReport,
   ownReportsWhere,
 } from './persistence/history.prisma'
-import type { GetReportHistorySchema } from '../shared/history.schemas'
+import type { GetReportHistorySchema } from '@/features/reports/history/shared/history.schemas'
 
 interface OwnReportsQuery {
   authorId: string
@@ -74,7 +74,6 @@ export class ReportHistoryRepository extends PrismaRepository {
     }
   }
 
-  /** Newest first, starting after `after`. */
   ownHandheldReports({ authorId, status, after, take }: OwnReportsQuery) {
     return this.prisma.listing.findMany({
       where: andWhere<Prisma.ListingWhereInput>(
@@ -87,7 +86,6 @@ export class ReportHistoryRepository extends PrismaRepository {
     })
   }
 
-  /** Newest first, starting after `after`. */
   ownPcReports({ authorId, status, after, take }: OwnReportsQuery) {
     return this.prisma.pcListing.findMany({
       where: andWhere<Prisma.PcListingWhereInput>(

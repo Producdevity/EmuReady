@@ -33,7 +33,7 @@ import { HandheldCommentStore, PcCommentStore } from './report-comment.stores'
 import type {
   CommentThreadPageSchema,
   CommentVoteResultSchema,
-} from '../shared/report-comment.schemas'
+} from '@/features/reports/comments/shared/report-comment.schemas'
 
 interface CommentActor {
   id: string

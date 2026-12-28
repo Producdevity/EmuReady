@@ -1,4 +1,5 @@
 import { z } from 'zod'
+import { TGDB_GAME_IMAGE_TYPES } from '@/types/tgdb'
 
 export const SearchGameImagesSchema = z.object({
   query: z.string().min(1, 'Search query is required'),
@@ -73,7 +74,7 @@ const TgdbGameSchema = z.object({
 const TgdbGameImageOptionSchema = z.object({
   id: z.string(),
   url: z.string(),
-  type: z.enum(['boxart', 'fanart', 'banner', 'screenshot', 'clearlogo', 'titlescreen']),
+  type: z.enum(TGDB_GAME_IMAGE_TYPES),
   source: z.enum(['tgdb', 'custom']),
   gameId: z.number(),
   gameName: z.string(),

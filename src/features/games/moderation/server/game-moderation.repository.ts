@@ -1,5 +1,5 @@
-import { TRPCError } from '@trpc/server'
-import { AppError, ResourceError } from '@/lib/errors'
+import { type GameModerationStatus } from '@/features/games/moderation/shared/game-moderation.schemas'
+import { AppError, DomainError, ResourceError } from '@/lib/errors'
 import { PrismaWriteRepository } from '@/server/persistence/prisma.repository'
 import { type ResolvedPagination } from '@/server/utils/pagination'
 import { isPrismaError, PRISMA_ERROR_CODES } from '@/server/utils/prisma-errors'
@@ -12,7 +12,6 @@ import {
   GAME_REVIEW_QUEUE_SELECT,
   gameReviewQueueWhere,
 } from './persistence/game-moderation.prisma'
-import { type GameModerationStatus } from '../shared/game-moderation.schemas'
 
 type WriteContext = 'review' | 'bulk review' | 'status override'
 
@@ -109,7 +108,7 @@ export class GameModerationRepository extends PrismaWriteRepository<WriteContext
   }
 
   protected translateWriteError(error: unknown, context: WriteContext): never {
-    if (error instanceof TRPCError) throw error
+    if (error instanceof DomainError) throw error
     if (isPrismaError(error, PRISMA_ERROR_CODES.TRANSACTION_FAILED)) throw error
     if (isPrismaError(error, PRISMA_ERROR_CODES.RECORD_NOT_FOUND))
       return ResourceError.game.notFound()

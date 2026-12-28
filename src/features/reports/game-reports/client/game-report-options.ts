@@ -1,8 +1,9 @@
 import { PC_OS_LABELS } from '@/data/pc-os'
-import { brandedName } from '@/utils/hardware-label'
+import { INTEGRATED_GRAPHICS_ID } from '@/features/reports/game-reports/shared/game-report-list.schemas'
+import { brandedName, graphicsLabel } from '@/utils/hardware-label'
 import { formatCountLabel } from '@/utils/text'
-import type { GameReportFacets } from '../shared/game-report-list.schemas'
 import type { SelectOption } from '@/components/ui/form/combobox/types'
+import type { GameReportFacets } from '@/features/reports/game-reports/shared/game-report-list.schemas'
 
 type HandheldFacets = GameReportFacets['handheld']
 type PcFacets = GameReportFacets['pc']
@@ -32,13 +33,23 @@ export function cpuFacetOptions(cpus: PcFacets['cpus']): SelectOption[] {
   }))
 }
 
-export function gpuFacetOptions(gpus: PcFacets['gpus']): SelectOption[] {
-  return gpus.map((gpu) => ({
+export function gpuFacetOptions({
+  gpus,
+  integratedGraphicsCount,
+}: Pick<PcFacets, 'gpus' | 'integratedGraphicsCount'>): SelectOption[] {
+  const options = gpus.map((gpu) => ({
     id: gpu.id,
     name: brandedName(gpu),
     badgeName: gpu.modelName,
     description: reportCount(gpu.count),
   }))
+  if (integratedGraphicsCount === 0) return options
+  const integrated = {
+    id: INTEGRATED_GRAPHICS_ID,
+    name: graphicsLabel(null),
+    description: reportCount(integratedGraphicsCount),
+  }
+  return [integrated, ...options]
 }
 
 export function osFacetOptions(os: PcFacets['os']): SelectOption[] {

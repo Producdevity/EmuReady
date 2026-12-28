@@ -111,7 +111,7 @@ function UserActivityBookmarksFollowsTab(props: Props) {
       <UnderlineTabBar
         tabs={sections}
         activeTab={activeSection}
-        onTabChange={(id) => handleSectionChange(id as ListSection)}
+        onTabChange={handleSectionChange}
       />
 
       <Input

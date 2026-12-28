@@ -1,10 +1,16 @@
 import { act, renderHook, waitFor } from '@testing-library/react'
 import { beforeEach, expect, it, vi } from 'vitest'
 import storageKeys from '@/data/storageKeys'
+import { createLastEmulatorSettings } from '@/features/reports/last-settings/shared/settings'
+import {
+  createStorage,
+  customField,
+  emulatorId,
+  fieldId,
+  userId,
+} from '@/features/reports/last-settings/tests/fixtures'
 import toast from '@/lib/toast'
 import { useLastEmulatorSettings } from './useLastEmulatorSettings'
-import { createLastEmulatorSettings } from '../shared/settings'
-import { createStorage, customField, emulatorId, fieldId, userId } from '../tests/fixtures'
 
 vi.mock('@/lib/toast', () => ({ default: { warning: vi.fn() } }))
 const key = `${storageKeys.newListing.lastUsedEmulatorSettings}:${userId}:${emulatorId}`

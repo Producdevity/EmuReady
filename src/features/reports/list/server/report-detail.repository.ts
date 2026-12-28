@@ -2,7 +2,6 @@ import { DELETION_FIELDS } from '@/features/reports/server/persistence/report-de
 import {
   HANDHELD_REPORT_DETAIL_SELECT,
   PC_REPORT_DETAIL_SELECT,
-  PC_REPORT_VERIFICATIONS_SELECT,
 } from '@/features/reports/server/persistence/report-list.prisma'
 import {
   PrismaRepository,
@@ -35,9 +34,5 @@ export class ReportDetailRepository extends PrismaRepository {
       where,
       select: { ...PC_REPORT_DETAIL_SELECT, ...DELETION_FIELDS },
     })
-  }
-
-  pcVerifications(where: Prisma.PcListingWhereInput) {
-    return this.prisma.pcListing.findFirst({ where, select: PC_REPORT_VERIFICATIONS_SELECT })
   }
 }

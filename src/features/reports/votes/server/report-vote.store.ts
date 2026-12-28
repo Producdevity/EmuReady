@@ -63,7 +63,7 @@ export abstract class ReportVoteStore extends PrismaRepository {
       listingType: this.reportType,
       authorId: input.authorId,
     })
-    await recordReportVoted(this.prisma, {
+    await recordReportVoted(this.requireTransaction(), {
       listingId: input.reportId,
       listingType: this.reportType,
       userId: input.voterId,

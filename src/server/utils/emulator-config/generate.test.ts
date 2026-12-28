@@ -34,7 +34,7 @@ describe('generateEmulatorConfig', () => {
   it.each(['PPSSPP', 'UnknownEmulator', 'constructor', ''])('refuses "%s"', (emulatorName) => {
     expect(() => generateEmulatorConfig({ ...base, emulatorName })).toThrow(
       expect.objectContaining({
-        code: 'BAD_REQUEST',
+        kind: 'BAD_REQUEST',
         message: `Config generation not supported for emulator: ${emulatorName}. Supported emulators: Azahar, Eden, GameNative`,
       }),
     )

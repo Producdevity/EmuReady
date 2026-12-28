@@ -14,7 +14,7 @@ import { type VoteAction } from '@/server/notifications/events/vote-actions'
 import { type PrismaRepositoryClient } from '@/server/persistence/prisma.repository'
 import { type ReportVoteStore } from './report-vote.store'
 import { HandheldVoteStore, PcVoteStore } from './report-vote.stores'
-import type { ReportVoteResultSchema } from '../shared/report-vote.schemas'
+import type { ReportVoteResultSchema } from '@/features/reports/votes/shared/report-vote.schemas'
 
 export class ReportVoteService {
   constructor(

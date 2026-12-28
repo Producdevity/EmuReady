@@ -1,5 +1,7 @@
 import { useUser } from '@clerk/nextjs'
 import { Cpu, MonitorSmartphone } from 'lucide-react'
+import HandheldHardwareFilterFields from '@/app/listings/components/HandheldHardwareFilterFields'
+import PreferredHardwareNotices from '@/app/listings/components/PreferredHardwareNotices'
 import { CACHE_DURATIONS } from '@/data/constants'
 import {
   createHardwareFilterHandler,
@@ -10,8 +12,6 @@ import {
 import { api } from '@/lib/api'
 import { parseArrayParam } from '@/utils/parse-params'
 import { usePreferredHardwareFilters } from './usePreferredHardwareFilters'
-import HandheldHardwareFilterFields from '../components/HandheldHardwareFilterFields'
-import PreferredHardwareNotices from '../components/PreferredHardwareNotices'
 
 export function useHandheldHardwareFilters(params: ReportListParams) {
   const user = useUser()

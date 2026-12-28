@@ -1,3 +1,9 @@
+import {
+  type CreateCustomField,
+  type ReorderCustomFields,
+  type UpdateCustomField,
+} from '@/features/emulators/custom-field-definitions/shared/definition.schemas'
+import { findIncompatibleChange } from '@/features/emulators/shared/custom-field-attributes.schemas'
 import { AppError, ResourceError } from '@/lib/errors'
 import { createMutationSuccess, MAX_INT32 } from '@/schemas/common'
 import { requireActorPermission, type Actor } from '@/server/auth/actor'
@@ -11,12 +17,6 @@ import {
   type CustomFieldLayoutRecord,
   type ManagedCustomFieldRecord,
 } from './persistence/definition.prisma'
-import { findIncompatibleChange } from '../../shared/custom-field-attributes.schemas'
-import {
-  type CreateCustomField,
-  type ReorderCustomFields,
-  type UpdateCustomField,
-} from '../shared/definition.schemas'
 
 function describeUse(field: ManagedCustomFieldRecord) {
   const count = field._count.listingValues + field._count.pcListingValues

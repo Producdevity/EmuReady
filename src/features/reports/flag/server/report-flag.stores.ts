@@ -1,3 +1,4 @@
+import { type FlagPageQuery } from '@/features/reports/flag/shared/report-flag.schemas'
 import { type ReportWhere } from '@/features/reports/server/report-visibility.policy'
 import { NOT_DELETED } from '@/server/persistence/soft-delete.prisma'
 import { ApprovalStatus, type Prisma } from '@orm/client'
@@ -25,7 +26,6 @@ import {
   type NewFlag,
   ReportFlagStore,
 } from './report-flag.store'
-import { type FlagPageQuery } from '../shared/report-flag.schemas'
 
 function rejectedReportData(rejection: FlaggedReportRejection) {
   return {

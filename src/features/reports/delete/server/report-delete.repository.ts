@@ -118,7 +118,7 @@ export class ReportDeleteRepository extends PrismaRepository {
   }
 
   notifyAuthor(target: ReportTarget, actorId: string, reason: ReportDeletionReason): Promise<void> {
-    return recordReportDeleted(this.prisma, { ...target, actorId, reason })
+    return recordReportDeleted(this.requireTransaction(), { ...target, actorId, reason })
   }
 
   /** Events first: the worker locks its event while it writes the notice. */

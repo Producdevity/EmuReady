@@ -1,7 +1,7 @@
 import { AppError, ResourceError } from '@/lib/errors'
 import { VerifiedDeveloperRepository } from '@/server/repositories/verified-developers.repository'
 import { paginationResult, resolvePagination } from '@/server/utils/pagination'
-import { hasRolePermission } from '@/utils/permissions'
+import { roleIncludesRole } from '@/utils/permission-system'
 import { Role, type PrismaClient } from '@orm/client'
 
 interface ListInput {
@@ -52,7 +52,7 @@ export class VerifiedDeveloperService {
   async verify(input: VerifyInput) {
     const user = await this.repository.findCandidate(input.userId)
     if (!user) return ResourceError.user.notFound()
-    if (!hasRolePermission(user.role, Role.DEVELOPER)) {
+    if (!roleIncludesRole(user.role, Role.DEVELOPER)) {
       return ResourceError.verifiedDeveloper.userMustBeDeveloper(displayName(user), user.role)
     }
 
@@ -76,7 +76,7 @@ export class VerifiedDeveloperService {
   async update(input: UpdateInput) {
     const subject = await this.repository.findSubject(input.id)
     if (!subject) return ResourceError.verifiedDeveloper.notFound()
-    if (!hasRolePermission(subject.user.role, Role.DEVELOPER)) {
+    if (!roleIncludesRole(subject.user.role, Role.DEVELOPER)) {
       return ResourceError.verifiedDeveloper.userMustBeDeveloperToRemove(
         displayName(subject.user),
         subject.user.role,

@@ -42,7 +42,6 @@ import {
   VotePcReportSchema,
 } from '@/features/reports/votes/shared/report-vote.schemas'
 import { CreatePcListingSchema, UpdatePcListingSchema } from '@/schemas/mobile'
-import { GetPcListingByIdSchema } from '@/schemas/pcListing'
 import {
   createMobileTRPCRouter,
   mobileCreateListingProcedure,
@@ -64,7 +63,7 @@ export const mobilePcListingsRouter = createMobileTRPCRouter({
    * Matches web visibility rules and returns materialized stats + userVote
    */
   byId: mobilePublicProcedure
-    .input(GetPcListingByIdSchema)
+    .input(ReportIdSchema)
     .output(PcReportDetailSchema)
     .query(({ ctx, input }) => reportDetails(ctx.prisma).pc(input.id, reportViewer(ctx.session))),
   /**

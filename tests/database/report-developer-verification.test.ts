@@ -57,7 +57,7 @@ const kinds = [
       return report.id
     },
     verify: async (user: User, reportId: string) =>
-      (await listingsRouter.createCaller(context(user)).verifyListing({ listingId: reportId })).id,
+      (await listingsRouter.createCaller(context(user)).verify({ reportId })).id,
     remove: (user: User, verificationId: string) =>
       listingsRouter.createCaller(context(user)).removeVerification({ verificationId }),
     exists: async (verificationId: string) =>
@@ -75,7 +75,7 @@ const kinds = [
       return report.id
     },
     verify: async (user: User, reportId: string) =>
-      (await pcListingsRouter.createCaller(context(user)).verify({ pcListingId: reportId })).id,
+      (await pcListingsRouter.createCaller(context(user)).verify({ reportId })).id,
     remove: (user: User, verificationId: string) =>
       pcListingsRouter.createCaller(context(user)).removeVerification({ verificationId }),
     exists: async (verificationId: string) =>

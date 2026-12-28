@@ -14,7 +14,7 @@ export function PickerStatus(props: Props) {
       {props.results.notice && <p>{props.results.notice}</p>}
       {props.results.hasError && (
         <div className="flex items-center justify-between gap-3">
-          <span>Could not load the options.</span>
+          <span>Couldn&apos;t load the options.</span>
           <button
             type="button"
             onClick={props.results.retry}

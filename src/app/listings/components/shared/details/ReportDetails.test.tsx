@@ -4,14 +4,11 @@ import { beforeEach, describe, expect, it, vi } from 'vitest'
 import { ConfirmDialogProvider } from '@/components/ui'
 import { type ReportDeletion } from '@/features/reports/shared/report-deletion.schemas'
 import { createApiWrapper, createTestQueryClient } from '@/test/api'
+import { type RouterOutput } from '@/types/trpc'
 import { PERMISSIONS } from '@/utils/permission-system'
 import { ApprovalStatus, PcOs, ReportDeletionReason, Role } from '@orm'
-import {
-  type HandheldReport,
-  HandheldReportDetails,
-  type PcReport,
-  PcReportDetails,
-} from './ReportDetails'
+import { HandheldReportDetails } from './HandheldReportDetails'
+import { PcReportDetails } from './PcReportDetails'
 import type { ReactNode } from 'react'
 
 const navigation = vi.hoisted(() => ({ push: vi.fn(), back: vi.fn() }))
@@ -118,7 +115,10 @@ function baseReport(status: ApprovalStatus) {
   }
 }
 
-function handheld(status: ApprovalStatus, deletion: ReportDeletion | null): HandheldReport {
+function handheld(
+  status: ApprovalStatus,
+  deletion: ReportDeletion | null,
+): RouterOutput['listings']['byId'] {
   return {
     ...baseReport(status),
     deletion,
@@ -132,7 +132,10 @@ function handheld(status: ApprovalStatus, deletion: ReportDeletion | null): Hand
   }
 }
 
-function pc(status: ApprovalStatus, deletion: ReportDeletion | null): PcReport {
+function pc(
+  status: ApprovalStatus,
+  deletion: ReportDeletion | null,
+): RouterOutput['pcListings']['byId'] {
   return {
     ...baseReport(status),
     deletion,
@@ -152,24 +155,20 @@ const kinds = [
   {
     kind: 'Handheld',
     router: 'listings',
-    reportKey: 'listingId',
     listHref: '/listings',
     muteKind: 'handheld',
     hardware: ['Brand Odin 2', 'Snapdragon 8 Gen 2'],
-    render: (status: ApprovalStatus, deletion: ReportDeletion | null) => (
-      <HandheldReportDetails report={handheld(status, deletion)} />
-    ),
+    page: <HandheldReportDetails reportId={reportId} />,
+    report: handheld,
   },
   {
     kind: 'PC',
     router: 'pcListings',
-    reportKey: 'pcListingId',
     listHref: '/pc-listings',
     muteKind: 'pc',
     hardware: ['Brand Ryzen 7', 'Integrated Graphics', '32GB RAM', 'Fedora 41'],
-    render: (status: ApprovalStatus, deletion: ReportDeletion | null) => (
-      <PcReportDetails report={pc(status, deletion)} />
-    ),
+    page: <PcReportDetails reportId={reportId} />,
+    report: pc,
   },
 ]
 
@@ -199,22 +198,21 @@ describe.each(kinds)('$kind report details', (kind) => {
     queryClient = createTestQueryClient(),
     deletion: ReportDeletion | null = null,
   ) {
-    const commentsPath = kind.router === 'listings' ? 'getSortedComments' : 'getComments'
-    render(<ConfirmDialogProvider>{kind.render(status, deletion)}</ConfirmDialogProvider>, {
+    render(<ConfirmDialogProvider>{kind.page}</ConfirmDialogProvider>, {
       wrapper: createApiWrapper(
         {
           'users.me': () => ({ ...viewer, role: Role.USER }),
           [`${kind.router}.vote`]: vote,
           [`${kind.router}.delete`]: remove,
           [`${kind.router}.restore`]: restore,
-          [`${kind.router}.byId`]: () => null,
+          [`${kind.router}.byId`]: () => kind.report(status, deletion),
           [`${kind.router}.canEdit`]: () => ({
             canEdit: false,
             grant: null,
             remainingMinutes: null,
           }),
-          [`${kind.router}.${commentsPath}`]: commentThread,
-          'listings.moderatorInfo': () => null,
+          [`${kind.router}.getComments`]: commentThread,
+          [`${kind.router}.moderatorInfo`]: () => null,
           'reportMute.get': muteState,
           'reportMute.set': setMute,
           'bookmarks.isBookmarked': () => false,
@@ -310,12 +308,7 @@ describe.each(kinds)('$kind report details', (kind) => {
 
     await user.click(await screen.findByRole('button', { name: 'Confirm' }))
 
-    await waitFor(() =>
-      expect(vote).toHaveBeenCalledWith({
-        [kind.reportKey]: reportId,
-        value: true,
-      }),
-    )
+    await waitFor(() => expect(vote).toHaveBeenCalledWith({ reportId, value: true }))
   })
 
   it('shows the new mute state before the server answers and lets the viewer undo it', async () => {

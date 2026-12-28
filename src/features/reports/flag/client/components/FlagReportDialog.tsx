@@ -2,20 +2,16 @@
 
 import { type SubmitEvent, useId, useState } from 'react'
 import { Button, Modal, Select, TextArea } from '@/components/ui'
+import { REPORT_KINDS } from '@/data/report-kinds'
+import { FLAG_REASON_OPTIONS, type FlagReason } from '@/features/reports/flag/shared/flag-reasons'
 import { trackEvent } from '@/lib/analytics'
 import { api } from '@/lib/api'
 import toast from '@/lib/toast'
 import { type ListingType } from '@/schemas/common'
 import getErrorMessage from '@/utils/getErrorMessage'
 import { ReportReason } from '@orm'
-import { FLAG_REASON_OPTIONS, type FlagReason } from '../../shared/flag-reasons'
 
 const MAX_DESCRIPTION_LENGTH = 1000
-
-const titles: Record<ListingType, string> = {
-  handheld: 'Report a Handheld Report',
-  pc: 'Report a PC Report',
-}
 
 interface Props {
   reportType: ListingType
@@ -29,10 +25,10 @@ export function FlagReportDialog(props: Props) {
   const [reason, setReason] = useState<FlagReason>(ReportReason.SPAM)
   const [description, setDescription] = useState('')
   const [error, setError] = useState('')
-  const flagHandheldReport = api.listingReports.create.useMutation()
-  const flagPcReport = api.pcListingReports.create.useMutation()
+  const router = props.reportType === 'handheld' ? api.listingReports : api.pcListingReports
+  const flagMutation = router.create.useMutation()
 
-  const isPending = flagHandheldReport.isPending || flagPcReport.isPending
+  const isPending = flagMutation.isPending
   const isDescriptionRequired = reason === ReportReason.OTHER
 
   async function handleSubmit(event: SubmitEvent) {
@@ -46,19 +42,11 @@ export function FlagReportDialog(props: Props) {
     }
 
     try {
-      if (props.reportType === 'pc') {
-        await flagPcReport.mutateAsync({
-          pcListingId: props.reportId,
-          reason,
-          description: details,
-        })
-      } else {
-        await flagHandheldReport.mutateAsync({
-          listingId: props.reportId,
-          reason,
-          description: details,
-        })
-      }
+      await flagMutation.mutateAsync({
+        reportId: props.reportId,
+        reason,
+        description: details,
+      })
       trackEvent('report_flag', { report_type: props.reportType, flag_reason: reason })
       toast.success('Report submitted successfully. Thank you for helping keep our community safe!')
       props.onSuccess()
@@ -72,7 +60,7 @@ export function FlagReportDialog(props: Props) {
   }
 
   return (
-    <Modal isOpen onClose={handleClose} title={titles[props.reportType]}>
+    <Modal isOpen onClose={handleClose} title={`Report a ${REPORT_KINDS[props.reportType].label}`}>
       <form onSubmit={handleSubmit} className="space-y-4">
         <p className="text-sm text-gray-600 dark:text-gray-400">
           Help us maintain a safe and accurate community by reporting inappropriate content. All

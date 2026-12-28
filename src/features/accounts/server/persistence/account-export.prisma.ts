@@ -78,3 +78,12 @@ export const EXPORT_HANDHELD_COMMENT_VOTE_SELECT =
   COMMENT_VOTE_FIELDS satisfies Prisma.CommentVoteSelect
 export const EXPORT_PC_COMMENT_VOTE_SELECT =
   COMMENT_VOTE_FIELDS satisfies Prisma.PcListingCommentVoteSelect
+
+export const EXPORT_USER_FLAG_SELECT = {
+  id: true,
+  userId: true,
+  reason: true,
+  description: true,
+  status: true,
+  createdAt: true,
+} satisfies Prisma.UserFlagSelect

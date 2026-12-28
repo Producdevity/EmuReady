@@ -77,7 +77,6 @@ export class ReportListRepository extends PrismaRepository {
     return this.prisma.pcListing.findMany({ ...query, select: PC_REPORT_CARD_SELECT })
   }
 
-  /** One row for each distinct combination of the columns a list can be filtered by. */
   handheldCombinations(where: Prisma.ListingWhereInput) {
     return this.prisma.listing.groupBy({
       by: ['deviceId', 'emulatorId', 'performanceId'],

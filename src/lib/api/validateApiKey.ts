@@ -27,7 +27,7 @@ export async function validateAndConsumeApiKey(request: NextRequest): Promise<vo
   const apiAccessService = createApiAccessService(prisma)
   const validatedKey = await apiAccessService.authorize(rawKey)
 
-  if (!validatedKey) ResourceError.apiKey.invalid()
+  if (!validatedKey) throw ResourceError.apiKey.invalid()
 
-  await apiAccessService.consumeRequest(validatedKey!)
+  await apiAccessService.consumeRequest(validatedKey)
 }

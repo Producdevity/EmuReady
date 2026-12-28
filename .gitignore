@@ -54,9 +54,6 @@ yarn-error.log*
 
 prisma/generated
 
-# vercel
-.vercel
-
 # typescript
 *.tsbuildinfo
 next-env.d.ts

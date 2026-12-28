@@ -1,6 +1,8 @@
 import { type Metadata } from 'next'
+import { Suspense } from 'react'
+import { LoadingSpinner } from '@/components/ui'
 import { generatePageMetadata } from '@/lib/seo/metadata'
-import ListingsPage from './ListingsPage'
+import { ListingsPage } from './ListingsPage'
 
 export const metadata: Metadata = generatePageMetadata(
   'Handheld Compatibility Reports',
@@ -9,5 +11,9 @@ export const metadata: Metadata = generatePageMetadata(
 )
 
 export default function Page() {
-  return <ListingsPage />
+  return (
+    <Suspense fallback={<LoadingSpinner size="lg" />}>
+      <ListingsPage />
+    </Suspense>
+  )
 }

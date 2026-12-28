@@ -1,4 +1,4 @@
-import { Controller, type FieldPathValue, type FieldPath, type FieldValues } from 'react-hook-form'
+import { Controller, type FieldValues } from 'react-hook-form'
 import { TextArea } from '@/components/ui'
 import {
   CustomFieldLayout,
@@ -18,7 +18,6 @@ export function CustomFieldTypeTextArea<TFieldValues extends FieldValues>(
       <Controller
         name={props.fieldName}
         control={props.control}
-        defaultValue={'' as FieldPathValue<TFieldValues, FieldPath<TFieldValues>>}
         rules={props.rules}
         render={({ field }) => (
           <TextArea

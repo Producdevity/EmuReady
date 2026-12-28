@@ -1,6 +1,6 @@
 import { afterEach, describe, expect, it, vi } from 'vitest'
+import { HUMAN_VERIFICATION_ACTION } from '@/features/human-verification/shared/constants'
 import { getRequestIp, isTurnstileConfigured, verifyTurnstileToken } from './turnstile'
-import { HUMAN_VERIFICATION_ACTION } from '../../shared/constants'
 
 const originalFetch = global.fetch
 

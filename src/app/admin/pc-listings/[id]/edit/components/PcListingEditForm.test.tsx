@@ -1,10 +1,10 @@
 import { render, screen, waitFor } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
 import { beforeEach, expect, it, vi } from 'vitest'
+import EditPcListingClientPage from '@/app/admin/pc-listings/[id]/edit/EditPcListingClientPage'
 import { customField, emulatorId, fieldId } from '@/features/reports/last-settings/tests/fixtures'
 import { createApiWrapper } from '@/test/api'
 import { ApprovalStatus, CustomFieldType, PcOs } from '@orm'
-import EditPcListingClientPage from '../EditPcListingClientPage'
 
 const push = vi.fn()
 vi.mock('next/navigation', () => ({ useRouter: () => ({ push }) }))

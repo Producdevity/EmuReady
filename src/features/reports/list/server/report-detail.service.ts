@@ -33,13 +33,6 @@ export class ReportDetailService {
     return this.present('pc', record, viewer)
   }
 
-  async pcVerifications(id: string, viewer: ReportViewer) {
-    const report = await this.repository.pcVerifications(reportDetailWhere(id, viewer))
-    if (!report) return ResourceError.report('pc').notFound()
-    await this.blocks.assertReportVisible(viewer.id, report.authorId)
-    return report.developerVerifications
-  }
-
   async handheldForReview(id: string, viewer: ReportViewer) {
     const record = await this.repository.handheldForReview(reportReviewWhere(id, viewer))
     const report = await this.present('handheld', record && withDeletion(record), viewer)

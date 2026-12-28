@@ -1,4 +1,14 @@
-import { PLATFORM_MAPPINGS, type PlatformKey } from '@/data/constants'
+import { isIncludedIn, keys } from 'remeda'
+import { PLATFORM_MAPPINGS, type PlatformKey, type PlatformMappings } from '@/data/constants'
+
+const PLATFORM_KEYS = keys(PLATFORM_MAPPINGS.igdb)
+
+export function getPlatformId(
+  provider: keyof PlatformMappings,
+  systemKey: string | null | undefined,
+): number | null {
+  return isIncludedIn(systemKey, PLATFORM_KEYS) ? PLATFORM_MAPPINGS[provider][systemKey] : null
+}
 
 export function systemNameToPlatformKey(systemName: string): PlatformKey | null {
   const normalized = systemName.toLowerCase().trim()
@@ -134,13 +144,9 @@ export function getIGDBPlatformId(
   systemOrName: string | { key?: string | null; name: string },
 ): number | null {
   if (typeof systemOrName === 'object' && systemOrName.key) {
-    const platformKey = systemOrName.key as PlatformKey
-    return PLATFORM_MAPPINGS.igdb[platformKey] ?? null
+    return getPlatformId('igdb', systemOrName.key)
   }
 
   const systemName = typeof systemOrName === 'string' ? systemOrName : systemOrName.name
-  const platformKey = systemNameToPlatformKey(systemName)
-  if (!platformKey) return null
-
-  return PLATFORM_MAPPINGS.igdb[platformKey] ?? null
+  return getPlatformId('igdb', systemNameToPlatformKey(systemName))
 }

@@ -3,8 +3,8 @@
 import { Ban } from 'lucide-react'
 import Link from 'next/link'
 import { Button } from '@/components/ui'
-import { type BlockedContentErrorData } from '../../shared/constants'
-import { useUserBlockActions } from '../hooks/useUserBlockActions'
+import { useUserBlockActions } from '@/features/user-blocks/client/hooks/useUserBlockActions'
+import { type BlockedContentErrorData } from '@/features/user-blocks/shared/constants'
 
 interface Props {
   blocked: BlockedContentErrorData

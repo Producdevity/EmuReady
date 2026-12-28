@@ -5,6 +5,8 @@ import {
 import {
   DEVICE_SOC_SELECT,
   type DeviceSocRecord,
+  EMULATOR_NAME_SELECT,
+  type EmulatorNameRecord,
   handheldVerdictWhere,
   pcVerdictWhere,
   PERFORMANCE_RANK_SELECT,
@@ -28,6 +30,13 @@ export class ReportVerdictRepository extends PrismaRepository {
     return this.prisma.performanceScale.findMany({ select: PERFORMANCE_RANK_SELECT })
   }
 
+  emulatorNames(ids: readonly string[]): Promise<EmulatorNameRecord[]> {
+    return this.prisma.emulator.findMany({
+      where: { id: { in: [...ids] } },
+      select: EMULATOR_NAME_SELECT,
+    })
+  }
+
   /** On hardware, a report on the device itself counts for `device`, any other for `soc`. */
   async handheldTallies(
     gameIds: readonly string[],
@@ -37,14 +46,14 @@ export class ReportVerdictRepository extends PrismaRepository {
     const where = handheldVerdictWhere(gameIds, hardware, showAdultGames)
     if (!hardware.deviceId && !hardware.socId) {
       const groups = await this.prisma.listing.groupBy({
-        by: ['gameId', 'performanceId'],
+        by: ['gameId', 'emulatorId', 'performanceId'],
         where,
         ...VERDICT_TALLY_AGGREGATES,
       })
       return groups.map((group) => toVerdictTally(group, 'all'))
     }
     const groups = await this.prisma.listing.groupBy({
-      by: ['gameId', 'deviceId', 'performanceId'],
+      by: ['gameId', 'deviceId', 'emulatorId', 'performanceId'],
       where,
       ...VERDICT_TALLY_AGGREGATES,
     })
@@ -59,7 +68,7 @@ export class ReportVerdictRepository extends PrismaRepository {
     showAdultGames: boolean,
   ): Promise<VerdictTally[]> {
     const groups = await this.prisma.pcListing.groupBy({
-      by: ['gameId', 'performanceId'],
+      by: ['gameId', 'emulatorId', 'performanceId'],
       where: pcVerdictWhere(gameIds, cpuId, showAdultGames),
       ...VERDICT_TALLY_AGGREGATES,
     })

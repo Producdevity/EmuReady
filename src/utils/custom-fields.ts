@@ -36,22 +36,29 @@ interface CustomFieldAnswer {
 
 type CustomFieldAnswers = readonly CustomFieldAnswer[] | null | undefined
 
-/** Form state can hold holes and bare `{ value }` entries written by inputs that mount before the sync. */
-type CustomFieldFormAnswers = readonly (Partial<CustomFieldAnswer> | undefined)[] | null | undefined
-
 /** Form values for a new report, one per field: its answer, else its default, else `null`. */
 export function getCustomFieldFormValues(
   fields: readonly FieldWithDefault[],
-  answers: CustomFieldFormAnswers,
+  answers: CustomFieldAnswers,
 ) {
-  const values = new Map<string, unknown>()
-  for (const answer of answers ?? []) {
-    if (answer?.customFieldDefinitionId) values.set(answer.customFieldDefinitionId, answer.value)
-  }
+  const values = new Map(
+    (answers ?? []).map((answer) => [answer.customFieldDefinitionId, answer.value]),
+  )
   return fields.map((field) => ({
     customFieldDefinitionId: field.id,
     value: (values.has(field.id) ? values.get(field.id) : field.defaultValue) ?? null,
   }))
+}
+
+/** Whether the form values hold one answer per field, in the order of the fields. */
+export function hasAnswerPerField(
+  fields: readonly Pick<FieldWithDefault, 'id'>[],
+  answers: CustomFieldAnswers,
+): boolean {
+  return (
+    fields.length === (answers ?? []).length &&
+    fields.every((field, index) => answers?.[index].customFieldDefinitionId === field.id)
+  )
 }
 
 /**

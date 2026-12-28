@@ -2,6 +2,7 @@
 
 import { formatDistanceToNow } from 'date-fns'
 import Link from 'next/link'
+import { reportHref } from '@/data/report-kinds'
 import { type ActivityTypes } from '@/server/services/activity.service'
 
 interface Props {
@@ -9,10 +10,7 @@ interface Props {
 }
 
 export function ListingActivityItem(props: Props) {
-  const href =
-    props.listing.type === 'handheld'
-      ? `/listings/${props.listing.id}`
-      : `/pc-listings/${props.listing.id}`
+  const href = reportHref(props.listing.type, props.listing.id)
 
   return (
     <div className="flex items-center justify-between py-2">

@@ -26,8 +26,7 @@ import {
   type ColumnDefinition,
 } from '@/hooks'
 import { BooleanPreferenceSchema } from '@/schemas/preferences'
-import { hasPermission, PERMISSIONS } from '@/utils/permission-system'
-import { hasRolePermission } from '@/utils/permissions'
+import { hasPermission, PERMISSIONS, roleIncludesRole } from '@/utils/permission-system'
 import { ApprovalStatus, Role } from '@orm'
 import { ApprovalStatusOverrideModal } from './ApprovalStatusOverrideModal'
 import { ProcessedReportsTable } from './ProcessedReportsTable'
@@ -113,7 +112,7 @@ export function ProcessedReportsAdminPage<TReport, TSortField extends string>(
   }
 
   const canEditReports = hasPermission(props.currentUserPermissions, PERMISSIONS.EDIT_ANY_LISTING)
-  const canOverrideReports = hasRolePermission(props.currentUserRole, Role.SUPER_ADMIN)
+  const canOverrideReports = roleIncludesRole(props.currentUserRole, Role.SUPER_ADMIN)
   const canViewUsers = hasPermission(props.currentUserPermissions, PERMISSIONS.MANAGE_USERS)
   const selectedReportTitle = selectedReport ? props.accessors.getGameTitle(selectedReport) : ''
   const overrideModalTitle =

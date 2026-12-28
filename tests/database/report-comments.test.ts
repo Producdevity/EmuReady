@@ -56,7 +56,7 @@ const kinds = [
     comment: (user: User, reportId: string) =>
       listingsRouter
         .createCaller(context(user))
-        .createComment({ listingId: reportId, content: 'Runs well at 2x.' }),
+        .createComment({ reportId, content: 'Runs well at 2x.' }),
     voteComment: (user: User, commentId: string, value: boolean) =>
       listingsRouter.createCaller(context(user)).voteComment({ commentId, value }),
     nullifyVotes: (userId: string) =>
@@ -77,7 +77,7 @@ const kinds = [
     comment: (user: User, reportId: string) =>
       pcListingsRouter
         .createCaller(context(user))
-        .createComment({ pcListingId: reportId, content: 'Runs well at 2x.' }),
+        .createComment({ reportId, content: 'Runs well at 2x.' }),
     voteComment: (user: User, commentId: string, value: boolean) =>
       pcListingsRouter.createCaller(context(user)).voteComment({ commentId, value }),
     nullifyVotes: (userId: string) =>
@@ -166,10 +166,10 @@ const commentEndpoints = [
   {
     name: 'website, handheld',
     createReport: handheld.createReport,
-    create: (user: User, listingId: string, content: string) =>
-      listingsRouter.createCaller(context(user)).createComment({ listingId, content }),
+    create: (user: User, reportId: string, content: string) =>
+      listingsRouter.createCaller(context(user)).createComment({ reportId, content }),
     edit: (user: User, commentId: string, content: string) =>
-      listingsRouter.createCaller(context(user)).editComment({ commentId, content }),
+      listingsRouter.createCaller(context(user)).updateComment({ commentId, content }),
   },
   {
     name: 'mobile API, handheld',
@@ -182,8 +182,8 @@ const commentEndpoints = [
   {
     name: 'website, PC',
     createReport: pc.createReport,
-    create: (user: User, pcListingId: string, content: string) =>
-      pcListingsRouter.createCaller(context(user)).createComment({ pcListingId, content }),
+    create: (user: User, reportId: string, content: string) =>
+      pcListingsRouter.createCaller(context(user)).createComment({ reportId, content }),
     edit: (user: User, commentId: string, content: string) =>
       pcListingsRouter.createCaller(context(user)).updateComment({ commentId, content }),
   },

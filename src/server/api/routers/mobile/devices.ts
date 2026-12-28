@@ -1,3 +1,8 @@
+import { recognizeDevice } from '@/features/hardware/device/recognition/server/device-recognition.service'
+import {
+  RecognizeDeviceSchema,
+  RecognizedDevicesSchema,
+} from '@/features/hardware/device/recognition/shared/device-recognition.schemas'
 import { ResourceError } from '@/lib/errors'
 import {
   GetDeviceByIdSchema,
@@ -39,6 +44,14 @@ export const mobileDevicesRouter = createMobileTRPCRouter({
     const repository = new SoCsRepository(ctx.prisma)
     return repository.listForMobile()
   }),
+
+  /**
+   * Find the device that reports a manufacturer and model, such as "samsung" and "SM-S938B"
+   */
+  recognize: mobilePublicProcedure
+    .input(RecognizeDeviceSchema)
+    .output(RecognizedDevicesSchema)
+    .query(({ ctx, input }) => recognizeDevice(new DevicesRepository(ctx.prisma), input)),
 
   /**
    * Get device by ID

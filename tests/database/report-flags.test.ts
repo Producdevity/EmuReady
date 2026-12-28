@@ -105,7 +105,7 @@ const kinds = [
     flag: (user: User, reportId: string, description?: string) =>
       listingReportsRouter
         .createCaller(context(user))
-        .create({ listingId: reportId, reason: ReportReason.SPAM, description }),
+        .create({ reportId, reason: ReportReason.SPAM, description }),
     appFlag: (user: User, reportId: string) =>
       mobileListingReportsRouter
         .createCaller(appContext(user))
@@ -128,7 +128,7 @@ const kinds = [
     flag: (user: User, reportId: string, description?: string) =>
       pcListingReportsRouter
         .createCaller(context(user))
-        .create({ pcListingId: reportId, reason: ReportReason.SPAM, description }),
+        .create({ reportId, reason: ReportReason.SPAM, description }),
     appFlag: (user: User, reportId: string) =>
       mobilePcListingReportsRouter
         .createCaller(appContext(user))

@@ -27,9 +27,9 @@ export default function GlobalError(props: Props) {
           fontFamily: 'system-ui, sans-serif',
         }}
       >
-        <title>EmuReady stopped working</title>
-        <h1>EmuReady stopped working</h1>
-        <p>Reloading the page usually fixes it.</p>
+        <title>Something went wrong</title>
+        <h1>Something went wrong</h1>
+        <p>Please reload the page.</p>
         <button
           type="button"
           onClick={() => window.location.reload()}

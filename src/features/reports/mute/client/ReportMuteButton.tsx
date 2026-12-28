@@ -13,7 +13,6 @@ interface Props {
   reportId: string
 }
 
-/** Shown to people who can get notifications about this report. */
 export function ReportMuteButton(props: Props) {
   const { user } = useUser()
   const utils = api.useUtils()

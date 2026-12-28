@@ -70,7 +70,7 @@ describe('fetchPlayOrder', () => {
     serve(new Response('not found', { status: 404 }))
 
     await expect(fetchPlayOrder('com.emuready', 'GPA.1')).rejects.toMatchObject({
-      code: 'BAD_REQUEST',
+      kind: 'BAD_REQUEST',
       message: 'Google Play has no EmuReady order with this number',
     })
   })

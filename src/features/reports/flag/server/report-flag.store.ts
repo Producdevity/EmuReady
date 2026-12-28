@@ -1,3 +1,4 @@
+import { type FlagPageQuery } from '@/features/reports/flag/shared/report-flag.schemas'
 import { type ReportCacheTarget } from '@/features/reports/server/report-caches'
 import { type ReportWhere } from '@/features/reports/server/report-visibility.policy'
 import { AppError, ResourceError } from '@/lib/errors'
@@ -13,7 +14,6 @@ import {
   type ReportReason,
   type ReportStatus,
 } from '@orm/client'
-import { type FlagPageQuery } from '../shared/report-flag.schemas'
 
 export interface FlagModerationRecord {
   id: string

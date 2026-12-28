@@ -7,7 +7,6 @@ import { Button } from './Button'
 interface Props {
   error: unknown
   resetErrorBoundary: () => void
-  /** Shown instead of the error's own message. */
   message?: string
 }
 

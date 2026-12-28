@@ -1,5 +1,5 @@
 import { ResourceError } from '@/lib/errors'
-import { hasRolePermission } from '@/utils/permissions'
+import { roleIncludesRole } from '@/utils/permission-system'
 import { Role } from '@orm/client'
 
 const BAN_ACTION_RULES = {
@@ -11,5 +11,5 @@ const BAN_ACTION_RULES = {
 
 export function assertBanActionRole(role: Role, action: keyof typeof BAN_ACTION_RULES) {
   const rule = BAN_ACTION_RULES[action]
-  if (!hasRolePermission(role, rule.role)) rule.refuse()
+  if (!roleIncludesRole(role, rule.role)) rule.refuse()
 }

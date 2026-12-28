@@ -33,9 +33,9 @@ describe('trust', () => {
   })
 
   it('reports an unknown user as not found', async () => {
-    await expect(service.trust(crypto.randomUUID())).rejects.toMatchObject({ code: 'NOT_FOUND' })
+    await expect(service.trust(crypto.randomUUID())).rejects.toMatchObject({ kind: 'NOT_FOUND' })
     await expect(service.trustWithName(crypto.randomUUID())).rejects.toMatchObject({
-      code: 'NOT_FOUND',
+      kind: 'NOT_FOUND',
     })
   })
 })
@@ -134,7 +134,7 @@ describe('profile', () => {
     await db.userBlock.create({ data: { blockerId: owner.id, blockedId: viewer.id } })
 
     await expect(service.profile(owner.id, viewer)).rejects.toMatchObject({
-      code: 'FORBIDDEN',
+      kind: 'FORBIDDEN',
       message: 'This user profile is not accessible.',
     })
   })
@@ -146,7 +146,9 @@ describe('profile', () => {
       data: { userId: owner.id, bannedById: moderator.id, reason: 'test', isActive: true },
     })
 
-    await expect(service.profile(owner.id, viewer)).rejects.toMatchObject({ code: 'FORBIDDEN' })
-    await expect(service.profile(owner.id, withNsfw(moderator, false))).resolves.toMatchObject({ id: owner.id })
+    await expect(service.profile(owner.id, viewer)).rejects.toMatchObject({ kind: 'FORBIDDEN' })
+    await expect(service.profile(owner.id, withNsfw(moderator, false))).resolves.toMatchObject({
+      id: owner.id,
+    })
   })
 })

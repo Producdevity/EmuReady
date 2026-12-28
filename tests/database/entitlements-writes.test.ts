@@ -33,18 +33,18 @@ describe('entitlement admin writes', () => {
     const moderator = { requestingUserRole: Role.MODERATOR }
 
     await expect(repository.revoke(unknown, moderator)).rejects.toMatchObject({
-      code: 'FORBIDDEN',
+      kind: 'FORBIDDEN',
     })
     await expect(repository.restore(unknown, moderator)).rejects.toMatchObject({
-      code: 'FORBIDDEN',
+      kind: 'FORBIDDEN',
     })
   })
 
   it('reports an unknown entitlement to an admin', async () => {
     const unknown = crypto.randomUUID()
 
-    await expect(repository.revoke(unknown, admin)).rejects.toMatchObject({ code: 'NOT_FOUND' })
-    await expect(repository.restore(unknown, admin)).rejects.toMatchObject({ code: 'NOT_FOUND' })
+    await expect(repository.revoke(unknown, admin)).rejects.toMatchObject({ kind: 'NOT_FOUND' })
+    await expect(repository.restore(unknown, admin)).rejects.toMatchObject({ kind: 'NOT_FOUND' })
   })
 
   it('gives a reference to one user when grants race for it', async () => {
@@ -57,7 +57,7 @@ describe('entitlement admin writes', () => {
 
     expect(outcomes.filter((outcome) => outcome.status === 'fulfilled')).toHaveLength(1)
     for (const outcome of outcomes.filter((entry) => entry.status === 'rejected')) {
-      expect(outcome.reason).toMatchObject({ code: 'CONFLICT' })
+      expect(outcome.reason).toMatchObject({ kind: 'CONFLICT' })
     }
     expect(await activeCount(referenceId)).toBe(1)
   })
@@ -85,7 +85,7 @@ describe('entitlement admin writes', () => {
 
     expect(outcomes.filter((outcome) => outcome.status === 'fulfilled')).toHaveLength(1)
     for (const outcome of outcomes.filter((entry) => entry.status === 'rejected')) {
-      expect(outcome.reason).toMatchObject({ code: 'CONFLICT' })
+      expect(outcome.reason).toMatchObject({ kind: 'CONFLICT' })
     }
     expect(await activeCount(referenceId)).toBe(1)
   })
@@ -104,9 +104,9 @@ describe('entitlement writes that keep colliding', () => {
 
     await expect(
       repository.grant(user.id, EntitlementSource.MANUAL, { referenceId: `${prefix}-collision` }),
-    ).rejects.toMatchObject({ code: 'CONFLICT' })
+    ).rejects.toMatchObject({ kind: 'CONFLICT' })
     await expect(repository.claimPlayOrder(user.id, `${prefix}-collision`)).rejects.toMatchObject({
-      code: 'CONFLICT',
+      kind: 'CONFLICT',
     })
   })
 })

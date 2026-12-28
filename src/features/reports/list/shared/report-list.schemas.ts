@@ -97,5 +97,3 @@ export const CatalogStatisticsSchema = z.object({
   emulators: z.number().int().min(0),
   devices: z.number().int().min(0),
 })
-
-export const PcReportVerificationsSchema = z.array(ReportVerificationSchema)

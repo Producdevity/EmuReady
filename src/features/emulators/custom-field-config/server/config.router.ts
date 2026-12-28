@@ -1,12 +1,12 @@
-import { createTRPCRouter, permissionProcedure } from '@/server/api/trpc'
-import { createActorFromSession } from '@/server/auth/actor'
-import { PERMISSIONS } from '@/utils/permission-system'
-import { createCustomFieldConfigService } from './config.service'
 import {
   SaveCustomFieldConfigSchema,
   CustomFieldConfigSnapshotSchema,
   GetCustomFieldConfigSchema,
-} from '../shared/config.schemas'
+} from '@/features/emulators/custom-field-config/shared/config.schemas'
+import { createTRPCRouter, permissionProcedure } from '@/server/api/trpc'
+import { createActorFromSession } from '@/server/auth/actor'
+import { PERMISSIONS } from '@/utils/permission-system'
+import { createCustomFieldConfigService } from './config.service'
 
 const manageCustomFieldsProcedure = permissionProcedure(PERMISSIONS.MANAGE_CUSTOM_FIELDS)
 

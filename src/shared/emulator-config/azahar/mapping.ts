@@ -1,4 +1,4 @@
-import { choice, flag, type IniMapping, wholeNumber } from '../ini'
+import { choice, flag, type IniMapping, wholeNumber } from '@/shared/emulator-config/ini'
 
 export const AZAHAR_SECTIONS = [
   'Core',

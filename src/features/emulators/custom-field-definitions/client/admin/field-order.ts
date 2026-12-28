@@ -1,4 +1,7 @@
-import { type CustomFieldOutput, type ReorderCustomFields } from '../../shared/definition.schemas'
+import {
+  type CustomFieldOutput,
+  type ReorderCustomFields,
+} from '@/features/emulators/custom-field-definitions/shared/definition.schemas'
 
 type OrderedField = Pick<CustomFieldOutput, 'id' | 'categoryId' | 'categoryOrder'>
 type FieldOrder = Pick<ReorderCustomFields, 'categoryId' | 'fieldIds'>

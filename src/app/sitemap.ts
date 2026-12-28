@@ -1,10 +1,8 @@
 import { type MetadataRoute } from 'next'
 import { connection } from 'next/server'
-import {
-  getApprovedGamesForSitemap,
-  getApprovedListingsForSitemap,
-  getApprovedPcListingsForSitemap,
-} from '@/server/db/seo-queries'
+import { reportHref } from '@/data/report-kinds'
+import { ListingType } from '@/schemas/common'
+import { getApprovedGamesForSitemap, getApprovedReportsForSitemap } from '@/server/db/seo-queries'
 
 const appUrl = process.env.NEXT_PUBLIC_APP_URL || 'https://www.emuready.com'
 
@@ -67,29 +65,20 @@ export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
         }))
       : []
 
-    const listings = await getApprovedListingsForSitemap(500)
-
-    const listingPages: MetadataRoute.Sitemap = listings
-      ? listings.map((listing) => ({
-          url: `${appUrl}/listings/${listing.id}`,
-          lastModified: listing.createdAt,
+    const reportPages: MetadataRoute.Sitemap = []
+    for (const reportType of ListingType.options) {
+      const reports = await getApprovedReportsForSitemap(reportType, 500)
+      for (const report of reports) {
+        reportPages.push({
+          url: `${appUrl}${reportHref(reportType, report.id)}`,
+          lastModified: report.createdAt,
           changeFrequency: 'monthly',
           priority: 0.6,
-        }))
-      : []
+        })
+      }
+    }
 
-    const pcListings = await getApprovedPcListingsForSitemap(500)
-
-    const pcListingPages: MetadataRoute.Sitemap = pcListings
-      ? pcListings.map((listing) => ({
-          url: `${appUrl}/pc-listings/${listing.id}`,
-          lastModified: listing.createdAt,
-          changeFrequency: 'monthly',
-          priority: 0.6,
-        }))
-      : []
-
-    return [...staticPages, ...gamePages, ...listingPages, ...pcListingPages]
+    return [...staticPages, ...gamePages, ...reportPages]
   } catch (error) {
     console.error('Error generating sitemap:', error)
     return staticPages

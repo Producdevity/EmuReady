@@ -20,7 +20,6 @@ interface Props {
   children: ReactNode
 }
 
-/** Full screen on phones, attached to the field everywhere else. */
 export function PickerSurface(props: Props) {
   const isPhone = useMediaQuery(PHONE_QUERY)
   const isTouch = useMediaQuery(TOUCH_QUERY)

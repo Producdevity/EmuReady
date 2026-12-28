@@ -15,7 +15,7 @@ interface PerformanceScale {
 }
 
 interface Props<TFieldValues extends FieldValues = FieldValues> {
-  control: Control<TFieldValues>
+  control: Control<TFieldValues, unknown, unknown>
   name: FieldPath<TFieldValues>
   performanceScalesData: PerformanceScale[] | undefined
   errorMessage?: string

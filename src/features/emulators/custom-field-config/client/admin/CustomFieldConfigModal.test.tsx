@@ -1,8 +1,8 @@
 import { render, screen } from '@testing-library/react'
 import { describe, expect, it, vi } from 'vitest'
+import { TARGET_ID } from '@/features/emulators/custom-field-config/tests/fixtures'
 import { CustomFieldConfigEditor } from './CustomFieldConfigEditor'
 import { CustomFieldConfigModal } from './CustomFieldConfigModal'
-import { TARGET_ID } from '../../tests/fixtures'
 
 const query = vi.hoisted(() => ({ useQuery: vi.fn() }))
 vi.mock('@/lib/api', () => ({ api: { customFieldConfigs: { get: { useQuery: query.useQuery } } } }))

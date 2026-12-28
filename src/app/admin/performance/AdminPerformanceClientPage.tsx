@@ -23,6 +23,7 @@ import { useColumnVisibility, type ColumnDefinition } from '@/hooks'
 import { useAdminTable } from '@/hooks/admin'
 import { api } from '@/lib/api'
 import toast from '@/lib/toast'
+import { PerformanceScaleSortField } from '@/schemas/performanceScale'
 import { type RouterInput } from '@/types/trpc'
 import getErrorMessage from '@/utils/getErrorMessage'
 import { hasPermission as hasPermKey, PERMISSIONS } from '@/utils/permission-system'
@@ -34,8 +35,6 @@ import {
   type ReplacementModalState,
 } from './types'
 
-type PerformanceScaleSortField = 'label' | 'rank'
-
 const PERFORMANCE_COLUMNS: ColumnDefinition[] = [
   { key: 'id', label: 'ID', defaultVisible: false },
   { key: 'label', label: 'Performance Level', defaultVisible: true },
@@ -45,7 +44,7 @@ const PERFORMANCE_COLUMNS: ColumnDefinition[] = [
 ]
 
 function AdminPerformanceClientPage() {
-  const table = useAdminTable<PerformanceScaleSortField>({ defaultLimit: 20 })
+  const table = useAdminTable({ sortFields: PerformanceScaleSortField.options, defaultLimit: 20 })
   const confirm = useConfirmDialog()
   const utils = api.useUtils()
   const columnVisibility = useColumnVisibility(PERFORMANCE_COLUMNS, {
@@ -61,7 +60,7 @@ function AdminPerformanceClientPage() {
 
   const performanceStatsQuery = api.performanceScales.stats.useQuery()
   const performanceScalesQuery = api.performanceScales.getWithCounts.useQuery({
-    search: table.search || undefined,
+    search: table.debouncedSearch || undefined,
     sortField: table.sortField ?? undefined,
     sortDirection: table.sortDirection ?? undefined,
   })

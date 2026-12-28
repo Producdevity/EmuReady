@@ -10,7 +10,7 @@ const updateEmulatorSchema = z.object({
   logo: z
     .string()
     .refine((val) => val === '' || isValidImageFilename(val), {
-      message: 'Logo must be a valid image filename (jpg, jpeg, png, gif, webp)',
+      error: 'Logo must be a valid image filename (jpg, jpeg, png, gif, webp)',
     })
     .optional()
     .or(z.literal('')),

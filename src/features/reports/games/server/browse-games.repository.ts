@@ -1,0 +1,111 @@
+import { handheldReportListWhere } from '@/features/reports/server/report-list-where'
+import { ANONYMOUS_VIEWER } from '@/features/reports/server/report-visibility.policy'
+import { verdictRank } from '@/features/reports/shared/verdict-rank'
+import {
+  PrismaRepository,
+  type PrismaRepositoryClient,
+} from '@/server/persistence/prisma.repository'
+import { ApprovalStatus, type Prisma } from '@orm/client'
+
+const PUBLIC_REPORTS = {
+  approvalStatus: ApprovalStatus.APPROVED,
+  viewer: ANONYMOUS_VIEWER,
+  showNsfw: true,
+}
+
+const GAME_CARD_SELECT = {
+  id: true,
+  title: true,
+  imageUrl: true,
+  boxartUrl: true,
+  system: { select: { id: true, name: true, key: true } },
+} satisfies Prisma.GameSelect
+
+export type GameCard = Prisma.GameGetPayload<{ select: typeof GAME_CARD_SELECT }>
+
+export interface BrowsedGame {
+  id: string
+  title: string
+  normalizedTitle: string | null
+  systemId: string
+  isErotic: boolean
+  reportCount: number
+  latestReportAt: Date | null
+}
+
+interface DeviceRating {
+  rank: number | null
+  latestReportAt: Date | null
+}
+
+/** By game ID. */
+export type DeviceRatings = ReadonlyMap<string, DeviceRating>
+
+export class BrowseGamesRepository extends PrismaRepository {
+  constructor(prisma: PrismaRepositoryClient) {
+    super(prisma)
+  }
+
+  async games(): Promise<BrowsedGame[]> {
+    const [games, reports] = await Promise.all([
+      this.prisma.game.findMany({
+        where: { status: ApprovalStatus.APPROVED },
+        select: { id: true, title: true, normalizedTitle: true, systemId: true, isErotic: true },
+      }),
+      this.prisma.listing.groupBy({
+        by: ['gameId'],
+        where: handheldReportListWhere(PUBLIC_REPORTS),
+        _count: { _all: true },
+        _max: { createdAt: true },
+      }),
+    ])
+    const reportsOf = new Map(reports.map((group) => [group.gameId, group]))
+    return games.map((game) => {
+      const group = reportsOf.get(game.id)
+      return {
+        ...game,
+        reportCount: group?._count._all ?? 0,
+        latestReportAt: group?._max.createdAt ?? null,
+      }
+    })
+  }
+
+  async deviceRatings(deviceId: string): Promise<DeviceRatings> {
+    const [groups, scales] = await Promise.all([
+      this.prisma.listing.groupBy({
+        by: ['gameId', 'performanceId'],
+        where: handheldReportListWhere({ ...PUBLIC_REPORTS, deviceIds: [deviceId] }),
+        _count: { _all: true },
+        _max: { createdAt: true },
+      }),
+      this.prisma.performanceScale.findMany({ select: { id: true, rank: true } }),
+    ])
+    const rankOf = new Map(scales.map(({ id, rank }) => [id, rank]))
+    return new Map(
+      [...Map.groupBy(groups, ({ gameId }) => gameId)].map(([gameId, ofGame]) => {
+        const counts = ofGame.flatMap(({ performanceId, _count }): [number, number][] => {
+          const rank = rankOf.get(performanceId)
+          return rank === undefined ? [] : [[rank, _count._all]]
+        })
+        return [
+          gameId,
+          {
+            rank: verdictRank(new Map(counts)),
+            latestReportAt: ofGame.reduce<Date | null>(
+              (latest, { _max }) =>
+                _max.createdAt && (!latest || _max.createdAt > latest) ? _max.createdAt : latest,
+              null,
+            ),
+          },
+        ]
+      }),
+    )
+  }
+
+  cards(gameIds: string[]): Promise<GameCard[]> {
+    return this.prisma.game.findMany({
+      where: { id: { in: gameIds } },
+      select: GAME_CARD_SELECT,
+    })
+  }
+}

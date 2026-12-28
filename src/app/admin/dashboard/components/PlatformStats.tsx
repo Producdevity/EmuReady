@@ -2,6 +2,7 @@
 
 import { BarChart3, RefreshCw, Users, FileText, AlertCircle, Clock } from 'lucide-react'
 import { TrendIcon } from '@/app/admin/dashboard/components/TrendIcon'
+import { REPORT_KINDS } from '@/data/report-kinds'
 import { cn } from '@/lib/utils'
 import { type TimeRange } from '@/schemas/activity'
 import { type ActivityTypes } from '@/server/services/activity.service'
@@ -40,14 +41,14 @@ export function PlatformStats(props: Props) {
       color: 'text-blue-600 dark:text-blue-400',
     },
     {
-      label: 'Handheld Reports',
+      label: `${REPORT_KINDS.handheld.label}s`,
       value: props.stats.newListingsCount,
       change: props.stats.newListingsChange,
       icon: <FileText className="h-5 w-5" />,
       color: 'text-green-600 dark:text-green-400',
     },
     {
-      label: 'PC Reports',
+      label: `${REPORT_KINDS.pc.label}s`,
       value: props.stats.newPcListingsCount,
       change: props.stats.newPcListingsChange,
       icon: <FileText className="h-5 w-5" />,

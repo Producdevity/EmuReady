@@ -1,7 +1,10 @@
 import { TRPCClientError } from '@trpc/client'
 import { describe, expect, it } from 'vitest'
+import {
+  HUMAN_VERIFICATION_ACTION,
+  HUMAN_VERIFICATION_ERROR_CODES,
+} from '@/features/human-verification/shared/constants'
 import { getHumanVerificationRequest } from './getHumanVerificationRequest'
-import { HUMAN_VERIFICATION_ACTION, HUMAN_VERIFICATION_ERROR_CODES } from '../../shared/constants'
 
 function trpcClientError(data: unknown): unknown {
   return TRPCClientError.from({ error: { code: -32600, message: 'verification', data } })

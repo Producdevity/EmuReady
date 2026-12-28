@@ -1,9 +1,11 @@
 import { type z } from 'zod'
+import {
+  type UpdateHandheldReportSchema,
+  type UpdatePcReportSchema,
+} from '@/features/reports/edit/shared/report-edit.schemas'
 import { lockReport } from '@/features/reports/server/report-lock'
 import { ResourceError } from '@/lib/errors'
 import { type ListingType } from '@/schemas/common'
-import { type UpdateListingUserSchema } from '@/schemas/listing'
-import { type UpdatePcListingUserSchema } from '@/schemas/pcListing'
 import { PrismaWriteRepository } from '@/server/persistence/prisma.repository'
 import { NOT_DELETED } from '@/server/persistence/soft-delete.prisma'
 import { isPrismaError, PRISMA_ERROR_CODES } from '@/server/utils/prisma-errors'
@@ -18,9 +20,9 @@ import {
 
 type EditInput<Input extends { id: string }> = Pick<Input, 'id'> & Partial<Input>
 
-export type HandheldEditInput = EditInput<z.output<typeof UpdateListingUserSchema>>
-export type PcEditInput = EditInput<z.output<typeof UpdatePcListingUserSchema>>
-type CustomFieldValues = HandheldEditInput['customFieldValues'] | PcEditInput['customFieldValues']
+export type HandheldEditInput = EditInput<z.output<typeof UpdateHandheldReportSchema>>
+export type PcEditInput = EditInput<z.output<typeof UpdatePcReportSchema>>
+type CustomFieldValues = HandheldEditInput['customFieldValues']
 
 export class ReportEditRepository extends PrismaWriteRepository<ListingType> {
   transaction<T>(operation: (repository: ReportEditRepository) => Promise<T>): Promise<T> {

@@ -11,7 +11,7 @@ import { type PrismaClient } from '@orm/client'
 import { type ReportMuteRecord } from './persistence/report-mute.prisma'
 import { type ReportMuteStore } from './report-mute.store'
 import { HandheldMuteStore, PcMuteStore } from './report-mute.stores'
-import type { ReportMuteStateSchema } from '../shared/report-mute.schemas'
+import type { ReportMuteStateSchema } from '@/features/reports/mute/shared/report-mute.schemas'
 
 type SignedInViewer = ReportViewer & { id: string }
 type ReportMuteState = z.output<typeof ReportMuteStateSchema>

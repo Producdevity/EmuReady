@@ -1,12 +1,11 @@
 import './globals.css'
-import { ClerkProvider } from '@clerk/nextjs'
-import { shadesOfPurple } from '@clerk/ui/themes'
 import { type Metadata, type Viewport } from 'next'
 import { Inter } from 'next/font/google'
-import { connection } from 'next/server'
 import { Suspense, type PropsWithChildren } from 'react'
 import { Toaster } from 'sonner'
 import AnalyticsUserTracker from '@/components/AnalyticsUserTracker'
+import OpenInAppBar from '@/components/app/OpenInAppBar'
+import OpenInAppBarScript from '@/components/app/OpenInAppBarScript'
 import ConsentSync from '@/components/ConsentSync'
 import CookieConsent from '@/components/CookieConsent'
 import Footer from '@/components/footer/Footer'
@@ -18,6 +17,7 @@ import KofiWidget from '@/components/ui/KofiWidget'
 import { env } from '@/lib/env'
 import { defaultMetadata } from '@/lib/seo/metadata'
 import { cn } from '@/lib/utils'
+import { ClerkBoundary } from './ClerkBoundary'
 import Main from './Main'
 import ServiceWorkerRegistrar from './ServiceWorkerRegistrar'
 
@@ -43,6 +43,7 @@ export default function RootLayout(props: PropsWithChildren) {
             </Suspense>
           </>
         )}
+        <OpenInAppBarScript />
         <ConsentSync />
         <ServiceWorkerRegistrar enabled={env.ENABLE_SW} />
         <ClerkBoundary>
@@ -53,7 +54,12 @@ export default function RootLayout(props: PropsWithChildren) {
               <Suspense fallback={null}>
                 <Navbar />
               </Suspense>
-              <Main>{props.children}</Main>
+              <Main>
+                <Suspense fallback={null}>
+                  <OpenInAppBar />
+                </Suspense>
+                {props.children}
+              </Main>
               <Footer />
             </div>
             {env.ENABLE_ANALYTICS && env.GA_ID && (
@@ -67,26 +73,4 @@ export default function RootLayout(props: PropsWithChildren) {
       </body>
     </html>
   )
-}
-
-function ClerkBoundary(props: PropsWithChildren) {
-  if (process.env.NODE_ENV !== 'development') {
-    return (
-      <Suspense fallback={null}>
-        <ClerkProvider appearance={{ theme: shadesOfPurple }}>{props.children}</ClerkProvider>
-      </Suspense>
-    )
-  }
-
-  return (
-    <Suspense fallback={null}>
-      <DevelopmentClerkProvider>{props.children}</DevelopmentClerkProvider>
-    </Suspense>
-  )
-}
-
-async function DevelopmentClerkProvider(props: PropsWithChildren) {
-  await connection()
-
-  return <ClerkProvider appearance={{ theme: shadesOfPurple }}>{props.children}</ClerkProvider>
 }

@@ -75,8 +75,8 @@ describe('manual adjustments', () => {
     const adjust = (userId: string, adjustment: number) =>
       service.applyManualAdjustment({ userId, adjustment, reason: 'Test', adminUserId: user.id })
 
-    await expect(adjust(user.id, 0)).rejects.toMatchObject({ code: 'BAD_REQUEST' })
-    await expect(adjust(MISSING_ID, 5)).rejects.toMatchObject({ code: 'NOT_FOUND' })
+    await expect(adjust(user.id, 0)).rejects.toMatchObject({ kind: 'BAD_REQUEST' })
+    await expect(adjust(MISSING_ID, 5)).rejects.toMatchObject({ kind: 'NOT_FOUND' })
     await expect(trustOf(user.id)).resolves.toEqual({ trustScore: 0, history: [] })
   })
 

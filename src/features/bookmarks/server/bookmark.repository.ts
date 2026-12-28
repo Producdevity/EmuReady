@@ -1,45 +1,33 @@
-import { type z } from 'zod'
-import {
-  type GetListingBookmarksSchema,
-  type GetPcListingBookmarksSchema,
-} from '@/features/bookmarks/shared/bookmark.schemas'
 import { AppError, ResourceError } from '@/lib/errors'
+import { type ListingType } from '@/schemas/common'
 import { PrismaWriteRepository } from '@/server/persistence/prisma.repository'
-import { NOT_DELETED } from '@/server/persistence/soft-delete.prisma'
 import { bypassesSettingVisibility } from '@/server/policies/setting-visibility.policy'
-import { hiddenList, visibleList, hiddenCounts, visibleCounts } from '@/server/repositories/types'
+import { hiddenCounts, hiddenList, visibleCounts, visibleList } from '@/server/repositories/types'
 import { UserBlockRepository } from '@/server/repositories/user-block.repository'
 import { paginationResult, resolvePagination } from '@/server/utils/pagination'
 import { isPrismaError, PRISMA_ERROR_CODES } from '@/server/utils/prisma-errors'
-import { hiddenAuthorsWhere } from '@/server/utils/user-block-filters'
 import { ApprovalStatus } from '@orm/client'
-import {
-  buildListingBookmarkQuery,
-  buildPcListingBookmarkQuery,
-} from './persistence/bookmark-query.prisma'
-import { bookmarkSelects } from './persistence/bookmark.prisma'
+import { type BookmarkStore, HandheldBookmarkStore, PcBookmarkStore } from './bookmark.stores'
+import { type BookmarkListInput } from './persistence/bookmark-query.prisma'
 import type {
   VisibilityContext,
-  VisibilityGatedList,
   VisibilityGatedCounts,
+  VisibilityGatedList,
 } from '@/server/repositories/types'
-import type { Prisma } from '@orm/client'
-
-type ListingBookmarkItem = Prisma.ListingBookmarkGetPayload<{
-  select: typeof bookmarkSelects.listingBookmark
-}>
-type PcListingBookmarkItem = Prisma.PcListingBookmarkGetPayload<{
-  select: typeof bookmarkSelects.pcListingBookmark
-}>
 
 type BookmarkWriteContext = 'ListingBookmark' | 'PcListingBookmark'
 
+const WRITE_CONTEXTS: Record<ListingType, BookmarkWriteContext> = {
+  handheld: 'ListingBookmark',
+  pc: 'PcListingBookmark',
+}
+
 export class BookmarkRepository extends PrismaWriteRepository<BookmarkWriteContext> {
-  static readonly selects = bookmarkSelects
   private readonly userBlocks = new UserBlockRepository(this.prisma)
+  private readonly handheld = new HandheldBookmarkStore(this.prisma)
+  private readonly pc = new PcBookmarkStore(this.prisma)
 
   protected translateWriteError(error: unknown, context: BookmarkWriteContext): never {
-    if (error instanceof AppError || error instanceof ResourceError) throw error
     if (isPrismaError(error, PRISMA_ERROR_CODES.UNIQUE_CONSTRAINT_VIOLATION)) {
       throw AppError.alreadyExists(context)
     }
@@ -50,206 +38,84 @@ export class BookmarkRepository extends PrismaWriteRepository<BookmarkWriteConte
     throw AppError.databaseError(context)
   }
 
-  async bookmark(userId: string, listingId: string) {
-    return this.executeWrite(async () => {
-      const listing = await this.prisma.listing.findUnique({
-        where: { id: listingId, ...NOT_DELETED },
-        select: { id: true, status: true },
-      })
+  async bookmark(reportType: ListingType, userId: string, reportId: string): Promise<void> {
+    const status = await this[reportType].reportStatus(reportId)
+    if (!status) throw ResourceError.report(reportType).notFound()
+    if (status !== ApprovalStatus.APPROVED) throw ResourceError.bookmark.cannotBookmarkNonApproved()
 
-      if (!listing) throw ResourceError.report('handheld').notFound()
-      if (listing.status !== ApprovalStatus.APPROVED) {
-        throw ResourceError.bookmark.cannotBookmarkNonApproved()
-      }
-
-      return this.prisma.listingBookmark.upsert({
-        where: { userId_listingId: { userId, listingId } },
-        create: { userId, listingId },
-        update: {},
-        select: { id: true },
-      })
-    }, 'ListingBookmark')
-  }
-
-  async unbookmark(userId: string, listingId: string) {
-    return this.executeWrite(
-      () =>
-        this.prisma.listingBookmark.deleteMany({
-          where: { userId, listingId },
-        }),
-      'ListingBookmark',
+    await this.executeWrite(
+      () => this[reportType].save(userId, reportId),
+      WRITE_CONTEXTS[reportType],
     )
   }
 
-  async isBookmarked(userId: string, listingId: string): Promise<boolean> {
-    const bookmark = await this.prisma.listingBookmark.findUnique({
-      where: { userId_listingId: { userId, listingId } },
-      select: { id: true },
-    })
-    return Boolean(bookmark)
-  }
-
-  async getBulkBookmarkStatuses(
-    userId: string,
-    listingIds: string[],
-  ): Promise<Record<string, boolean>> {
-    const bookmarks = await this.prisma.listingBookmark.findMany({
-      where: { userId, listingId: { in: listingIds } },
-      select: { listingId: true },
-    })
-
-    const bookmarkSet = new Set(bookmarks.map((b) => b.listingId))
-    const statuses: Record<string, boolean> = {}
-    for (const id of listingIds) {
-      statuses[id] = bookmarkSet.has(id)
-    }
-    return statuses
-  }
-
-  async list(
-    input: z.output<typeof GetListingBookmarksSchema>,
-    ctx?: VisibilityContext,
-  ): Promise<VisibilityGatedList<ListingBookmarkItem>> {
-    const isHidden = await this.isBookmarksHidden(input.userId, ctx)
-    if (isHidden) return hiddenList()
-    const hiddenUserIds = await this.hiddenUserIdsFor(ctx)
-    if (hiddenUserIds.includes(input.userId)) return hiddenList()
-
-    const pagination = resolvePagination({ page: input.page, limit: input.limit })
-    const { where, orderBy } = buildListingBookmarkQuery(input, hiddenUserIds)
-
-    const [items, total] = await Promise.all([
-      this.prisma.listingBookmark.findMany({
-        where,
-        select: BookmarkRepository.selects.listingBookmark,
-        orderBy,
-        skip: pagination.skip,
-        take: pagination.take,
-      }),
-      this.prisma.listingBookmark.count({ where }),
-    ])
-
-    return visibleList(items, paginationResult(total, pagination))
-  }
-
-  async pcBookmark(userId: string, pcListingId: string) {
-    return this.executeWrite(async () => {
-      const pcListing = await this.prisma.pcListing.findUnique({
-        where: { id: pcListingId, ...NOT_DELETED },
-        select: { id: true, status: true },
-      })
-
-      if (!pcListing) throw ResourceError.report('pc').notFound()
-      if (pcListing.status !== ApprovalStatus.APPROVED) {
-        throw ResourceError.bookmark.cannotBookmarkNonApproved()
-      }
-
-      return this.prisma.pcListingBookmark.upsert({
-        where: { userId_pcListingId: { userId, pcListingId } },
-        create: { userId, pcListingId },
-        update: {},
-        select: { id: true },
-      })
-    }, 'PcListingBookmark')
-  }
-
-  async pcUnbookmark(userId: string, pcListingId: string) {
-    return this.executeWrite(
-      () =>
-        this.prisma.pcListingBookmark.deleteMany({
-          where: { userId, pcListingId },
-        }),
-      'PcListingBookmark',
+  async unbookmark(reportType: ListingType, userId: string, reportId: string): Promise<void> {
+    await this.executeWrite(
+      () => this[reportType].remove(userId, reportId),
+      WRITE_CONTEXTS[reportType],
     )
   }
 
-  async isPcBookmarked(userId: string, pcListingId: string): Promise<boolean> {
-    const bookmark = await this.prisma.pcListingBookmark.findUnique({
-      where: { userId_pcListingId: { userId, pcListingId } },
-      select: { id: true },
-    })
-    return Boolean(bookmark)
+  async isBookmarked(reportType: ListingType, userId: string, reportId: string): Promise<boolean> {
+    const saved = await this[reportType].savedReportIds(userId, [reportId])
+    return saved.length > 0
   }
 
-  async getBulkPcBookmarkStatuses(
+  async bulkStatuses(
+    reportType: ListingType,
     userId: string,
-    pcListingIds: string[],
+    reportIds: string[],
   ): Promise<Record<string, boolean>> {
-    const bookmarks = await this.prisma.pcListingBookmark.findMany({
-      where: { userId, pcListingId: { in: pcListingIds } },
-      select: { pcListingId: true },
-    })
-
-    const bookmarkSet = new Set(bookmarks.map((b) => b.pcListingId))
-    const statuses: Record<string, boolean> = {}
-    for (const id of pcListingIds) {
-      statuses[id] = bookmarkSet.has(id)
-    }
-    return statuses
+    const saved = new Set(await this[reportType].savedReportIds(userId, reportIds))
+    return Object.fromEntries(reportIds.map((id) => [id, saved.has(id)]))
   }
 
-  async pcList(
-    input: z.output<typeof GetPcListingBookmarksSchema>,
-    ctx?: VisibilityContext,
-  ): Promise<VisibilityGatedList<PcListingBookmarkItem>> {
-    const isHidden = await this.isBookmarksHidden(input.userId, ctx)
-    if (isHidden) return hiddenList()
-    const hiddenUserIds = await this.hiddenUserIdsFor(ctx)
-    if (hiddenUserIds.includes(input.userId)) return hiddenList()
+  listHandheld(input: BookmarkListInput, ctx?: VisibilityContext) {
+    return this.list(this.handheld, input, ctx)
+  }
 
-    const pagination = resolvePagination({ page: input.page, limit: input.limit })
-    const { where, orderBy } = buildPcListingBookmarkQuery(input, hiddenUserIds)
-
-    const [items, total] = await Promise.all([
-      this.prisma.pcListingBookmark.findMany({
-        where,
-        select: BookmarkRepository.selects.pcListingBookmark,
-        orderBy,
-        skip: pagination.skip,
-        take: pagination.take,
-      }),
-      this.prisma.pcListingBookmark.count({ where }),
-    ])
-
-    return visibleList(items, paginationResult(total, pagination))
+  listPc(input: BookmarkListInput, ctx?: VisibilityContext) {
+    return this.list(this.pc, input, ctx)
   }
 
   async counts(
     userId: string,
     ctx?: VisibilityContext,
   ): Promise<VisibilityGatedCounts<{ listingBookmarks: number; pcListingBookmarks: number }>> {
-    const isHidden = await this.isBookmarksHidden(userId, ctx)
-    if (isHidden) return hiddenCounts()
-    const hiddenUserIds = await this.hiddenUserIdsFor(ctx)
-    if (hiddenUserIds.includes(userId)) return hiddenCounts()
-    const hiddenAuthors = hiddenAuthorsWhere(hiddenUserIds)
+    const hiddenUserIds = await this.hiddenAuthorsFor(userId, ctx)
+    if (!hiddenUserIds) return hiddenCounts()
 
     const [listingBookmarks, pcListingBookmarks] = await Promise.all([
-      this.prisma.listingBookmark.count({
-        where: {
-          userId,
-          listing: {
-            status: ApprovalStatus.APPROVED,
-            ...NOT_DELETED,
-            game: { status: ApprovalStatus.APPROVED },
-            ...hiddenAuthors,
-          },
-        },
-      }),
-      this.prisma.pcListingBookmark.count({
-        where: {
-          userId,
-          pcListing: {
-            status: ApprovalStatus.APPROVED,
-            ...NOT_DELETED,
-            game: { status: ApprovalStatus.APPROVED },
-            ...hiddenAuthors,
-          },
-        },
-      }),
+      this.handheld.savedCount(userId, hiddenUserIds),
+      this.pc.savedCount(userId, hiddenUserIds),
     ])
-
     return visibleCounts({ listingBookmarks, pcListingBookmarks })
+  }
+
+  private async list<Item>(
+    store: BookmarkStore<Item>,
+    input: BookmarkListInput,
+    ctx?: VisibilityContext,
+  ): Promise<VisibilityGatedList<Item>> {
+    const hiddenUserIds = await this.hiddenAuthorsFor(input.userId, ctx)
+    if (!hiddenUserIds) return hiddenList()
+
+    const pagination = resolvePagination({ page: input.page, limit: input.limit })
+    const [items, total] = await Promise.all([
+      store.page(input, hiddenUserIds, { skip: pagination.skip, take: pagination.take }),
+      store.total(input, hiddenUserIds),
+    ])
+    return visibleList(items, paginationResult(total, pagination))
+  }
+
+  /** The authors to leave out for this viewer, or null when they may not see the bookmarks. */
+  private async hiddenAuthorsFor(
+    userId: string,
+    ctx?: VisibilityContext,
+  ): Promise<string[] | null> {
+    if (await this.isBookmarksHidden(userId, ctx)) return null
+    const hiddenUserIds = await this.hiddenUserIdsFor(ctx)
+    return hiddenUserIds.includes(userId) ? null : hiddenUserIds
   }
 
   // Bookmarks are private until the owner opts in.

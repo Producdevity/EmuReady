@@ -1,7 +1,7 @@
 'use client'
 
 import { Button, InputPlaceholder, Modal } from '@/components/ui'
-import type { GpuDetail } from '../../shared/gpu.types'
+import type { GpuDetail } from '@/features/hardware/gpu/shared/gpu.types'
 
 interface Props {
   isOpen: boolean

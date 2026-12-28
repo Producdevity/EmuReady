@@ -1,5 +1,5 @@
 import { type ListingType } from '@/schemas/common'
-import { type PrismaRepositoryClient } from '@/server/persistence/prisma.repository'
+import { type TransactionOnlyClient } from '@/server/persistence/prisma.repository'
 import { NotificationEventType } from '@orm'
 import {
   NotificationEventRepository,
@@ -8,9 +8,8 @@ import {
 import { commentSubjectType, reportSubjectType } from './report-subjects'
 import { type VoteAction, voteNotifies } from './vote-actions'
 
-// Call inside the transaction that creates the comment.
 export async function recordCommentCreated(
-  tx: PrismaRepositoryClient,
+  tx: TransactionOnlyClient,
   input: {
     listingType: ListingType
     reportId: string
@@ -38,9 +37,8 @@ export async function recordCommentCreated(
       }))
 }
 
-// Call inside the vote transaction with what the vote did.
 export async function recordCommentVoted(
-  tx: PrismaRepositoryClient,
+  tx: TransactionOnlyClient,
   input: {
     listingType: ListingType
     commentId: string

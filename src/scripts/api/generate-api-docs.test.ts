@@ -25,6 +25,7 @@ describe('generated Steam batch response example', () => {
       'value',
       'result',
       'data',
+      'json',
     ]) {
       example = z.record(z.string(), z.unknown()).parse(example)[key]
     }
@@ -144,7 +145,14 @@ describe('OpenAPI 3.0 schema rules', () => {
     expect(text).not.toMatch(/"type":\s*"null"/)
   })
 
+  it('offers POST for a query whose list can be too long for an address', () => {
+    const spec: unknown = JSON.parse(text)
+    expect(spec).toHaveProperty(['paths', '/games.verdicts', 'post', 'requestBody'])
+    expect(spec).not.toHaveProperty(['paths', '/games.byId', 'post'])
+  })
+
   it('uses example ids that the API accepts as uuids', () => {
+    expect(text).not.toContain('xxxxxxxx-')
     const ids = text.match(/[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}/gi) ?? []
     expect(ids.length).toBeGreaterThan(0)
     for (const id of ids) expect(z.uuid().safeParse(id).success, id).toBe(true)
@@ -255,6 +263,37 @@ describe('generated report integer input contracts', () => {
   )
 })
 
+describe('SuperJSON wrapping in the generated document', () => {
+  const file = resolve(import.meta.dirname, '../../../public/api-docs/mobile-openapi.json')
+  const wrapped = z.object({ json: z.unknown() })
+  const operation = z.object({
+    requestBody: z
+      .object({ content: z.object({ 'application/json': z.object({ example: wrapped }) }) })
+      .optional(),
+    responses: z.object({
+      '200': z.object({
+        content: z.object({
+          'application/json': z.object({
+            examples: z.object({
+              success: z.object({ value: z.object({ result: z.object({ data: wrapped }) }) }),
+            }),
+          }),
+        }),
+      }),
+    }),
+  })
+
+  it('wraps every request body and every response the way the API does', () => {
+    const { paths } = z
+      .object({ paths: z.record(z.string(), z.record(z.string(), z.unknown())) })
+      .parse(JSON.parse(readFileSync(file, 'utf8')))
+    const operations = Object.values(paths).flatMap((methods) => Object.values(methods))
+
+    expect(operations.length).toBeGreaterThan(100)
+    for (const each of operations) expect(operation.safeParse(each).error).toBeUndefined()
+  })
+})
+
 describe('generated notification endpoints', () => {
   const file = resolve(import.meta.dirname, '../../../public/api-docs/mobile-openapi.json')
   const document: unknown = JSON.parse(readFileSync(file, 'utf8'))
@@ -269,9 +308,10 @@ describe('generated notification endpoints', () => {
         'content',
         'application/json',
         'example',
+        'json',
         'notificationId',
       ],
-      'xxxxxxxx-xxxx-xxxx-xxxx-xxxxxxxxxxxx',
+      '00000000-0000-4000-8000-000000000001',
     )
   })
 

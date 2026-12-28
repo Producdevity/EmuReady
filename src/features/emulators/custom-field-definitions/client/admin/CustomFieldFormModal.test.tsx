@@ -1,17 +1,17 @@
 import { render, screen, waitFor } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
 import { expect, it, vi } from 'vitest'
-import { createApiWrapper } from '@/test/api'
-import { CustomFieldType } from '@orm'
-import { CustomFieldFormModal } from './CustomFieldFormModal'
-import { type CustomFieldOutput } from '../../shared/definition.schemas'
+import { type CustomFieldOutput } from '@/features/emulators/custom-field-definitions/shared/definition.schemas'
 import {
   CATEGORY_ID,
   customField,
   customFieldInput,
   EMULATOR_ID,
   FIELD_ID,
-} from '../../tests/fixtures'
+} from '@/features/emulators/custom-field-definitions/tests/fixtures'
+import { createApiWrapper } from '@/test/api'
+import { CustomFieldType } from '@orm'
+import { CustomFieldFormModal } from './CustomFieldFormModal'
 
 function renderForm(
   field: CustomFieldOutput | null,

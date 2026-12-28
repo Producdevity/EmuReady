@@ -16,7 +16,7 @@ import CustomFieldTemplateFormModal from './components/CustomFieldTemplateFormMo
 import CustomFieldTemplateList from './components/CustomFieldTemplateList'
 
 type CustomFieldTemplate = RouterOutput['customFieldTemplates']['get'][number]
-type CustomFieldTemplateSortField = 'name'
+const SORT_FIELDS = ['name'] as const
 
 const EMPTY_TEMPLATES: CustomFieldTemplate[] = []
 
@@ -33,7 +33,7 @@ function customFieldTemplateMatchesSearch(template: CustomFieldTemplate, searchT
 }
 
 function CustomFieldTemplatesClientPage() {
-  const table = useAdminTable<CustomFieldTemplateSortField>()
+  const table = useAdminTable({ sortFields: SORT_FIELDS })
   const [isFormModalOpen, setIsFormModalOpen] = useState(false)
   const [editingTemplateId, setEditingTemplateId] = useState<string | null>(null)
 
@@ -106,10 +106,7 @@ function CustomFieldTemplatesClientPage() {
         isLoading={customFieldTemplatesQuery.isPending}
       />
 
-      <AdminSearchFilters<CustomFieldTemplateSortField>
-        table={table}
-        searchPlaceholder="Search templates..."
-      />
+      <AdminSearchFilters table={table} searchPlaceholder="Search templates..." />
 
       {filteredTemplates.length > 0 ? (
         <CustomFieldTemplateList

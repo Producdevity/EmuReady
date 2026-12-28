@@ -61,7 +61,6 @@ export default function SwaggerUIPage() {
               theme: resolvedTheme === 'dark' ? 'purple' : 'default',
               layout: 'modern',
               hideModels: false,
-              withDefaultFonts: false,
               authentication: { preferredSecurityScheme: 'ClerkAuth' },
               servers: [
                 {

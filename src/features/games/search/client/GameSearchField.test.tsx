@@ -132,5 +132,5 @@ it('says when nothing matches and when the search fails', () => {
 
   mocks.useQuery.mockReturnValue({ data: undefined, isError: true, isFetching: false })
   fireEvent.change(screen.getByRole('searchbox'), { target: { value: 'zzzz' } })
-  expect(screen.getByRole('status')).toHaveTextContent('Search is not working right now')
+  expect(screen.getByRole('status')).toHaveTextContent("Search isn't working right now")
 })

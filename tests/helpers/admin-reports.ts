@@ -12,7 +12,7 @@ export async function selectAdminReportType(page: Page, label: 'Handheld Reports
 }
 
 export async function searchAdminReports(page: Page, query: string, routeName: string) {
-  const searchInput = page.getByPlaceholder(/search reports by compatibility report/i)
+  const searchInput = page.getByPlaceholder(/search by compatibility report/i)
   await expect(searchInput).toBeVisible()
 
   const searchResponse = page.waitForResponse(

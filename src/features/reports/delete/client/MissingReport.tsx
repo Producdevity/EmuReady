@@ -13,7 +13,6 @@ interface Props {
   skeleton: ReactNode
 }
 
-/** Tells an author that their report was deleted. Everyone else gets the 404 page. */
 export function MissingReport(props: Props) {
   const router = props.reportType === 'handheld' ? api.listings : api.pcListings
   const noticeQuery = router.deletionNotice.useQuery({ id: props.reportId })

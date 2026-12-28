@@ -2,7 +2,8 @@ import { z } from 'zod'
 import { LOOKUP_PAGINATION } from '@/data/constants'
 import { SortDirectionSchema } from '@/schemas/common'
 
-const DeviceBrandSortField = z.enum(['name', 'devicesCount'])
+export const DeviceBrandSortField = z.enum(['name', 'devicesCount'])
+export type DeviceBrandSortField = z.output<typeof DeviceBrandSortField>
 const DeviceBrandCategory = z.enum(['cpu', 'gpu'])
 
 export const GetDeviceBrandsSchema = z

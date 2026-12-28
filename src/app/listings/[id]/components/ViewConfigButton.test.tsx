@@ -20,7 +20,7 @@ function configNamed(filename: string) {
 }
 
 it.each([
-  { reportType: 'handheld', procedure: 'listings.getListingConfig' },
+  { reportType: 'handheld', procedure: 'listings.getConfig' },
   { reportType: 'pc', procedure: 'pcListings.getConfig' },
 ] as const)('loads the $reportType config again for every opening', async (kind) => {
   loadConfig.mockReturnValueOnce(configNamed('first.ini'))

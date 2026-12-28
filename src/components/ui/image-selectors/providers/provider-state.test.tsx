@@ -1,3 +1,4 @@
+import { skipToken } from '@tanstack/react-query'
 import { fireEvent, render, screen } from '@testing-library/react'
 import { beforeEach, describe, expect, it, vi } from 'vitest'
 import { type RouterOutput } from '@/types/trpc'
@@ -111,7 +112,7 @@ describe('provider image selector state', () => {
     )
     fireEvent.click(screen.getByRole('button', { name: /back to search/i }))
     expect(screen.queryByText('Available Images (1)')).not.toBeInTheDocument()
-    expect(queries.gameImages).toHaveBeenLastCalledWith({ gameId: null })
+    expect(queries.gameImages).toHaveBeenLastCalledWith(skipToken)
 
     view.rerender(
       <IGDBImageSelector gameTitle="Another game" igdbGameId={2} onImageSelect={vi.fn()} />,

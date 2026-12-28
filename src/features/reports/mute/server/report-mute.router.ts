@@ -1,11 +1,11 @@
-import { reportViewer } from '@/features/reports/server/report-visibility.policy'
-import { createTRPCRouter, protectedProcedure } from '@/server/api/trpc'
-import { type ReportMuteServiceFactory } from './report-mute.service'
 import {
   GetReportMuteSchema,
   ReportMuteStateSchema,
   SetReportMuteSchema,
-} from '../shared/report-mute.schemas'
+} from '@/features/reports/mute/shared/report-mute.schemas'
+import { reportViewer } from '@/features/reports/server/report-visibility.policy'
+import { createTRPCRouter, protectedProcedure } from '@/server/api/trpc'
+import { type ReportMuteServiceFactory } from './report-mute.service'
 
 export function createReportMuteRouter(reportMutes: ReportMuteServiceFactory) {
   return createTRPCRouter({

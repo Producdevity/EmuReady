@@ -91,6 +91,7 @@ export const notificationEventSchema = z.discriminatedUnion('type', [
   z.object({
     type: z.literal(NotificationEventType.ABUSE_REPORT_CREATED),
     ...reportEventFields,
+    subjectType: z.union([reportSubjectTypeSchema, z.literal(NotificationSubjectType.USER)]),
     params: z.object({ abuseReportId: z.string() }),
   }),
   z.object({

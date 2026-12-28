@@ -107,7 +107,7 @@ export abstract class ReportCommentStore<Comment extends ThreadComment> extends 
   }
 
   recordCreated(comment: { id: string } & NewComment): Promise<void> {
-    return recordCommentCreated(this.prisma, {
+    return recordCommentCreated(this.requireTransaction(), {
       listingType: this.reportType,
       reportId: comment.reportId,
       commentId: comment.id,
@@ -139,7 +139,7 @@ export abstract class ReportCommentStore<Comment extends ThreadComment> extends 
       updatedScore: input.score,
       scoreChange: input.scoreChange,
     })
-    await recordCommentVoted(this.prisma, {
+    await recordCommentVoted(this.requireTransaction(), {
       listingType: this.reportType,
       commentId: input.comment.id,
       userId: input.voterId,

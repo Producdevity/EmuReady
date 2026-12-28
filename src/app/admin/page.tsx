@@ -1,7 +1,7 @@
 import { auth } from '@clerk/nextjs/server'
 import { type Metadata } from 'next'
 import { getCurrentUser } from '@/server/utils/auth'
-import { hasRolePermission } from '@/utils/permissions'
+import { roleIncludesRole } from '@/utils/permission-system'
 import { Role } from '@orm'
 import { AdminDashboard } from './dashboard/AdminDashboard'
 import { moderatorNavItems, adminNavItems, superAdminNavItems } from './data'
@@ -15,7 +15,7 @@ async function AdminDashboardPage() {
   await auth.protect()
   const user = await getCurrentUser()
 
-  if (!user || !hasRolePermission(user.role, Role.DEVELOPER)) {
+  if (!user || !roleIncludesRole(user.role, Role.DEVELOPER)) {
     return (
       <div className="text-center py-12">
         <h2 className="text-2xl font-bold text-gray-900 dark:text-white mb-4">Access Denied</h2>
@@ -26,8 +26,8 @@ async function AdminDashboardPage() {
     )
   }
 
-  const isSuperAdmin = hasRolePermission(user.role, Role.SUPER_ADMIN)
-  const isAdmin = hasRolePermission(user.role, Role.ADMIN)
+  const isSuperAdmin = roleIncludesRole(user.role, Role.SUPER_ADMIN)
+  const isAdmin = roleIncludesRole(user.role, Role.ADMIN)
   const isModerator = user.role === Role.MODERATOR
   const isDeveloper = user.role === Role.DEVELOPER
 

@@ -69,7 +69,10 @@ describe('profile access service', () => {
         currentUserRole: Role.USER,
       })
 
-      expect(result).toEqual({ accessible: false, reason: PROFILE_ACCESS_REASONS.BLOCKED })
+      expect(result).toEqual({
+        accessible: false,
+        reason: PROFILE_ACCESS_REASONS.BLOCKED_BY_VIEWER,
+      })
     })
 
     it('should return blocked_by_owner when the owner blocked the viewer, even if both blocked', async () => {

@@ -1,5 +1,6 @@
 import { escape } from 'html-escaper'
 import { type Metadata } from 'next'
+import { IOS_APP } from '@/lib/app-links'
 
 const appName = 'EmuReady'
 const appUrl = process.env.NEXT_PUBLIC_APP_URL || 'https://www.emuready.com'
@@ -104,6 +105,7 @@ export const defaultMetadata: Metadata = {
   alternates: {
     canonical: siteConfig.url,
   },
+  itunes: { appId: IOS_APP.storeId },
 }
 
 export function generatePageMetadata(
@@ -144,6 +146,7 @@ export function generatePageMetadata(
     alternates: {
       canonical: pageUrl,
     },
+    itunes: { appId: IOS_APP.storeId, appArgument: pageUrl },
   }
 
   const generationTime = performance.now() - startTime

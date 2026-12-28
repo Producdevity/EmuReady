@@ -114,14 +114,13 @@ for styling, Vitest for unit tests, and Playwright for browser tests.
 ### Prerequisites
 
 - Node.js matching `.nvmrc`
-- pnpm, enabled through Corepack
+- [pnpm](https://pnpm.io/installation)
 - PostgreSQL
 - Clerk credentials for authenticated flows
 
 ### Setup
 
 ```bash
-corepack enable pnpm
 pnpm install
 cp .env.example .env.local
 pnpm db:migrate:dev

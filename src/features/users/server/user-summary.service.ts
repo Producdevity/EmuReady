@@ -72,7 +72,7 @@ export class UserSummaryService {
         ...user,
         bio: null,
         _count: { listings: 0, votes: 0, comments: 0 },
-        blockedByViewer: access.reason === PROFILE_ACCESS_REASONS.BLOCKED,
+        blockedByViewer: access.reason === PROFILE_ACCESS_REASONS.BLOCKED_BY_VIEWER,
       }
     }
 

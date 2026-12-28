@@ -28,9 +28,8 @@ import storageKeys from '@/data/storageKeys'
 import { useColumnVisibility, type ColumnDefinition } from '@/hooks'
 import { useAdminTable } from '@/hooks/admin'
 import { api } from '@/lib/api'
+import { PermissionLogSortField } from '@/schemas/permission'
 import { PermissionActionType, Prisma, Role } from '@orm'
-
-type PermissionLogSortField = 'createdAt' | 'action' | 'userId' | 'targetRole'
 
 const PERMISSION_LOG_COLUMNS: ColumnDefinition[] = [
   { key: 'id', label: 'ID', defaultVisible: false },
@@ -78,7 +77,8 @@ const ROLES: SelectChoice<Role | ''>[] = [
 ]
 
 function AdminPermissionLogsClientPage() {
-  const table = useAdminTable<PermissionLogSortField>({
+  const table = useAdminTable({
+    sortFields: PermissionLogSortField.options,
     defaultLimit: 50,
     defaultSortField: 'createdAt',
     defaultSortDirection: Prisma.SortOrder.desc,

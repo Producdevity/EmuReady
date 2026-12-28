@@ -1,6 +1,6 @@
-import { CpuDetailSchema, CpuSummarySchema } from '../shared/cpu.schemas'
+import { CpuDetailSchema, CpuSummarySchema } from '@/features/hardware/cpu/shared/cpu.schemas'
 import type { CpuDetailRecord, CpuSummaryRecord } from './cpu.repository.types'
-import type { CpuDetail, CpuSummary } from '../shared/cpu.types'
+import type { CpuDetail, CpuSummary } from '@/features/hardware/cpu/shared/cpu.types'
 
 export function toCpuSummaryDto(cpu: CpuSummaryRecord): CpuSummary {
   return CpuSummarySchema.parse({

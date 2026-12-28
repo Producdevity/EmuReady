@@ -1,4 +1,4 @@
-import { answerTable, type ConfigValue, parseFlag } from '../answers'
+import { answerTable, type ConfigValue, parseFlag } from '@/shared/emulator-config/answers'
 
 interface GameNativeMapping {
   key: string

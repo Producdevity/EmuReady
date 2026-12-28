@@ -1,5 +1,8 @@
+import {
+  BLOCKED_CONTENT_ERROR_CODE,
+  type BlockedContentErrorData,
+} from '@/features/user-blocks/shared/constants'
 import { getAppErrorData } from '@/lib/trpc-client-errors'
-import { BLOCKED_CONTENT_ERROR_CODE, type BlockedContentErrorData } from '../../shared/constants'
 
 export function getBlockedContent(error: unknown): BlockedContentErrorData | null {
   const payload = getAppErrorData(error)

@@ -1,9 +1,9 @@
 import { describe, expect, it, vi } from 'vitest'
+import { APPROVAL_TRUST_SOURCE } from '@/features/reports/approval/shared/approval-trust.types'
 import { prisma } from '@/server/db'
 import { ApprovalStatus, TrustAction, type TrustActionLog } from '@orm'
 import { ApprovalTrustRepository } from './approval-trust.repository'
 import { ApprovalTrustService } from './approval-trust.service'
-import { APPROVAL_TRUST_SOURCE } from '../shared/approval-trust.types'
 
 vi.mock('@/server/db', () => ({ prisma: {} }))
 

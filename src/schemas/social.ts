@@ -80,7 +80,7 @@ export const GetActivityFeedSchema = z
     type: z.enum(['all', 'listing', 'pcListing']).default('all'),
   })
   .refine((input) => Number.isSafeInteger(getPaginationOffset(input) + input.limit), {
-    message: 'Pagination fetch count exceeds the supported range',
+    error: 'Pagination fetch count exceeds the supported range',
     path: ['page'],
   })
 

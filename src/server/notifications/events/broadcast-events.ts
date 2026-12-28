@@ -1,11 +1,13 @@
 import { type AnnouncementNotificationType } from '@/features/notifications/shared/notification-events.schemas'
-import { type PrismaRepositoryClient } from '@/server/persistence/prisma.repository'
+import {
+  type PrismaRepositoryClient,
+  type TransactionOnlyClient,
+} from '@/server/persistence/prisma.repository'
 import { NotificationEventType, NotificationSubjectType } from '@orm'
 import { NotificationEventRepository } from './notification-event.repository'
 
-// Call inside the transaction that creates the stable release.
 export async function recordReleasePublished(
-  tx: PrismaRepositoryClient,
+  tx: TransactionOnlyClient,
   input: { releaseId: string; versionName: string; actorId: string },
 ): Promise<void> {
   await new NotificationEventRepository(tx).record({

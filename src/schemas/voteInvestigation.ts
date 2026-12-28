@@ -5,7 +5,8 @@ import { Prisma } from '@orm'
 
 const VoteTypeFilter = z.enum(['all', 'up', 'down'])
 const ListingTypeFilter = z.enum(['all', ...ListingType.options])
-const VoteSortField = z.enum(['createdAt', 'value', 'listingTitle'])
+export const VoteSortField = z.enum(['createdAt', 'value', 'listingTitle'])
+export type VoteSortField = z.output<typeof VoteSortField>
 
 export const GetUserVotesSchema = z
   .object({

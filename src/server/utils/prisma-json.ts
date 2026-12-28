@@ -40,7 +40,6 @@ export function toPrismaCustomFieldValue(
   return normalizedValue
 }
 
-/** The rows to save with a report: one for each setting that has an answer. */
 export function toCustomFieldValueRows(answers: Parameters<typeof getAnsweredCustomFields>[0]) {
   return getAnsweredCustomFields(answers).map((answer) => ({
     customFieldDefinitionId: answer.customFieldDefinitionId,

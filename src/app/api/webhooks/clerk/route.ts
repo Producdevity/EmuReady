@@ -1,8 +1,14 @@
 import { isClerkAPIResponseError } from '@clerk/nextjs/errors'
 import { clerkClient, type User } from '@clerk/nextjs/server'
-import { verifyWebhook } from '@clerk/nextjs/webhooks'
+import { verifyWebhook, type WebhookEvent } from '@clerk/nextjs/webhooks'
 import { NextResponse } from 'next/server'
 import { UserRepository } from '@/features/users/server/user.repository'
+import {
+  type ClerkUserId,
+  ClerkUserIdSchema,
+  type ClerkUserUpdated,
+  ClerkUserUpdatedSchema,
+} from '@/schemas/clerkWebhook'
 import { createAccountDeletionService } from '@/server/api/users-composition'
 import { prisma } from '@/server/db'
 import { isPrismaError, PRISMA_ERROR_CODES } from '@/server/utils/prisma-errors'
@@ -10,19 +16,7 @@ import { publishRoleToClerk } from '@/server/utils/roleSync'
 import { Prisma, Role } from '@orm'
 import type { NextRequest } from 'next/server'
 
-interface ClerkWebhookEvent {
-  data: {
-    id: string
-    username?: string
-    email_addresses: { id: string; email_address: string }[]
-    primary_email_address_id?: string
-    public_metadata?: { role?: Role }
-    image_url?: string
-  }
-  type: string
-}
-
-async function handleUserCreated(data: ClerkWebhookEvent['data']) {
+async function handleUserCreated(data: ClerkUserId) {
   const existingUser = await prisma.user.findUnique({
     where: { clerkId: data.id },
     select: { id: true },
@@ -90,7 +84,7 @@ async function handleUserCreated(data: ClerkWebhookEvent['data']) {
   }
 }
 
-async function handleUserUpdated(data: ClerkWebhookEvent['data']) {
+async function handleUserUpdated(data: ClerkUserUpdated) {
   const primaryEmail = data.primary_email_address_id
     ? data.email_addresses.find((email) => email.id === data.primary_email_address_id)
     : data.email_addresses[0]
@@ -152,7 +146,7 @@ async function handleUserUpdated(data: ClerkWebhookEvent['data']) {
   })
 }
 
-async function handleUserDeleted(data: ClerkWebhookEvent['data']) {
+async function handleUserDeleted(data: ClerkUserId) {
   try {
     await createAccountDeletionService(prisma).deleteAccountData({
       clerkId: data.id,
@@ -171,11 +165,9 @@ export async function POST(request: NextRequest) {
     return NextResponse.json({ error: 'Missing webhook secret' }, { status: 500 })
   }
 
-  let evt: ClerkWebhookEvent
+  let evt: WebhookEvent
   try {
-    evt = (await verifyWebhook(request, {
-      signingSecret: WEBHOOK_SECRET,
-    })) as ClerkWebhookEvent
+    evt = await verifyWebhook(request, { signingSecret: WEBHOOK_SECRET })
   } catch (err) {
     console.error('❌ Error verifying webhook:', err)
     return NextResponse.json({ error: 'Invalid signature' }, { status: 400 })
@@ -186,13 +178,13 @@ export async function POST(request: NextRequest) {
   try {
     switch (type) {
       case 'user.created':
-        await handleUserCreated(data)
+        await handleUserCreated(ClerkUserIdSchema.parse(data))
         break
       case 'user.updated':
-        await handleUserUpdated(data)
+        await handleUserUpdated(ClerkUserUpdatedSchema.parse(data))
         break
       case 'user.deleted':
-        await handleUserDeleted(data)
+        await handleUserDeleted(ClerkUserIdSchema.parse(data))
         break
       default:
         console.log(`Unhandled webhook type: ${type}`)

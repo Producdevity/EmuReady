@@ -3,7 +3,7 @@
 import { Cpu } from 'lucide-react'
 import { AdminTableNoResults } from '@/components/admin'
 import { Badge, DeleteButton, EditButton, SortableHeader, ViewButton } from '@/components/ui'
-import type { CpuDetail } from '../../shared/cpu.types'
+import type { CpuDetail } from '@/features/hardware/cpu/shared/cpu.types'
 import type { SortDirection } from '@/types/api'
 
 interface Props {

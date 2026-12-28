@@ -288,7 +288,7 @@ describe('writing SoCs', () => {
 
     await expect(
       repository.create({ name: `${prefix}-DUP`, manufacturer: 'Test' }),
-    ).rejects.toMatchObject({ code: 'CONFLICT' })
+    ).rejects.toMatchObject({ kind: 'CONFLICT' })
   })
 
   it('renames a SoC, keeps its own name valid, and rejects another SoC name', async () => {
@@ -303,10 +303,10 @@ describe('writing SoCs', () => {
       `${prefix}-upd-new`,
     )
     await expect(repository.update(soc.id, { name: `${prefix}-UPD-TAKEN` })).rejects.toMatchObject({
-      code: 'CONFLICT',
+      kind: 'CONFLICT',
     })
     await expect(repository.update(crypto.randomUUID(), { name: 'x' })).rejects.toMatchObject({
-      code: 'NOT_FOUND',
+      kind: 'NOT_FOUND',
     })
   })
 
@@ -316,9 +316,9 @@ describe('writing SoCs', () => {
     await fixtures.createDevice({ socId: used.id })
 
     await repository.delete(unused.id)
-    await expect(repository.delete(used.id)).rejects.toMatchObject({ code: 'BAD_REQUEST' })
+    await expect(repository.delete(used.id)).rejects.toMatchObject({ kind: 'BAD_REQUEST' })
     await expect(repository.delete(crypto.randomUUID())).rejects.toMatchObject({
-      code: 'NOT_FOUND',
+      kind: 'NOT_FOUND',
     })
 
     expect(await db.soC.findUnique({ where: { id: unused.id } })).toBeNull()

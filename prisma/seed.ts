@@ -1,4 +1,5 @@
 import { createPrismaClient } from '@/server/prisma-client'
+import { batchOperations } from '@/server/utils/transactions'
 import clearTestDataSeeder from './seeders/clearTestDataSeeder'
 import customFieldConfigsSeeder from './seeders/customFieldConfigsSeeder'
 import customFieldTemplatesSeeder from './seeders/customFieldTemplatesSeeder'
@@ -13,7 +14,6 @@ import systemsSeeder from './seeders/systemsSeeder'
 import userModerationFixturesSeeder from './seeders/userModerationFixturesSeeder'
 import usersSeeder, { refuseLiveClerkKey } from './seeders/usersSeeder'
 import { assertSeedableDatabase } from './seedTarget'
-import { batchOperations } from '../src/server/utils/transactions'
 
 const prisma = createPrismaClient()
 

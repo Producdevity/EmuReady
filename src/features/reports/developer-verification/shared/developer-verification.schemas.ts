@@ -1,4 +1,5 @@
 import { z } from 'zod'
+import { ReportTargetSchema } from '@/features/reports/shared/report.schemas'
 
 const VerificationDeveloperSchema = z.object({
   id: z.string(),
@@ -12,19 +13,17 @@ const VerificationSchema = z.object({
   notes: z.string().nullable(),
 })
 
-export const HandheldDeveloperVerificationSchema = VerificationSchema.extend({
+export const DeveloperVerificationSchema = VerificationSchema.extend({
+  reportId: z.string(),
+  developer: VerificationDeveloperSchema,
+})
+
+export const MobileDeveloperVerificationSchema = VerificationSchema.extend({
   listingId: z.string(),
-  developer: VerificationDeveloperSchema,
-})
-
-export const PcDeveloperVerificationSchema = VerificationSchema.extend({
-  pcListingId: z.string(),
-  developer: VerificationDeveloperSchema,
-})
-
-export const MobileDeveloperVerificationSchema = HandheldDeveloperVerificationSchema.extend({
   developer: VerificationDeveloperSchema.extend({ profileImage: z.string().nullable() }),
 })
+
+export const VerifyReportSchema = ReportTargetSchema.extend({ notes: z.string().nullish() })
 
 export const RemoveDeveloperVerificationSchema = z.object({ verificationId: z.uuid() })
 

@@ -1,7 +1,10 @@
 import { z } from 'zod'
+import {
+  CustomFieldInputSchema,
+  type CustomFieldOutput,
+} from '@/features/emulators/custom-field-definitions/shared/definition.schemas'
+import { supportsPlaceholder } from '@/features/emulators/shared/custom-field-attributes.schemas'
 import { CustomFieldType } from '@orm'
-import { supportsPlaceholder } from '../../../shared/custom-field-attributes.schemas'
-import { CustomFieldInputSchema, type CustomFieldOutput } from '../../shared/definition.schemas'
 
 const FormValuesSchema = z.object({
   label: z.string(),

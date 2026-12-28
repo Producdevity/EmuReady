@@ -1,3 +1,5 @@
+import { type SaveCustomFieldConfig } from '@/features/emulators/custom-field-config/shared/config.schemas'
+import { findIncompatibleChange } from '@/features/emulators/shared/custom-field-attributes.schemas'
 import { AppError, ResourceError } from '@/lib/errors'
 import { requireActorPermission, type Actor } from '@/server/auth/actor'
 import { assertCanManageCustomFields } from '@/server/policies/custom-fields.policy'
@@ -5,8 +7,6 @@ import { PERMISSIONS } from '@/utils/permission-system'
 import { type PrismaClient } from '@orm/client'
 import { toConfigField, toConfigSnapshot } from './config.mapper'
 import { CustomFieldConfigRepository } from './config.repository'
-import { findIncompatibleChange } from '../../shared/custom-field-attributes.schemas'
-import { type SaveCustomFieldConfig } from '../shared/config.schemas'
 
 function matchConfigItems<
   Existing extends { id: string; name: string },
