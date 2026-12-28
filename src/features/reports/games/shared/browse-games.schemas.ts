@@ -1,9 +1,9 @@
 import { z } from 'zod'
+import { RATING_COUNT, RatingCountsSchema } from '@/features/reports/shared/rating-counts'
 import { PaginationResultSchema, refinePaginationOffset } from '@/schemas/pagination'
 
 const MAX_SEARCH_LENGTH = 100
 const MAX_SYSTEMS = 100
-export const RATING_COUNT = 8
 
 const RankSchema = z.number().int().min(1).max(RATING_COUNT)
 
@@ -80,10 +80,9 @@ export const GameFilterCountsSchema = z.object({
       z.uuid(),
       z.object({
         total: z.number().int().nonnegative(),
-        ratings: z
-          .array(z.number().int().nonnegative())
-          .length(RATING_COUNT)
-          .describe('Games per rating on the device, the best rating first'),
+        ratings: RatingCountsSchema.describe(
+          'Games per rating on the device, the best rating first',
+        ),
       }),
     )
     .describe('By system ID'),

@@ -15,6 +15,8 @@ import { GameReportListService } from '@/features/reports/game-reports/server/ga
 import { GameReportsService } from '@/features/reports/game-reports/server/game-reports.service'
 import { PcReportsService } from '@/features/reports/list/server/pc-reports.service'
 import { createReportDetailService } from '@/features/reports/list/server/report-detail.service'
+import { ReportFilterCountsRepository } from '@/features/reports/list/server/report-filter-counts.repository'
+import { ReportFilterCountsService } from '@/features/reports/list/server/report-filter-counts.service'
 import { createReportMuteService } from '@/features/reports/mute/server/report-mute.service'
 import { createReportListService } from '@/features/reports/server/report-list.service'
 import { type ListViewer } from '@/features/reports/server/report-visibility.policy'
@@ -40,6 +42,13 @@ export async function driverResults(
     viewer.showNsfw === true,
     hidden,
     reportedDriverId,
+  )
+}
+
+export function reportFilterCounts(prisma: PrismaClient) {
+  return new ReportFilterCountsService(
+    reportLists(prisma),
+    new ReportFilterCountsRepository(prisma),
   )
 }
 

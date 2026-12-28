@@ -65,7 +65,7 @@ export class ReportListService {
   async handheldPage(input: HandheldPageInput, viewer: ListViewer) {
     const pagination = resolvePagination(input)
     const result = await this.repository.handheldSummaries({
-      where: await this.handheldWhere(input, viewer),
+      where: (await this.filtersFor(viewer)).handheld(input),
       orderBy: handheldReportOrderBy(input),
       ...pageQuery(pagination),
     })
@@ -78,7 +78,7 @@ export class ReportListService {
   async handheldPageWithNotes(input: HandheldPageInput, viewer: ListViewer) {
     const pagination = resolvePagination(input)
     const result = await this.repository.handheldSummariesWithNotes({
-      where: await this.handheldWhere(input, viewer),
+      where: (await this.filtersFor(viewer)).handheld(input),
       orderBy: handheldReportOrderBy(input),
       ...pageQuery(pagination),
     })
@@ -91,7 +91,7 @@ export class ReportListService {
   async handheldDetailPage(input: HandheldPageInput, viewer: ListViewer) {
     const pagination = resolvePagination(input)
     const result = await this.repository.handheldDetails({
-      where: await this.handheldWhere(input, viewer),
+      where: (await this.filtersFor(viewer)).handheld(input),
       orderBy: handheldReportOrderBy(input),
       ...pageQuery(pagination),
     })
@@ -104,7 +104,7 @@ export class ReportListService {
   async pcPage(input: PcPageInput, viewer: ListViewer) {
     const pagination = resolvePagination(input)
     const result = await this.repository.pcSummaries({
-      where: await this.pcWhere(input, viewer),
+      where: (await this.filtersFor(viewer)).pc(input),
       orderBy: pcReportOrderBy(input),
       ...pageQuery(pagination),
     })
@@ -117,7 +117,7 @@ export class ReportListService {
   async pcPageWithNotes(input: PcPageInput, viewer: ListViewer) {
     const pagination = resolvePagination(input)
     const result = await this.repository.pcSummariesWithNotes({
-      where: await this.pcWhere(input, viewer),
+      where: (await this.filtersFor(viewer)).pc(input),
       orderBy: pcReportOrderBy(input),
       ...pageQuery(pagination),
     })
@@ -129,7 +129,7 @@ export class ReportListService {
 
   async handheldCards(input: HandheldListFilters & CursorInput, viewer: ListViewer) {
     const { cursor, limit, ...filters } = input
-    const visible = await this.handheldWhere(filters, viewer)
+    const visible = (await this.filtersFor(viewer)).handheld(filters)
     const records = await this.repository.handheldCards({
       where: andWhere(visible, cursor && reportsAfterWhere(cursor)),
       orderBy: handheldReportOrderBy(),
@@ -140,7 +140,7 @@ export class ReportListService {
 
   async pcCards(input: PcListFilters & CursorInput, viewer: ListViewer) {
     const { cursor, limit, ...filters } = input
-    const visible = await this.pcWhere(filters, viewer)
+    const visible = (await this.filtersFor(viewer)).pc(filters)
     const records = await this.repository.pcCards({
       where: andWhere(visible, cursor && reportsAfterWhere(cursor)),
       orderBy: pcReportOrderBy(),
@@ -150,11 +150,11 @@ export class ReportListService {
   }
 
   async handheldCombinations(filters: HandheldListFilters, viewer: ListViewer) {
-    return this.repository.handheldCombinations(await this.handheldWhere(filters, viewer))
+    return this.repository.handheldCombinations((await this.filtersFor(viewer)).handheld(filters))
   }
 
   async pcCombinations(filters: PcListFilters, viewer: ListViewer) {
-    return this.repository.pcCombinations(await this.pcWhere(filters, viewer))
+    return this.repository.pcCombinations((await this.filtersFor(viewer)).pc(filters))
   }
 
   async newest(viewer: ListViewer) {
@@ -176,14 +176,15 @@ export class ReportListService {
     return this.repository.catalogCounts()
   }
 
-  private async handheldWhere(filters: HandheldListFilters, viewer: ListViewer) {
+  async filtersFor(viewer: ListViewer) {
     const hiddenUserIds = await this.blocks.hiddenUserIds(viewer.id)
-    return handheldReportListWhere({ ...filters, ...viewerFilters(viewer) }, hiddenUserIds)
-  }
-
-  private async pcWhere(filters: PcListFilters, viewer: ListViewer) {
-    const hiddenUserIds = await this.blocks.hiddenUserIds(viewer.id)
-    return pcReportListWhere({ ...filters, ...viewerFilters(viewer) }, hiddenUserIds)
+    const visibility = viewerFilters(viewer)
+    return {
+      handheld: (filters: HandheldListFilters) =>
+        handheldReportListWhere({ ...filters, ...visibility }, hiddenUserIds),
+      pc: (filters: PcListFilters) =>
+        pcReportListWhere({ ...filters, ...visibility }, hiddenUserIds),
+    }
   }
 
   /** Featured lists show everyone, moderators included, what members see: no banned authors. */

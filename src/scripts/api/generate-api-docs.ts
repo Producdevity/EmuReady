@@ -3,6 +3,10 @@
 import { mkdirSync, readdirSync, readFileSync, writeFileSync } from 'fs'
 import { join } from 'path'
 import { z } from 'zod'
+import {
+  HandheldFilterCountsSchema,
+  PcFilterCountsSchema,
+} from '@/features/reports/list/shared/report-filter-counts.schemas'
 import { DriverResultsSchema } from '@/features/reports/verdicts/shared/report-verdict.schemas'
 import {
   FollowListSchema,
@@ -12,7 +16,7 @@ import {
   SocialProfileSchema,
 } from '@/features/social/shared/social.schemas'
 import { paginate } from '@/server/utils/pagination'
-import { ApprovalStatus } from '@orm'
+import { ApprovalStatus, PcOs } from '@orm'
 import { getMobileApiSchema } from './mobile-schema-registry'
 import type { BatchBySteamAppIdsResponse } from '@/schemas/mobile'
 
@@ -68,6 +72,23 @@ function getResponseExampleOverride(outputSchemaName: string | undefined): unkno
         counts: { 1: 2, 2: 1, 3: 0, 4: 0, 5: 0, 6: 0, 7: 0, 8: 0 },
       },
     ])
+  const ratings = [3, 1, 0, 0, 0, 0, 0, 0]
+  const byId = { [SAMPLE_UUID]: ratings }
+  if (outputSchemaName === 'HandheldFilterCountsSchema')
+    return HandheldFilterCountsSchema.parse({
+      systems: byId,
+      emulators: byId,
+      devices: byId,
+      socs: byId,
+    })
+  if (outputSchemaName === 'PcFilterCountsSchema')
+    return PcFilterCountsSchema.parse({
+      systems: byId,
+      emulators: byId,
+      cpus: byId,
+      gpus: byId,
+      os: { [PcOs.LINUX]: ratings },
+    })
   if (outputSchemaName === 'SocialProfileSchema')
     return SocialProfileSchema.parse({
       canFollow: true,

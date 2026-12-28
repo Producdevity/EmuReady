@@ -1,7 +1,6 @@
-import { isClerkAPIResponseError } from '@clerk/nextjs/errors'
-import { clerkClient, type User } from '@clerk/nextjs/server'
 import { verifyWebhook, type WebhookEvent } from '@clerk/nextjs/webhooks'
 import { NextResponse } from 'next/server'
+import { createAccountFromClerk, ownPicture } from '@/features/users/server/clerk-account'
 import { UserRepository } from '@/features/users/server/user.repository'
 import { logger } from '@/lib/logger'
 import {
@@ -12,9 +11,7 @@ import {
 } from '@/schemas/clerkWebhook'
 import { createAccountDeletionService } from '@/server/api/users-composition'
 import { prisma } from '@/server/db'
-import { SessionUsersRepository } from '@/server/repositories/session-users.repository'
 import { publishRoleToClerk } from '@/server/utils/roleSync'
-import { Role } from '@orm'
 import type { NextRequest } from 'next/server'
 
 async function handleUserCreated(data: ClerkUserId) {
@@ -24,32 +21,8 @@ async function handleUserCreated(data: ClerkUserId) {
   })
   if (existingUser) return
 
-  const clerk = await clerkClient()
-  let clerkUser: User
-  try {
-    // Webhook delivery order is not guaranteed; a late creation must not restore deleted data.
-    clerkUser = await clerk.users.getUser(data.id)
-  } catch (error) {
-    if (isClerkAPIResponseError(error) && error.status === 404) return
-    throw error
-  }
-
-  const primaryEmail = clerkUser.primaryEmailAddressId
-    ? clerkUser.emailAddresses.find((email) => email.id === clerkUser.primaryEmailAddressId)
-    : clerkUser.emailAddresses[0]
-
-  if (!primaryEmail) {
-    logger.error('Clerk user has no primary email')
-    return
-  }
-
-  await new SessionUsersRepository(prisma).createForClerkUser({
-    clerkId: data.id,
-    email: primaryEmail.emailAddress,
-    username: clerkUser.username,
-    profileImage: clerkUser.imageUrl ?? null,
-    role: Object.values(Role).find((role) => role === clerkUser.publicMetadata.role),
-  })
+  // Webhook delivery order is not guaranteed; a late creation must not restore deleted data.
+  await createAccountFromClerk(prisma, data.id)
 }
 
 async function handleUserUpdated(data: ClerkUserUpdated) {
@@ -64,7 +37,10 @@ async function handleUserUpdated(data: ClerkUserUpdated) {
 
   const user = await prisma.user.update({
     where: { clerkId: data.id },
-    data: { email: primaryEmail.email_address, profileImage: data.image_url ?? null },
+    data: {
+      email: primaryEmail.email_address,
+      profileImage: ownPicture(data.has_image, data.image_url),
+    },
     select: { id: true, role: true },
   })
 
