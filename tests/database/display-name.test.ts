@@ -68,6 +68,14 @@ describe('changing it in the app', () => {
     })
   })
 
+  it('treats both ways to write an accent as the same name', async () => {
+    await fixtures.createUser({ name: `${prefix}-Jos\u00e9` })
+    const user = await fixtures.createUser({ name: `${prefix}-third` })
+    await expect(
+      caller(user).updateProfile({ name: `${prefix}-Jose\u0301` }),
+    ).rejects.toMatchObject({ code: 'CONFLICT' })
+  })
+
   it('refuses a name that differs only in capitals from another one', async () => {
     await fixtures.createUser({ name: `${prefix}-Other` })
     const user = await fixtures.createUser({ name: `${prefix}-second` })

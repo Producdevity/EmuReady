@@ -213,21 +213,30 @@ describe('user administration and edits', () => {
     expect(database.user.update).not.toHaveBeenCalled()
   })
 
-  it.each(['', 'a', 'x'.repeat(51), 'line\nbreak', '<b>name</b>', 'zero\u200bwidth'])(
-    'rejects the display name %j',
+  it.each([
+    '',
+    'a',
+    'x'.repeat(51),
+    'line\nbreak',
+    '<b>name</b>',
+    'zero\u200bwidth',
+    '\ufe0f\ufe0f',
+    '...',
+  ])('rejects the display name %j', async (name) => {
+    database.user.findUnique.mockResolvedValue({ name: 'Before' })
+    await expect(caller().update({ name })).rejects.toMatchObject({ code: 'BAD_REQUEST' })
+    expect(database.user.update).not.toHaveBeenCalled()
+  })
+
+  it.each([null, ' A ', 'x'.repeat(76)])(
+    'saves a bio next to the unchanged name %j',
     async (name) => {
-      database.user.findUnique.mockResolvedValue({ name: 'Before' })
-      await expect(caller().update({ name })).rejects.toMatchObject({ code: 'BAD_REQUEST' })
-      expect(database.user.update).not.toHaveBeenCalled()
+      database.user.findUnique.mockResolvedValue({ name })
+      database.user.update.mockResolvedValue({ name, bio: 'New bio' })
+      await caller().update({ name: name ?? '', bio: 'New bio' })
+      expect(database.user.update.mock.calls[0]?.[0].data).toEqual({ bio: 'New bio' })
     },
   )
-
-  it.each([null, 'x'.repeat(76)])('saves a bio next to the unchanged name %j', async (name) => {
-    database.user.findUnique.mockResolvedValue({ name })
-    database.user.update.mockResolvedValue({ name, bio: 'New bio' })
-    await caller().update({ name: name ?? '', bio: 'New bio' })
-    expect(database.user.update.mock.calls[0]?.[0].data).toEqual({ bio: 'New bio' })
-  })
 
   it('translates a profile disappearing during a write into a not-found response', async () => {
     database.user.findUnique.mockResolvedValue({ name: 'Before' })
@@ -453,7 +462,12 @@ describe('user administration and edits', () => {
   it('returns only the canonical persisted name and bio after a profile write', async () => {
     database.user.findUnique.mockResolvedValue({ name: 'Before' })
     database.user.findFirst.mockResolvedValue(null)
-    database.user.update.mockResolvedValue({ name: 'Saved name', bio: 'Persisted bio' })
+    database.user.update.mockResolvedValue({
+      id: userId,
+      name: 'Saved name',
+      bio: 'Persisted bio',
+      createdAt,
+    })
     await expect(
       caller().update({ name: '  Saved name  ', bio: '<b>Submitted bio</b>' }),
     ).resolves.toEqual({

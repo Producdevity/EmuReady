@@ -45,7 +45,12 @@ async function createSessionFromClerkUserId(userId: string): Promise<Nullable<Se
         headers: { Authorization: `Bearer ${process.env.CLERK_SECRET_KEY}` },
       })
 
-      if (clerkUser.ok) {
+      if (!clerkUser.ok) {
+        logger.error('Clerk refused to return the signed-in user', undefined, {
+          clerkId: userId,
+          status: clerkUser.status,
+        })
+      } else {
         const clerkData = await clerkUser.json()
         const primaryEmail =
           clerkData.email_addresses?.find(
@@ -60,16 +65,12 @@ async function createSessionFromClerkUserId(userId: string): Promise<Nullable<Se
             username: clerkData.username,
             profileImage: clerkData.image_url || null,
           })
+        } else {
+          logger.error('Clerk user has no primary email', undefined, { clerkId: userId })
         }
       }
     } catch (error) {
       logger.error('Creating the signed-in user failed', error, { clerkId: userId })
-    }
-
-    if (!user) {
-      logger.warn('Signed-in user is missing from the database. Check the Clerk webhook.', {
-        clerkId: userId,
-      })
     }
   }
 

@@ -252,23 +252,24 @@ export class UserService {
     if (!user) return ResourceError.user.notFound()
 
     const name = input.name?.trim()
-    const nameChanged = name !== undefined && name !== (user.name ?? '')
-    if (nameChanged) await this.checkDisplayName(userId, name)
+    const nameChanged = name !== undefined && name !== (user.name ?? '').trim()
+    const newName = nameChanged ? await this.checkedDisplayName(userId, name) : undefined
 
     const profile = await this.repository.updateProfile(userId, {
-      ...(nameChanged && { name }),
+      name: newName,
       ...(input.bio !== undefined && { bio: input.bio ? sanitizeBio(input.bio) : null }),
     })
     await invalidateUser(userId)
     return { success: true as const, profile }
   }
 
-  private async checkDisplayName(userId: string, name: string) {
+  private async checkedDisplayName(userId: string, name: string) {
     const result = DisplayNameSchema.safeParse(name)
     if (!result.success) return AppError.badRequest(result.error.issues[0]?.message)
-    if (await this.repository.displayNameOwner(name, userId)) {
+    if (await this.repository.displayNameOwner(result.data, userId)) {
       return ResourceError.user.usernameExists()
     }
+    return result.data
   }
 
   getAdminUsers(actor: Actor, input: z.output<typeof GetAllUsersSchema>) {
