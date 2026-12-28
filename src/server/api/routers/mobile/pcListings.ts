@@ -34,6 +34,10 @@ import {
   MobilePcReportCommentThreadSchema,
   MobilePcReportsPageSchema,
 } from '@/features/reports/list/shared/pc-reports.schemas'
+import {
+  GetPcFilterCountsSchema,
+  PcFilterCountsSchema,
+} from '@/features/reports/list/shared/report-filter-counts.schemas'
 import { PcReportDetailSchema } from '@/features/reports/list/shared/report-list.schemas'
 import { reportViewer } from '@/features/reports/server/report-visibility.policy'
 import { DeletedReportSchema, ReportIdSchema } from '@/features/reports/shared/report.schemas'
@@ -54,6 +58,7 @@ import {
   pcReportComments,
   reportDeletion,
   reportDetails,
+  reportFilterCounts,
   reportVotes,
 } from '@/server/api/reports-composition'
 
@@ -73,6 +78,15 @@ export const mobilePcListingsRouter = createMobileTRPCRouter({
     .input(GetMobilePcReportsSchema)
     .output(MobilePcReportsPageSchema)
     .query(({ ctx, input }) => mobilePcReports(ctx.prisma).page(input, reportViewer(ctx.session))),
+
+  /**
+   * Reports per option and rating, best first. Each group ignores its own selection.
+   * Options with no matching reports are omitted.
+   */
+  filterCounts: mobilePublicProcedure
+    .input(GetPcFilterCountsSchema)
+    .output(PcFilterCountsSchema)
+    .query(({ ctx, input }) => reportFilterCounts(ctx.prisma).pc(input, reportViewer(ctx.session))),
 
   /**
    * Get a page of a game's PC reports, newest first. Pass the returned nextCursor to read the next

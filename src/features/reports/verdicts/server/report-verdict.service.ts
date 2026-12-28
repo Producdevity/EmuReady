@@ -7,12 +7,15 @@ import { type VerdictTally } from './persistence/report-verdict.prisma'
 import { ReportVerdictRepository } from './report-verdict.repository'
 import type {
   BestEmulator,
+  DriverResults,
+  DriverResultsInput,
   GetReportVerdictsSchema,
   ReportVerdict,
   ReportVerdictsSchema,
   VerdictScope,
 } from '@/features/reports/verdicts/shared/report-verdict.schemas'
 
+type RatingTally = Pick<VerdictTally, 'performanceId' | 'count'>
 type VerdictsInput = z.output<typeof GetReportVerdictsSchema>
 
 const SCOPE_PREFERENCE: readonly VerdictScope[] = ['device', 'soc', 'cpu', 'all']
@@ -36,14 +39,13 @@ export class ReportVerdictService {
 
     const missing = gameIds.filter((gameId) => !known.has(gameId))
     if (missing.length > 0) {
-      const [tallies, ranks] = await Promise.all([
+      const [tallies, rankById] = await Promise.all([
         this.tallies(input, missing, showAdultGames),
-        this.repository.performanceRanks(),
+        this.performanceRanks(),
       ])
       const emulatorIds = new Set(tallies.map((tally) => tally.emulatorId))
       const emulators =
         emulatorIds.size > 0 ? await this.repository.emulatorNames([...emulatorIds]) : []
-      const rankById = new Map(ranks.map((scale) => [scale.id, scale.rank]))
       const emulatorNameById = new Map(emulators.map(({ id, name }) => [id, name]))
       const talliesByGame = Map.groupBy(tallies, (tally) => tally.gameId)
       for (const gameId of missing) {
@@ -61,6 +63,53 @@ export class ReportVerdictService {
     return {
       verdicts: gameIds.map((gameId) => known.get(gameId) ?? noVerdict(gameId)),
     }
+  }
+
+  async driverResults(
+    input: DriverResultsInput,
+    showAdultGames: boolean,
+    hiddenUserIds: readonly string[],
+    driverId: (answer: unknown) => string | null,
+  ): Promise<DriverResults> {
+    const [reports, rankById] = await Promise.all([
+      this.repository.driverReports(input, showAdultGames, hiddenUserIds),
+      this.performanceRanks(),
+    ])
+    const drivers = new Map<string, Map<string, RatingTally>>()
+    for (const { authorId, performanceId, customFieldValues } of reports) {
+      if (!authorId) continue
+      const fileId = driverId(customFieldValues[0]?.value)
+      if (!fileId) continue
+      let authors = drivers.get(fileId)
+      if (!authors) {
+        authors = new Map()
+        drivers.set(fileId, authors)
+      }
+      if (!authors.has(authorId)) authors.set(authorId, { performanceId, count: 1 })
+    }
+
+    const results: DriverResults = []
+    for (const [fileId, authors] of drivers) {
+      const ranks = countsByRank(authors.values(), rankById)
+      const counts = {
+        1: ranks.get(1) ?? 0,
+        2: ranks.get(2) ?? 0,
+        3: ranks.get(3) ?? 0,
+        4: ranks.get(4) ?? 0,
+        5: ranks.get(5) ?? 0,
+        6: ranks.get(6) ?? 0,
+        7: ranks.get(7) ?? 0,
+        8: ranks.get(8) ?? 0,
+      }
+      const people = Object.values(counts).reduce((sum, count) => sum + count, 0)
+      if (people > 0) results.push({ fileId, people, counts })
+    }
+    return results
+  }
+
+  private async performanceRanks() {
+    const ranks = await this.repository.performanceRanks()
+    return new Map(ranks.map(({ id, rank }) => [id, rank]))
   }
 
   private async tallies(
@@ -108,12 +157,16 @@ function rankOf(
   tallies: readonly VerdictTally[],
   rankById: ReadonlyMap<number, number>,
 ): number | null {
-  const countsByRank = new Map<number, number>()
+  return verdictRank(countsByRank(tallies, rankById))
+}
+
+function countsByRank(tallies: Iterable<RatingTally>, rankById: ReadonlyMap<number, number>) {
+  const counts = new Map<number, number>()
   for (const { performanceId, count } of tallies) {
     const rank = rankById.get(performanceId)
-    if (rank !== undefined) countsByRank.set(rank, (countsByRank.get(rank) ?? 0) + count)
+    if (rank !== undefined) counts.set(rank, (counts.get(rank) ?? 0) + count)
   }
-  return verdictRank(countsByRank)
+  return counts
 }
 
 function latestOf(tallies: readonly VerdictTally[]): Date | null {

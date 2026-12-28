@@ -312,11 +312,6 @@ export const GetUserVotesSchema = z.object({
   commentIds: z.array(z.uuid()).min(1).max(100),
 })
 
-export const UpdateProfileSchema = z.object({
-  name: z.string().optional(),
-  bio: z.string().optional(),
-})
-
 export const GetListingsSchema = z
   .object({
     page: z
