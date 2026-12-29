@@ -349,7 +349,7 @@ for (const kind of KINDS) {
       await page.getByRole('button', { name: 'Use my last settings' }).click()
 
       await expect(page.getByRole('textbox', { name: /^Driver Version/ })).toHaveValue('v1.0.0')
-      await expect(page.getByRole('combobox', { name: /^Graphics Setting/ })).toHaveValue('high')
+      await expect(getPicker(page, /^Graphics Setting/)).toContainText('High')
       await expect(page.getByRole('button', { name: 'Use my last settings' })).toBeHidden()
     })
 
