@@ -214,7 +214,7 @@ test('two devices are compared with the keyboard', async ({ page }) => {
 })
 
 /** Follows no link: the address of the reports names the ID that old addresses used. */
-async function readId(page: Page, link: string, param: string) {
+async function readId(page: Page, link: string | RegExp, param: string) {
   const href = await page.getByRole('main').getByRole('link', { name: link }).getAttribute('href')
   const id = new URL(href ?? '', page.url()).searchParams.get(param)
   if (!id) throw new Error(`Expected ${param} in ${href}`)
@@ -224,7 +224,7 @@ async function readId(page: Page, link: string, param: string) {
 test('old addresses lead to the new pages', async ({ page }) => {
   await openFirstDetail(page, '/emulators')
   const emulatorUrl = page.url()
-  const emulatorId = await readId(page, 'View reports', 'emulatorIds')
+  const emulatorId = await readId(page, /^\d+ Handheld Reports?$/, 'emulatorIds')
   await page.goto(`/emulators?emulatorId=${emulatorId}&order=reports`)
   await expect(page).toHaveURL(emulatorUrl)
 
