@@ -15,44 +15,46 @@ const MODERATOR = {
   permissions: [PERMISSIONS.ACCESS_ADMIN_PANEL, PERMISSIONS.VIEW_USER_BANS],
 }
 
+const USER = {
+  id: 'user-1',
+  name: 'Alex',
+  email: 'alex@example.com',
+  role: Role.USER,
+  trustScore: 10,
+  createdAt: new Date('2026-01-01'),
+  userBadges: [],
+  _count: { listings: 1, pcListings: 1 },
+  filterOptions: { devices: [], emulators: ['A'], pcEmulators: ['B'] },
+  listings: {
+    items: [
+      {
+        id: 'one',
+        game: { title: 'Handheld game' },
+        performance: { label: 'Good' },
+        device: { brand: { name: 'Valve' }, modelName: 'Deck' },
+      },
+    ],
+    pagination: { page: 1, pages: 1, total: 1 },
+  },
+  pcListings: {
+    items: [
+      {
+        id: 'two',
+        game: { title: 'PC game' },
+        performance: { label: 'Good' },
+        cpu: { brand: { name: 'AMD' }, modelName: 'Ryzen' },
+        gpu: null,
+      },
+    ],
+    pagination: { page: 1, pages: 1, total: 1 },
+  },
+}
+
 function renderModal(answers: ApiAnswers, onClose = vi.fn(), initialTab?: string) {
   render(<UserDetailsModal userId="user-1" isOpen onClose={onClose} initialTab={initialTab} />, {
     wrapper: createApiWrapper({
       'users.me': () => MODERATOR,
-      'users.getUserById': () => ({
-        id: 'user-1',
-        name: 'Alex',
-        email: 'alex@example.com',
-        role: Role.USER,
-        trustScore: 10,
-        createdAt: new Date('2026-01-01'),
-        userBadges: [],
-        _count: { listings: 1, pcListings: 1 },
-        filterOptions: { devices: [], emulators: ['A'], pcEmulators: ['B'] },
-        listings: {
-          items: [
-            {
-              id: 'one',
-              game: { title: 'Handheld game' },
-              performance: { label: 'Good' },
-              device: { brand: { name: 'Valve' }, modelName: 'Deck' },
-            },
-          ],
-          pagination: { page: 1, pages: 1, total: 1 },
-        },
-        pcListings: {
-          items: [
-            {
-              id: 'two',
-              game: { title: 'PC game' },
-              performance: { label: 'Good' },
-              cpu: { brand: { name: 'AMD' }, modelName: 'Ryzen' },
-              gpu: null,
-            },
-          ],
-          pagination: { page: 1, pages: 1, total: 1 },
-        },
-      }),
+      'users.getUserById': () => USER,
       'userBans.checkUserBanStatus': () => ({ isBanned: false }),
       'listingReports.getUserReportStats': () => ({ totalReports: 0, reportedListingsCount: 0 }),
       'bookmarks.getCounts': () => ({ visibility: 'private' }),
@@ -65,13 +67,8 @@ function renderModal(answers: ApiAnswers, onClose = vi.fn(), initialTab?: string
 it('omits the social total when either follow count is hidden', async () => {
   renderModal({
     'users.getUserById': () => ({
-      id: 'user-1',
-      name: 'Alex',
-      role: Role.USER,
-      trustScore: 10,
-      createdAt: new Date(),
-      userBadges: [],
-      _count: { followers: null, following: 4 },
+      ...USER,
+      _count: { ...USER._count, followers: null, following: 4 },
     }),
   })
 
