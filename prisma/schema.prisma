@@ -88,11 +88,6 @@ model User {
   // Trust system fields
   trustScore                 Int                               @default(0)
   lastActiveAt               DateTime                          @default(now())
-  defaultToUserDevices       Boolean                           @default(false) @ignore
-  defaultToUserSocs          Boolean                           @default(false) @ignore
-  notifyOnNewListings        Boolean                           @default(true) @ignore
-  showNsfw                   Boolean                           @default(false) @ignore
-  lastUsedDeviceId           String?                           @ignore
   settings                   UserSettings?
   comments                   Comment[]
   listings                   Listing[]
@@ -161,9 +156,7 @@ model UserSettings {
   userId               String  @unique
   defaultToUserDevices Boolean @default(false)
   defaultToUserSocs    Boolean @default(false)
-  notifyOnNewListings  Boolean @default(true) @ignore
   showNsfw             Boolean @default(false)
-  lastUsedDeviceId     String? @ignore
   profilePublic        Boolean @default(true)
   showActivityInFeed   Boolean @default(true)
   showVotingActivity   Boolean @default(true)
