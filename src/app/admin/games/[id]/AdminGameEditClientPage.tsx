@@ -4,6 +4,7 @@ import { ArrowLeft } from 'lucide-react'
 import Link from 'next/link'
 import { AdminErrorState } from '@/components/admin/AdminErrorState'
 import { Button, PageSkeletonLoading } from '@/components/ui'
+import { REPORT_KINDS } from '@/data/report-kinds'
 import { GameReports } from '@/features/reports/game-reports/client/GameReports'
 import { api } from '@/lib/api'
 import { isTRPCNotFoundError } from '@/lib/trpc-client-errors'
@@ -85,11 +86,13 @@ export default function AdminGameEditClientPage(props: Props) {
                   View Public Page
                 </Link>
               </Button>
-              <Button asChild variant="outline" className="w-full justify-start">
-                <Link href={`/listings/new?gameId=${gameQuery.data.id}`}>
-                  Add New Handheld Report
-                </Link>
-              </Button>
+              {Object.values(REPORT_KINDS).map((kind) => (
+                <Button key={kind.path} asChild variant="outline" className="w-full justify-start">
+                  <Link href={`${kind.path}/new?gameId=${gameQuery.data.id}`}>
+                    Add New {kind.label}
+                  </Link>
+                </Button>
+              ))}
             </div>
           </div>
 

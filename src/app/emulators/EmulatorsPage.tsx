@@ -1,7 +1,6 @@
 'use client'
 
 import { Search, Monitor, ArrowLeft } from 'lucide-react'
-import Link from 'next/link'
 import { useRouter, useSearchParams } from 'next/navigation'
 import { useState, useMemo, type ChangeEvent } from 'react'
 import { isEmpty } from 'remeda'
@@ -19,12 +18,13 @@ import {
 import storageKeys from '@/data/storageKeys'
 import { useColumnVisibility, type ColumnDefinition } from '@/hooks'
 import { api } from '@/lib/api'
+import { type EmulatorSortField } from '@/schemas/emulator'
 import { type RouterOutput } from '@/types/trpc'
+import { reportCount } from '@/utils/report-count'
 import { Prisma } from '@orm'
+import EmulatorReportLinks from './components/EmulatorReportLinks'
 import EmulatorViewModal from './components/EmulatorViewModal'
 import type { SortDirection } from '@/types/api'
-
-type EmulatorSortField = 'name'
 
 type EmulatorData = RouterOutput['emulators']['get']['emulators'][number]
 
@@ -188,9 +188,14 @@ export function EmulatorsPage() {
                     </th>
                   )}
                   {columnVisibility.isColumnVisible('listings') && (
-                    <th className="px-6 py-3 text-left text-xs font-medium text-gray-500 dark:text-gray-300 uppercase tracking-wider">
-                      Reports
-                    </th>
+                    <SortableHeader
+                      label="Reports"
+                      field="listingCount"
+                      currentSortField={sortField}
+                      currentSortDirection={sortDirection}
+                      onSort={handleSort}
+                      className="px-6 py-3 text-left"
+                    />
                   )}
                   {columnVisibility.isColumnVisible('actions') && (
                     <th className="px-6 py-3 text-left text-xs font-medium text-gray-500 dark:text-gray-300 uppercase tracking-wider">
@@ -236,16 +241,11 @@ export function EmulatorsPage() {
                     {columnVisibility.isColumnVisible('listings') && (
                       <td className="px-6 py-4 whitespace-nowrap text-sm text-gray-900 dark:text-white">
                         <div className="flex items-center gap-2">
-                          <Badge>{emulator._count?.listings ?? 0}</Badge>
-                          {(emulator._count?.listings ?? 0) > 0 && (
-                            <Link
-                              href={`/listings?emulatorIds=${emulator.id}`}
-                              className="text-blue-600 dark:text-blue-400 hover:text-blue-700 dark:hover:text-blue-300 text-xs"
-                              onClick={(ev) => ev.stopPropagation()}
-                            >
-                              View Reports
-                            </Link>
-                          )}
+                          <Badge>{reportCount(emulator._count)}</Badge>
+                          <EmulatorReportLinks
+                            emulator={emulator}
+                            className="text-blue-600 dark:text-blue-400 hover:text-blue-700 dark:hover:text-blue-300 text-xs"
+                          />
                         </div>
                       </td>
                     )}

@@ -1,11 +1,16 @@
 import { MessageCircle, ThumbsUp } from 'lucide-react'
 import Link from 'next/link'
 import { ImageRenderer, LoadingSpinner, PerformanceBadge, SuccessRateBar } from '@/components/ui'
+import { reportHref } from '@/data/report-kinds'
+import { filteredReportsHref } from '@/features/reports/list/shared/report-links'
 import { api } from '@/lib/api'
 import getImageUrl from '@/utils/getImageUrl'
+import { brandedName, graphicsLabel } from '@/utils/hardware-label'
+
+const linkClass = 'text-blue-600 dark:text-indigo-400 hover:underline'
 
 export function HomeFeaturedContent() {
-  const listingsQuery = api.listings.featured.useQuery()
+  const reportsQuery = api.reports.featured.useQuery()
 
   return (
     <section className="mb-16">
@@ -18,21 +23,21 @@ export function HomeFeaturedContent() {
         </p>
       </div>
 
-      {listingsQuery.isPending ? (
+      {reportsQuery.isPending ? (
         <div className="flex justify-center items-center py-16">
           <LoadingSpinner text="Loading featured content..." />
         </div>
       ) : (
         <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-8 px-2 sm:px-4">
-          {(listingsQuery.data ?? []).map((listing) => (
+          {(reportsQuery.data ?? []).map((report) => (
             <div
-              key={listing.id}
+              key={`${report.reportType}-${report.id}`}
               className="group bg-white/80 dark:bg-gray-800/80 rounded-2xl overflow-hidden shadow-xl hover:shadow-2xl transition duration-500 transform hover:scale-[1.02] backdrop-blur-sm border border-gray-200/50 dark:border-gray-700/50"
             >
               <div className="relative overflow-hidden">
                 <ImageRenderer
-                  src={getImageUrl(listing.game.imageUrl, listing.game.title)}
-                  alt={listing.game.title}
+                  src={getImageUrl(report.game.imageUrl, report.game.title)}
+                  alt={report.game.title}
                   width={400}
                   height={200}
                   className="w-full h-48 object-cover transition-transform duration-500 group-hover:scale-110"
@@ -43,92 +48,95 @@ export function HomeFeaturedContent() {
               <div className="p-4">
                 <div className="flex justify-between items-start mb-3 min-h-[3.5rem]">
                   <h3 className="font-semibold text-gray-900 dark:text-white break-words leading-tight min-h-[2.5rem] flex items-center">
-                    <Link href={`/listings/${listing.id}`}>{listing.game.title}</Link>
+                    <Link href={reportHref(report.reportType, report.id)}>{report.game.title}</Link>
                   </h3>
                   <PerformanceBadge
-                    rank={listing.performance?.rank ?? 0}
-                    label={listing.performance?.label ?? 'N/A'}
-                    description={listing.performance?.description}
+                    rank={report.performance.rank}
+                    label={report.performance.label}
+                    description={report.performance.description}
                   />
                 </div>
                 <div className="flex items-center justify-between text-sm text-gray-600 dark:text-gray-400 mb-3">
-                  <span>
-                    {listing.game.system?.id ? (
-                      <Link
-                        href={`/listings?systemId=${listing.game.system.id}`}
-                        className="text-blue-600 dark:text-indigo-400 hover:underline"
-                      >
-                        {listing.game.system.name}
-                      </Link>
-                    ) : (
-                      'Unknown System'
-                    )}
-                  </span>
-                  <span>
-                    {listing.emulator?.id ? (
-                      <Link
-                        href={`/listings?emulatorId=${listing.emulator.id}`}
-                        className="text-blue-600 dark:text-indigo-400 hover:underline"
-                      >
-                        {listing.emulator.name}
-                      </Link>
-                    ) : (
-                      'Unknown Emulator'
-                    )}
-                  </span>
+                  <Link
+                    href={filteredReportsHref(report.reportType, 'system', report.game.system.id)}
+                    className={linkClass}
+                  >
+                    {report.game.system.name}
+                  </Link>
+                  <Link
+                    href={filteredReportsHref(report.reportType, 'emulator', report.emulator.id)}
+                    className={linkClass}
+                  >
+                    {report.emulator.name}
+                  </Link>
                 </div>
-                <div className="flex items-center justify-between text-sm text-gray-600 dark:text-gray-400 mb-3">
-                  <span>
-                    {listing.device?.id ? (
+                <div className="flex items-center justify-between gap-2 text-sm text-gray-600 dark:text-gray-400 mb-3">
+                  {report.reportType === 'handheld' ? (
+                    <Link
+                      href={filteredReportsHref(report.reportType, 'device', report.device.id)}
+                      className={linkClass}
+                    >
+                      {brandedName(report.device)}
+                    </Link>
+                  ) : (
+                    <span>
                       <Link
-                        href={`/listings?deviceId=${listing.device.id}`}
-                        className="text-blue-600 dark:text-indigo-400 hover:underline"
+                        href={filteredReportsHref(report.reportType, 'cpu', report.cpu.id)}
+                        className={linkClass}
                       >
-                        {listing.device.brand.name} {listing.device.modelName}
+                        {brandedName(report.cpu)}
                       </Link>
-                    ) : (
-                      'Unknown Device'
+                      {' / '}
+                      {report.gpu ? (
+                        <Link
+                          href={filteredReportsHref(report.reportType, 'gpu', report.gpu.id)}
+                          className={linkClass}
+                        >
+                          {graphicsLabel(report.gpu)}
+                        </Link>
+                      ) : (
+                        graphicsLabel(null)
+                      )}
+                    </span>
+                  )}
+                  <Link
+                    href={filteredReportsHref(
+                      report.reportType,
+                      'performance',
+                      report.performance.id,
                     )}
-                  </span>
-                  <span>
-                    {listing.performance?.id ? (
-                      <Link
-                        href={`/listings?performanceId=${listing.performance.id}`}
-                        className="text-blue-600 dark:text-indigo-400 hover:underline"
-                      >
-                        {listing.performance.label}
-                      </Link>
-                    ) : (
-                      'N/A'
-                    )}
-                  </span>
+                    className={linkClass}
+                  >
+                    {report.performance.label}
+                  </Link>
                 </div>
                 <div className="flex items-center justify-between text-sm text-gray-600 dark:text-gray-400 mb-3">
                   <span>
                     by{' '}
-                    <Link
-                      href={`/users/${listing.author?.id}`}
-                      className="text-blue-600 dark:text-indigo-400 hover:underline"
-                    >
-                      {listing.author?.name ?? 'Anonymous'}
-                    </Link>
+                    {report.author ? (
+                      <Link href={`/users/${report.author.id}`} className={linkClass}>
+                        {report.author.name ?? 'Anonymous'}
+                      </Link>
+                    ) : (
+                      'Anonymous'
+                    )}
                   </span>
                 </div>
                 <div className="flex flex-col gap-1 mt-4">
                   <SuccessRateBar
-                    rate={listing.successRate * 100}
-                    voteCount={listing.totalVotes}
+                    rate={report.successRate * 100}
+                    voteCount={report.voteCount}
                     hideVoteCount={false}
                   />
                 </div>
                 <div className="flex items-center gap-4 mt-4 text-xs text-gray-500 dark:text-gray-400">
                   <span title="Votes" className="flex items-center gap-1">
                     <ThumbsUp className="inline w-4 h-4 text-blue-400" />
-                    {listing.totalVotes} votes
+                    {report.voteCount} votes
                   </span>
                   <span title="Comments" className="flex items-center gap-1">
                     <MessageCircle className="inline w-4 h-4 text-indigo-400" />
-                    {listing._count?.comments ?? 0} comments
+                    {report._count.comments} comments
                   </span>
                 </div>
               </div>

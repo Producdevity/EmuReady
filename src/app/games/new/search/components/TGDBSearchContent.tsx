@@ -191,11 +191,11 @@ export function TGDBSearchContent() {
         await utils.games.checkExistingByNamesAndSystems.invalidate()
 
         toast.success('Game added successfully!')
-        router.push(`/listings/new?gameId=${newGame.id}`)
+        router.push(`/games/${newGame.id}`)
       } catch (error) {
         const result = handleGameCreationError(error)
         if (result.type === 'duplicate') {
-          router.push(`/listings/new?gameId=${result.existingGameId}`)
+          router.push(`/games/${result.existingGameId}`)
         }
       } finally {
         setIsSelecting(false)
@@ -255,6 +255,11 @@ export function TGDBSearchContent() {
 
         <GamePreviewModal
           game={selectedGame}
+          existingGameId={
+            selectedGame
+              ? existingGames[`${selectedGame.game_title}_${currentSystemId}`]
+              : undefined
+          }
           searchResponse={searchResponse}
           isOpen={isModalOpen}
           onClose={() => setIsModalOpen(false)}

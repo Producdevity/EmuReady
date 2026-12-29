@@ -7,6 +7,8 @@ import { type ReportFilterCountsRepository } from './report-filter-counts.reposi
 import type {
   GetHandheldFilterCountsSchema,
   GetPcFilterCountsSchema,
+} from '@/features/reports/list/shared/mobile-report-query.schemas'
+import type {
   HandheldFilterCountsSchema,
   PcFilterCountsSchema,
 } from '@/features/reports/list/shared/report-filter-counts.schemas'

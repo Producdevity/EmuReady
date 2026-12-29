@@ -7,7 +7,7 @@ const nextCacheMocks = vi.hoisted(() => ({
 
 vi.mock('next/cache', () => nextCacheMocks)
 
-const { invalidatePcListing, invalidateReportsSeo, revalidateByTag, withdrawGameFromPublicCaches } =
+const { invalidateReportsSeo, revalidateByTag, withdrawGameFromPublicCaches } =
   await import('./invalidation')
 
 describe('cache invalidation', () => {
@@ -28,13 +28,6 @@ describe('cache invalidation', () => {
     expect(nextCacheMocks.revalidateTag).toHaveBeenCalledWith('sitemap', { expire: 0 })
     expect(nextCacheMocks.revalidatePath).toHaveBeenCalledWith('/games/game-1')
     expect(nextCacheMocks.revalidatePath).toHaveBeenCalledWith('/sitemap.xml')
-  })
-
-  it('invalidates PC listing paths and tags consistently', async () => {
-    await invalidatePcListing('pc-listing-1')
-
-    expect(nextCacheMocks.revalidatePath).toHaveBeenCalledWith('/pc-listings/pc-listing-1')
-    expect(nextCacheMocks.revalidateTag).toHaveBeenCalledWith('pc-listing-pc-listing-1', 'max')
   })
 
   it('deduplicates related PC Report tags for updates', async () => {

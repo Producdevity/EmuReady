@@ -3,6 +3,7 @@ import { listingsRouter } from '@/server/api/routers/listings'
 import { mobileListingsRouter } from '@/server/api/routers/mobile/listings'
 import { mobilePcListingsRouter } from '@/server/api/routers/mobile/pcListings'
 import { pcListingsRouter } from '@/server/api/routers/pcListings'
+import { reportsRouter } from '@/server/api/routers/reports'
 import { createRepositoryFixtures } from './repository.fixtures'
 
 vi.mock('next/cache', () => ({ revalidatePath: vi.fn(), revalidateTag: vi.fn() }))
@@ -47,9 +48,14 @@ describe('signed-out report reads match their output contracts', () => {
   const app = () => mobileListingsRouter.createCaller(signedOut)
   const appPc = () => mobilePcListingsRouter.createCaller(signedOut)
 
-  it('web Handheld featured list and comment thread', async () => {
-    const featured = await web().featured()
-    expect(featured.map((report) => report.id)).toContain(handheldId)
+  it('web featured list and comment thread', async () => {
+    const featured = await reportsRouter.createCaller(signedOut).featured()
+    expect(featured).toEqual(
+      expect.arrayContaining([
+        expect.objectContaining({ id: handheldId, reportType: 'handheld' }),
+        expect.objectContaining({ id: pcId, reportType: 'pc' }),
+      ]),
+    )
 
     const thread = await web().getComments({ reportId: handheldId })
     expect(thread).toMatchObject({ total: 1, hasMore: false })
@@ -93,4 +99,31 @@ describe('signed-out report reads match their output contracts', () => {
     ])
     await expect(appPc().byId({ id: pcId })).resolves.toMatchObject({ id: pcId })
   })
+})
+
+it('features only the three newest Compatibility Reports across both kinds', async () => {
+  const authorId = (await fixtures.createUser()).id
+  const catalog = await fixtures.createReportCatalog()
+  const gameId = (await fixtures.createGame()).id
+  const deviceId = (await fixtures.createDevice()).id
+  const cpuId = (await fixtures.createCpu()).id
+  const time = Date.now()
+  const handheld = (index: number) =>
+    fixtures.createListing(
+      catalog,
+      { gameId, deviceId },
+      { authorId, createdAt: new Date(time + index * 1000) },
+    )
+  const pc = (index: number) =>
+    fixtures.createPcListing(
+      catalog,
+      { gameId, cpuId },
+      { authorId, createdAt: new Date(time + index * 1000) },
+    )
+  await handheld(1)
+  const second = await pc(2)
+  const third = await handheld(3)
+  const latest = await pc(4)
+  const featured = await reportsRouter.createCaller(signedOut).featured()
+  expect(featured.map(({ id }) => id)).toEqual([latest.id, third.id, second.id])
 })

@@ -32,16 +32,6 @@ require a separate approved operation.
 - Store production user uploads in R2. Set `R2_UPLOADS_BUCKET`, `R2_UPLOADS_PUBLIC_BASE_URL`, and the matching `NEXT_PUBLIC_R2_UPLOADS_PUBLIC_BASE_URL` together. Keeping R2 credentials unset in staging prevents authenticated R2 API access and writes, but public objects remain readable when their URLs are known.
 - Set `TRUST_CF_CONNECTING_IP=true` only after the origin accepts web traffic exclusively through Cloudflare. Enabling it on a directly reachable origin lets clients forge the trusted header.
 
-## Deferred follow-ups
-
-- Provision an isolated staging upload bucket, scoped token, and hostname before enabling upload testing in staging.
-- Make APK objects private so entitlement checks cannot be bypassed with a known public R2 URL.
-- Replace the current `staging` default branch and `master` production convention with a documented release and promotion flow.
-- Consolidate the duplicate mobile tRPC paths and remove the unused transport.
-- Define how authored handheld and PC Compatibility Reports are retained when a Clerk user is deleted; their required author relations currently block deletion (observed as `Listing_authorId_fkey`).
-- Define how duplicate-email `user.created` events should reconcile different Clerk identities instead of retrying indefinitely.
-- Audit the stale TransIP, FTP, and mail DNS records, then add DMARC after confirming the mail policy.
-
 ## Verification
 
 1. Deploy with staging Clerk and Supabase credentials under a temporary hostname.

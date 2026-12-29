@@ -24,7 +24,7 @@ export async function refreshReportCaches(reports: readonly ReportCacheTarget[])
     reports.flatMap((report) => (report.reportType === 'handheld' ? [report.deviceId] : [])),
   )
   for (const deviceId of deviceIds) invalidateCatalogCompatibilityCacheForDevice(deviceId)
-  if (deviceIds.size > 0) invalidateBrowsedGames(deviceIds)
+  if (reports.length > 0) invalidateBrowsedGames(deviceIds)
   for (const report of reports) invalidateReportVerdictsForGame(report.reportType, report.gameId)
 
   steamBatchQueryCache.clear()

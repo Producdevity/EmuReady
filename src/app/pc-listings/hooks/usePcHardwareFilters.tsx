@@ -6,6 +6,7 @@ import {
   type ReportListParams,
   selectedCountItem,
 } from '@/features/reports/list/client'
+import { REPORT_FILTERS } from '@/features/reports/list/shared/report-links'
 import { parseArrayParam } from '@/utils/parse-params'
 import { PcOs } from '@orm'
 
@@ -24,8 +25,8 @@ function memoryLabel(min: number | null, max: number | null): string {
 }
 
 export function usePcHardwareFilters(params: ReportListParams) {
-  const cpuIds = parseArrayParam(params.getParam('cpuIds'))
-  const gpuIds = parseArrayParam(params.getParam('gpuIds'))
+  const cpuIds = parseArrayParam(params.getParam(REPORT_FILTERS.cpu))
+  const gpuIds = parseArrayParam(params.getParam(REPORT_FILTERS.gpu))
   const osValues = parseArrayParam(params.getParam('os')).filter(isPcOs)
   const minMemory = memoryParam(params.getParam('minMemory'))
   const maxMemory = memoryParam(params.getParam('maxMemory'))

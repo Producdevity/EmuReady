@@ -2,12 +2,13 @@
 
 import { Monitor, Users, ExternalLink } from 'lucide-react'
 import Image from 'next/image'
-import Link from 'next/link'
 import { EmulatorIcon, GitHubIcon } from '@/components/icons'
 import { Modal } from '@/components/ui'
 import { TranslatableMarkdown } from '@/lib/dynamic-imports'
 import { type RouterOutput } from '@/types/trpc'
+import { reportCount } from '@/utils/report-count'
 import { formatCountLabel } from '@/utils/text'
+import EmulatorReportLinks from './EmulatorReportLinks'
 
 type EmulatorData = RouterOutput['emulators']['get']['emulators'][number]
 type EmulatorByIdData = RouterOutput['emulators']['byId']
@@ -181,19 +182,15 @@ function EmulatorViewModal(props: Props) {
             Compatibility Reports
           </dt>
           <dd className="text-sm text-gray-900 dark:text-gray-100 bg-gray-50 dark:bg-gray-700 p-3 rounded-md">
-            <div className="flex items-center justify-between">
+            <div className="flex flex-wrap gap-2 items-center justify-between">
               <span className="font-medium">
-                {formatCountLabel('compatibility report', props.emulatorData._count?.listings ?? 0)}
+                {formatCountLabel('compatibility report', reportCount(props.emulatorData._count))}
               </span>
-              {(props.emulatorData._count?.listings ?? 0) > 0 && (
-                <Link
-                  href={`/listings?emulatorIds=${props.emulatorData.id}`}
-                  className="inline-flex items-center px-3 py-1 text-xs font-medium text-blue-600 dark:text-blue-400 bg-blue-50 dark:bg-blue-900/20 border border-blue-200 dark:border-blue-800 rounded-full hover:bg-blue-100 dark:hover:bg-blue-900/30 transition-colors"
-                  onClick={props.onClose}
-                >
-                  View Reports
-                </Link>
-              )}
+              <EmulatorReportLinks
+                emulator={props.emulatorData}
+                className="inline-flex items-center px-3 py-1 text-xs font-medium text-blue-600 dark:text-blue-400 bg-blue-50 dark:bg-blue-900/20 border border-blue-200 dark:border-blue-800 rounded-full hover:bg-blue-100 dark:hover:bg-blue-900/30 transition-colors"
+                onSelect={props.onClose}
+              />
             </div>
           </dd>
         </dl>

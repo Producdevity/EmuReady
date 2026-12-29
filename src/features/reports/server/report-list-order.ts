@@ -18,12 +18,17 @@ function byDate(direction: Direction): SharedOrder[] {
   return [{ createdAt: direction }, { id: direction }]
 }
 
-/** The reports that follow `position` in the default order, newest first. */
-export function reportsAfterWhere(position: ReportPosition) {
+/** The reports that follow `position` when ordered by date. */
+export function reportsAfterWhere(
+  position: ReportPosition,
+  direction: Direction = Prisma.SortOrder.desc,
+) {
+  const beyond = <Value>(value: Value) =>
+    direction === Prisma.SortOrder.desc ? { lt: value } : { gt: value }
   return {
     OR: [
-      { createdAt: { lt: position.createdAt } },
-      { createdAt: position.createdAt, id: { lt: position.id } },
+      { createdAt: beyond(position.createdAt) },
+      { createdAt: position.createdAt, id: beyond(position.id) },
     ],
   } satisfies Prisma.ListingWhereInput & Prisma.PcListingWhereInput
 }
@@ -67,10 +72,18 @@ export function handheldReportOrderBy({
   const direction = sortDirection ?? Prisma.SortOrder.desc
   if (sortField === 'createdAt') return byDate(direction)
   const order: Prisma.ListingOrderByWithRelationInput[] =
-    sortField === 'device'
-      ? [{ device: { brand: { name: direction } } }, { device: { modelName: direction } }]
-      : sharedOrder(sortField, direction)
+    sortField === 'device' ? hardwareOrder(direction)[sortField] : sharedOrder(sortField, direction)
   return [...order, ...byDate(Prisma.SortOrder.desc)]
+}
+
+export function hardwareOrder(direction: Direction) {
+  const brand = { brand: { name: direction } }
+  const model = { modelName: direction }
+  return {
+    device: [{ device: brand }, { device: model }],
+    cpu: [{ cpu: brand }, { cpu: model }],
+    gpu: [{ gpu: brand }, { gpu: model }],
+  }
 }
 
 function pcOrder(
@@ -79,9 +92,8 @@ function pcOrder(
 ): Prisma.PcListingOrderByWithRelationInput[] {
   switch (sortField) {
     case 'cpu':
-      return [{ cpu: { modelName: direction } }]
     case 'gpu':
-      return [{ gpu: { modelName: direction } }]
+      return hardwareOrder(direction)[sortField]
     case 'memorySize':
       return [{ memorySize: direction }]
     default:

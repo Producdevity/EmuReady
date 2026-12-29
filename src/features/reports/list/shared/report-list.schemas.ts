@@ -82,11 +82,45 @@ export const MobileHandheldReportsPageSchema = z.object({
   pagination: PaginationResultSchema,
 })
 
-/** `customFieldValues` is missing only when the request turned `includeCustomFieldValues` off. */
+/** `customFieldValues` is missing when the request turned `includeCustomFieldValues` off. */
 export const MobileHandheldReportListSchema = z.object({
   listings: z.array(HandheldReportDetailSchema.partial({ customFieldValues: true })),
   pagination: PaginationResultSchema,
 })
+
+export const MobilePcReportListSchema = z.object({
+  listings: z.array(
+    PcReportDetailSchema.partial({ customFieldValues: true }).extend({
+      commentCount: ReportCountsSchema.shape.comments.describe(
+        'Use _count.comments instead; installed apps still read this',
+      ),
+    }),
+  ),
+  pagination: PaginationResultSchema,
+})
+
+const FeaturedReportSchema = z.object({
+  id: z.uuid(),
+  createdAt: z.date(),
+  game: ReportGameSchema,
+  emulator: ReportEmulatorSchema,
+  performance: ReportPerformanceSchema,
+  author: ReportAuthorSchema.pick({ id: true, name: true }).nullable(),
+  successRate: ReportVoteStatsFields.successRate,
+  voteCount: ReportVoteStatsFields.totalVotes,
+  _count: ReportCountsSchema,
+})
+
+export const FeaturedReportsSchema = z.array(
+  z.discriminatedUnion('reportType', [
+    FeaturedReportSchema.extend({ reportType: z.literal('handheld'), device: ReportDeviceSchema }),
+    FeaturedReportSchema.extend({
+      reportType: z.literal('pc'),
+      cpu: PcHardwareSchema,
+      gpu: PcHardwareSchema.nullable(),
+    }),
+  ]),
+)
 
 export const FeaturedHandheldReportsSchema = z.array(HandheldReportSummarySchema)
 

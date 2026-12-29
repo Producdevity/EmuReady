@@ -1,6 +1,7 @@
 import { beforeEach, describe, expect, it, vi } from 'vitest'
 import { GetMyVerificationsSchema } from '@/schemas/mobile'
 import { prisma } from '@/server/db'
+import { browsedGamesCache } from '@/server/utils/cache/instances'
 import { PERMISSIONS } from '@/utils/permission-system'
 import { PcOs, type Prisma, Role } from '@orm'
 import { mobileAdminRouter } from './admin'
@@ -16,8 +17,8 @@ import type { UserPcPresetsRepository } from '@/server/repositories/user-pc-pres
 
 const db = vi.hoisted(() => ({
   game: { findMany: vi.fn(), count: vi.fn() },
-  listing: { findMany: vi.fn(), count: vi.fn() },
-  pcListing: { findMany: vi.fn(), count: vi.fn() },
+  listing: { groupBy: vi.fn(), findMany: vi.fn(), count: vi.fn() },
+  pcListing: { groupBy: vi.fn(), findMany: vi.fn(), count: vi.fn() },
   device: { findMany: vi.fn(), count: vi.fn() },
   emulator: { findMany: vi.fn(), count: vi.fn() },
   notification: { findMany: vi.fn(), count: vi.fn() },
@@ -105,55 +106,46 @@ const catalogs = [
   {
     name: 'games',
     get: mobileGamesRouter.createCaller(context).get,
-    read: db.game.findMany,
     maxLimit: 50,
   },
   {
     name: 'handheld reports',
     get: mobileListingsRouter.createCaller(context).get,
-    read: db.listing.findMany,
     maxLimit: 50,
   },
   {
     name: 'handheld report alias',
     get: mobileListingsRouter.createCaller(context).getListings,
-    read: db.listing.findMany,
     maxLimit: 50,
   },
   {
     name: 'PC reports',
     get: mobilePcListingsRouter.createCaller(context).get,
-    read: db.pcListing.findMany,
     maxLimit: 50,
   },
   {
     name: 'notifications',
     get: mobileNotificationsRouter.createCaller(userContext).get,
-    read: db.notification.findMany,
     maxLimit: 50,
   },
   {
     name: 'pending handheld reports',
     get: admin.getPendingListings,
-    read: db.listing.findMany,
     maxLimit: 100,
   },
   {
     name: 'pending games',
     get: admin.getPendingGames,
-    read: db.game.findMany,
     maxLimit: 100,
   },
   {
     name: 'moderation reports',
     get: admin.getReports,
-    read: db.listingReport.findMany,
     maxLimit: 100,
   },
   {
     name: 'user bans',
     get: admin.getUserBans,
-    read: db.userBan.findMany,
     maxLimit: 100,
   },
 ]
@@ -162,13 +154,15 @@ const paginatedCatalogs = [
   {
     name: 'developer verifications',
     get: developer.getMyVerifications,
-    read: db.listingDeveloperVerification.findMany,
     maxLimit: 100,
   },
 ]
 
 beforeEach(() => {
   vi.clearAllMocks()
+  browsedGamesCache.clear()
+  db.listing.groupBy.mockResolvedValue([])
+  db.pcListing.groupBy.mockResolvedValue([])
   for (const catalog of [
     db.game,
     db.listing,
@@ -217,7 +211,6 @@ describe.each(paginatedCatalogs)('mobile $name pagination', (catalog) => {
 
   it('preserves first-page defaults', async () => {
     const response = await catalog.get({})
-    expect(catalog.read).toHaveBeenCalledWith(expect.objectContaining({ skip: 0, take: 20 }))
     expect(response.pagination).toEqual({
       total: 0,
       page: 1,
@@ -230,18 +223,22 @@ describe.each(paginatedCatalogs)('mobile $name pagination', (catalog) => {
   })
 
   it('preserves the maximum page size and requested page', async () => {
-    await catalog.get({ page: 2, limit: catalog.maxLimit })
-    expect(catalog.read).toHaveBeenCalledWith(
-      expect.objectContaining({ skip: catalog.maxLimit, take: catalog.maxLimit }),
-    )
+    const response = await catalog.get({ page: 2, limit: catalog.maxLimit })
+    expect(response.pagination).toMatchObject({
+      page: 2,
+      limit: catalog.maxLimit,
+      offset: catalog.maxLimit,
+    })
   })
 
   it('accepts the last safe computed offset and rejects the next page', async () => {
     const page = Math.floor(Number.MAX_SAFE_INTEGER / catalog.maxLimit) + 1
-    await catalog.get({ page, limit: catalog.maxLimit })
-    expect(catalog.read).toHaveBeenCalledWith(
-      expect.objectContaining({ skip: (page - 1) * catalog.maxLimit, take: catalog.maxLimit }),
-    )
+    const response = await catalog.get({ page, limit: catalog.maxLimit })
+    expect(response.pagination).toMatchObject({
+      page,
+      limit: catalog.maxLimit,
+      offset: (page - 1) * catalog.maxLimit,
+    })
     vi.clearAllMocks()
     await expect(catalog.get({ page: page + 1, limit: catalog.maxLimit })).rejects.toMatchObject({
       code: 'BAD_REQUEST',
@@ -268,7 +265,6 @@ it('preserves optional, non-nullable developer pagination fields', () => {
 
 it.each(catalogs)('normalizes a null mobile $name page to the first page', async (catalog) => {
   const response = await catalog.get({ page: null })
-  expect(catalog.read).toHaveBeenCalledWith(expect.objectContaining({ skip: 0, take: 20 }))
   expect(response.pagination).toMatchObject({ page: 1, limit: 20, offset: 0 })
 })
 
@@ -283,11 +279,11 @@ it('retains developer authorization before querying verifications', async () => 
 })
 
 it('preserves omitted game and handheld catalog inputs', async () => {
-  await mobileGamesRouter.createCaller(context).get()
-  await mobileListingsRouter.createCaller(context).get()
-  await mobileListingsRouter.createCaller(context).getListings()
-  expect(db.game.findMany).toHaveBeenCalledWith(expect.objectContaining({ skip: 0, take: 20 }))
-  expect(db.listing.findMany).toHaveBeenCalledWith(expect.objectContaining({ skip: 0, take: 20 }))
+  const games = await mobileGamesRouter.createCaller(context).get()
+  const handheld = mobileListingsRouter.createCaller(context)
+  for (const response of [games, await handheld.get(), await handheld.getListings()]) {
+    expect(response.pagination).toMatchObject({ page: 1, limit: 20, offset: 0 })
+  }
 })
 
 it('preserves omitted notification and admin pagination inputs', async () => {
@@ -305,13 +301,11 @@ describe.each([
   {
     name: 'devices',
     get: mobileDevicesRouter.createCaller(context).get,
-    read: db.device.findMany,
     maxLimit: 1000,
   },
   {
     name: 'emulators',
     get: mobileEmulatorsRouter.createCaller(context).get,
-    read: db.emulator.findMany,
     maxLimit: 100,
   },
 ])('mobile $name limits', (catalog) => {
@@ -322,16 +316,42 @@ describe.each([
       expectNoDatabaseCalls()
     },
   )
-
-  it('preserves the default and maximum page sizes', async () => {
-    await catalog.get({})
-    expect(catalog.read).toHaveBeenCalledWith(expect.objectContaining({ skip: 0, take: 50 }))
-    await catalog.get({ limit: catalog.maxLimit })
-    expect(catalog.read).toHaveBeenCalledWith(
-      expect.objectContaining({ skip: 0, take: catalog.maxLimit }),
-    )
-  })
 })
+
+it('preserves the default and maximum device page sizes', async () => {
+  const devices = mobileDevicesRouter.createCaller(context)
+  expect((await devices.get({})).pagination.limit).toBe(50)
+  expect((await devices.get({ limit: 1000 })).pagination.limit).toBe(1000)
+})
+
+it('limits mobile emulators after ranking both report counts', async () => {
+  const emulators = mobileEmulatorsRouter.createCaller(context)
+  const rows = Array.from({ length: 101 }, (_, index) => ({
+    id: String(index),
+    name: `Emulator ${index}`,
+    logo: null,
+    description: null,
+    repositoryUrl: null,
+    officialUrl: null,
+    androidGithubRepoUrl: null,
+    systems: [],
+    _count: { listings: 0, pcListings: index },
+  }))
+  db.emulator.findMany.mockImplementation(async () => rows.slice())
+  const ranked = rows.toReversed()
+  expect(await emulators.get({})).toEqual(ranked.slice(0, 50))
+  expect(await emulators.get({ limit: 100 })).toEqual(ranked.slice(0, 100))
+})
+
+it.each([{ offset: -1 }, { offset: 0.5 }, { offset: Number.MAX_SAFE_INTEGER + 1 }])(
+  'rejects invalid game offset %j',
+  async (input) => {
+    await expect(mobileGamesRouter.createCaller(context).get(input)).rejects.toMatchObject({
+      code: 'BAD_REQUEST',
+    })
+    expectNoDatabaseCalls()
+  },
+)
 
 it.each([{ page: 1.5 }, { page: 0 }, { page: Number.MAX_SAFE_INTEGER, limit: 1000 }])(
   'rejects device page %j before any database operation',

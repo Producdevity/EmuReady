@@ -1,4 +1,5 @@
 import { NOT_DELETED } from '@/server/persistence/soft-delete.prisma'
+import { activeBanWhere } from '@/server/persistence/user-bans.prisma'
 import { Prisma } from '@orm'
 import { type ProfileCountsWhere } from './user-query.prisma'
 
@@ -59,8 +60,6 @@ function profileReportCounts(counts: ProfileCountsWhere) {
     listings: { where: counts.listings },
     pcListings: { where: counts.pcListings },
     submittedGames: { where: counts.submittedGames },
-    followers: true,
-    following: true,
   } satisfies Prisma.UserCountOutputTypeSelect
 }
 
@@ -154,14 +153,12 @@ export const USER_PROFILE_PC_REPORT_SELECT = {
 } satisfies Prisma.PcListingSelect
 
 export const USER_PROFILE_DEVICE_SELECT = {
-  device: {
-    select: { id: true, modelName: true, brand: { select: { name: true } } },
-  },
-} satisfies Prisma.ListingSelect
+  id: true,
+  modelName: true,
+  brand: { select: { name: true } },
+} satisfies Prisma.DeviceSelect
 
-export const USER_PROFILE_EMULATOR_SELECT = {
-  emulator: { select: { name: true } },
-} satisfies Prisma.ListingSelect
+export const USER_PROFILE_EMULATOR_SELECT = { name: true } satisfies Prisma.EmulatorSelect
 
 export const USER_PROFILE_TRUST_ACTION_SELECT = {
   id: true,
@@ -211,14 +208,11 @@ export const USER_SEARCH_SELECT = {
   trustScore: true,
 } satisfies Prisma.UserSelect
 
-export function profileAccessSelect(now: Date) {
+export function profileAccessSelect() {
   return {
     id: true,
     userBans: {
-      where: {
-        isActive: true,
-        OR: [{ expiresAt: null }, { expiresAt: { gt: now } }],
-      },
+      where: activeBanWhere(),
       select: { id: true },
     },
     settings: {

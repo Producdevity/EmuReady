@@ -34,18 +34,18 @@ import {
   UserBadgeItem,
 } from '@/components/ui'
 import { REPORT_KINDS } from '@/data/report-kinds'
+import { useFollowMutations } from '@/features/social/client/hooks/useFollowMutations'
 import { BlockUserButton } from '@/features/user-blocks/client/components/BlockUserButton'
 import { FlagUserButton } from '@/features/users/flag/client/FlagUserButton'
 import useDebouncedValue from '@/hooks/useDebouncedValue'
 import { api } from '@/lib/api'
-import toast from '@/lib/toast'
 import { cn } from '@/lib/utils'
 import { getRoleVariant } from '@/utils/badge-colors'
 import { validateClientData } from '@/utils/client-validation'
 import { formatUserRole } from '@/utils/format'
-import getErrorMessage from '@/utils/getErrorMessage'
 import { roleIncludesRole } from '@/utils/permission-system'
 import { Role } from '@orm'
+import FollowCountButton from './components/FollowCountButton'
 import FollowListModal from './components/FollowListModal'
 import GameFollowListModal from './components/GameFollowListModal'
 import ProfileListingCard from './components/ProfileListingCard'
@@ -99,6 +99,7 @@ function UserDetailsPage() {
   )
   const [searchFilter, setSearchFilter] = useState(searchParams.get('search') || '')
   const [deviceFilter, setDeviceFilter] = useState(searchParams.get('device') || '')
+  const [pcEmulatorFilter, setPcEmulatorFilter] = useState(searchParams.get('pcEmulator') || '')
   const [emulatorFilter, setEmulatorFilter] = useState(searchParams.get('emulator') || '')
   const [followListModal, setFollowListModal] = useState<{
     open: boolean
@@ -116,6 +117,7 @@ function UserDetailsPage() {
     if (votesPage > 1) params.set('votesPage', String(votesPage))
     if (debouncedSearch) params.set('search', debouncedSearch)
     if (deviceFilter) params.set('device', deviceFilter)
+    if (pcEmulatorFilter) params.set('pcEmulator', pcEmulatorFilter)
     if (emulatorFilter) params.set('emulator', emulatorFilter)
     const qs = params.toString()
     window.history.replaceState(null, '', qs ? `?${qs}` : window.location.pathname)
@@ -127,6 +129,7 @@ function UserDetailsPage() {
     debouncedSearch,
     deviceFilter,
     emulatorFilter,
+    pcEmulatorFilter,
   ])
 
   const userQuery = api.users.getUserById.useQuery({
@@ -138,13 +141,13 @@ function UserDetailsPage() {
     listingsEmulator: emulatorFilter || undefined,
     pcListingsPage,
     pcListingsLimit: 12,
+    pcListingsEmulator: pcEmulatorFilter || undefined,
     pcListingsSearch: activeTab === 'pcListings' ? debouncedSearch || undefined : undefined,
     votesPage,
     votesLimit: 12,
     votesSearch: debouncedSearch || undefined,
   })
 
-  const utils = api.useUtils()
   const currentUserQuery = api.users.me.useQuery()
   const canViewBannedUsers = roleIncludesRole(currentUserQuery.data?.role, Role.MODERATOR)
   const isOwnProfile = currentUserQuery.data?.id === userId
@@ -154,7 +157,6 @@ function UserDetailsPage() {
     { userId },
     { enabled: isAuthenticated && !isOwnProfile },
   )
-  const followCountsQuery = api.social.getFollowCounts.useQuery({ userId })
   const gameFollowCountQuery = api.gameFollows.getGameFollowCount.useQuery(
     { userId },
     { enabled: !!userQuery.data },
@@ -164,24 +166,7 @@ function UserDetailsPage() {
     { enabled: !!userQuery.data },
   )
 
-  const followMutation = api.social.follow.useMutation({
-    onSuccess: () => {
-      utils.social.isFollowing.invalidate({ userId }).catch(console.error)
-      utils.social.getFollowCounts.invalidate({ userId }).catch(console.error)
-    },
-    onError: (error) => {
-      toast.error(getErrorMessage(error))
-    },
-  })
-  const unfollowMutation = api.social.unfollow.useMutation({
-    onSuccess: () => {
-      utils.social.isFollowing.invalidate({ userId }).catch(console.error)
-      utils.social.getFollowCounts.invalidate({ userId }).catch(console.error)
-    },
-    onError: (error) => {
-      toast.error(getErrorMessage(error))
-    },
-  })
+  const { follow, unfollow } = useFollowMutations()
 
   const handleTabChange = (tab: ProfileTab) => {
     setActiveTab(tab)
@@ -192,6 +177,7 @@ function UserDetailsPage() {
 
   const handleSearchChange = (value: string) => {
     setSearchFilter(value)
+    setPcListingsPage(1)
     setListingsPage(1)
     setVotesPage(1)
   }
@@ -202,6 +188,11 @@ function UserDetailsPage() {
   }
 
   const handleEmulatorChange = (value: string) => {
+    if (activeTab === 'pcListings') {
+      setPcEmulatorFilter(value)
+      setPcListingsPage(1)
+      return
+    }
     setEmulatorFilter(value)
     setListingsPage(1)
   }
@@ -214,15 +205,15 @@ function UserDetailsPage() {
     ]
   }, [userQuery.data?.filterOptions.devices])
 
-  const emulatorOptions = useMemo(() => {
-    const emulators = userQuery.data?.filterOptions.emulators ?? []
-    return [
+  const options = userQuery.data?.filterOptions
+  const emulators = activeTab === 'pcListings' ? options?.pcEmulators : options?.emulators
+  const emulatorOptions = useMemo(
+    () => [
       { value: '', label: 'All emulators' },
-      ...emulators
-        .filter((emulator): emulator is string => Boolean(emulator))
-        .map((emulator) => ({ value: emulator, label: emulator })),
-    ]
-  }, [userQuery.data?.filterOptions.emulators])
+      ...(emulators ?? []).map((name) => ({ value: name, label: name })),
+    ],
+    [emulators],
+  )
 
   const showVotesTab =
     isOwnProfile ||
@@ -259,6 +250,7 @@ function UserDetailsPage() {
     return <UserDetailsPageError errorMessage={userQuery.error?.message} />
   }
 
+  const { followers, following } = userQuery.data._count
   const blockedByViewer = userQuery.data.blockedByViewer === true
   const contributionSummary = userQuery.data.contributionSummary
   const voteSummary = userQuery.data.voteSummary
@@ -336,28 +328,22 @@ function UserDetailsPage() {
                       Joined <LocalizedDate date={userQuery.data.createdAt} format="date" />
                     </span>
                   </div>
-                  {followCountsQuery.data && !blockedByViewer && (
+                  {(followers !== null || following !== null) && (
                     <div className="flex items-center gap-4 text-sm text-gray-600 dark:text-gray-400 justify-center lg:justify-start mb-3">
-                      <button
-                        type="button"
-                        onClick={() => setFollowListModal({ open: true, type: 'followers' })}
-                        className="hover:text-blue-600 dark:hover:text-blue-400 transition-colors"
-                      >
-                        <span className="font-semibold text-gray-900 dark:text-white">
-                          {followCountsQuery.data.followersCount}
-                        </span>{' '}
-                        {followCountsQuery.data.followersCount === 1 ? 'follower' : 'followers'}
-                      </button>
-                      <button
-                        type="button"
-                        onClick={() => setFollowListModal({ open: true, type: 'following' })}
-                        className="hover:text-blue-600 dark:hover:text-blue-400 transition-colors"
-                      >
-                        <span className="font-semibold text-gray-900 dark:text-white">
-                          {followCountsQuery.data.followingCount}
-                        </span>{' '}
-                        following
-                      </button>
+                      {followers !== null && (
+                        <FollowCountButton
+                          count={followers}
+                          label={followers === 1 ? 'follower' : 'followers'}
+                          onClick={() => setFollowListModal({ open: true, type: 'followers' })}
+                        />
+                      )}
+                      {following !== null && (
+                        <FollowCountButton
+                          count={following}
+                          label="following"
+                          onClick={() => setFollowListModal({ open: true, type: 'following' })}
+                        />
+                      )}
                     </div>
                   )}
                   {gameFollowCountQuery.data?.visibility === 'visible' &&
@@ -388,8 +374,8 @@ function UserDetailsPage() {
                             variant="outline"
                             size="sm"
                             rounded
-                            onClick={() => unfollowMutation.mutate({ userId })}
-                            disabled={unfollowMutation.isPending}
+                            onClick={() => unfollow.mutate({ userId })}
+                            disabled={unfollow.isPending}
                           >
                             Following
                           </Button>
@@ -398,8 +384,8 @@ function UserDetailsPage() {
                             variant="primary"
                             size="sm"
                             rounded
-                            onClick={() => followMutation.mutate({ userId })}
-                            disabled={followMutation.isPending}
+                            onClick={() => follow.mutate({ userId })}
+                            disabled={follow.isPending}
                           >
                             Follow
                           </Button>
@@ -557,21 +543,23 @@ function UserDetailsPage() {
                       aria-label="Search reports"
                     />
 
-                    {activeTab === 'listings' ? (
+                    {activeTab === 'listings' || activeTab === 'pcListings' ? (
                       <div className="flex w-full flex-col gap-2 sm:w-auto sm:flex-row">
-                        <Select
-                          label="Device"
-                          hideLabel
-                          options={deviceOptions}
-                          value={deviceFilter}
-                          onChange={handleDeviceChange}
-                          className="sm:w-44"
-                        />
+                        {activeTab === 'listings' && (
+                          <Select
+                            label="Device"
+                            hideLabel
+                            options={deviceOptions}
+                            value={deviceFilter}
+                            onChange={handleDeviceChange}
+                            className="sm:w-44"
+                          />
+                        )}
                         <Select
                           label="Emulator"
                           hideLabel
                           options={emulatorOptions}
-                          value={emulatorFilter}
+                          value={activeTab === 'pcListings' ? pcEmulatorFilter : emulatorFilter}
                           onChange={handleEmulatorChange}
                           className="sm:w-44"
                         />
@@ -690,8 +678,8 @@ function UserDetailsPage() {
                           No PC Reports found
                         </h3>
                         <p className="text-gray-600 dark:text-gray-400">
-                          {searchFilter
-                            ? 'Try adjusting your search'
+                          {searchFilter || pcEmulatorFilter
+                            ? 'Try adjusting your filters'
                             : "This user hasn't submitted any PC reports yet"}
                         </p>
                       </div>

@@ -1,3 +1,4 @@
+import { PAGINATION } from '@/data/constants'
 import { createTitleMatchService } from '@/features/games/title-match/server/title-match.service'
 import {
   MatchTitlesSchema,
@@ -73,11 +74,10 @@ export const mobileGamesRouter = createMobileTRPCRouter({
     .input(GetGamesSchema)
     .output(GetGamesResponseSchema)
     .query(async ({ ctx, input }) => {
-      const repository = new GamesRepository(ctx.prisma)
-      return repository.listMobile({
-        ...input,
-        showNsfw: ctx.session?.user?.showNsfw ?? false,
-      })
+      return createBrowseGamesService(ctx.prisma).mobilePage(
+        input,
+        ctx.session?.user?.showNsfw === true,
+      )
     }),
 
   /**
@@ -117,8 +117,11 @@ export const mobileGamesRouter = createMobileTRPCRouter({
    * Get popular games
    */
   getPopularGames: mobilePublicProcedure.output(GameMobileListSchema).query(async ({ ctx }) => {
-    const repository = new GamesRepository(ctx.prisma)
-    return repository.listPopularMobile(ctx.session?.user?.showNsfw ?? false)
+    const { games } = await createBrowseGamesService(ctx.prisma).mobilePage(
+      { limit: PAGINATION.DEFAULT_LIMIT },
+      ctx.session?.user?.showNsfw === true,
+    )
+    return games
   }),
 
   /**
@@ -128,8 +131,11 @@ export const mobileGamesRouter = createMobileTRPCRouter({
     .input(SearchGamesSchema)
     .output(GameMobileListSchema)
     .query(async ({ ctx, input }) => {
-      const repository = new GamesRepository(ctx.prisma)
-      return repository.listSearchMobile(input.query, ctx.session?.user?.showNsfw ?? false)
+      const { games } = await createBrowseGamesService(ctx.prisma).mobilePage(
+        { search: input.query, limit: PAGINATION.DEFAULT_LIMIT },
+        ctx.session?.user?.showNsfw === true,
+      )
+      return games
     }),
 
   /**

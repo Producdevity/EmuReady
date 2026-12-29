@@ -9,6 +9,7 @@ import {
   type ReportListParams,
   selectedCountItem,
 } from '@/features/reports/list/client'
+import { REPORT_FILTERS } from '@/features/reports/list/shared/report-links'
 import { api } from '@/lib/api'
 import { parseArrayParam } from '@/utils/parse-params'
 import { usePreferredHardwareFilters } from './usePreferredHardwareFilters'
@@ -22,7 +23,7 @@ export function useHandheldHardwareFilters(params: ReportListParams) {
     gcTime: CACHE_DURATIONS.MEDIUM,
   })
 
-  const deviceIds = parseArrayParam(params.getParam('deviceIds'))
+  const deviceIds = parseArrayParam(params.getParam(REPORT_FILTERS.device))
   const socIds = parseArrayParam(params.getParam('socIds'))
   const preferred = usePreferredHardwareFilters({
     userPreferences: userPreferencesQuery.data,

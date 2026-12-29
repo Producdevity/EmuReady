@@ -133,8 +133,8 @@ export const PublicUserProfileOutputSchema = profileIdentity
       pcListings: z.number(),
       submittedGames: z.number(),
       votes: z.number(),
-      followers: z.number(),
-      following: z.number(),
+      followers: z.number().nullable(),
+      following: z.number().nullable(),
     }),
     listings: z.object({ items: z.array(handheldReport), pagination }),
     pcListings: z.object({ items: z.array(pcReport), pagination }),
@@ -170,6 +170,7 @@ export const PublicUserProfileOutputSchema = profileIdentity
     filterOptions: z.object({
       devices: z.array(z.object({ id: z.uuid(), label: z.string() })),
       emulators: z.array(z.string()),
+      pcEmulators: z.array(z.string()),
     }),
     contributionSummary: contribution.nullable(),
     voteSummary: z

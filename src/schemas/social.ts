@@ -127,8 +127,8 @@ export const FollowingOutputSchema = z.discriminatedUnion('visibility', [
 export const IsFollowingOutputSchema = z.object({ isFollowing: z.boolean() })
 
 export const FollowCountsOutputSchema = z.object({
-  followersCount: z.number().int(),
-  followingCount: z.number().int(),
+  followersCount: z.number().int().nonnegative().nullable(),
+  followingCount: z.number().int().nonnegative().nullable(),
 })
 
 export const BulkFollowStatusesOutputSchema = z.object({

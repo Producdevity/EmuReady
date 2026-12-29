@@ -98,11 +98,26 @@ describe.each<ReportKind>(['handheld', 'pc'])('web profile counts for %s reports
   ])('counts for $viewer match the lists they summarise', async ({ of, reports, votes, games }) => {
     const result = await profile(of())
 
+    const options =
+      kind === 'handheld' ? result.filterOptions.emulators : result.filterOptions.pcEmulators
+    expect(options).toEqual(result[countKey].items.map((report) => report.emulator.name).sort())
     expect(result._count[countKey]).toBe(reports)
     expect(result._count[countKey]).toBe(result[countKey].pagination.total)
     expect(result._count.votes).toBe(votes)
     expect(result._count.votes).toBe(result.votes.pagination.total)
     expect(result._count.submittedGames).toBe(games)
+  })
+
+  it('filters by emulator without narrowing the available choices', async () => {
+    const initial = await profile(actor(moderator))
+    const emulator = initial[countKey].items[0].emulator.name
+    const field = kind === 'handheld' ? 'listingsEmulator' : 'pcListingsEmulator'
+    const result = await createUserService(db).getUserById(
+      actor(moderator),
+      GetUserByIdSchema.parse({ userId: owner.id, [field]: emulator }),
+    )
+    expect(result[countKey].items.map((report) => report.emulator.name)).toEqual([emulator])
+    expect(result.filterOptions).toEqual(initial.filterOptions)
   })
 
   it('leaves voided votes out of the received and cast totals', async () => {

@@ -5,6 +5,7 @@ import {
   Calendar,
   ThumbsUp,
   GamepadIcon,
+  Monitor,
   Copy,
   ExternalLink,
   TrendingUp,
@@ -54,6 +55,7 @@ import UserEntitlementsPanel from './UserEntitlementsPanel'
 
 const ACTIVITY_TABS = [
   'listings',
+  'pcListings',
   'votes',
   'trustActions',
   'reports',
@@ -71,6 +73,28 @@ interface Props {
   initialTab?: string | null
 }
 
+function useReportFilters() {
+  const [page, setPage] = useState(1)
+  const [search, setSearch] = useState('')
+  const [emulator, setEmulator] = useState('')
+  const debouncedSearch = useDebouncedValue(search, UI_CONSTANTS.DEBOUNCE_DELAY)
+  return {
+    page,
+    search,
+    emulator,
+    debouncedSearch,
+    setPage,
+    changeSearch: (value: string) => {
+      setSearch(value)
+      setPage(1)
+    },
+    changeEmulator: (value: string) => {
+      setEmulator(value)
+      setPage(1)
+    },
+  }
+}
+
 function UserDetailsModal(props: Props) {
   const utils = api.useUtils()
   const router = useRouter()
@@ -79,10 +103,10 @@ function UserDetailsModal(props: Props) {
     isIncludedIn(props.initialTab, ACTIVITY_TABS) ? props.initialTab : 'listings',
   )
 
-  const [listingsPage, setListingsPage] = useState(1)
-  const [listingsSearch, setListingsSearch] = useState('')
+  const handheld = useReportFilters()
+  const pc = useReportFilters()
+  const filters = activeTab === 'pcListings' ? pc : handheld
   const [listingsDevice, setListingsDevice] = useState('')
-  const [listingsEmulator, setListingsEmulator] = useState('')
 
   const [votesPage, setVotesPage] = useState(1)
   const [votesSearch, setVotesSearch] = useState('')
@@ -92,17 +116,20 @@ function UserDetailsModal(props: Props) {
   const [reportsPage, setReportsPage] = useState(1)
   const [reportsStatus, setReportsStatus] = useState<ReportStatus | undefined>()
 
-  const debouncedListingsSearch = useDebouncedValue(listingsSearch, UI_CONSTANTS.DEBOUNCE_DELAY)
   const debouncedVotesSearch = useDebouncedValue(votesSearch, UI_CONSTANTS.DEBOUNCE_DELAY)
 
   const userQuery = api.users.getUserById.useQuery(
     {
       userId: props.userId ?? '',
-      listingsPage,
+      listingsPage: handheld.page,
       listingsLimit: ITEMS_PER_PAGE,
-      listingsSearch: debouncedListingsSearch || undefined,
+      listingsSearch: handheld.debouncedSearch || undefined,
       listingsDevice: listingsDevice || undefined,
-      listingsEmulator: listingsEmulator || undefined,
+      listingsEmulator: handheld.emulator || undefined,
+      pcListingsPage: pc.page,
+      pcListingsLimit: ITEMS_PER_PAGE,
+      pcListingsSearch: pc.debouncedSearch || undefined,
+      pcListingsEmulator: pc.emulator || undefined,
       votesPage,
       votesLimit: ITEMS_PER_PAGE,
       votesSearch: debouncedVotesSearch || undefined,
@@ -186,19 +213,9 @@ function UserDetailsModal(props: Props) {
     })
   }
 
-  function handleListingsSearchChange(value: string) {
-    setListingsSearch(value)
-    setListingsPage(1)
-  }
-
   function handleListingsDeviceChange(value: string) {
     setListingsDevice(value)
-    setListingsPage(1)
-  }
-
-  function handleListingsEmulatorChange(value: string) {
-    setListingsEmulator(value)
-    setListingsPage(1)
+    handheld.setPage(1)
   }
 
   function handleVotesSearchChange(value: string) {
@@ -213,13 +230,25 @@ function UserDetailsModal(props: Props) {
 
   if (!props.isOpen) return null
 
-  const TABS: { id: ActivityTab; label: string; icon: typeof GamepadIcon; count: number }[] = [
+  const { followers = null, following = null } = userQuery.data?._count ?? {}
+  const socialCount = followers === null || following === null ? undefined : followers + following
+  const reportTabs = [
     {
       id: 'listings',
       label: 'Handheld Reports',
       icon: GamepadIcon,
-      count: userQuery.data?._count?.listings ?? 0,
+      count: userQuery.data?._count.listings ?? 0,
     },
+    {
+      id: 'pcListings',
+      label: 'PC Reports',
+      icon: Monitor,
+      count: userQuery.data?._count.pcListings ?? 0,
+    },
+  ] as const
+
+  const TABS: { id: ActivityTab; label: string; icon: typeof GamepadIcon; count?: number }[] = [
+    ...reportTabs,
     {
       id: 'votes',
       label: 'Votes',
@@ -242,7 +271,7 @@ function UserDetailsModal(props: Props) {
       id: 'social',
       label: 'Social',
       icon: Users,
-      count: (userQuery.data?._count?.followers ?? 0) + (userQuery.data?._count?.following ?? 0),
+      count: socialCount,
     },
     {
       id: 'bookmarksFollows',
@@ -324,18 +353,23 @@ function UserDetailsModal(props: Props) {
           </div>
 
           <div className="p-6 space-y-6">
-            <div className="grid grid-cols-2 md:grid-cols-5 gap-4">
-              <div className="bg-blue-50 dark:bg-blue-900/20 p-4 rounded-lg">
-                <div className="flex items-center gap-2 mb-2">
-                  <GamepadIcon className="w-5 h-5 text-blue-600 dark:text-blue-400" />
-                  <span className="text-sm font-medium text-blue-800 dark:text-blue-300">
-                    Handheld Reports
-                  </span>
-                </div>
-                <p className="text-2xl font-bold text-blue-900 dark:text-blue-100">
-                  {userQuery.data._count?.listings ?? 0}
-                </p>
-              </div>
+            <div className="grid grid-cols-2 md:grid-cols-6 gap-4">
+              {reportTabs.map(({ id, icon: Icon, label, count }) => (
+                <button
+                  key={id}
+                  type="button"
+                  onClick={() => setActiveTab(id)}
+                  className="bg-blue-50 dark:bg-blue-900/20 p-4 rounded-lg text-left hover:ring-2 hover:ring-blue-300 dark:hover:ring-blue-700 transition-all cursor-pointer"
+                >
+                  <div className="flex items-center gap-2 mb-2">
+                    <Icon className="w-5 h-5 text-blue-600 dark:text-blue-400" />
+                    <span className="text-sm font-medium text-blue-800 dark:text-blue-300">
+                      {label}
+                    </span>
+                  </div>
+                  <p className="text-2xl font-bold text-blue-900 dark:text-blue-100">{count}</p>
+                </button>
+              ))}
 
               <div className="bg-green-50 dark:bg-green-900/20 p-4 rounded-lg">
                 <div className="flex items-center gap-2 mb-2">
@@ -470,19 +504,29 @@ function UserDetailsModal(props: Props) {
               />
 
               <div className="min-h-[200px]">
-                {activeTab === 'listings' && (
+                {(activeTab === 'listings' || activeTab === 'pcListings') && (
                   <UserActivityListingsTab
-                    listings={userQuery.data.listings}
-                    totalCount={userQuery.data._count?.listings ?? 0}
-                    filterOptions={userQuery.data.filterOptions}
-                    page={listingsPage}
-                    onPageChange={setListingsPage}
-                    search={listingsSearch}
-                    onSearchChange={handleListingsSearchChange}
-                    device={listingsDevice}
-                    onDeviceChange={handleListingsDeviceChange}
-                    emulator={listingsEmulator}
-                    onEmulatorChange={handleListingsEmulatorChange}
+                    listings={userQuery.data[activeTab]}
+                    totalCount={userQuery.data._count[activeTab]}
+                    emulators={
+                      activeTab === 'pcListings'
+                        ? userQuery.data.filterOptions.pcEmulators
+                        : userQuery.data.filterOptions.emulators
+                    }
+                    onPageChange={filters.setPage}
+                    search={filters.search}
+                    onSearchChange={filters.changeSearch}
+                    deviceFilter={
+                      activeTab === 'listings'
+                        ? {
+                            devices: userQuery.data.filterOptions.devices,
+                            value: listingsDevice,
+                            onChange: handleListingsDeviceChange,
+                          }
+                        : undefined
+                    }
+                    emulator={filters.emulator}
+                    onEmulatorChange={filters.changeEmulator}
                     isFetching={userQuery.isFetching}
                   />
                 )}

@@ -6,16 +6,11 @@ import {
 } from '@/features/notifications/shared/notifications.schemas'
 import { ReportStatsSchema } from '@/features/reports/approval/shared/report-review.schemas'
 import {
-  CreateHandheldReportSchema,
-  CreatePcReportSchema,
-} from '@/features/reports/create/shared/report-create.schemas'
-import {
   UpdateHandheldReportSchema,
   UpdatePcReportSchema,
 } from '@/features/reports/edit/shared/report-edit.schemas'
 import { FlagStatsSchema } from '@/features/reports/flag/shared/report-flag.schemas'
-import { ReportAnswersSchema } from '@/features/reports/shared/report-input.schemas'
-import { JsonValueSchema, SignedInt32Schema } from '@/schemas/common'
+import { JsonValueSchema } from '@/schemas/common'
 import { PaginationResultSchema, refinePaginationOffset } from '@/schemas/pagination'
 import { ApprovalStatus, ReportStatus, PcOs, NotificationType } from '@orm'
 
@@ -281,102 +276,25 @@ export const GetUserListingsSchema = z.object({
   userId: z.uuid(),
 })
 
-export const CreateListingSchema = CreateHandheldReportSchema.extend({
-  customFieldValues: z
-    .array(z.object({ customFieldDefinitionId: z.uuid(), value: JsonValueSchema }))
-    .nullish(),
-})
-
 export const UpdateListingSchema = UpdateHandheldReportSchema.partial({
   performanceId: true,
 }).strict()
-
-export const MobileListingCommentSchema = z.object({
-  id: z.uuid(),
-  content: z.string(),
-  listingId: z.uuid(),
-  parentId: z.uuid().nullable(),
-  createdAt: z.date(),
-  updatedAt: z.date(),
-  deletedAt: z.date().nullable(),
-  isEdited: z.boolean(),
-  score: z.number().int(),
-  user: z.object({
-    id: z.uuid(),
-    name: z.string().nullable(),
-    profileImage: z.string().nullable(),
-  }),
-})
 
 export const GetUserVotesSchema = z.object({
   commentIds: z.array(z.uuid()).min(1).max(100),
 })
 
-export const GetListingsSchema = z
-  .object({
-    page: z
-      .number()
-      .int()
-      .min(1)
-      .default(1)
-      .nullable()
-      .transform((val) => val ?? 1)
-      .describe('Page number for pagination'),
-    limit: z
-      .number()
-      .int()
-      .min(1)
-      .max(50)
-      .default(20)
-      .describe('Number of results per page (1-50)'),
-    gameIds: z.array(z.uuid()).optional().describe('Filter by game IDs'),
-    systemIds: z.array(z.uuid()).optional().describe('Filter by system IDs'),
-    deviceIds: z.array(z.uuid()).optional().describe('Filter by device IDs'),
-    socIds: z.array(z.uuid()).optional().describe('Filter by SoC IDs'),
-    emulatorIds: z.array(z.uuid()).optional().describe('Filter by emulator IDs'),
-    performanceIds: z
-      .array(
-        z.union([
-          SignedInt32Schema,
-          z
-            .string()
-            .transform(Number)
-            .refine((value) => SignedInt32Schema.safeParse(value).success, {
-              error: 'Performance ID must be a signed 32-bit integer',
-            }),
-        ]),
-      )
-      .optional()
-      .describe('Filter by performance IDs as integers or numeric strings'),
-    search: z
-      .string()
-      .max(MOBILE_SEARCH_QUERY_MAX_LENGTH)
-      .optional()
-      .describe('Search handheld reports by game name'),
-    includeCustomFieldValues: z
-      .boolean()
-      .default(true)
-      .describe(
-        'Set to false to leave out customFieldValues, which makes the response much smaller. byId always returns them',
-      ),
-  })
-  .superRefine(refinePaginationOffset)
-  .prefault({})
-  .describe('Get handheld reports with optional filters and pagination')
-
-export type GetListingsInput = z.infer<typeof GetListingsSchema>
-
 export const GetGamesSchema = z
   .object({
     search: z.string().max(MOBILE_SEARCH_QUERY_MAX_LENGTH).optional(),
     systemId: z.uuid().optional(),
-    page: z
+    page: z.number().int().min(1).nullish().meta({ default: 1 }),
+    offset: z
       .number()
       .int()
-      .min(1)
-      .default(1)
-      .nullable()
-      .transform((val) => val ?? 1),
+      .nonnegative()
+      .optional()
+      .describe('Start at this offset when no page is specified'),
     limit: z.number().int().min(1).max(50).default(20),
   })
   .superRefine(refinePaginationOffset)
@@ -403,6 +321,7 @@ export const GameMobileSchema = z.object({
   }),
   _count: z.object({
     listings: z.number(),
+    pcListings: z.number(),
   }),
 })
 
@@ -560,17 +479,12 @@ export const GetMyVerificationsSchema = z
   })
   .superRefine(refinePaginationOffset)
 
-export const CreatePcListingSchema = CreatePcReportSchema.extend({
-  gpuId: z.uuid().optional(),
-  notes: z.string().max(5000).optional(),
-  customFieldValues: ReportAnswersSchema.optional(),
-})
-
-export const UpdatePcListingSchema = UpdatePcReportSchema.extend({
-  customFieldValues: ReportAnswersSchema.optional(),
-})
-  .partial({ performanceId: true, memorySize: true, os: true, osVersion: true })
-  .strict()
+export const UpdatePcListingSchema = UpdatePcReportSchema.partial({
+  performanceId: true,
+  memorySize: true,
+  os: true,
+  osVersion: true,
+}).strict()
 
 export const GetPcPresetsSchema = z.object({
   limit: z.number().int().min(1).max(50).default(20),

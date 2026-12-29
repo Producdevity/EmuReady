@@ -71,7 +71,6 @@ export function ListingsPage() {
       isPending={reportsQuery.isPending}
       isFetching={reportsQuery.isFetching}
       isError={reportsQuery.isError}
-      emulatorFilter={{ limit: 100 }}
       hardwareColumns={HARDWARE_COLUMNS}
       hardwareFilters={hardware.filters}
       renderBookmark={(report) => (

@@ -7,7 +7,6 @@ import UserDetailsModal from './UserDetailsModal'
 
 vi.mock('next/navigation', () => ({ useRouter: () => ({ push: vi.fn() }) }))
 vi.mock('@/lib/toast', () => ({ default: { success: vi.fn(), error: vi.fn() } }))
-vi.mock('./UserActivityListingsTab', () => ({ default: () => 'Handheld list' }))
 vi.mock('./UserEntitlementsPanel', () => ({ default: () => null }))
 
 const MODERATOR = {
@@ -16,19 +15,46 @@ const MODERATOR = {
   permissions: [PERMISSIONS.ACCESS_ADMIN_PANEL, PERMISSIONS.VIEW_USER_BANS],
 }
 
+const USER = {
+  id: 'user-1',
+  name: 'Alex',
+  email: 'alex@example.com',
+  role: Role.USER,
+  trustScore: 10,
+  createdAt: new Date('2026-01-01'),
+  userBadges: [],
+  _count: { listings: 1, pcListings: 1 },
+  filterOptions: { devices: [], emulators: ['A'], pcEmulators: ['B'] },
+  listings: {
+    items: [
+      {
+        id: 'one',
+        game: { title: 'Handheld game' },
+        performance: { label: 'Good' },
+        device: { brand: { name: 'Valve' }, modelName: 'Deck' },
+      },
+    ],
+    pagination: { page: 1, pages: 1, total: 1 },
+  },
+  pcListings: {
+    items: [
+      {
+        id: 'two',
+        game: { title: 'PC game' },
+        performance: { label: 'Good' },
+        cpu: { brand: { name: 'AMD' }, modelName: 'Ryzen' },
+        gpu: null,
+      },
+    ],
+    pagination: { page: 1, pages: 1, total: 1 },
+  },
+}
+
 function renderModal(answers: ApiAnswers, onClose = vi.fn(), initialTab?: string) {
   render(<UserDetailsModal userId="user-1" isOpen onClose={onClose} initialTab={initialTab} />, {
     wrapper: createApiWrapper({
       'users.me': () => MODERATOR,
-      'users.getUserById': () => ({
-        id: 'user-1',
-        name: 'Alex',
-        email: 'alex@example.com',
-        role: Role.USER,
-        trustScore: 10,
-        createdAt: new Date('2026-01-01'),
-        userBadges: [],
-      }),
+      'users.getUserById': () => USER,
       'userBans.checkUserBanStatus': () => ({ isBanned: false }),
       'listingReports.getUserReportStats': () => ({ totalReports: 0, reportedListingsCount: 0 }),
       'bookmarks.getCounts': () => ({ visibility: 'private' }),
@@ -37,6 +63,17 @@ function renderModal(answers: ApiAnswers, onClose = vi.fn(), initialTab?: string
     }),
   })
 }
+
+it('omits the social total when either follow count is hidden', async () => {
+  renderModal({
+    'users.getUserById': () => ({
+      ...USER,
+      _count: { ...USER._count, followers: null, following: 4 },
+    }),
+  })
+
+  expect(await screen.findByRole('button', { name: 'Social' })).toBeVisible()
+})
 
 it('stays open while a trust score adjustment is saved', async () => {
   const saving = Promise.withResolvers<unknown>()
@@ -71,7 +108,7 @@ it('stays open while a trust score adjustment is saved', async () => {
 it('opens the first tab for an unknown tab in the address', async () => {
   renderModal({}, vi.fn(), 'nonsense')
 
-  expect(await screen.findByText('Handheld list')).toBeInTheDocument()
+  expect(await screen.findByText('Handheld game')).toBeInTheDocument()
 })
 
 it('shows an active ban to viewers who may see bans', async () => {
@@ -113,3 +150,28 @@ it('does not report good standing when the ban check fails', async () => {
   expect(screen.queryByText('Account in good standing')).not.toBeInTheDocument()
   expect(screen.queryByRole('button', { name: /ban user/i })).not.toBeInTheDocument()
 })
+
+it.each([
+  {
+    tab: 'listings',
+    title: 'Handheld game',
+    label: 'Handheld Reports',
+    href: '/listings/one',
+    hardware: 'Valve Deck',
+  },
+  {
+    tab: 'pcListings',
+    title: 'PC game',
+    label: 'PC Reports',
+    href: '/pc-listings/two',
+    hardware: 'AMD Ryzen / Integrated Graphics',
+  },
+])(
+  'shows the $label tile and links to the report',
+  async ({ tab, title, label, href, hardware }) => {
+    renderModal({}, vi.fn(), tab)
+    expect((await screen.findByText(title)).closest('a')).toHaveAttribute('href', href)
+    expect(screen.getByText(hardware)).toBeVisible()
+    expect(screen.getAllByText(label)).toHaveLength(2)
+  },
+)
