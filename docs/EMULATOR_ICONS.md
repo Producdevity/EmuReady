@@ -1,16 +1,12 @@
-# Emulator artwork
+# Emulator icons
 
-Icons are transparent 500 × 500 WebP files. Keep artwork attribution here when adding or replacing an icon. Review galleries, issue audits and verification results belong in the pull request.
+The icons in `public/assets/emulators` are transparent 500 × 500 WebP files. They belong to their projects. Add the source here when you add or replace one.
 
-## Existing artwork
+To make an icon, use the project's foreground layer when there is one, remove the empty border, keep the proportions, fit it inside 460 × 460 and save it as WebP at quality 90 with alpha quality 100. No AI upscaling.
 
-The original 51 PNG icons came from the [existing asset collection](https://github.com/Producdevity/EmuReady/tree/da5e5cfb7d357b96d69cdfe2e3df10b02f2d2f91/public/assets/emulators). They were re-encoded as lossless WebP at effort 6, preserving visible pixels and alpha values. Their base filenames are unchanged.
+Stored emulators and installed apps still ask for `.png` names. The rewrite in `next.config.ts` answers those with the WebP file.
 
-Existing database records and cached clients may still request `.png` filenames. The rewrite in `next.config.ts` serves those requests from the corresponding WebP file. Catalog maintainers can retire it after persisted filenames and supported clients no longer need the old paths.
-
-## Prepared project artwork
-
-Sources were retrieved on 2026-11-12, except the x1-box, Peanuts Native, Banana Native, PSX2, Play! and Bachata S4 sources, which were retrieved on 2026-12-06. Commit-pinned project assets are used where available. Marks remain owned by their respective projects.
+The first 51 icons came from the [original collection](https://github.com/Producdevity/EmuReady/tree/da5e5cfb7d357b96d69cdfe2e3df10b02f2d2f91/public/assets/emulators), whose sources were not recorded.
 
 | Output              | Source                                                                                                                                                                                           |
 | ------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
@@ -48,5 +44,3 @@ Sources were retrieved on 2026-11-12, except the x1-box, Peanuts Native, Banana 
 | play.webp           | [Project asset](https://raw.githubusercontent.com/jpd002/Play-/1f27232772e484bfb79364b751b84f41f4c87481/icons/icon_base_512x512.png)                                                             |
 | bachata-s4.webp     | [Developer's Google Play listing](https://play.google.com/store/apps/details?id=com.bachatas4.android)                                                                                           |
 | nx.webp             | Local category wordmark: Helvetica Bold “NX”, #ef4444. NX is a collective category, not an upstream project identity.                                                                            |
-
-Processing: use foreground layers where available, remove transparent padding, preserve aspect ratio, fit inside 460 × 460 with 20 px transparent margins, encode WebP at quality 90 with alpha quality 100 and strip metadata. Bitmap sources are conventionally resampled; no AI upscaling is used. The WatermelonDS and Peanuts Native vectors were converted directly from Android paths; Peanuts Native sits on its launcher's #1E5B3A circle. Bachata S4 keeps its dark tile with rounded corners, because its white mark disappears on light backgrounds. ARMSX3's “3” and Fin's fin were manually masked from their original artwork. White/dark launcher backgrounds were removed from HakuX, BannerHub, touchHLE and Astris; app tiles were removed from Manic EMU, aX360e, idTech4A++ and PicPic. Manic EMU and aX360e use their original brand colors for the isolated marks. Pixel art uses nearest-neighbor scaling. The Fritchii submission used Lichii's artwork; `lichii.webp` is shared.
