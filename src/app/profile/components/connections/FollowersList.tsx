@@ -57,7 +57,7 @@ function FollowConnectionList(props: Props) {
     return {
       onSuccess: (_result: unknown, peer: RouterInput['social']['unfollow']) => {
         toast.success(CONFIG[variant].successMessage)
-        Promise.all([
+        return Promise.all([
           list.invalidate({ userId: props.userId }),
           utils.users.getUserById.invalidate({ userId: props.userId }),
           utils.users.getUserById.invalidate(peer),
