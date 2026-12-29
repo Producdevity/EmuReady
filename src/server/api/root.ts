@@ -41,6 +41,7 @@ import { permissionLogsRouter } from './routers/permissionLogs'
 import { permissionsRouter } from './routers/permissions'
 import { rawgRouter } from './routers/rawg'
 import { releasesRouter } from './routers/releases'
+import { reportsRouter } from './routers/reports'
 import { socialRouter } from './routers/social'
 import { socsRouter } from './routers/socs'
 import { systemsRouter } from './routers/systems'
@@ -52,6 +53,7 @@ import { verifiedDevelopersRouter } from './routers/verifiedDevelopers'
 import { voteInvestigationRouter } from './routers/voteInvestigation'
 
 export const appRouter = createTRPCRouter({
+  reports: reportsRouter,
   reportHistory: reportHistoryRouter,
   reportMute: createReportMuteRouter(reportMutes),
   gameReports: createGameReportsRouter(gameReportLists),

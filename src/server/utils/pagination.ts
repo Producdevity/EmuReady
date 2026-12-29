@@ -26,22 +26,20 @@ interface PaginateParams {
   limit: number
 }
 export function paginate(params: PaginateParams): PaginationResult {
-  const offset = getPaginationOffset(params)
-  const pages = Math.ceil(params.total / params.limit)
-
-  return {
-    total: params.total,
-    page: params.page,
-    limit: params.limit,
-    pages,
-    offset,
-    hasNextPage: params.page < pages,
-    hasPreviousPage: params.page > 1,
-  }
+  return paginationResult(params.total, resolvePagination(params))
 }
 
 export function paginationResult(total: number, pagination: ResolvedPagination): PaginationResult {
-  return paginate({ total, page: pagination.page, limit: pagination.take })
+  const { page, skip: offset, take: limit } = pagination
+  return {
+    total,
+    page,
+    limit,
+    pages: Math.ceil(total / limit),
+    offset,
+    hasNextPage: offset + limit < total,
+    hasPreviousPage: offset > 0,
+  }
 }
 
 export function paginatedResponse<T>(params: {

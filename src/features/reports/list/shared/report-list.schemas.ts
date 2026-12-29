@@ -99,6 +99,29 @@ export const MobilePcReportListSchema = z.object({
   pagination: PaginationResultSchema,
 })
 
+const FeaturedReportSchema = z.object({
+  id: z.uuid(),
+  createdAt: z.date(),
+  game: ReportGameSchema,
+  emulator: ReportEmulatorSchema,
+  performance: ReportPerformanceSchema,
+  author: ReportAuthorSchema.pick({ id: true, name: true }).nullable(),
+  successRate: ReportVoteStatsFields.successRate,
+  voteCount: ReportVoteStatsFields.totalVotes,
+  _count: ReportCountsSchema,
+})
+
+export const FeaturedReportsSchema = z.array(
+  z.discriminatedUnion('reportType', [
+    FeaturedReportSchema.extend({ reportType: z.literal('handheld'), device: ReportDeviceSchema }),
+    FeaturedReportSchema.extend({
+      reportType: z.literal('pc'),
+      cpu: PcHardwareSchema,
+      gpu: PcHardwareSchema.nullable(),
+    }),
+  ]),
+)
+
 export const FeaturedHandheldReportsSchema = z.array(HandheldReportSummarySchema)
 
 export const CatalogStatisticsSchema = z.object({

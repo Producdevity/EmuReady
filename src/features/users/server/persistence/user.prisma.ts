@@ -153,14 +153,12 @@ export const USER_PROFILE_PC_REPORT_SELECT = {
 } satisfies Prisma.PcListingSelect
 
 export const USER_PROFILE_DEVICE_SELECT = {
-  device: {
-    select: { id: true, modelName: true, brand: { select: { name: true } } },
-  },
-} satisfies Prisma.ListingSelect
+  id: true,
+  modelName: true,
+  brand: { select: { name: true } },
+} satisfies Prisma.DeviceSelect
 
-export const USER_PROFILE_EMULATOR_SELECT = {
-  emulator: { select: { name: true } },
-} satisfies Prisma.ListingSelect
+export const USER_PROFILE_EMULATOR_SELECT = { name: true } satisfies Prisma.EmulatorSelect
 
 export const USER_PROFILE_TRUST_ACTION_SELECT = {
   id: true,

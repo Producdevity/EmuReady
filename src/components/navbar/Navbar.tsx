@@ -8,6 +8,7 @@ import { useState, useCallback, useEffect } from 'react'
 import { LogoIcon } from '@/components/icons'
 import NotificationCenter from '@/components/notifications/NotificationCenter'
 import { ThemeToggle } from '@/components/ui'
+import { REPORT_KINDS } from '@/data/report-kinds'
 import useMounted from '@/hooks/useMounted'
 import { trackEvent } from '@/lib/analytics'
 import { api } from '@/lib/api'
@@ -246,15 +247,17 @@ function Navbar() {
                   >
                     Profile
                   </Link>
-                  {roleIncludesRole(userRole, Role.AUTHOR) && (
-                    <Link
-                      href="/listings/new"
-                      className="block px-4 py-3 rounded-xl font-semibold text-base bg-gradient-to-r from-green-500 to-emerald-600 text-white shadow-lg"
-                      onClick={() => setMobileMenuOpen(false)}
-                    >
-                      Create Compatibility Report
-                    </Link>
-                  )}
+                  {roleIncludesRole(userRole, Role.AUTHOR) &&
+                    Object.values(REPORT_KINDS).map((kind) => (
+                      <Link
+                        key={kind.path}
+                        href={`${kind.path}/new`}
+                        className="block px-4 py-3 rounded-xl font-semibold text-base bg-gradient-to-r from-green-500 to-emerald-600 text-white shadow-lg"
+                        onClick={() => setMobileMenuOpen(false)}
+                      >
+                        Create {kind.label}
+                      </Link>
+                    ))}
                   {roleIncludesRole(userRole, Role.DEVELOPER) && (
                     <Link
                       href="/admin"

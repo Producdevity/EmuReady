@@ -38,6 +38,7 @@ const UserByIdBaseSchema = z.object({
   pcListingsPage: z.number().int().min(1).default(1),
   pcListingsLimit: z.number().int().min(1).max(50).default(12),
   pcListingsSearch: z.string().optional(),
+  pcListingsEmulator: z.string().optional(),
   votesPage: z.number().int().min(1).default(1),
   votesLimit: z.number().int().min(1).max(50).default(12),
   votesSearch: z.string().optional(),

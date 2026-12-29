@@ -34,6 +34,7 @@ import { EmulatorSortField } from '@/schemas/emulator'
 import { type RouterInput, type RouterOutput } from '@/types/trpc'
 import getErrorMessage from '@/utils/getErrorMessage'
 import { hasPermission, PERMISSIONS, roleIncludesRole } from '@/utils/permission-system'
+import { reportCount } from '@/utils/report-count'
 import { Role } from '@orm'
 
 type AdminEmulator = RouterOutput['emulators']['getForAdmin']['emulators'][number]
@@ -41,7 +42,7 @@ type AdminEmulator = RouterOutput['emulators']['getForAdmin']['emulators'][numbe
 const EMULATORS_COLUMNS: ColumnDefinition[] = [
   { key: 'name', label: 'Name', defaultVisible: true },
   { key: 'systemCount', label: 'Systems', defaultVisible: true },
-  { key: 'listingCount', label: 'Handheld Reports', defaultVisible: true },
+  { key: 'listingCount', label: 'Reports', defaultVisible: true },
   { key: 'repoUrl', label: 'Repo', defaultVisible: true },
   { key: 'officialUrl', label: 'Official', defaultVisible: true },
   { key: 'androidGithubRepoUrl', label: 'Android', defaultVisible: true },
@@ -164,7 +165,7 @@ function AdminEmulatorsClientPage() {
               color: 'blue',
             },
             {
-              label: 'With Handheld Reports',
+              label: 'With Reports',
               value: emulatorsStatsQuery.data.withListings,
               color: 'green',
             },
@@ -216,7 +217,7 @@ function AdminEmulatorsClientPage() {
                     )}
                     {columnVisibility.isColumnVisible('listingCount') && (
                       <SortableHeader
-                        label="Handheld Reports"
+                        label="Reports"
                         field="listingCount"
                         currentSortField={table.sortField}
                         currentSortDirection={table.sortDirection}
@@ -284,7 +285,7 @@ function AdminEmulatorsClientPage() {
                       )}
                       {columnVisibility.isColumnVisible('listingCount') && (
                         <td className="px-6 py-4 text-sm text-gray-900 dark:text-gray-100">
-                          {emulator._count.listings}
+                          {reportCount(emulator._count)}
                         </td>
                       )}
                       {columnVisibility.isColumnVisible('repoUrl') && (

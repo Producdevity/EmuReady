@@ -99,6 +99,7 @@ function UserDetailsPage() {
   )
   const [searchFilter, setSearchFilter] = useState(searchParams.get('search') || '')
   const [deviceFilter, setDeviceFilter] = useState(searchParams.get('device') || '')
+  const [pcEmulatorFilter, setPcEmulatorFilter] = useState(searchParams.get('pcEmulator') || '')
   const [emulatorFilter, setEmulatorFilter] = useState(searchParams.get('emulator') || '')
   const [followListModal, setFollowListModal] = useState<{
     open: boolean
@@ -116,6 +117,7 @@ function UserDetailsPage() {
     if (votesPage > 1) params.set('votesPage', String(votesPage))
     if (debouncedSearch) params.set('search', debouncedSearch)
     if (deviceFilter) params.set('device', deviceFilter)
+    if (pcEmulatorFilter) params.set('pcEmulator', pcEmulatorFilter)
     if (emulatorFilter) params.set('emulator', emulatorFilter)
     const qs = params.toString()
     window.history.replaceState(null, '', qs ? `?${qs}` : window.location.pathname)
@@ -127,6 +129,7 @@ function UserDetailsPage() {
     debouncedSearch,
     deviceFilter,
     emulatorFilter,
+    pcEmulatorFilter,
   ])
 
   const userQuery = api.users.getUserById.useQuery({
@@ -138,6 +141,7 @@ function UserDetailsPage() {
     listingsEmulator: emulatorFilter || undefined,
     pcListingsPage,
     pcListingsLimit: 12,
+    pcListingsEmulator: pcEmulatorFilter || undefined,
     pcListingsSearch: activeTab === 'pcListings' ? debouncedSearch || undefined : undefined,
     votesPage,
     votesLimit: 12,
@@ -173,6 +177,7 @@ function UserDetailsPage() {
 
   const handleSearchChange = (value: string) => {
     setSearchFilter(value)
+    setPcListingsPage(1)
     setListingsPage(1)
     setVotesPage(1)
   }
@@ -183,6 +188,11 @@ function UserDetailsPage() {
   }
 
   const handleEmulatorChange = (value: string) => {
+    if (activeTab === 'pcListings') {
+      setPcEmulatorFilter(value)
+      setPcListingsPage(1)
+      return
+    }
     setEmulatorFilter(value)
     setListingsPage(1)
   }
@@ -195,15 +205,15 @@ function UserDetailsPage() {
     ]
   }, [userQuery.data?.filterOptions.devices])
 
-  const emulatorOptions = useMemo(() => {
-    const emulators = userQuery.data?.filterOptions.emulators ?? []
-    return [
+  const options = userQuery.data?.filterOptions
+  const emulators = activeTab === 'pcListings' ? options?.pcEmulators : options?.emulators
+  const emulatorOptions = useMemo(
+    () => [
       { value: '', label: 'All emulators' },
-      ...emulators
-        .filter((emulator): emulator is string => Boolean(emulator))
-        .map((emulator) => ({ value: emulator, label: emulator })),
-    ]
-  }, [userQuery.data?.filterOptions.emulators])
+      ...(emulators ?? []).map((name) => ({ value: name, label: name })),
+    ],
+    [emulators],
+  )
 
   const showVotesTab =
     isOwnProfile ||
@@ -533,21 +543,23 @@ function UserDetailsPage() {
                       aria-label="Search reports"
                     />
 
-                    {activeTab === 'listings' ? (
+                    {activeTab === 'listings' || activeTab === 'pcListings' ? (
                       <div className="flex w-full flex-col gap-2 sm:w-auto sm:flex-row">
-                        <Select
-                          label="Device"
-                          hideLabel
-                          options={deviceOptions}
-                          value={deviceFilter}
-                          onChange={handleDeviceChange}
-                          className="sm:w-44"
-                        />
+                        {activeTab === 'listings' && (
+                          <Select
+                            label="Device"
+                            hideLabel
+                            options={deviceOptions}
+                            value={deviceFilter}
+                            onChange={handleDeviceChange}
+                            className="sm:w-44"
+                          />
+                        )}
                         <Select
                           label="Emulator"
                           hideLabel
                           options={emulatorOptions}
-                          value={emulatorFilter}
+                          value={activeTab === 'pcListings' ? pcEmulatorFilter : emulatorFilter}
                           onChange={handleEmulatorChange}
                           className="sm:w-44"
                         />
@@ -666,8 +678,8 @@ function UserDetailsPage() {
                           No PC Reports found
                         </h3>
                         <p className="text-gray-600 dark:text-gray-400">
-                          {searchFilter
-                            ? 'Try adjusting your search'
+                          {searchFilter || pcEmulatorFilter
+                            ? 'Try adjusting your filters'
                             : "This user hasn't submitted any PC reports yet"}
                         </p>
                       </div>

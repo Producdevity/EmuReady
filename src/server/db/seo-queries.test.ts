@@ -73,7 +73,7 @@ describe('SEO query cache metadata', () => {
     }
     prismaMocks.listing.findFirst.mockResolvedValueOnce(listing)
 
-    await getReportForSEO('handheld', 'listing-1')
+    expect((await getReportForSEO('handheld', 'listing-1'))?.hardware.name).toBe('Brand Pocket')
 
     expect(cacheMocks.cacheTag).toHaveBeenCalledWith('listings', 'listing-listing-1')
     expect(cacheMocks.cacheTag).toHaveBeenCalledWith(
@@ -102,7 +102,15 @@ describe('SEO query cache metadata', () => {
     }
     prismaMocks.pcListing.findFirst.mockResolvedValueOnce(listing)
 
-    await getReportForSEO('pc', 'pc-listing-1')
+    expect((await getReportForSEO('pc', 'pc-listing-1'))?.hardware).toMatchObject({
+      name: 'Brand CPU / Brand GPU',
+      description: 'Brand CPU with Brand GPU',
+    })
+    prismaMocks.pcListing.findFirst.mockResolvedValueOnce({ ...listing, gpu: null, gpuId: null })
+    expect((await getReportForSEO('pc', 'pc-listing-2'))?.hardware).toMatchObject({
+      name: 'Brand CPU / Integrated Graphics',
+      description: 'Brand CPU with Integrated Graphics',
+    })
 
     expect(cacheMocks.cacheTag).toHaveBeenCalledWith('pc-listings', 'pc-listing-pc-listing-1')
     expect(cacheMocks.cacheTag).toHaveBeenCalledWith(

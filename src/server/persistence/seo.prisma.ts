@@ -22,18 +22,22 @@ const SEO_REPORT_SELECT = {
   author: { select: { name: true } },
 } as const
 
+const hardware = {
+  select: { modelName: true, brand: { select: { name: true } } },
+} satisfies Prisma.ListingSelect['device']
+
 export const SEO_HANDHELD_REPORT_SELECT = {
   ...SEO_REPORT_SELECT,
   deviceId: true,
-  device: { select: { modelName: true, brand: { select: { name: true } } } },
+  device: hardware,
 } satisfies Prisma.ListingSelect
 
 export const SEO_PC_REPORT_SELECT = {
   ...SEO_REPORT_SELECT,
   cpuId: true,
   gpuId: true,
-  cpu: { select: { modelName: true } },
-  gpu: { select: { modelName: true } },
+  cpu: hardware,
+  gpu: hardware,
 } satisfies Prisma.PcListingSelect
 
 export const SEO_USER_SELECT = {

@@ -1611,10 +1611,16 @@
                   "type": "integer",
                   "minimum": -9007199254740991,
                   "maximum": 9007199254740991
+                },
+                "pcListings": {
+                  "type": "integer",
+                  "minimum": -9007199254740991,
+                  "maximum": 9007199254740991
                 }
               },
               "required": [
-                "listings"
+                "listings",
+                "pcListings"
               ]
             }
           },
@@ -1703,10 +1709,16 @@
                 "type": "integer",
                 "minimum": -9007199254740991,
                 "maximum": 9007199254740991
+              },
+              "pcListings": {
+                "type": "integer",
+                "minimum": -9007199254740991,
+                "maximum": 9007199254740991
               }
             },
             "required": [
-              "listings"
+              "listings",
+              "pcListings"
             ]
           }
         },
@@ -1742,6 +1754,12 @@
             "minimum": 1,
             "maximum": 9007199254740991,
             "nullable": true
+          },
+          "offset": {
+            "description": "Start at this offset when no page is specified",
+            "type": "integer",
+            "minimum": 0,
+            "maximum": 9007199254740991
           },
           "limit": {
             "default": 20,
@@ -1833,10 +1851,14 @@
                   "properties": {
                     "listings": {
                       "type": "number"
+                    },
+                    "pcListings": {
+                      "type": "number"
                     }
                   },
                   "required": [
-                    "listings"
+                    "listings",
+                    "pcListings"
                   ]
                 }
               },
@@ -1944,7 +1966,7 @@
           },
           "sort": {
             "default": "popular",
-            "description": "popular: most approved Handheld Reports. newest: newest report. title: A to Z, without the games on the device first",
+            "description": "popular: most approved Compatibility Reports. newest: newest report. title: A to Z, without the games on the device first",
             "type": "string",
             "enum": [
               "popular",
@@ -2016,7 +2038,7 @@
                   "type": "integer",
                   "minimum": 0,
                   "maximum": 9007199254740991,
-                  "description": "Approved Handheld Reports on every device"
+                  "description": "Approved Compatibility Reports across all hardware"
                 },
                 "rank": {
                   "description": "The rating on the device. 1 is the best",
@@ -2198,7 +2220,7 @@
                   "type": "integer",
                   "minimum": 0,
                   "maximum": 9007199254740991,
-                  "description": "Approved Handheld Reports on every device"
+                  "description": "Approved Compatibility Reports across all hardware"
                 }
               },
               "required": [
@@ -2294,10 +2316,14 @@
               "properties": {
                 "listings": {
                   "type": "number"
+                },
+                "pcListings": {
+                  "type": "number"
                 }
               },
               "required": [
-                "listings"
+                "listings",
+                "pcListings"
               ]
             }
           },
@@ -18604,7 +18630,8 @@
                                 }
                               ],
                               "_count": {
-                                "listings": 1
+                                "listings": 1,
+                                "pcListings": 1
                               }
                             }
                           ]
@@ -18858,7 +18885,7 @@
               "description": "SuperJSON wrapped input object"
             },
             "description": "SuperJSON wrapped input matching GetGamesSchema schema. See components/schemas/GetGamesSchema for structure.",
-            "example": "{\"json\":{\"search\":\"mario\",\"limit\":10}}"
+            "example": "{\"json\":{\"search\":\"mario\",\"page\":1,\"limit\":10}}"
           }
         ],
         "responses": {
@@ -18922,7 +18949,8 @@
                                   "key": null
                                 },
                                 "_count": {
-                                  "listings": 1
+                                  "listings": 1,
+                                  "pcListings": 1
                                 }
                               }
                             ],
@@ -19922,7 +19950,8 @@
                                 "key": null
                               },
                               "_count": {
-                                "listings": 1
+                                "listings": 1,
+                                "pcListings": 1
                               }
                             }
                           ]
@@ -20092,7 +20121,8 @@
                                 "key": null
                               },
                               "_count": {
-                                "listings": 1
+                                "listings": 1,
+                                "pcListings": 1
                               }
                             }
                           ]

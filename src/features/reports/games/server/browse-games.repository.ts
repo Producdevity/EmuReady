@@ -1,10 +1,15 @@
-import { handheldReportListWhere } from '@/features/reports/server/report-list-where'
+import {
+  handheldReportListWhere,
+  pcReportListWhere,
+} from '@/features/reports/server/report-list-where'
 import { ANONYMOUS_VIEWER } from '@/features/reports/server/report-visibility.policy'
 import { verdictRank } from '@/features/reports/shared/verdict-rank'
+import { type MobileGame, mobileGameSelect } from '@/server/persistence/mobile-game.prisma'
 import {
   PrismaRepository,
   type PrismaRepositoryClient,
 } from '@/server/persistence/prisma.repository'
+import { adultGamesWhere } from '@/server/policies/game-visibility.policy'
 import { ApprovalStatus, type Prisma } from '@orm/client'
 
 const PUBLIC_REPORTS = {
@@ -48,7 +53,7 @@ export class BrowseGamesRepository extends PrismaRepository {
   }
 
   async games(): Promise<BrowsedGame[]> {
-    const [games, reports] = await Promise.all([
+    const [games, handheld, pc] = await Promise.all([
       this.prisma.game.findMany({
         where: { status: ApprovalStatus.APPROVED },
         select: {
@@ -67,15 +72,21 @@ export class BrowseGamesRepository extends PrismaRepository {
         _count: { _all: true },
         _max: { createdAt: true },
       }),
+      this.prisma.pcListing.groupBy({
+        by: ['gameId'],
+        where: pcReportListWhere({ ...PUBLIC_REPORTS, includeWindowsGames: true }),
+        _count: { _all: true },
+        _max: { createdAt: true },
+      }),
     ])
-    const reportsOf = new Map(reports.map((group) => [group.gameId, group]))
+    const reportsOf = Map.groupBy([...handheld, ...pc], (group) => group.gameId)
     return games.map(({ boxartUrl, imageUrl, ...game }) => {
-      const group = reportsOf.get(game.id)
+      const groups = reportsOf.get(game.id) ?? []
       return {
         ...game,
         coverUrl: boxartUrl ?? imageUrl,
-        reportCount: group?._count._all ?? 0,
-        latestReportAt: group?._max.createdAt ?? null,
+        reportCount: groups.reduce((total, group) => total + group._count._all, 0),
+        latestReportAt: latestReport(groups),
       }
     })
   }
@@ -101,15 +112,22 @@ export class BrowseGamesRepository extends PrismaRepository {
           gameId,
           {
             rank: verdictRank(new Map(counts)),
-            latestReportAt: ofGame.reduce<Date | null>(
-              (latest, { _max }) =>
-                _max.createdAt && (!latest || _max.createdAt > latest) ? _max.createdAt : latest,
-              null,
-            ),
+            latestReportAt: latestReport(ofGame),
           },
         ]
       }),
     )
+  }
+
+  mobileCards(gameIds: string[], showAdultGames: boolean): Promise<MobileGame[]> {
+    return this.prisma.game.findMany({
+      where: {
+        id: { in: gameIds },
+        status: ApprovalStatus.APPROVED,
+        ...adultGamesWhere(showAdultGames),
+      },
+      select: mobileGameSelect(),
+    })
   }
 
   cards(gameIds: string[]): Promise<GameCard[]> {
@@ -118,4 +136,12 @@ export class BrowseGamesRepository extends PrismaRepository {
       select: GAME_CARD_SELECT,
     })
   }
+}
+
+function latestReport(groups: { _max: { createdAt: Date | null } }[]) {
+  return groups.reduce<Date | null>(
+    (latest, { _max }) =>
+      _max.createdAt && (!latest || _max.createdAt > latest) ? _max.createdAt : latest,
+    null,
+  )
 }

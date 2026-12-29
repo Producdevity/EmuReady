@@ -10,7 +10,6 @@ import {
 import { GetHandheldReportsSchema } from '@/features/reports/list/shared/report-list-query.schemas'
 import {
   CatalogStatisticsSchema,
-  FeaturedHandheldReportsSchema,
   HandheldReportReviewDetailSchema,
   HandheldReportsPageSchema,
 } from '@/features/reports/list/shared/report-list.schemas'
@@ -70,10 +69,6 @@ export const coreRouter = createTRPCRouter({
   statistics: publicProcedure
     .output(CatalogStatisticsSchema)
     .query(({ ctx }) => reportLists(ctx.prisma).catalogCounts()),
-
-  featured: publicProcedure
-    .output(FeaturedHandheldReportsSchema)
-    .query(({ ctx }) => reportLists(ctx.prisma).newest(reportViewer(ctx.session))),
 
   update: protectedProcedure
     .input(UpdateHandheldReportSchema)

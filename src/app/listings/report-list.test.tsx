@@ -90,6 +90,7 @@ const kinds = [
 
 describe.each(kinds)('$kind report list', (kind) => {
   const list = vi.fn<(input: unknown) => unknown>()
+  const emulators = vi.fn(() => ({ emulators: [{ id: emulatorId, name: 'Eden', logo: null }] }))
   let permissions: string[] = []
 
   beforeEach(() => {
@@ -115,7 +116,7 @@ describe.each(kinds)('$kind report list', (kind) => {
         socPreferences: [],
       }),
       'systems.get': () => [],
-      'emulators.get': () => ({ emulators: [{ id: emulatorId, name: 'Eden', logo: null }] }),
+      'emulators.get': emulators,
       'performanceScales.get': () => [],
       'devices.getByIds': () => [{ id: deviceId, brand, modelName: 'Odin 2', soc: null }],
       'bookmarks.getBulkStatuses': () => ({ statuses: {} }),
@@ -139,6 +140,9 @@ describe.each(kinds)('$kind report list', (kind) => {
     const row = (await screen.findByText('Test Game')).closest('tr')
     if (!row) throw new Error('The report row is missing')
 
+    expect(emulators).toHaveBeenCalledWith(
+      expect.objectContaining({ reportType: kind.kind.toLowerCase() }),
+    )
     for (const text of kind.hardware) expect(within(row).getByText(text)).toBeInTheDocument()
     expect(within(row).getByRole('link', { name: 'Report Author' })).toHaveAttribute(
       'href',

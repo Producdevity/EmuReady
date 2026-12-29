@@ -233,20 +233,24 @@ export class UserRepository extends PrismaWriteRepository<WriteContext> {
     return { items, pagination: paginationResult(total, pagination) }
   }
 
-  async profileFilterOptions(userId: string) {
-    const [devices, emulators] = await Promise.all([
-      this.prisma.listing.findMany({
-        where: { authorId: userId, ...NOT_DELETED },
+  async profileFilterOptions(userId: string, visibility: ActivityVisibility) {
+    const { listings, pcListings } = profileActivityWhere({ userId }, visibility)
+    const emulatorQuery = {
+      select: selects.USER_PROFILE_EMULATOR_SELECT,
+      orderBy: { name: Prisma.SortOrder.asc },
+    }
+    const [devices, emulators, pcEmulators] = await Promise.all([
+      this.prisma.device.findMany({
+        where: { listings: { some: listings } },
         select: selects.USER_PROFILE_DEVICE_SELECT,
-        distinct: ['deviceId'],
       }),
-      this.prisma.listing.findMany({
-        where: { authorId: userId, ...NOT_DELETED },
-        select: selects.USER_PROFILE_EMULATOR_SELECT,
-        distinct: ['emulatorId'],
+      this.prisma.emulator.findMany({ ...emulatorQuery, where: { listings: { some: listings } } }),
+      this.prisma.emulator.findMany({
+        ...emulatorQuery,
+        where: { pcListings: { some: pcListings } },
       }),
     ])
-    return { devices, emulators }
+    return { devices, emulators, pcEmulators }
   }
 
   async receivedReportVoteSummary(userId: string) {

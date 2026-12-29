@@ -1,6 +1,9 @@
-import { afterAll, beforeAll, describe, expect, it } from 'vitest'
+import { afterAll, beforeAll, beforeEach, describe, expect, it } from 'vitest'
+import { createBrowseGamesService } from '@/features/reports/games/server/browse-games.service'
 import { gamesRouter } from '@/server/api/routers/games'
+import { mobileGamesRouter } from '@/server/api/routers/mobile/games'
 import { type GameFilters, GamesRepository } from '@/server/repositories/games.repository'
+import { browsedGamesCache } from '@/server/utils/cache/instances'
 import { PERMISSIONS } from '@/utils/permission-system'
 import { normalizeString } from '@/utils/text'
 import { ApprovalStatus, Role } from '@orm/client'
@@ -14,8 +17,25 @@ function listGames(filters: Partial<GameFilters>) {
   return repository.list({ limit: 20, ...filters })
 }
 
-function listMobileGames(filters: Partial<GameFilters>) {
-  return repository.listMobile({ limit: 20, ...filters })
+function mobile(showNsfw = false) {
+  return mobileGamesRouter.createCaller({
+    prisma: db,
+    headers: new Headers(),
+    apiKey: null,
+    viewerId: null,
+    session: showNsfw
+      ? {
+          user: {
+            id: 'viewer',
+            email: null,
+            name: null,
+            role: Role.USER,
+            permissions: [],
+            showNsfw,
+          },
+        }
+      : null,
+  })
 }
 
 let catalog: Awaited<ReturnType<typeof fixtures.createReportCatalog>>
@@ -242,8 +262,8 @@ describe('listing games', () => {
       status: ApprovalStatus.REJECTED,
     })
     await addHandheldReport(few.id)
-    await addHandheldReport(many.id)
-    await addHandheldReport(many.id)
+    await addPcReport(many.id)
+    await addPcReport(many.id)
 
     const sorted = async (sortField: string, sortDirection: 'asc' | 'desc') =>
       titles((await listGames({ ...admin, sortField, sortDirection })).games)
@@ -310,6 +330,9 @@ describe('listing games', () => {
 })
 
 describe('mobile game lists', () => {
+  beforeEach(() => {
+    browsedGamesCache.clear()
+  })
   it('lists approved games of a system, hiding adult games unless asked, ranked by reports', async () => {
     const system = await fixtures.createSystem()
     const popular = await createGame(`${prefix}-popular`, { systemId: system.id })
@@ -320,8 +343,8 @@ describe('mobile game lists', () => {
     await addHandheldReport(popular.id)
     await addHandheldReport(adult.id)
 
-    const safe = await listMobileGames({ systemId: system.id })
-    const everything = await listMobileGames({ systemId: system.id, showNsfw: true })
+    const safe = await mobile().get({ systemId: system.id })
+    const everything = await mobile(true).get({ systemId: system.id })
 
     expect(titles(safe.games)).toEqual(['popular', 'quiet'])
     expect(safe.games[0]).toMatchObject({
@@ -337,10 +360,31 @@ describe('mobile game lists', () => {
     const game = await createGame(`${prefix}-mixed`, { systemId: system.id })
     await addHandheldReport(game.id)
     await addHandheldReport(game.id, { status: ApprovalStatus.PENDING })
+    await addPcReport(game.id)
+    await fixtures.createPcListing(
+      catalog,
+      { gameId: game.id, cpuId: cpu.id },
+      { deletedAt: new Date() },
+    )
 
-    const result = await listMobileGames({ systemId: system.id })
+    const result = await mobile().get({ systemId: system.id })
 
-    expect(result.games[0]?._count.listings).toBe(1)
+    expect(result.games[0]?._count).toEqual({ listings: 1, pcListings: 1 })
+  })
+
+  it('excludes banned authors from both mobile report counts and browse totals', async () => {
+    const { id: systemId } = await fixtures.createSystem()
+    const { id: gameId } = await createGame(`${prefix}-hidden`, { systemId })
+    const { id: authorId } = await fixtures.createUser()
+    await db.userBan.create({ data: { userId: authorId, reason: 'Spam' } })
+    await addHandheldReport(gameId, { authorId })
+    await fixtures.createPcListing(catalog, { gameId, cpuId: cpu.id }, { authorId })
+    const visitor = mobile()
+    expect((await visitor.get({ systemId })).games[0]?._count).toEqual({
+      listings: 0,
+      pcListings: 0,
+    })
+    expect((await visitor.browse({ systemIds: [systemId] })).games[0]?.reportCount).toBe(0)
   })
 
   it('searches by every word and pages the results', async () => {
@@ -349,10 +393,17 @@ describe('mobile game lists', () => {
     await createGame(`${prefix} Super Mario Galaxy`, { systemId: system.id })
     await createGame(`${prefix} Metroid`, { systemId: system.id })
 
-    const matching = await listMobileGames({ systemId: system.id, search: 'MARIO super' })
-    const firstPage = await listMobileGames({ systemId: system.id, page: 1, limit: 2 })
-    const secondPage = await listMobileGames({ systemId: system.id, page: 2, limit: 2 })
+    const matching = await mobile().get({ systemId: system.id, search: 'MARIO super' })
+    const firstPage = await mobile().get({ systemId: system.id, page: 1, limit: 2 })
+    const secondPage = await mobile().get({ systemId: system.id, page: 2, limit: 2 })
 
+    const offset = await mobile().get({ systemId: system.id, offset: 1, limit: 2 })
+    expect(offset.games).toEqual([firstPage.games[1], secondPage.games[0]])
+    expect(offset.pagination).toMatchObject({
+      offset: 1,
+      hasNextPage: false,
+      hasPreviousPage: true,
+    })
     expect(matching.games).toHaveLength(2)
     expect(firstPage.games).toHaveLength(2)
     expect(secondPage.games).toHaveLength(1)
@@ -366,9 +417,9 @@ describe('mobile game lists', () => {
     await createGame(`${prefix} Findable Adult`, { systemId: system.id, isErotic: true })
     await addHandheldReport(popular.id)
 
-    const safe = await repository.listSearchMobile(`${prefix} findable`)
-    const everything = await repository.listSearchMobile(`${prefix} FINDABLE`, true)
-    const unfiltered = await repository.listSearchMobile('   ')
+    const safe = await mobile().searchGames({ query: `${prefix} findable` })
+    const everything = await mobile(true).searchGames({ query: `${prefix} FINDABLE` })
+    const unfiltered = await mobile().searchGames({ query: '   ' })
 
     expect(titles(safe)).toEqual(['Findable Popular', 'Findable Quiet'])
     expect(everything).toHaveLength(3)
@@ -381,7 +432,7 @@ describe('mobile game lists', () => {
     const top = await createGame(`${prefix}-top`, { systemId: system.id })
     const second = await createGame(`${prefix}-second`, { systemId: system.id })
     const adult = await createGame(`${prefix}-top-adult`, { systemId: system.id, isErotic: true })
-    for (let index = 0; index < 4; index += 1) await addHandheldReport(top.id)
+    for (let index = 0; index < 4; index += 1) await addPcReport(top.id)
     for (let index = 0; index < 3; index += 1) await addHandheldReport(second.id)
     for (let index = 0; index < 5; index += 1) await addHandheldReport(adult.id)
 
@@ -390,10 +441,17 @@ describe('mobile game lists', () => {
         where: { systemId: { not: system.id } },
         data: { status: ApprovalStatus.PENDING },
       })
-      const games = new GamesRepository(tx)
+      const games = createBrowseGamesService(tx)
 
-      expect(titles(await games.listPopularMobile())).toEqual(['top', 'second'])
-      expect(titles(await games.listPopularMobile(true))).toEqual(['top-adult', 'top', 'second'])
+      expect(titles((await games.mobilePage({ limit: 20 }, false)).games)).toEqual([
+        'top',
+        'second',
+      ])
+      expect(titles((await games.mobilePage({ limit: 20 }, true)).games)).toEqual([
+        'top-adult',
+        'top',
+        'second',
+      ])
     })
   })
 

@@ -41,7 +41,6 @@ import { api } from '@/lib/api'
 import { cn } from '@/lib/utils'
 import { type ListingType } from '@/schemas/common'
 import { BooleanPreferenceSchema } from '@/schemas/preferences'
-import { type RouterInput } from '@/types/trpc'
 import {
   isAnchorNavigationTarget,
   openInNewTab,
@@ -114,7 +113,6 @@ interface Props<TReport extends ListedReport, TSortField extends string> {
   isPending: boolean
   isFetching: boolean
   isError: boolean
-  emulatorFilter: RouterInput['emulators']['get']
   hiddenSystemKeys?: readonly string[]
   hardwareColumns: ReportListColumn<TReport>[]
   hardwareFilters: ReportHardwareFilters
@@ -159,7 +157,7 @@ export function ReportListPage<TReport extends ListedReport, TSortField extends 
 
   const userQuery = api.users.me.useQuery(undefined, { enabled: user.isSignedIn === true })
   const systemsQuery = api.systems.get.useQuery()
-  const emulatorsQuery = api.emulators.get.useQuery(props.emulatorFilter)
+  const emulatorsQuery = api.emulators.get.useQuery({ limit: 100, reportType: props.reportType })
   const performanceScalesQuery = api.performanceScales.get.useQuery()
 
   const hiddenSystemKeys = props.hiddenSystemKeys ?? []

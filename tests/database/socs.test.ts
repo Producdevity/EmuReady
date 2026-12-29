@@ -48,7 +48,7 @@ describe('listing SoCs', () => {
     )
 
     expect(socNames(byOffset.socs)).toEqual(['offs-d', 'offs-e'])
-    expect(byOffset.pagination).toMatchObject({ page: 2, offset: 2 })
+    expect(byOffset.pagination).toMatchObject({ page: 2, offset: 3 })
     expect(socNames(both.socs)).toEqual(['offs-a', 'offs-b'])
   })
 

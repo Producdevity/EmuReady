@@ -45,6 +45,7 @@ import { GameSortField } from '@/schemas/game'
 import { type RouterOutput, type RouterInput } from '@/types/trpc'
 import getErrorMessage from '@/utils/getErrorMessage'
 import { hasPermission, PERMISSIONS } from '@/utils/permission-system'
+import { reportCount } from '@/utils/report-count'
 import { truncateText } from '@/utils/text'
 import { ApprovalStatus } from '@orm'
 
@@ -65,7 +66,7 @@ const FiltersSchema = z.object({
 const GAMES_COLUMNS: ColumnDefinition[] = [
   { key: 'game', label: 'Game', defaultVisible: true },
   { key: 'system', label: 'System', defaultVisible: true },
-  { key: 'listings', label: 'Handheld Reports', defaultVisible: true },
+  { key: 'listings', label: 'Reports', defaultVisible: true },
   { key: 'status', label: 'Status', defaultVisible: true },
   { key: 'erotic', label: '18+', defaultVisible: false },
   { key: 'submitter', label: 'Submitter', defaultVisible: false },
@@ -297,7 +298,7 @@ function AdminGamesClientPage() {
                     )}
                     {columnVisibility.isColumnVisible('listings') && (
                       <SortableHeader
-                        label="Handheld Reports"
+                        label="Reports"
                         field="listingsCount"
                         currentSortField={table.sortField}
                         currentSortDirection={table.sortDirection}
@@ -384,7 +385,7 @@ function AdminGamesClientPage() {
                       )}
                       {columnVisibility.isColumnVisible('listings') && (
                         <td className="px-6 py-4 text-sm text-gray-900 dark:text-gray-100">
-                          <Badge>{game._count?.listings || 0} reports</Badge>
+                          <Badge>{reportCount(game._count)}</Badge>
                         </td>
                       )}
                       {columnVisibility.isColumnVisible('status') && (

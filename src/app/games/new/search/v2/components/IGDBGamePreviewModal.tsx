@@ -1,9 +1,9 @@
 'use client'
 
-import { AlertTriangle, Calendar, Gamepad2, Image as ImageIcon, CheckCircle } from 'lucide-react'
+import { AlertTriangle, Calendar, Gamepad2, Image as ImageIcon } from 'lucide-react'
 import Image from 'next/image'
-import Link from 'next/link'
 import { useState } from 'react'
+import { ExistingGameLink } from '@/app/games/new/search/components/ExistingGameLink'
 import { Button, Badge, Autocomplete } from '@/components/ui'
 import { Dialog, DialogContent, DialogHeader, DialogTitle } from '@/components/ui/Dialog'
 import type { System } from '@orm'
@@ -223,11 +223,7 @@ export default function IGDBGamePreviewModal(props: Props) {
                 Cancel
               </Button>
               {existingGameId ? (
-                <Link href={`/listings/new?gameId=${existingGameId}`} className="w-full sm:flex-1">
-                  <Button variant="outline" icon={CheckCircle} className="w-full">
-                    Go to Existing Game
-                  </Button>
-                </Link>
+                <ExistingGameLink gameId={existingGameId} />
               ) : (
                 <Button
                   onClick={() => {

@@ -1,4 +1,4 @@
-import { render, screen } from '@testing-library/react'
+import { fireEvent, render, screen } from '@testing-library/react'
 import { type ReactNode } from 'react'
 import { beforeEach, describe, expect, it, vi } from 'vitest'
 import { Role } from '@orm'
@@ -56,6 +56,20 @@ describe('Navbar', () => {
 
     expect(adminLinks()).toHaveLength(0)
     expect(screen.getAllByRole('link', { name: 'Profile' }).length).toBeGreaterThan(0)
+  })
+
+  it.each([
+    ['Handheld', '/listings/new'],
+    ['PC', '/pc-listings/new'],
+  ])('opens the %s Report form from the mobile menu', (kind, path) => {
+    clerk.useUser.mockReturnValue({ isLoaded: true, user: {} })
+    me.useQuery.mockReturnValue({ data: { role: Role.AUTHOR } })
+    render(<Navbar />)
+    fireEvent.click(screen.getByRole('button', { name: 'Open main menu' }))
+    expect(screen.getByRole('link', { name: `Create ${kind} Report` })).toHaveAttribute(
+      'href',
+      path,
+    )
   })
 
   it('does not load the account for a signed-out visitor', () => {
