@@ -39,7 +39,7 @@ const GAME: ReportColumn = {
   alwaysVisible: true,
 }
 const RATING: ReportColumn = { key: 'rating', label: 'Rating', sort: 'rating', minWidth: 96 }
-const DATE: ReportColumn = { key: 'date', label: 'Date', sort: 'date', minWidth: 60 }
+const DATE: ReportColumn = { key: 'date', label: 'Date', sort: 'date', minWidth: 70 }
 
 const SHARED_COLUMNS: ReportColumn[] = [
   {
@@ -52,8 +52,8 @@ const SHARED_COLUMNS: ReportColumn[] = [
   },
   { key: 'emulator', label: 'Emulator', sort: 'emulator', minWidth: 90, share: 1.5 },
   RATING,
-  { key: 'helpful', label: 'Helpful', sort: 'helpful', minWidth: 84 },
-  { key: 'user', label: 'User', sort: 'user', minWidth: 78, share: 0.8 },
+  { key: 'helpful', label: 'Helpful', sort: 'helpful', minWidth: 70 },
+  { key: 'user', label: 'User', sort: 'user', minWidth: 86, share: 0.8 },
   DATE,
 ]
 

@@ -1,13 +1,13 @@
 import { type ReactNode } from 'react'
 import { EmulatorName } from '@/components/listings/EmulatorName'
 import { ReportDate } from '@/components/listings/ReportDate'
-import { RowAuthor } from '@/components/listings/RowAuthor'
 import { RowTooltip } from '@/components/listings/RowTooltip'
 import { Cover, EditButton, LocalizedDate, RatingRail } from '@/components/ui'
 import { PC_OS_LABELS } from '@/data/pc-os'
 import { adminEditReportHref } from '@/data/report-kinds'
 import getGameImageUrl from '@/utils/images/getGameImageUrl'
 import { breakAfterSlash } from '@/utils/text'
+import { AuthorCell } from './AuthorCell'
 import { CommentCount } from './CommentCount'
 import { HelpfulVotes } from './HelpfulVotes'
 import { RatingName } from './RatingName'
@@ -88,7 +88,7 @@ export function ReportCell(props: Props) {
     case 'helpful':
       return <HelpfulVotes report={report} />
     case 'user':
-      return <RowAuthor author={report.author} isVerifiedDeveloper={report.isVerifiedDeveloper} />
+      return <AuthorCell report={report} />
     case 'date':
       return (
         <RowTooltip
