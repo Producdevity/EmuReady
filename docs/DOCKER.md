@@ -70,10 +70,8 @@ Clerk webhooks need a public URL. The `webhooks` command starts a `cloudflared` 
 
 1. Create a Cloudflare tunnel named `emuready-tunnel` and copy its token into `.env.docker` as `TUNNEL_TOKEN`.
 2. In Cloudflare, route a public hostname to `http://app:3000`.
-3. Add the Clerk endpoint `https://<hostname>/api/webhooks/clerk` for `user.created`, `user.updated` and `user.deleted`, and copy its signing secret into `.env.docker` as `CLERK_WEBHOOK_SECRET`.
+3. [Configure Clerk](AUTHENTICATION_SETUP.md#configure-clerk) with that hostname. The signing secret goes into `.env.docker`.
 4. Run `./scripts/docker-dev.sh webhooks`.
-
-See [Authentication setup](AUTHENTICATION_SETUP.md) and [Webhook troubleshooting](WEBHOOK_TROUBLESHOOTING.md).
 
 ## Troubleshooting
 

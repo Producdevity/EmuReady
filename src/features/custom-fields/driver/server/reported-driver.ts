@@ -1,10 +1,10 @@
+import { DRIVER_SOURCES, isDriverFile } from '@/data/driver-sources'
 import {
   buildDriverValue,
   getDriverFilename,
   getDriverLabel,
   SYSTEM_DRIVER_VALUE,
 } from '@/features/custom-fields/driver/shared/driver-version'
-import { DRIVER_SOURCES, isDriverFile } from './driver-sources'
 
 const sources = new Map(DRIVER_SOURCES.map((source) => [source.name, source]))
 

@@ -3,7 +3,7 @@ import { ApprovalStatus } from '@orm'
 import type {
   GetHandheldFilterCountsSchema,
   GetPcFilterCountsSchema,
-} from '@/features/reports/list/shared/report-filter-counts.schemas'
+} from '@/features/reports/list/shared/mobile-report-query.schemas'
 
 export function mobileHandheldFilters<T extends z.output<typeof GetHandheldFilterCountsSchema>>(
   input: T,

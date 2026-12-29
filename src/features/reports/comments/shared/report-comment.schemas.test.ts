@@ -1,8 +1,13 @@
 import { describe, expect, it } from 'vitest'
 import { Role } from '@orm'
-import { FlatCommentThreadSchema } from './report-comment.schemas'
+import {
+  HandheldFlatCommentThreadSchema,
+  PcFlatCommentThreadSchema,
+} from './report-comment.schemas'
 
-const comment = {
+const reportId = '0b1c2d3e-4f5a-4b6c-8d7e-9f0a1b2c3d4e'
+
+const fields = {
   id: '4f1c2b0e-8a8f-4c55-9a3e-1b2c3d4e5f60',
   content: 'Runs fine',
   parentId: null,
@@ -20,9 +25,16 @@ const comment = {
   },
 }
 
-describe('FlatCommentThreadSchema', () => {
+describe.each([
+  {
+    kind: 'handheld',
+    schema: HandheldFlatCommentThreadSchema,
+    comment: { ...fields, listingId: reportId },
+  },
+  { kind: 'pc', schema: PcFlatCommentThreadSchema, comment: { ...fields, pcListingId: reportId } },
+])('$kind comment thread', ({ schema, comment }) => {
   it('keeps the author role that installed app builds show as a badge', () => {
-    const thread = FlatCommentThreadSchema.parse({
+    const thread = schema.parse({
       comments: [comment],
       _count: { comments: 1 },
       pinnedComment: {

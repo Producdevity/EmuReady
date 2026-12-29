@@ -1,8 +1,8 @@
 import axios, { AxiosError, AxiosHeaders } from 'axios'
 import { beforeEach, describe, expect, it, vi } from 'vitest'
+import { DRIVER_SOURCES } from '@/data/driver-sources'
 import { logger } from '@/lib/logger'
 import { ms } from '@/utils/time'
-import { DRIVER_SOURCES } from './driver-sources'
 
 vi.mock('@/lib/logger', () => ({ logger: { warn: vi.fn() } }))
 

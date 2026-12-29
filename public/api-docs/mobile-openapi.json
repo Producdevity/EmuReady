@@ -2150,6 +2150,71 @@
           "systems"
         ]
       },
+      "GetGameTitlesSchema": {
+        "type": "object",
+        "properties": {
+          "systemIds": {
+            "minItems": 1,
+            "maxItems": 100,
+            "type": "array",
+            "items": {
+              "type": "string",
+              "format": "uuid",
+              "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$"
+            }
+          }
+        },
+        "required": [
+          "systemIds"
+        ]
+      },
+      "GameTitlesSchema": {
+        "type": "object",
+        "properties": {
+          "games": {
+            "type": "array",
+            "items": {
+              "type": "object",
+              "properties": {
+                "id": {
+                  "type": "string",
+                  "format": "uuid",
+                  "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$"
+                },
+                "systemId": {
+                  "type": "string",
+                  "format": "uuid",
+                  "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$"
+                },
+                "title": {
+                  "type": "string"
+                },
+                "coverUrl": {
+                  "description": "The box art, or the other image of a game without box art",
+                  "type": "string",
+                  "nullable": true
+                },
+                "reportCount": {
+                  "type": "integer",
+                  "minimum": 0,
+                  "maximum": 9007199254740991,
+                  "description": "Approved Handheld Reports on every device"
+                }
+              },
+              "required": [
+                "id",
+                "systemId",
+                "title",
+                "coverUrl",
+                "reportCount"
+              ]
+            }
+          }
+        },
+        "required": [
+          "games"
+        ]
+      },
       "GameMobileListSchema": {
         "type": "array",
         "items": {
@@ -3632,6 +3697,609 @@
           ]
         }
       },
+      "GitHubReleaseQuerySchema": {
+        "oneOf": [
+          {
+            "type": "object",
+            "properties": {
+              "kind": {
+                "type": "string",
+                "enum": [
+                  "page"
+                ]
+              },
+              "repo": {
+                "type": "string",
+                "enum": [
+                  "ARMSX2/ARMSX2",
+                  "ARMSX2/ARMSX3",
+                  "Ashnar2602/X360-Mobile---OFFICIAL",
+                  "AzaharPlus/AzaharPlus",
+                  "Droid-Deck/DroidDeck",
+                  "GlazedBelmont/es-de-android-custom-systems",
+                  "JICA98/Bachata-S4",
+                  "KreitinnSoftware/MiceWine",
+                  "Medard22/Dolphin-MMJR2-VBI",
+                  "Producdevity/gamehub-lite",
+                  "RPCSX/rpcsx-ui-android",
+                  "SSimco/Cemu",
+                  "SapphireRhodonite/WatermelonDS",
+                  "Swordfish90/Lemuroid",
+                  "Trixarian/NetherSX2-classic",
+                  "Trixarian/NetherSX2-patch",
+                  "Vita3K/Vita3K",
+                  "aenu1/aps3e",
+                  "azahar-emu/azahar",
+                  "brunodev85/winlator",
+                  "coffincolors/winlator",
+                  "flyinghead/flycast",
+                  "igawa6/peanuts-native",
+                  "izzy2lost/PSX2",
+                  "izzy2lost/xemu",
+                  "oxters168/Pluvia",
+                  "phforner0/Xendroid-Plus",
+                  "rafaelvcaetano/melonDS-android",
+                  "rfandango/hakuX",
+                  "seleuco/MAME4droid-Current",
+                  "skylersaleh/SkyEmu",
+                  "utkarshdalal/GameNative",
+                  "weihuoya/citra",
+                  "MrPurple666/purple-turnip",
+                  "eden-emulator/GameHub-8Elite-Drivers",
+                  "K11MCH1/AdrenoToolsDrivers",
+                  "whitebelyash/AdrenoToolsDrivers",
+                  "StevenMXZ/Adreno-Tools-Drivers",
+                  "Droid-Deck/Drivers",
+                  "The412Banner/Banners-Turnip",
+                  "WinNative-Emu/Drivers",
+                  "Weab-chan/freedreno_turnip-CI",
+                  "Balemuni/Balemunis-Aurora",
+                  "faux123/turnip-faux123-driver",
+                  "bmdhacks/armsx2-turnip",
+                  "bmdhacks/malisx2",
+                  "FristOneRR/FristOneRR-Panvk-Driver",
+                  "faux123/panvk-faux123-driver-rp4pro",
+                  "MineGraph-bilibili/panvk-Android",
+                  "The412Banner/droiddeck-nonadreno-drivers",
+                  "zenithblue-oss/panvk-kbase-android",
+                  "JimVulkan/mali-panvk",
+                  "AlexSanz0902/turnip-sd865-z",
+                  "Vauzi-17/710",
+                  "zoerakk/qualcomm-adreno-driver"
+                ]
+              },
+              "page": {
+                "type": "integer",
+                "exclusiveMinimum": true,
+                "maximum": 100,
+                "minimum": 0
+              }
+            },
+            "required": [
+              "kind",
+              "repo",
+              "page"
+            ],
+            "additionalProperties": false
+          },
+          {
+            "type": "object",
+            "properties": {
+              "kind": {
+                "type": "string",
+                "enum": [
+                  "latest"
+                ]
+              },
+              "repo": {
+                "type": "string",
+                "enum": [
+                  "ARMSX2/ARMSX2",
+                  "ARMSX2/ARMSX3",
+                  "Ashnar2602/X360-Mobile---OFFICIAL",
+                  "AzaharPlus/AzaharPlus",
+                  "Droid-Deck/DroidDeck",
+                  "GlazedBelmont/es-de-android-custom-systems",
+                  "JICA98/Bachata-S4",
+                  "KreitinnSoftware/MiceWine",
+                  "Medard22/Dolphin-MMJR2-VBI",
+                  "Producdevity/gamehub-lite",
+                  "RPCSX/rpcsx-ui-android",
+                  "SSimco/Cemu",
+                  "SapphireRhodonite/WatermelonDS",
+                  "Swordfish90/Lemuroid",
+                  "Trixarian/NetherSX2-classic",
+                  "Trixarian/NetherSX2-patch",
+                  "Vita3K/Vita3K",
+                  "aenu1/aps3e",
+                  "azahar-emu/azahar",
+                  "brunodev85/winlator",
+                  "coffincolors/winlator",
+                  "flyinghead/flycast",
+                  "igawa6/peanuts-native",
+                  "izzy2lost/PSX2",
+                  "izzy2lost/xemu",
+                  "oxters168/Pluvia",
+                  "phforner0/Xendroid-Plus",
+                  "rafaelvcaetano/melonDS-android",
+                  "rfandango/hakuX",
+                  "seleuco/MAME4droid-Current",
+                  "skylersaleh/SkyEmu",
+                  "utkarshdalal/GameNative",
+                  "weihuoya/citra",
+                  "MrPurple666/purple-turnip",
+                  "eden-emulator/GameHub-8Elite-Drivers",
+                  "K11MCH1/AdrenoToolsDrivers",
+                  "whitebelyash/AdrenoToolsDrivers",
+                  "StevenMXZ/Adreno-Tools-Drivers",
+                  "Droid-Deck/Drivers",
+                  "The412Banner/Banners-Turnip",
+                  "WinNative-Emu/Drivers",
+                  "Weab-chan/freedreno_turnip-CI",
+                  "Balemuni/Balemunis-Aurora",
+                  "faux123/turnip-faux123-driver",
+                  "bmdhacks/armsx2-turnip",
+                  "bmdhacks/malisx2",
+                  "FristOneRR/FristOneRR-Panvk-Driver",
+                  "faux123/panvk-faux123-driver-rp4pro",
+                  "MineGraph-bilibili/panvk-Android",
+                  "The412Banner/droiddeck-nonadreno-drivers",
+                  "zenithblue-oss/panvk-kbase-android",
+                  "JimVulkan/mali-panvk",
+                  "AlexSanz0902/turnip-sd865-z",
+                  "Vauzi-17/710",
+                  "zoerakk/qualcomm-adreno-driver"
+                ]
+              }
+            },
+            "required": [
+              "kind",
+              "repo"
+            ],
+            "additionalProperties": false
+          },
+          {
+            "type": "object",
+            "properties": {
+              "kind": {
+                "type": "string",
+                "enum": [
+                  "tag"
+                ]
+              },
+              "repo": {
+                "type": "string",
+                "enum": [
+                  "ARMSX2/ARMSX2",
+                  "ARMSX2/ARMSX3",
+                  "Ashnar2602/X360-Mobile---OFFICIAL",
+                  "AzaharPlus/AzaharPlus",
+                  "Droid-Deck/DroidDeck",
+                  "GlazedBelmont/es-de-android-custom-systems",
+                  "JICA98/Bachata-S4",
+                  "KreitinnSoftware/MiceWine",
+                  "Medard22/Dolphin-MMJR2-VBI",
+                  "Producdevity/gamehub-lite",
+                  "RPCSX/rpcsx-ui-android",
+                  "SSimco/Cemu",
+                  "SapphireRhodonite/WatermelonDS",
+                  "Swordfish90/Lemuroid",
+                  "Trixarian/NetherSX2-classic",
+                  "Trixarian/NetherSX2-patch",
+                  "Vita3K/Vita3K",
+                  "aenu1/aps3e",
+                  "azahar-emu/azahar",
+                  "brunodev85/winlator",
+                  "coffincolors/winlator",
+                  "flyinghead/flycast",
+                  "igawa6/peanuts-native",
+                  "izzy2lost/PSX2",
+                  "izzy2lost/xemu",
+                  "oxters168/Pluvia",
+                  "phforner0/Xendroid-Plus",
+                  "rafaelvcaetano/melonDS-android",
+                  "rfandango/hakuX",
+                  "seleuco/MAME4droid-Current",
+                  "skylersaleh/SkyEmu",
+                  "utkarshdalal/GameNative",
+                  "weihuoya/citra",
+                  "MrPurple666/purple-turnip",
+                  "eden-emulator/GameHub-8Elite-Drivers",
+                  "K11MCH1/AdrenoToolsDrivers",
+                  "whitebelyash/AdrenoToolsDrivers",
+                  "StevenMXZ/Adreno-Tools-Drivers",
+                  "Droid-Deck/Drivers",
+                  "The412Banner/Banners-Turnip",
+                  "WinNative-Emu/Drivers",
+                  "Weab-chan/freedreno_turnip-CI",
+                  "Balemuni/Balemunis-Aurora",
+                  "faux123/turnip-faux123-driver",
+                  "bmdhacks/armsx2-turnip",
+                  "bmdhacks/malisx2",
+                  "FristOneRR/FristOneRR-Panvk-Driver",
+                  "faux123/panvk-faux123-driver-rp4pro",
+                  "MineGraph-bilibili/panvk-Android",
+                  "The412Banner/droiddeck-nonadreno-drivers",
+                  "zenithblue-oss/panvk-kbase-android",
+                  "JimVulkan/mali-panvk",
+                  "AlexSanz0902/turnip-sd865-z",
+                  "Vauzi-17/710",
+                  "zoerakk/qualcomm-adreno-driver"
+                ]
+              },
+              "tag": {
+                "type": "string",
+                "minLength": 1,
+                "maxLength": 255
+              }
+            },
+            "required": [
+              "kind",
+              "repo",
+              "tag"
+            ],
+            "additionalProperties": false
+          }
+        ]
+      },
+      "GitHubReleaseResultSchema": {
+        "oneOf": [
+          {
+            "type": "object",
+            "properties": {
+              "checkedAt": {
+                "type": "string",
+                "format": "date-time",
+                "pattern": "^(?:(?:\\d\\d[2468][048]|\\d\\d[13579][26]|\\d\\d0[48]|[02468][048]00|[13579][26]00)-02-29|\\d{4}-(?:(?:0[13578]|1[02])-(?:0[1-9]|[12]\\d|3[01])|(?:0[469]|11)-(?:0[1-9]|[12]\\d|30)|(?:02)-(?:0[1-9]|1\\d|2[0-8])))T(?:(?:[01]\\d|2[0-3]):[0-5]\\d:[0-5]\\d(?:\\.\\d+)?(?:Z))$"
+              },
+              "stale": {
+                "type": "boolean",
+                "enum": [
+                  true
+                ]
+              },
+              "kind": {
+                "type": "string",
+                "enum": [
+                  "page"
+                ]
+              },
+              "releases": {
+                "type": "array",
+                "items": {
+                  "type": "object",
+                  "properties": {
+                    "id": {
+                      "type": "integer",
+                      "exclusiveMinimum": true,
+                      "maximum": 9007199254740991,
+                      "minimum": 0
+                    },
+                    "tag_name": {
+                      "type": "string",
+                      "minLength": 1
+                    },
+                    "name": {
+                      "type": "string",
+                      "nullable": true
+                    },
+                    "body": {
+                      "type": "string",
+                      "nullable": true
+                    },
+                    "html_url": {
+                      "type": "string",
+                      "format": "uri"
+                    },
+                    "prerelease": {
+                      "type": "boolean"
+                    },
+                    "published_at": {
+                      "type": "string",
+                      "format": "date-time",
+                      "pattern": "^(?:(?:\\d\\d[2468][048]|\\d\\d[13579][26]|\\d\\d0[48]|[02468][048]00|[13579][26]00)-02-29|\\d{4}-(?:(?:0[13578]|1[02])-(?:0[1-9]|[12]\\d|3[01])|(?:0[469]|11)-(?:0[1-9]|[12]\\d|30)|(?:02)-(?:0[1-9]|1\\d|2[0-8])))T(?:(?:[01]\\d|2[0-3]):[0-5]\\d:[0-5]\\d(?:\\.\\d+)?(?:Z))$"
+                    },
+                    "assets": {
+                      "type": "array",
+                      "items": {
+                        "type": "object",
+                        "properties": {
+                          "id": {
+                            "type": "integer",
+                            "exclusiveMinimum": true,
+                            "maximum": 9007199254740991,
+                            "minimum": 0
+                          },
+                          "name": {
+                            "type": "string"
+                          },
+                          "browser_download_url": {
+                            "type": "string",
+                            "format": "uri"
+                          },
+                          "size": {
+                            "type": "integer",
+                            "minimum": 0,
+                            "maximum": 9007199254740991
+                          },
+                          "digest": {
+                            "type": "string",
+                            "nullable": true
+                          },
+                          "updated_at": {
+                            "type": "string",
+                            "format": "date-time",
+                            "pattern": "^(?:(?:\\d\\d[2468][048]|\\d\\d[13579][26]|\\d\\d0[48]|[02468][048]00|[13579][26]00)-02-29|\\d{4}-(?:(?:0[13578]|1[02])-(?:0[1-9]|[12]\\d|3[01])|(?:0[469]|11)-(?:0[1-9]|[12]\\d|30)|(?:02)-(?:0[1-9]|1\\d|2[0-8])))T(?:(?:[01]\\d|2[0-3]):[0-5]\\d:[0-5]\\d(?:\\.\\d+)?(?:Z))$"
+                          }
+                        },
+                        "required": [
+                          "id",
+                          "name",
+                          "browser_download_url",
+                          "size",
+                          "digest",
+                          "updated_at"
+                        ]
+                      }
+                    }
+                  },
+                  "required": [
+                    "id",
+                    "tag_name",
+                    "name",
+                    "body",
+                    "html_url",
+                    "prerelease",
+                    "published_at",
+                    "assets"
+                  ]
+                }
+              },
+              "more": {
+                "type": "boolean"
+              }
+            },
+            "required": [
+              "checkedAt",
+              "kind",
+              "releases",
+              "more"
+            ]
+          },
+          {
+            "type": "object",
+            "properties": {
+              "checkedAt": {
+                "type": "string",
+                "format": "date-time",
+                "pattern": "^(?:(?:\\d\\d[2468][048]|\\d\\d[13579][26]|\\d\\d0[48]|[02468][048]00|[13579][26]00)-02-29|\\d{4}-(?:(?:0[13578]|1[02])-(?:0[1-9]|[12]\\d|3[01])|(?:0[469]|11)-(?:0[1-9]|[12]\\d|30)|(?:02)-(?:0[1-9]|1\\d|2[0-8])))T(?:(?:[01]\\d|2[0-3]):[0-5]\\d:[0-5]\\d(?:\\.\\d+)?(?:Z))$"
+              },
+              "stale": {
+                "type": "boolean",
+                "enum": [
+                  true
+                ]
+              },
+              "release": {
+                "type": "object",
+                "properties": {
+                  "id": {
+                    "type": "integer",
+                    "exclusiveMinimum": true,
+                    "maximum": 9007199254740991,
+                    "minimum": 0
+                  },
+                  "tag_name": {
+                    "type": "string",
+                    "minLength": 1
+                  },
+                  "name": {
+                    "type": "string",
+                    "nullable": true
+                  },
+                  "body": {
+                    "type": "string",
+                    "nullable": true
+                  },
+                  "html_url": {
+                    "type": "string",
+                    "format": "uri"
+                  },
+                  "prerelease": {
+                    "type": "boolean"
+                  },
+                  "published_at": {
+                    "type": "string",
+                    "format": "date-time",
+                    "pattern": "^(?:(?:\\d\\d[2468][048]|\\d\\d[13579][26]|\\d\\d0[48]|[02468][048]00|[13579][26]00)-02-29|\\d{4}-(?:(?:0[13578]|1[02])-(?:0[1-9]|[12]\\d|3[01])|(?:0[469]|11)-(?:0[1-9]|[12]\\d|30)|(?:02)-(?:0[1-9]|1\\d|2[0-8])))T(?:(?:[01]\\d|2[0-3]):[0-5]\\d:[0-5]\\d(?:\\.\\d+)?(?:Z))$"
+                  },
+                  "assets": {
+                    "type": "array",
+                    "items": {
+                      "type": "object",
+                      "properties": {
+                        "id": {
+                          "type": "integer",
+                          "exclusiveMinimum": true,
+                          "maximum": 9007199254740991,
+                          "minimum": 0
+                        },
+                        "name": {
+                          "type": "string"
+                        },
+                        "browser_download_url": {
+                          "type": "string",
+                          "format": "uri"
+                        },
+                        "size": {
+                          "type": "integer",
+                          "minimum": 0,
+                          "maximum": 9007199254740991
+                        },
+                        "digest": {
+                          "type": "string",
+                          "nullable": true
+                        },
+                        "updated_at": {
+                          "type": "string",
+                          "format": "date-time",
+                          "pattern": "^(?:(?:\\d\\d[2468][048]|\\d\\d[13579][26]|\\d\\d0[48]|[02468][048]00|[13579][26]00)-02-29|\\d{4}-(?:(?:0[13578]|1[02])-(?:0[1-9]|[12]\\d|3[01])|(?:0[469]|11)-(?:0[1-9]|[12]\\d|30)|(?:02)-(?:0[1-9]|1\\d|2[0-8])))T(?:(?:[01]\\d|2[0-3]):[0-5]\\d:[0-5]\\d(?:\\.\\d+)?(?:Z))$"
+                        }
+                      },
+                      "required": [
+                        "id",
+                        "name",
+                        "browser_download_url",
+                        "size",
+                        "digest",
+                        "updated_at"
+                      ]
+                    }
+                  }
+                },
+                "required": [
+                  "id",
+                  "tag_name",
+                  "name",
+                  "body",
+                  "html_url",
+                  "prerelease",
+                  "published_at",
+                  "assets"
+                ],
+                "nullable": true
+              },
+              "kind": {
+                "type": "string",
+                "enum": [
+                  "latest"
+                ]
+              }
+            },
+            "required": [
+              "checkedAt",
+              "release",
+              "kind"
+            ]
+          },
+          {
+            "type": "object",
+            "properties": {
+              "checkedAt": {
+                "type": "string",
+                "format": "date-time",
+                "pattern": "^(?:(?:\\d\\d[2468][048]|\\d\\d[13579][26]|\\d\\d0[48]|[02468][048]00|[13579][26]00)-02-29|\\d{4}-(?:(?:0[13578]|1[02])-(?:0[1-9]|[12]\\d|3[01])|(?:0[469]|11)-(?:0[1-9]|[12]\\d|30)|(?:02)-(?:0[1-9]|1\\d|2[0-8])))T(?:(?:[01]\\d|2[0-3]):[0-5]\\d:[0-5]\\d(?:\\.\\d+)?(?:Z))$"
+              },
+              "stale": {
+                "type": "boolean",
+                "enum": [
+                  true
+                ]
+              },
+              "release": {
+                "type": "object",
+                "properties": {
+                  "id": {
+                    "type": "integer",
+                    "exclusiveMinimum": true,
+                    "maximum": 9007199254740991,
+                    "minimum": 0
+                  },
+                  "tag_name": {
+                    "type": "string",
+                    "minLength": 1
+                  },
+                  "name": {
+                    "type": "string",
+                    "nullable": true
+                  },
+                  "body": {
+                    "type": "string",
+                    "nullable": true
+                  },
+                  "html_url": {
+                    "type": "string",
+                    "format": "uri"
+                  },
+                  "prerelease": {
+                    "type": "boolean"
+                  },
+                  "published_at": {
+                    "type": "string",
+                    "format": "date-time",
+                    "pattern": "^(?:(?:\\d\\d[2468][048]|\\d\\d[13579][26]|\\d\\d0[48]|[02468][048]00|[13579][26]00)-02-29|\\d{4}-(?:(?:0[13578]|1[02])-(?:0[1-9]|[12]\\d|3[01])|(?:0[469]|11)-(?:0[1-9]|[12]\\d|30)|(?:02)-(?:0[1-9]|1\\d|2[0-8])))T(?:(?:[01]\\d|2[0-3]):[0-5]\\d:[0-5]\\d(?:\\.\\d+)?(?:Z))$"
+                  },
+                  "assets": {
+                    "type": "array",
+                    "items": {
+                      "type": "object",
+                      "properties": {
+                        "id": {
+                          "type": "integer",
+                          "exclusiveMinimum": true,
+                          "maximum": 9007199254740991,
+                          "minimum": 0
+                        },
+                        "name": {
+                          "type": "string"
+                        },
+                        "browser_download_url": {
+                          "type": "string",
+                          "format": "uri"
+                        },
+                        "size": {
+                          "type": "integer",
+                          "minimum": 0,
+                          "maximum": 9007199254740991
+                        },
+                        "digest": {
+                          "type": "string",
+                          "nullable": true
+                        },
+                        "updated_at": {
+                          "type": "string",
+                          "format": "date-time",
+                          "pattern": "^(?:(?:\\d\\d[2468][048]|\\d\\d[13579][26]|\\d\\d0[48]|[02468][048]00|[13579][26]00)-02-29|\\d{4}-(?:(?:0[13578]|1[02])-(?:0[1-9]|[12]\\d|3[01])|(?:0[469]|11)-(?:0[1-9]|[12]\\d|30)|(?:02)-(?:0[1-9]|1\\d|2[0-8])))T(?:(?:[01]\\d|2[0-3]):[0-5]\\d:[0-5]\\d(?:\\.\\d+)?(?:Z))$"
+                        }
+                      },
+                      "required": [
+                        "id",
+                        "name",
+                        "browser_download_url",
+                        "size",
+                        "digest",
+                        "updated_at"
+                      ]
+                    }
+                  }
+                },
+                "required": [
+                  "id",
+                  "tag_name",
+                  "name",
+                  "body",
+                  "html_url",
+                  "prerelease",
+                  "published_at",
+                  "assets"
+                ],
+                "nullable": true
+              },
+              "kind": {
+                "type": "string",
+                "enum": [
+                  "tag"
+                ]
+              }
+            },
+            "required": [
+              "checkedAt",
+              "release",
+              "kind"
+            ]
+          }
+        ]
+      },
       "MobileGetGpusSchema": {
         "default": {},
         "type": "object",
@@ -3975,7 +4643,7 @@
           "rateLimited"
         ]
       },
-      "GetListingsSchema": {
+      "GetMobileHandheldReportsSchema": {
         "description": "Get handheld reports with optional filters and pagination",
         "default": {},
         "type": "object",
@@ -3997,42 +4665,7 @@
           },
           "gameIds": {
             "description": "Filter by game IDs",
-            "type": "array",
-            "items": {
-              "type": "string",
-              "format": "uuid",
-              "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$"
-            }
-          },
-          "systemIds": {
-            "description": "Filter by system IDs",
-            "type": "array",
-            "items": {
-              "type": "string",
-              "format": "uuid",
-              "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$"
-            }
-          },
-          "deviceIds": {
-            "description": "Filter by device IDs",
-            "type": "array",
-            "items": {
-              "type": "string",
-              "format": "uuid",
-              "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$"
-            }
-          },
-          "socIds": {
-            "description": "Filter by SoC IDs",
-            "type": "array",
-            "items": {
-              "type": "string",
-              "format": "uuid",
-              "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$"
-            }
-          },
-          "emulatorIds": {
-            "description": "Filter by emulator IDs",
+            "maxItems": 500,
             "type": "array",
             "items": {
               "type": "string",
@@ -4042,6 +4675,7 @@
           },
           "performanceIds": {
             "description": "Filter by performance IDs as integers or numeric strings",
+            "maxItems": 500,
             "type": "array",
             "items": {
               "anyOf": [
@@ -4056,14 +4690,76 @@
               ]
             }
           },
+          "sortDirection": {
+            "default": "desc",
+            "type": "string",
+            "enum": [
+              "asc",
+              "desc"
+            ]
+          },
           "search": {
-            "description": "Search handheld reports by game name",
+            "description": "Words to find in the game, emulator, hardware or notes",
             "type": "string",
             "maxLength": 100
           },
+          "systemIds": {
+            "description": "Filter by system IDs",
+            "maxItems": 500,
+            "type": "array",
+            "items": {
+              "type": "string",
+              "format": "uuid",
+              "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$"
+            }
+          },
+          "emulatorIds": {
+            "description": "Filter by emulator IDs",
+            "maxItems": 500,
+            "type": "array",
+            "items": {
+              "type": "string",
+              "format": "uuid",
+              "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$"
+            }
+          },
+          "deviceIds": {
+            "description": "Filter by device IDs",
+            "maxItems": 500,
+            "type": "array",
+            "items": {
+              "type": "string",
+              "format": "uuid",
+              "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$"
+            }
+          },
+          "socIds": {
+            "description": "Filter by SoC IDs",
+            "maxItems": 500,
+            "type": "array",
+            "items": {
+              "type": "string",
+              "format": "uuid",
+              "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$"
+            }
+          },
+          "sortField": {
+            "default": "createdAt",
+            "type": "string",
+            "enum": [
+              "game.title",
+              "game.system.name",
+              "emulator.name",
+              "performance.rank",
+              "successRate",
+              "author.name",
+              "createdAt",
+              "device"
+            ]
+          },
           "includeCustomFieldValues": {
             "default": true,
-            "description": "Set to false to leave out customFieldValues, which makes the response much smaller. byId always returns them",
+            "description": "Whether to return customFieldValues, which make the response much larger. byId always returns them",
             "type": "boolean"
           }
         }
@@ -4648,12 +5344,13 @@
         "type": "object",
         "properties": {
           "search": {
-            "description": "Search handheld reports by game name",
+            "description": "Words to find in the game, emulator, hardware or notes",
             "type": "string",
             "maxLength": 100
           },
           "systemIds": {
             "description": "Filter by system IDs",
+            "maxItems": 500,
             "type": "array",
             "items": {
               "type": "string",
@@ -4663,6 +5360,7 @@
           },
           "emulatorIds": {
             "description": "Filter by emulator IDs",
+            "maxItems": 500,
             "type": "array",
             "items": {
               "type": "string",
@@ -4672,6 +5370,7 @@
           },
           "deviceIds": {
             "description": "Filter by device IDs",
+            "maxItems": 500,
             "type": "array",
             "items": {
               "type": "string",
@@ -4681,6 +5380,7 @@
           },
           "socIds": {
             "description": "Filter by SoC IDs",
+            "maxItems": 500,
             "type": "array",
             "items": {
               "type": "string",
@@ -5721,11 +6421,6 @@
                   "format": "uuid",
                   "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$"
                 },
-                "deviceId": {
-                  "type": "string",
-                  "format": "uuid",
-                  "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$"
-                },
                 "emulatorId": {
                   "type": "string",
                   "format": "uuid",
@@ -5754,29 +6449,6 @@
                   "minimum": 0,
                   "maximum": 1
                 },
-                "device": {
-                  "type": "object",
-                  "properties": {
-                    "modelName": {
-                      "type": "string"
-                    },
-                    "brand": {
-                      "type": "object",
-                      "properties": {
-                        "name": {
-                          "type": "string"
-                        }
-                      },
-                      "required": [
-                        "name"
-                      ]
-                    }
-                  },
-                  "required": [
-                    "modelName",
-                    "brand"
-                  ]
-                },
                 "emulator": {
                   "type": "object",
                   "properties": {
@@ -5804,20 +6476,48 @@
                     "label",
                     "rank"
                   ]
+                },
+                "deviceId": {
+                  "type": "string",
+                  "format": "uuid",
+                  "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$"
+                },
+                "device": {
+                  "type": "object",
+                  "properties": {
+                    "modelName": {
+                      "type": "string"
+                    },
+                    "brand": {
+                      "type": "object",
+                      "properties": {
+                        "name": {
+                          "type": "string"
+                        }
+                      },
+                      "required": [
+                        "name"
+                      ]
+                    }
+                  },
+                  "required": [
+                    "modelName",
+                    "brand"
+                  ]
                 }
               },
               "required": [
                 "id",
-                "deviceId",
                 "emulatorId",
                 "notes",
                 "createdAt",
                 "upVotes",
                 "downVotes",
                 "successRate",
-                "device",
                 "emulator",
-                "performance"
+                "performance",
+                "deviceId",
+                "device"
               ]
             }
           },
@@ -6395,12 +7095,31 @@
               "APPROVED",
               "REJECTED"
             ]
+          },
+          "sortDirection": {
+            "default": "desc",
+            "description": "Newest first (desc) or oldest first (asc)",
+            "type": "string",
+            "enum": [
+              "asc",
+              "desc"
+            ]
           }
         }
       },
       "OwnHandheldReportsPageSchema": {
         "type": "object",
         "properties": {
+          "nextCursor": {
+            "type": "string",
+            "nullable": true
+          },
+          "total": {
+            "type": "integer",
+            "minimum": 0,
+            "maximum": 9007199254740991,
+            "description": "Reports on all pages together"
+          },
           "items": {
             "type": "array",
             "items": {
@@ -6605,18 +7324,15 @@
                 "device"
               ]
             }
-          },
-          "nextCursor": {
-            "type": "string",
-            "nullable": true
           }
         },
         "required": [
-          "items",
-          "nextCursor"
+          "nextCursor",
+          "total",
+          "items"
         ]
       },
-      "CreateListingSchema": {
+      "CreateHandheldReportSchema": {
         "type": "object",
         "properties": {
           "gameId": {
@@ -6650,31 +7366,34 @@
                   "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$"
                 },
                 "value": {
-                  "anyOf": [
+                  "allOf": [
                     {
-                      "type": "string",
-                      "nullable": true
-                    },
-                    {
-                      "type": "number"
-                    },
-                    {
-                      "type": "boolean"
-                    },
-                    {
-                      "type": "array",
-                      "items": {}
-                    },
-                    {
-                      "type": "object",
-                      "additionalProperties": {}
+                      "anyOf": [
+                        {
+                          "type": "string",
+                          "nullable": true
+                        },
+                        {
+                          "type": "number"
+                        },
+                        {
+                          "type": "boolean"
+                        },
+                        {
+                          "type": "array",
+                          "items": {}
+                        },
+                        {
+                          "type": "object",
+                          "additionalProperties": {}
+                        }
+                      ]
                     }
                   ]
                 }
               },
               "required": [
-                "customFieldDefinitionId",
-                "value"
+                "customFieldDefinitionId"
               ]
             },
             "nullable": true
@@ -6840,7 +7559,7 @@
           "listingId"
         ]
       },
-      "FlatCommentThreadSchema": {
+      "HandheldFlatCommentThreadSchema": {
         "type": "object",
         "properties": {
           "comments": {
@@ -6918,6 +7637,11 @@
                     "role"
                   ]
                 },
+                "listingId": {
+                  "type": "string",
+                  "format": "uuid",
+                  "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$"
+                },
                 "userVote": {
                   "type": "boolean",
                   "nullable": true
@@ -6933,6 +7657,7 @@
                 "deletedAt",
                 "score",
                 "user",
+                "listingId",
                 "userVote"
               ]
             }
@@ -7026,6 +7751,11 @@
                       "role"
                     ]
                   },
+                  "listingId": {
+                    "type": "string",
+                    "format": "uuid",
+                    "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$"
+                  },
                   "userVote": {
                     "type": "boolean",
                     "nullable": true
@@ -7041,6 +7771,7 @@
                   "deletedAt",
                   "score",
                   "user",
+                  "listingId",
                   "userVote"
                 ]
               },
@@ -7119,7 +7850,7 @@
           "content"
         ]
       },
-      "MobileListingCommentSchema": {
+      "HandheldReportCommentSchema": {
         "type": "object",
         "properties": {
           "id": {
@@ -7129,11 +7860,6 @@
           },
           "content": {
             "type": "string"
-          },
-          "listingId": {
-            "type": "string",
-            "format": "uuid",
-            "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$"
           },
           "parentId": {
             "type": "string",
@@ -7149,13 +7875,13 @@
             "type": "string",
             "format": "date-time"
           },
+          "isEdited": {
+            "type": "boolean"
+          },
           "deletedAt": {
             "type": "string",
             "format": "date-time",
             "nullable": true
-          },
-          "isEdited": {
-            "type": "boolean"
           },
           "score": {
             "type": "integer",
@@ -7177,26 +7903,43 @@
               "profileImage": {
                 "type": "string",
                 "nullable": true
+              },
+              "role": {
+                "type": "string",
+                "enum": [
+                  "USER",
+                  "AUTHOR",
+                  "DEVELOPER",
+                  "MODERATOR",
+                  "ADMIN",
+                  "SUPER_ADMIN"
+                ]
               }
             },
             "required": [
               "id",
               "name",
-              "profileImage"
+              "profileImage",
+              "role"
             ]
+          },
+          "listingId": {
+            "type": "string",
+            "format": "uuid",
+            "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$"
           }
         },
         "required": [
           "id",
           "content",
-          "listingId",
           "parentId",
           "createdAt",
           "updatedAt",
-          "deletedAt",
           "isEdited",
+          "deletedAt",
           "score",
-          "user"
+          "user",
+          "listingId"
         ]
       },
       "EditReportCommentSchema": {
@@ -8131,9 +8874,12 @@
         ]
       },
       "GetMobilePcReportsSchema": {
+        "description": "Get PC reports with optional filters and pagination",
+        "default": {},
         "type": "object",
         "properties": {
           "page": {
+            "description": "Page number for pagination",
             "default": 1,
             "type": "integer",
             "minimum": 1,
@@ -8142,48 +8888,14 @@
           },
           "limit": {
             "default": 20,
+            "description": "Number of results per page (1-50)",
             "type": "integer",
             "minimum": 1,
             "maximum": 50
           },
-          "gameId": {
-            "type": "string",
-            "format": "uuid",
-            "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$"
-          },
-          "search": {
-            "type": "string",
-            "maxLength": 100
-          },
-          "systemIds": {
-            "maxItems": 100,
-            "type": "array",
-            "items": {
-              "type": "string",
-              "format": "uuid",
-              "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$"
-            }
-          },
-          "cpuIds": {
-            "maxItems": 100,
-            "type": "array",
-            "items": {
-              "type": "string",
-              "format": "uuid",
-              "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$"
-            }
-          },
-          "gpuIds": {
-            "maxItems": 100,
-            "type": "array",
-            "items": {
-              "type": "string",
-              "format": "uuid",
-              "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$"
-            }
-          },
-          "emulatorIds": {
-            "maxItems": 100,
+          "gameIds": {
+            "description": "Filter by game IDs",
+            "maxItems": 500,
             "type": "array",
             "items": {
               "type": "string",
@@ -8192,17 +8904,78 @@
             }
           },
           "performanceIds": {
-            "maxItems": 100,
+            "description": "Filter by performance IDs as integers or numeric strings",
+            "maxItems": 500,
             "type": "array",
             "items": {
-              "type": "integer",
-              "exclusiveMinimum": true,
-              "maximum": 9007199254740991,
-              "minimum": 0
+              "anyOf": [
+                {
+                  "type": "integer",
+                  "minimum": -2147483648,
+                  "maximum": 2147483647
+                },
+                {
+                  "type": "string"
+                }
+              ]
+            }
+          },
+          "sortDirection": {
+            "default": "desc",
+            "type": "string",
+            "enum": [
+              "asc",
+              "desc"
+            ]
+          },
+          "search": {
+            "description": "Words to find in the game, emulator, hardware or notes",
+            "type": "string",
+            "maxLength": 100
+          },
+          "systemIds": {
+            "description": "Filter by system IDs",
+            "maxItems": 500,
+            "type": "array",
+            "items": {
+              "type": "string",
+              "format": "uuid",
+              "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$"
+            }
+          },
+          "emulatorIds": {
+            "description": "Filter by emulator IDs",
+            "maxItems": 500,
+            "type": "array",
+            "items": {
+              "type": "string",
+              "format": "uuid",
+              "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$"
+            }
+          },
+          "cpuIds": {
+            "description": "Filter by CPU IDs",
+            "maxItems": 500,
+            "type": "array",
+            "items": {
+              "type": "string",
+              "format": "uuid",
+              "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$"
+            }
+          },
+          "gpuIds": {
+            "description": "Filter by GPU IDs",
+            "maxItems": 500,
+            "type": "array",
+            "items": {
+              "type": "string",
+              "format": "uuid",
+              "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$"
             }
           },
           "osList": {
-            "maxItems": 100,
+            "description": "Filter by operating systems",
+            "maxItems": 500,
             "type": "array",
             "items": {
               "type": "string",
@@ -8214,10 +8987,37 @@
                 "OTHER"
               ]
             }
+          },
+          "gameId": {
+            "description": "Use gameIds instead; installed apps still send this",
+            "type": "string",
+            "format": "uuid",
+            "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$"
+          },
+          "sortField": {
+            "default": "createdAt",
+            "type": "string",
+            "enum": [
+              "game.title",
+              "game.system.name",
+              "emulator.name",
+              "performance.rank",
+              "successRate",
+              "author.name",
+              "createdAt",
+              "cpu",
+              "gpu",
+              "memorySize"
+            ]
+          },
+          "includeCustomFieldValues": {
+            "default": false,
+            "description": "Whether to return customFieldValues, which make the response much larger. byId always returns them",
+            "type": "boolean"
           }
         }
       },
-      "MobilePcReportsPageSchema": {
+      "MobilePcReportListSchema": {
         "type": "object",
         "properties": {
           "listings": {
@@ -8235,67 +9035,33 @@
                   "format": "uuid",
                   "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$"
                 },
-                "cpuId": {
-                  "type": "string",
-                  "format": "uuid",
-                  "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$"
-                },
-                "gpuId": {
-                  "type": "string",
-                  "format": "uuid",
-                  "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$",
-                  "nullable": true
-                },
                 "emulatorId": {
                   "type": "string",
                   "format": "uuid",
                   "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$"
                 },
-                "os": {
-                  "type": "string",
-                  "enum": [
-                    "WINDOWS",
-                    "LINUX",
-                    "MACOS",
-                    "FREEBSD",
-                    "OTHER"
-                  ]
-                },
-                "osVersion": {
-                  "type": "string"
-                },
-                "memorySize": {
+                "performanceId": {
                   "type": "integer",
                   "minimum": -9007199254740991,
                   "maximum": 9007199254740991
                 },
-                "notes": {
+                "authorId": {
                   "type": "string",
+                  "format": "uuid",
+                  "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$",
                   "nullable": true
+                },
+                "status": {
+                  "type": "string",
+                  "enum": [
+                    "PENDING",
+                    "APPROVED",
+                    "REJECTED"
+                  ]
                 },
                 "createdAt": {
                   "type": "string",
                   "format": "date-time"
-                },
-                "upVotes": {
-                  "type": "integer",
-                  "minimum": 0,
-                  "maximum": 9007199254740991
-                },
-                "downVotes": {
-                  "type": "integer",
-                  "minimum": 0,
-                  "maximum": 9007199254740991
-                },
-                "totalVotes": {
-                  "type": "integer",
-                  "minimum": 0,
-                  "maximum": 9007199254740991
-                },
-                "commentCount": {
-                  "type": "integer",
-                  "minimum": 0,
-                  "maximum": 9007199254740991
                 },
                 "game": {
                   "type": "object",
@@ -8312,6 +9078,14 @@
                       "type": "string",
                       "nullable": true
                     },
+                    "boxartUrl": {
+                      "type": "string",
+                      "nullable": true
+                    },
+                    "bannerUrl": {
+                      "type": "string",
+                      "nullable": true
+                    },
                     "system": {
                       "type": "object",
                       "properties": {
@@ -8322,11 +9096,16 @@
                         },
                         "name": {
                           "type": "string"
+                        },
+                        "key": {
+                          "type": "string",
+                          "nullable": true
                         }
                       },
                       "required": [
                         "id",
-                        "name"
+                        "name",
+                        "key"
                       ]
                     }
                   },
@@ -8334,67 +9113,10 @@
                     "id",
                     "title",
                     "imageUrl",
+                    "boxartUrl",
+                    "bannerUrl",
                     "system"
                   ]
-                },
-                "cpu": {
-                  "type": "object",
-                  "properties": {
-                    "id": {
-                      "type": "string",
-                      "format": "uuid",
-                      "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$"
-                    },
-                    "modelName": {
-                      "type": "string"
-                    },
-                    "brand": {
-                      "type": "object",
-                      "properties": {
-                        "name": {
-                          "type": "string"
-                        }
-                      },
-                      "required": [
-                        "name"
-                      ]
-                    }
-                  },
-                  "required": [
-                    "id",
-                    "modelName",
-                    "brand"
-                  ]
-                },
-                "gpu": {
-                  "type": "object",
-                  "properties": {
-                    "id": {
-                      "type": "string",
-                      "format": "uuid",
-                      "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$"
-                    },
-                    "modelName": {
-                      "type": "string"
-                    },
-                    "brand": {
-                      "type": "object",
-                      "properties": {
-                        "name": {
-                          "type": "string"
-                        }
-                      },
-                      "required": [
-                        "name"
-                      ]
-                    }
-                  },
-                  "required": [
-                    "id",
-                    "modelName",
-                    "brand"
-                  ],
-                  "nullable": true
                 },
                 "emulator": {
                   "type": "object",
@@ -8433,12 +9155,17 @@
                       "type": "integer",
                       "minimum": -9007199254740991,
                       "maximum": 9007199254740991
+                    },
+                    "description": {
+                      "type": "string",
+                      "nullable": true
                     }
                   },
                   "required": [
                     "id",
                     "label",
-                    "rank"
+                    "rank",
+                    "description"
                   ]
                 },
                 "author": {
@@ -8469,37 +9196,399 @@
                   ],
                   "nullable": true
                 },
+                "developerVerifications": {
+                  "type": "array",
+                  "items": {
+                    "type": "object",
+                    "properties": {
+                      "id": {
+                        "type": "string",
+                        "format": "uuid",
+                        "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$"
+                      },
+                      "verifiedAt": {
+                        "type": "string",
+                        "format": "date-time"
+                      },
+                      "developer": {
+                        "type": "object",
+                        "properties": {
+                          "id": {
+                            "type": "string",
+                            "format": "uuid",
+                            "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$"
+                          },
+                          "name": {
+                            "type": "string",
+                            "nullable": true
+                          }
+                        },
+                        "required": [
+                          "id",
+                          "name"
+                        ]
+                      }
+                    },
+                    "required": [
+                      "id",
+                      "verifiedAt",
+                      "developer"
+                    ]
+                  }
+                },
+                "_count": {
+                  "type": "object",
+                  "properties": {
+                    "comments": {
+                      "type": "integer",
+                      "minimum": 0,
+                      "maximum": 9007199254740991
+                    }
+                  },
+                  "required": [
+                    "comments"
+                  ]
+                },
+                "upVotes": {
+                  "type": "integer",
+                  "minimum": 0,
+                  "maximum": 9007199254740991
+                },
+                "downVotes": {
+                  "type": "integer",
+                  "minimum": 0,
+                  "maximum": 9007199254740991
+                },
+                "totalVotes": {
+                  "type": "integer",
+                  "minimum": 0,
+                  "maximum": 9007199254740991
+                },
+                "successRate": {
+                  "type": "number"
+                },
                 "userVote": {
                   "type": "boolean",
                   "nullable": true
                 },
                 "isVerifiedDeveloper": {
                   "type": "boolean"
+                },
+                "cpuId": {
+                  "type": "string",
+                  "format": "uuid",
+                  "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$"
+                },
+                "gpuId": {
+                  "type": "string",
+                  "format": "uuid",
+                  "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$",
+                  "nullable": true
+                },
+                "memorySize": {
+                  "type": "integer",
+                  "minimum": -9007199254740991,
+                  "maximum": 9007199254740991
+                },
+                "os": {
+                  "type": "string",
+                  "enum": [
+                    "WINDOWS",
+                    "LINUX",
+                    "MACOS",
+                    "FREEBSD",
+                    "OTHER"
+                  ]
+                },
+                "osVersion": {
+                  "type": "string"
+                },
+                "cpu": {
+                  "type": "object",
+                  "properties": {
+                    "id": {
+                      "type": "string",
+                      "format": "uuid",
+                      "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$"
+                    },
+                    "modelName": {
+                      "type": "string"
+                    },
+                    "brand": {
+                      "type": "object",
+                      "properties": {
+                        "id": {
+                          "type": "string",
+                          "format": "uuid",
+                          "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$"
+                        },
+                        "name": {
+                          "type": "string"
+                        }
+                      },
+                      "required": [
+                        "id",
+                        "name"
+                      ]
+                    }
+                  },
+                  "required": [
+                    "id",
+                    "modelName",
+                    "brand"
+                  ]
+                },
+                "gpu": {
+                  "type": "object",
+                  "properties": {
+                    "id": {
+                      "type": "string",
+                      "format": "uuid",
+                      "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$"
+                    },
+                    "modelName": {
+                      "type": "string"
+                    },
+                    "brand": {
+                      "type": "object",
+                      "properties": {
+                        "id": {
+                          "type": "string",
+                          "format": "uuid",
+                          "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$"
+                        },
+                        "name": {
+                          "type": "string"
+                        }
+                      },
+                      "required": [
+                        "id",
+                        "name"
+                      ]
+                    }
+                  },
+                  "required": [
+                    "id",
+                    "modelName",
+                    "brand"
+                  ],
+                  "nullable": true
+                },
+                "notes": {
+                  "type": "string",
+                  "nullable": true
+                },
+                "customFieldValues": {
+                  "type": "array",
+                  "items": {
+                    "type": "object",
+                    "properties": {
+                      "id": {
+                        "type": "string",
+                        "format": "uuid",
+                        "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$"
+                      },
+                      "value": {
+                        "anyOf": [
+                          {
+                            "type": "string",
+                            "nullable": true
+                          },
+                          {
+                            "type": "number"
+                          },
+                          {
+                            "type": "boolean"
+                          },
+                          {
+                            "type": "array",
+                            "items": {}
+                          },
+                          {
+                            "type": "object",
+                            "additionalProperties": {}
+                          }
+                        ]
+                      },
+                      "customFieldDefinition": {
+                        "type": "object",
+                        "properties": {
+                          "id": {
+                            "type": "string",
+                            "format": "uuid",
+                            "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$"
+                          },
+                          "name": {
+                            "type": "string"
+                          },
+                          "label": {
+                            "type": "string"
+                          },
+                          "type": {
+                            "type": "string",
+                            "enum": [
+                              "TEXT",
+                              "TEXTAREA",
+                              "URL",
+                              "BOOLEAN",
+                              "SELECT",
+                              "RANGE"
+                            ]
+                          },
+                          "options": {
+                            "anyOf": [
+                              {
+                                "type": "string",
+                                "nullable": true
+                              },
+                              {
+                                "type": "number"
+                              },
+                              {
+                                "type": "boolean"
+                              },
+                              {
+                                "type": "array",
+                                "items": {}
+                              },
+                              {
+                                "type": "object",
+                                "additionalProperties": {}
+                              }
+                            ]
+                          },
+                          "defaultValue": {
+                            "anyOf": [
+                              {
+                                "type": "string",
+                                "nullable": true
+                              },
+                              {
+                                "type": "number"
+                              },
+                              {
+                                "type": "boolean"
+                              },
+                              {
+                                "type": "array",
+                                "items": {}
+                              },
+                              {
+                                "type": "object",
+                                "additionalProperties": {}
+                              }
+                            ]
+                          },
+                          "rangeUnit": {
+                            "type": "string",
+                            "nullable": true
+                          },
+                          "rangeDecimals": {
+                            "type": "integer",
+                            "minimum": -9007199254740991,
+                            "maximum": 9007199254740991,
+                            "nullable": true
+                          },
+                          "categoryId": {
+                            "type": "string",
+                            "format": "uuid",
+                            "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$",
+                            "nullable": true
+                          },
+                          "categoryOrder": {
+                            "type": "integer",
+                            "minimum": -9007199254740991,
+                            "maximum": 9007199254740991
+                          },
+                          "displayOrder": {
+                            "type": "integer",
+                            "minimum": -9007199254740991,
+                            "maximum": 9007199254740991
+                          },
+                          "category": {
+                            "type": "object",
+                            "properties": {
+                              "id": {
+                                "type": "string",
+                                "format": "uuid",
+                                "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$"
+                              },
+                              "name": {
+                                "type": "string"
+                              },
+                              "displayOrder": {
+                                "type": "integer",
+                                "minimum": -9007199254740991,
+                                "maximum": 9007199254740991
+                              }
+                            },
+                            "required": [
+                              "id",
+                              "name",
+                              "displayOrder"
+                            ],
+                            "nullable": true
+                          }
+                        },
+                        "required": [
+                          "id",
+                          "name",
+                          "label",
+                          "type",
+                          "options",
+                          "defaultValue",
+                          "rangeUnit",
+                          "rangeDecimals",
+                          "categoryId",
+                          "categoryOrder",
+                          "displayOrder",
+                          "category"
+                        ]
+                      }
+                    },
+                    "required": [
+                      "id",
+                      "value",
+                      "customFieldDefinition"
+                    ]
+                  }
+                },
+                "commentCount": {
+                  "type": "integer",
+                  "minimum": 0,
+                  "maximum": 9007199254740991,
+                  "description": "Use _count.comments instead; installed apps still read this"
                 }
               },
               "required": [
                 "id",
                 "gameId",
-                "cpuId",
-                "gpuId",
                 "emulatorId",
-                "os",
-                "osVersion",
-                "memorySize",
-                "notes",
+                "performanceId",
+                "authorId",
+                "status",
                 "createdAt",
-                "upVotes",
-                "downVotes",
-                "totalVotes",
-                "commentCount",
                 "game",
-                "cpu",
-                "gpu",
                 "emulator",
                 "performance",
                 "author",
+                "developerVerifications",
+                "_count",
+                "upVotes",
+                "downVotes",
+                "totalVotes",
+                "successRate",
                 "userVote",
-                "isVerifiedDeveloper"
+                "isVerifiedDeveloper",
+                "cpuId",
+                "gpuId",
+                "memorySize",
+                "os",
+                "osVersion",
+                "cpu",
+                "gpu",
+                "notes",
+                "commentCount"
               ]
             }
           },
@@ -8561,11 +9650,13 @@
         "type": "object",
         "properties": {
           "search": {
+            "description": "Words to find in the game, emulator, hardware or notes",
             "type": "string",
             "maxLength": 100
           },
           "systemIds": {
-            "maxItems": 100,
+            "description": "Filter by system IDs",
+            "maxItems": 500,
             "type": "array",
             "items": {
               "type": "string",
@@ -8574,7 +9665,8 @@
             }
           },
           "emulatorIds": {
-            "maxItems": 100,
+            "description": "Filter by emulator IDs",
+            "maxItems": 500,
             "type": "array",
             "items": {
               "type": "string",
@@ -8583,7 +9675,8 @@
             }
           },
           "cpuIds": {
-            "maxItems": 100,
+            "description": "Filter by CPU IDs",
+            "maxItems": 500,
             "type": "array",
             "items": {
               "type": "string",
@@ -8592,7 +9685,8 @@
             }
           },
           "gpuIds": {
-            "maxItems": 100,
+            "description": "Filter by GPU IDs",
+            "maxItems": 500,
             "type": "array",
             "items": {
               "type": "string",
@@ -8601,7 +9695,8 @@
             }
           },
           "osList": {
-            "maxItems": 100,
+            "description": "Filter by operating systems",
+            "maxItems": 500,
             "type": "array",
             "items": {
               "type": "string",
@@ -8710,31 +9805,10 @@
                   "format": "uuid",
                   "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$"
                 },
-                "cpuId": {
-                  "type": "string",
-                  "format": "uuid",
-                  "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$"
-                },
-                "gpuId": {
-                  "type": "string",
-                  "format": "uuid",
-                  "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$",
-                  "nullable": true
-                },
                 "emulatorId": {
                   "type": "string",
                   "format": "uuid",
                   "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$"
-                },
-                "os": {
-                  "type": "string",
-                  "enum": [
-                    "WINDOWS",
-                    "LINUX",
-                    "MACOS",
-                    "FREEBSD",
-                    "OTHER"
-                  ]
                 },
                 "notes": {
                   "type": "string",
@@ -8758,6 +9832,55 @@
                   "type": "number",
                   "minimum": 0,
                   "maximum": 1
+                },
+                "emulator": {
+                  "type": "object",
+                  "properties": {
+                    "name": {
+                      "type": "string"
+                    }
+                  },
+                  "required": [
+                    "name"
+                  ]
+                },
+                "performance": {
+                  "type": "object",
+                  "properties": {
+                    "label": {
+                      "type": "string"
+                    },
+                    "rank": {
+                      "type": "integer",
+                      "minimum": -9007199254740991,
+                      "maximum": 9007199254740991
+                    }
+                  },
+                  "required": [
+                    "label",
+                    "rank"
+                  ]
+                },
+                "cpuId": {
+                  "type": "string",
+                  "format": "uuid",
+                  "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$"
+                },
+                "gpuId": {
+                  "type": "string",
+                  "format": "uuid",
+                  "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$",
+                  "nullable": true
+                },
+                "os": {
+                  "type": "string",
+                  "enum": [
+                    "WINDOWS",
+                    "LINUX",
+                    "MACOS",
+                    "FREEBSD",
+                    "OTHER"
+                  ]
                 },
                 "cpu": {
                   "type": "object",
@@ -8805,51 +9928,23 @@
                     "brand"
                   ],
                   "nullable": true
-                },
-                "emulator": {
-                  "type": "object",
-                  "properties": {
-                    "name": {
-                      "type": "string"
-                    }
-                  },
-                  "required": [
-                    "name"
-                  ]
-                },
-                "performance": {
-                  "type": "object",
-                  "properties": {
-                    "label": {
-                      "type": "string"
-                    },
-                    "rank": {
-                      "type": "integer",
-                      "minimum": -9007199254740991,
-                      "maximum": 9007199254740991
-                    }
-                  },
-                  "required": [
-                    "label",
-                    "rank"
-                  ]
                 }
               },
               "required": [
                 "id",
-                "cpuId",
-                "gpuId",
                 "emulatorId",
-                "os",
                 "notes",
                 "createdAt",
                 "upVotes",
                 "downVotes",
                 "successRate",
-                "cpu",
-                "gpu",
                 "emulator",
-                "performance"
+                "performance",
+                "cpuId",
+                "gpuId",
+                "os",
+                "cpu",
+                "gpu"
               ]
             }
           },
@@ -8866,6 +9961,16 @@
       "OwnPcReportsPageSchema": {
         "type": "object",
         "properties": {
+          "nextCursor": {
+            "type": "string",
+            "nullable": true
+          },
+          "total": {
+            "type": "integer",
+            "minimum": 0,
+            "maximum": 9007199254740991,
+            "description": "Reports on all pages together"
+          },
           "items": {
             "type": "array",
             "items": {
@@ -9109,15 +10214,12 @@
                 "memorySize"
               ]
             }
-          },
-          "nextCursor": {
-            "type": "string",
-            "nullable": true
           }
         },
         "required": [
-          "items",
-          "nextCursor"
+          "nextCursor",
+          "total",
+          "items"
         ]
       },
       "VotePcReportSchema": {
@@ -9150,7 +10252,7 @@
           "pcListingId"
         ]
       },
-      "MobilePcReportCommentThreadSchema": {
+      "PcFlatCommentThreadSchema": {
         "type": "object",
         "properties": {
           "comments": {
@@ -9166,11 +10268,6 @@
                 "content": {
                   "type": "string"
                 },
-                "pcListingId": {
-                  "type": "string",
-                  "format": "uuid",
-                  "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$"
-                },
                 "parentId": {
                   "type": "string",
                   "format": "uuid",
@@ -9185,22 +10282,18 @@
                   "type": "string",
                   "format": "date-time"
                 },
+                "isEdited": {
+                  "type": "boolean"
+                },
                 "deletedAt": {
                   "type": "string",
                   "format": "date-time",
                   "nullable": true
                 },
-                "isEdited": {
-                  "type": "boolean"
-                },
                 "score": {
                   "type": "integer",
                   "minimum": -9007199254740991,
                   "maximum": 9007199254740991
-                },
-                "userVote": {
-                  "type": "boolean",
-                  "nullable": true
                 },
                 "user": {
                   "type": "object",
@@ -9236,20 +10329,29 @@
                     "profileImage",
                     "role"
                   ]
+                },
+                "pcListingId": {
+                  "type": "string",
+                  "format": "uuid",
+                  "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$"
+                },
+                "userVote": {
+                  "type": "boolean",
+                  "nullable": true
                 }
               },
               "required": [
                 "id",
                 "content",
-                "pcListingId",
                 "parentId",
                 "createdAt",
                 "updatedAt",
-                "deletedAt",
                 "isEdited",
+                "deletedAt",
                 "score",
-                "userVote",
-                "user"
+                "user",
+                "pcListingId",
+                "userVote"
               ]
             }
           },
@@ -9280,11 +10382,6 @@
                   "content": {
                     "type": "string"
                   },
-                  "pcListingId": {
-                    "type": "string",
-                    "format": "uuid",
-                    "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$"
-                  },
                   "parentId": {
                     "type": "string",
                     "format": "uuid",
@@ -9299,22 +10396,18 @@
                     "type": "string",
                     "format": "date-time"
                   },
+                  "isEdited": {
+                    "type": "boolean"
+                  },
                   "deletedAt": {
                     "type": "string",
                     "format": "date-time",
                     "nullable": true
                   },
-                  "isEdited": {
-                    "type": "boolean"
-                  },
                   "score": {
                     "type": "integer",
                     "minimum": -9007199254740991,
                     "maximum": 9007199254740991
-                  },
-                  "userVote": {
-                    "type": "boolean",
-                    "nullable": true
                   },
                   "user": {
                     "type": "object",
@@ -9350,20 +10443,29 @@
                       "profileImage",
                       "role"
                     ]
+                  },
+                  "pcListingId": {
+                    "type": "string",
+                    "format": "uuid",
+                    "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$"
+                  },
+                  "userVote": {
+                    "type": "boolean",
+                    "nullable": true
                   }
                 },
                 "required": [
                   "id",
                   "content",
-                  "pcListingId",
                   "parentId",
                   "createdAt",
                   "updatedAt",
-                  "deletedAt",
                   "isEdited",
+                  "deletedAt",
                   "score",
-                  "userVote",
-                  "user"
+                  "user",
+                  "pcListingId",
+                  "userVote"
                 ]
               },
               "isReply": {
@@ -9441,7 +10543,7 @@
           "content"
         ]
       },
-      "MobilePcReportCommentChangeSchema": {
+      "PcReportCommentSchema": {
         "type": "object",
         "properties": {
           "id": {
@@ -9451,11 +10553,6 @@
           },
           "content": {
             "type": "string"
-          },
-          "pcListingId": {
-            "type": "string",
-            "format": "uuid",
-            "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$"
           },
           "parentId": {
             "type": "string",
@@ -9471,13 +10568,13 @@
             "type": "string",
             "format": "date-time"
           },
+          "isEdited": {
+            "type": "boolean"
+          },
           "deletedAt": {
             "type": "string",
             "format": "date-time",
             "nullable": true
-          },
-          "isEdited": {
-            "type": "boolean"
           },
           "score": {
             "type": "integer",
@@ -9518,22 +10615,27 @@
               "profileImage",
               "role"
             ]
+          },
+          "pcListingId": {
+            "type": "string",
+            "format": "uuid",
+            "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$"
           }
         },
         "required": [
           "id",
           "content",
-          "pcListingId",
           "parentId",
           "createdAt",
           "updatedAt",
-          "deletedAt",
           "isEdited",
+          "deletedAt",
           "score",
-          "user"
+          "user",
+          "pcListingId"
         ]
       },
-      "CreatePcListingSchema": {
+      "CreatePcReportSchema": {
         "type": "object",
         "properties": {
           "gameId": {
@@ -9553,7 +10655,8 @@
           },
           "notes": {
             "type": "string",
-            "maxLength": 5000
+            "maxLength": 5000,
+            "nullable": true
           },
           "customFieldValues": {
             "type": "array",
@@ -9595,7 +10698,8 @@
               "required": [
                 "customFieldDefinitionId"
               ]
-            }
+            },
+            "nullable": true
           },
           "cpuId": {
             "type": "string",
@@ -9605,7 +10709,8 @@
           "gpuId": {
             "type": "string",
             "format": "uuid",
-            "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$"
+            "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$",
+            "nullable": true
           },
           "memorySize": {
             "type": "integer",
@@ -9695,7 +10800,8 @@
               "required": [
                 "customFieldDefinitionId"
               ]
-            }
+            },
+            "nullable": true
           },
           "memorySize": {
             "type": "integer",
@@ -14268,6 +15374,10 @@
       "description": "General related endpoints"
     },
     {
+      "name": "githubReleases",
+      "description": "GithubReleases related endpoints"
+    },
+    {
       "name": "gpus",
       "description": "Gpus related endpoints"
     },
@@ -14970,7 +16080,7 @@
           {
             "name": "input",
             "in": "query",
-            "required": false,
+            "required": true,
             "schema": {
               "type": "string",
               "description": "SuperJSON wrapped input object"
@@ -17428,7 +18538,7 @@
           {
             "name": "input",
             "in": "query",
-            "required": false,
+            "required": true,
             "schema": {
               "type": "string",
               "description": "SuperJSON wrapped input object"
@@ -18358,6 +19468,333 @@
                             "code": "BAD_REQUEST",
                             "httpStatus": 400,
                             "path": "games.filterCounts",
+                            "zodError": {
+                              "formErrors": [
+                                "Required"
+                              ],
+                              "fieldErrors": {}
+                            }
+                          }
+                        }
+                      }
+                    }
+                  }
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Unauthorized - Authentication required",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/TRPCError"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Forbidden - Insufficient permissions",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/TRPCError"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Not Found - Resource not found",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/TRPCError"
+                }
+              }
+            }
+          },
+          "500": {
+            "description": "Internal Server Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/TRPCError"
+                }
+              }
+            }
+          }
+        },
+        "security": []
+      }
+    },
+    "/games.titles": {
+      "get": {
+        "summary": "The titles of all games of the systems, so that an app can match a user's files without sending their names",
+        "description": "The titles of all games of the systems, so that an app can match a user's files without sending their names",
+        "tags": [
+          "games"
+        ],
+        "parameters": [
+          {
+            "name": "input",
+            "in": "query",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "description": "SuperJSON wrapped input object"
+            },
+            "description": "SuperJSON wrapped input matching GetGameTitlesSchema schema. See components/schemas/GetGameTitlesSchema for structure.",
+            "example": "{\"json\":{\"systemIds\":[\"00000000-0000-4000-8000-000000000011\",\"00000000-0000-4000-8000-000000000012\"]}}"
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful tRPC response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "result": {
+                      "type": "object",
+                      "description": "tRPC result wrapper containing the actual response data",
+                      "properties": {
+                        "data": {
+                          "type": "object",
+                          "properties": {
+                            "json": {
+                              "$ref": "#/components/schemas/GameTitlesSchema"
+                            },
+                            "meta": {
+                              "type": "object",
+                              "description": "Names the fields that hold a date or another type JSON does not have"
+                            }
+                          },
+                          "required": [
+                            "json"
+                          ]
+                        }
+                      }
+                    }
+                  },
+                  "required": [
+                    "result"
+                  ]
+                },
+                "examples": {
+                  "success": {
+                    "summary": "Successful response",
+                    "value": {
+                      "result": {
+                        "data": {
+                          "json": {
+                            "games": [
+                              {
+                                "id": "00000000-0000-4000-8000-000000000001",
+                                "systemId": "00000000-0000-4000-8000-000000000001",
+                                "title": "example",
+                                "coverUrl": null,
+                                "reportCount": 1
+                              }
+                            ]
+                          }
+                        }
+                      }
+                    }
+                  }
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Bad Request - Invalid input parameters or malformed JSON",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/TRPCError"
+                },
+                "examples": {
+                  "invalidInput": {
+                    "summary": "Invalid input example",
+                    "value": {
+                      "error": {
+                        "json": {
+                          "message": "Input validation failed",
+                          "code": -32600,
+                          "data": {
+                            "code": "BAD_REQUEST",
+                            "httpStatus": 400,
+                            "path": "games.titles",
+                            "zodError": {
+                              "formErrors": [
+                                "Required"
+                              ],
+                              "fieldErrors": {}
+                            }
+                          }
+                        }
+                      }
+                    }
+                  }
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Unauthorized - Authentication required",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/TRPCError"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Forbidden - Insufficient permissions",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/TRPCError"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Not Found - Resource not found",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/TRPCError"
+                }
+              }
+            }
+          },
+          "500": {
+            "description": "Internal Server Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/TRPCError"
+                }
+              }
+            }
+          }
+        },
+        "security": []
+      },
+      "post": {
+        "summary": "The titles of all games of the systems, so that an app can match a user's files without sending their names (long input)",
+        "description": "The titles of all games of the systems, so that an app can match a user's files without sending their names",
+        "tags": [
+          "games"
+        ],
+        "parameters": [],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "properties": {
+                  "json": {
+                    "$ref": "#/components/schemas/GetGameTitlesSchema"
+                  }
+                },
+                "required": [
+                  "json"
+                ]
+              },
+              "example": {
+                "json": {
+                  "systemIds": [
+                    "00000000-0000-4000-8000-000000000011",
+                    "00000000-0000-4000-8000-000000000012"
+                  ]
+                }
+              }
+            }
+          },
+          "description": "The same input as the GET request, for lists that are too long for an address."
+        },
+        "responses": {
+          "200": {
+            "description": "Successful tRPC response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "result": {
+                      "type": "object",
+                      "description": "tRPC result wrapper containing the actual response data",
+                      "properties": {
+                        "data": {
+                          "type": "object",
+                          "properties": {
+                            "json": {
+                              "$ref": "#/components/schemas/GameTitlesSchema"
+                            },
+                            "meta": {
+                              "type": "object",
+                              "description": "Names the fields that hold a date or another type JSON does not have"
+                            }
+                          },
+                          "required": [
+                            "json"
+                          ]
+                        }
+                      }
+                    }
+                  },
+                  "required": [
+                    "result"
+                  ]
+                },
+                "examples": {
+                  "success": {
+                    "summary": "Successful response",
+                    "value": {
+                      "result": {
+                        "data": {
+                          "json": {
+                            "games": [
+                              {
+                                "id": "00000000-0000-4000-8000-000000000001",
+                                "systemId": "00000000-0000-4000-8000-000000000001",
+                                "title": "example",
+                                "coverUrl": null,
+                                "reportCount": 1
+                              }
+                            ]
+                          }
+                        }
+                      }
+                    }
+                  }
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Bad Request - Invalid input parameters or malformed JSON",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/TRPCError"
+                },
+                "examples": {
+                  "invalidInput": {
+                    "summary": "Invalid input example",
+                    "value": {
+                      "error": {
+                        "json": {
+                          "message": "Input validation failed",
+                          "code": -32600,
+                          "data": {
+                            "code": "BAD_REQUEST",
+                            "httpStatus": 400,
+                            "path": "games.titles",
                             "zodError": {
                               "formErrors": [
                                 "Required"
@@ -22113,6 +23550,158 @@
         "security": []
       }
     },
+    "/githubReleases.get": {
+      "get": {
+        "summary": "Published releases of a supported emulator or driver project: one page, the latest stable release or one tag.",
+        "description": "Published releases of a supported emulator or driver project: one page, the latest stable release or one tag.",
+        "tags": [
+          "githubReleases"
+        ],
+        "parameters": [
+          {
+            "name": "input",
+            "in": "query",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "description": "SuperJSON wrapped input object"
+            },
+            "description": "SuperJSON wrapped input matching GitHubReleaseQuerySchema schema. See components/schemas/GitHubReleaseQuerySchema for structure.",
+            "example": "{\"json\":{\"kind\":\"page\",\"repo\":\"flyinghead/flycast\",\"page\":1}}"
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful tRPC response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "result": {
+                      "type": "object",
+                      "description": "tRPC result wrapper containing the actual response data",
+                      "properties": {
+                        "data": {
+                          "type": "object",
+                          "properties": {
+                            "json": {
+                              "$ref": "#/components/schemas/GitHubReleaseResultSchema"
+                            },
+                            "meta": {
+                              "type": "object",
+                              "description": "Names the fields that hold a date or another type JSON does not have"
+                            }
+                          },
+                          "required": [
+                            "json"
+                          ]
+                        }
+                      }
+                    }
+                  },
+                  "required": [
+                    "result"
+                  ]
+                },
+                "examples": {
+                  "success": {
+                    "summary": "Successful response",
+                    "value": {
+                      "result": {
+                        "data": {
+                          "json": {
+                            "checkedAt": "2026-01-01T00:00:00Z",
+                            "kind": "page",
+                            "releases": [],
+                            "more": false
+                          }
+                        }
+                      }
+                    }
+                  }
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Bad Request - Invalid input parameters or malformed JSON",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/TRPCError"
+                },
+                "examples": {
+                  "invalidInput": {
+                    "summary": "Invalid input example",
+                    "value": {
+                      "error": {
+                        "json": {
+                          "message": "Input validation failed",
+                          "code": -32600,
+                          "data": {
+                            "code": "BAD_REQUEST",
+                            "httpStatus": 400,
+                            "path": "githubReleases.get",
+                            "zodError": {
+                              "formErrors": [
+                                "Required"
+                              ],
+                              "fieldErrors": {}
+                            }
+                          }
+                        }
+                      }
+                    }
+                  }
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Unauthorized - Authentication required",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/TRPCError"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Forbidden - Insufficient permissions",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/TRPCError"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Not Found - Resource not found",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/TRPCError"
+                }
+              }
+            }
+          },
+          "500": {
+            "description": "Internal Server Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/TRPCError"
+                }
+              }
+            }
+          }
+        },
+        "security": []
+      }
+    },
     "/gpus.get": {
       "get": {
         "summary": "Get GPUs with search, filtering, and pagination.",
@@ -22904,7 +24493,8 @@
     },
     "/listings.get": {
       "get": {
-        "summary": "get - listings",
+        "summary": "Get approved Handheld reports with optional filters and order.",
+        "description": "Get approved Handheld reports with optional filters and order.",
         "tags": [
           "listings"
         ],
@@ -22917,7 +24507,7 @@
               "type": "string",
               "description": "SuperJSON wrapped input object"
             },
-            "description": "SuperJSON wrapped input matching GetListingsSchema schema. See components/schemas/GetListingsSchema for structure.",
+            "description": "SuperJSON wrapped input matching GetMobileHandheldReportsSchema schema. See components/schemas/GetMobileHandheldReportsSchema for structure.",
             "example": "{\"json\":{\"limit\":10,\"search\":\"mario\"}}"
           }
         ],
@@ -23131,7 +24721,8 @@
         "security": []
       },
       "post": {
-        "summary": "get - listings (long input)",
+        "summary": "Get approved Handheld reports with optional filters and order. (long input)",
+        "description": "Get approved Handheld reports with optional filters and order.",
         "tags": [
           "listings"
         ],
@@ -23144,7 +24735,7 @@
                 "type": "object",
                 "properties": {
                   "json": {
-                    "$ref": "#/components/schemas/GetListingsSchema"
+                    "$ref": "#/components/schemas/GetMobileHandheldReportsSchema"
                   }
                 },
                 "required": [
@@ -23789,7 +25380,7 @@
               "type": "string",
               "description": "SuperJSON wrapped input object"
             },
-            "description": "SuperJSON wrapped input matching GetListingsSchema schema. See components/schemas/GetListingsSchema for structure.",
+            "description": "SuperJSON wrapped input matching GetMobileHandheldReportsSchema schema. See components/schemas/GetMobileHandheldReportsSchema for structure.",
             "example": "{\"json\":{\"limit\":10,\"search\":\"mario\"}}"
           }
         ],
@@ -24017,7 +25608,7 @@
                 "type": "object",
                 "properties": {
                   "json": {
-                    "$ref": "#/components/schemas/GetListingsSchema"
+                    "$ref": "#/components/schemas/GetMobileHandheldReportsSchema"
                   }
                 },
                 "required": [
@@ -24767,25 +26358,25 @@
                             "items": [
                               {
                                 "id": "00000000-0000-4000-8000-000000000001",
-                                "deviceId": "00000000-0000-4000-8000-000000000001",
                                 "emulatorId": "00000000-0000-4000-8000-000000000001",
                                 "notes": null,
                                 "createdAt": "2026-01-31T12:00:00.000Z",
                                 "upVotes": 1,
                                 "downVotes": 1,
                                 "successRate": 1,
-                                "device": {
-                                  "modelName": "example",
-                                  "brand": {
-                                    "name": "example"
-                                  }
-                                },
                                 "emulator": {
                                   "name": "example"
                                 },
                                 "performance": {
                                   "label": "example",
                                   "rank": 1
+                                },
+                                "deviceId": "00000000-0000-4000-8000-000000000001",
+                                "device": {
+                                  "modelName": "example",
+                                  "brand": {
+                                    "name": "example"
+                                  }
                                 }
                               }
                             ],
@@ -25377,8 +26968,8 @@
     },
     "/listings.mine": {
       "get": {
-        "summary": "Get a page of the signed-in user's own Handheld reports in every status, newest first. Pass the returned nextCursor to read the next page.",
-        "description": "Get a page of the signed-in user's own Handheld reports in every status, newest first. Pass the returned nextCursor to read the next page.",
+        "summary": "Get a page of the signed-in user's own Handheld reports in every status, by date. Pass the returned nextCursor with the same sortDirection to read the next page.",
+        "description": "Get a page of the signed-in user's own Handheld reports in every status, by date. Pass the returned nextCursor with the same sortDirection to read the next page.",
         "tags": [
           "listings"
         ],
@@ -25436,6 +27027,8 @@
                       "result": {
                         "data": {
                           "json": {
+                            "nextCursor": null,
+                            "total": 1,
                             "items": [
                               {
                                 "id": "00000000-0000-4000-8000-000000000001",
@@ -25479,8 +27072,7 @@
                                   }
                                 }
                               }
-                            ],
-                            "nextCursor": null
+                            ]
                           }
                         }
                       }
@@ -25587,7 +27179,7 @@
                 "type": "object",
                 "properties": {
                   "json": {
-                    "$ref": "#/components/schemas/CreateListingSchema"
+                    "$ref": "#/components/schemas/CreateHandheldReportSchema"
                   }
                 },
                 "required": [
@@ -25604,7 +27196,7 @@
               }
             }
           },
-          "description": "SuperJSON wrapped input matching CreateListingSchema schema."
+          "description": "SuperJSON wrapped input matching CreateHandheldReportSchema schema."
         },
         "responses": {
           "200": {
@@ -26617,7 +28209,7 @@
                           "type": "object",
                           "properties": {
                             "json": {
-                              "$ref": "#/components/schemas/FlatCommentThreadSchema"
+                              "$ref": "#/components/schemas/HandheldFlatCommentThreadSchema"
                             },
                             "meta": {
                               "type": "object",
@@ -26658,6 +28250,7 @@
                                   "profileImage": null,
                                   "role": "USER"
                                 },
+                                "listingId": "00000000-0000-4000-8000-000000000001",
                                 "userVote": null
                               }
                             ],
@@ -26680,6 +28273,7 @@
                                   "profileImage": null,
                                   "role": "USER"
                                 },
+                                "listingId": "00000000-0000-4000-8000-000000000001",
                                 "userVote": null
                               },
                               "isReply": false,
@@ -26825,7 +28419,7 @@
                           "type": "object",
                           "properties": {
                             "json": {
-                              "$ref": "#/components/schemas/MobileListingCommentSchema"
+                              "$ref": "#/components/schemas/HandheldReportCommentSchema"
                             },
                             "meta": {
                               "type": "object",
@@ -26852,18 +28446,19 @@
                           "json": {
                             "id": "00000000-0000-4000-8000-000000000001",
                             "content": "example",
-                            "listingId": "00000000-0000-4000-8000-000000000001",
                             "parentId": "00000000-0000-4000-8000-000000000001",
                             "createdAt": "2026-01-31T12:00:00.000Z",
                             "updatedAt": "2026-01-31T12:00:00.000Z",
-                            "deletedAt": "2026-01-31T12:00:00.000Z",
                             "isEdited": false,
+                            "deletedAt": "2026-01-31T12:00:00.000Z",
                             "score": 1,
                             "user": {
                               "id": "00000000-0000-4000-8000-000000000001",
                               "name": null,
-                              "profileImage": null
-                            }
+                              "profileImage": null,
+                              "role": "USER"
+                            },
+                            "listingId": "00000000-0000-4000-8000-000000000001"
                           }
                         }
                       }
@@ -27003,7 +28598,7 @@
                           "type": "object",
                           "properties": {
                             "json": {
-                              "$ref": "#/components/schemas/MobileListingCommentSchema"
+                              "$ref": "#/components/schemas/HandheldReportCommentSchema"
                             },
                             "meta": {
                               "type": "object",
@@ -27030,18 +28625,19 @@
                           "json": {
                             "id": "00000000-0000-4000-8000-000000000001",
                             "content": "example",
-                            "listingId": "00000000-0000-4000-8000-000000000001",
                             "parentId": "00000000-0000-4000-8000-000000000001",
                             "createdAt": "2026-01-31T12:00:00.000Z",
                             "updatedAt": "2026-01-31T12:00:00.000Z",
-                            "deletedAt": "2026-01-31T12:00:00.000Z",
                             "isEdited": false,
+                            "deletedAt": "2026-01-31T12:00:00.000Z",
                             "score": 1,
                             "user": {
                               "id": "00000000-0000-4000-8000-000000000001",
                               "name": null,
-                              "profileImage": null
-                            }
+                              "profileImage": null,
+                              "role": "USER"
+                            },
+                            "listingId": "00000000-0000-4000-8000-000000000001"
                           }
                         }
                       }
@@ -28969,8 +30565,8 @@
     },
     "/pcListings.get": {
       "get": {
-        "summary": "Get approved PC reports, newest first, with optional filters.",
-        "description": "Get approved PC reports, newest first, with optional filters.",
+        "summary": "Get approved PC reports with optional filters and order.",
+        "description": "Get approved PC reports with optional filters and order.",
         "tags": [
           "pcListings"
         ],
@@ -29003,7 +30599,7 @@
                           "type": "object",
                           "properties": {
                             "json": {
-                              "$ref": "#/components/schemas/MobilePcReportsPageSchema"
+                              "$ref": "#/components/schemas/MobilePcReportListSchema"
                             },
                             "meta": {
                               "type": "object",
@@ -29032,39 +30628,21 @@
                               {
                                 "id": "00000000-0000-4000-8000-000000000001",
                                 "gameId": "00000000-0000-4000-8000-000000000001",
-                                "cpuId": "00000000-0000-4000-8000-000000000001",
-                                "gpuId": "00000000-0000-4000-8000-000000000001",
                                 "emulatorId": "00000000-0000-4000-8000-000000000001",
-                                "os": "WINDOWS",
-                                "osVersion": "example",
-                                "memorySize": 1,
-                                "notes": null,
+                                "performanceId": 1,
+                                "authorId": "00000000-0000-4000-8000-000000000001",
+                                "status": "PENDING",
                                 "createdAt": "2026-01-31T12:00:00.000Z",
-                                "upVotes": 1,
-                                "downVotes": 1,
-                                "totalVotes": 1,
-                                "commentCount": 1,
                                 "game": {
                                   "id": "00000000-0000-4000-8000-000000000001",
                                   "title": "example",
                                   "imageUrl": null,
+                                  "boxartUrl": null,
+                                  "bannerUrl": null,
                                   "system": {
                                     "id": "00000000-0000-4000-8000-000000000001",
-                                    "name": "example"
-                                  }
-                                },
-                                "cpu": {
-                                  "id": "00000000-0000-4000-8000-000000000001",
-                                  "modelName": "example",
-                                  "brand": {
-                                    "name": "example"
-                                  }
-                                },
-                                "gpu": {
-                                  "id": "00000000-0000-4000-8000-000000000001",
-                                  "modelName": "example",
-                                  "brand": {
-                                    "name": "example"
+                                    "name": "example",
+                                    "key": null
                                   }
                                 },
                                 "emulator": {
@@ -29075,7 +30653,8 @@
                                 "performance": {
                                   "id": 1,
                                   "label": "example",
-                                  "rank": 1
+                                  "rank": 1,
+                                  "description": null
                                 },
                                 "author": {
                                   "id": "00000000-0000-4000-8000-000000000001",
@@ -29083,8 +30662,48 @@
                                   "profileImage": null,
                                   "isBanned": false
                                 },
+                                "developerVerifications": [
+                                  {
+                                    "id": "00000000-0000-4000-8000-000000000001",
+                                    "verifiedAt": "2026-01-31T12:00:00.000Z",
+                                    "developer": {
+                                      "id": "00000000-0000-4000-8000-000000000001",
+                                      "name": null
+                                    }
+                                  }
+                                ],
+                                "_count": {
+                                  "comments": 1
+                                },
+                                "upVotes": 1,
+                                "downVotes": 1,
+                                "totalVotes": 1,
+                                "successRate": 1,
                                 "userVote": null,
-                                "isVerifiedDeveloper": false
+                                "isVerifiedDeveloper": false,
+                                "cpuId": "00000000-0000-4000-8000-000000000001",
+                                "gpuId": "00000000-0000-4000-8000-000000000001",
+                                "memorySize": 1,
+                                "os": "WINDOWS",
+                                "osVersion": "example",
+                                "cpu": {
+                                  "id": "00000000-0000-4000-8000-000000000001",
+                                  "modelName": "example",
+                                  "brand": {
+                                    "id": "00000000-0000-4000-8000-000000000001",
+                                    "name": "example"
+                                  }
+                                },
+                                "gpu": {
+                                  "id": "00000000-0000-4000-8000-000000000001",
+                                  "modelName": "example",
+                                  "brand": {
+                                    "id": "00000000-0000-4000-8000-000000000001",
+                                    "name": "example"
+                                  }
+                                },
+                                "notes": null,
+                                "commentCount": 1
                               }
                             ],
                             "pagination": {
@@ -29183,8 +30802,8 @@
         "security": []
       },
       "post": {
-        "summary": "Get approved PC reports, newest first, with optional filters. (long input)",
-        "description": "Get approved PC reports, newest first, with optional filters.",
+        "summary": "Get approved PC reports with optional filters and order. (long input)",
+        "description": "Get approved PC reports with optional filters and order.",
         "tags": [
           "pcListings"
         ],
@@ -29230,7 +30849,7 @@
                           "type": "object",
                           "properties": {
                             "json": {
-                              "$ref": "#/components/schemas/MobilePcReportsPageSchema"
+                              "$ref": "#/components/schemas/MobilePcReportListSchema"
                             },
                             "meta": {
                               "type": "object",
@@ -29259,39 +30878,21 @@
                               {
                                 "id": "00000000-0000-4000-8000-000000000001",
                                 "gameId": "00000000-0000-4000-8000-000000000001",
-                                "cpuId": "00000000-0000-4000-8000-000000000001",
-                                "gpuId": "00000000-0000-4000-8000-000000000001",
                                 "emulatorId": "00000000-0000-4000-8000-000000000001",
-                                "os": "WINDOWS",
-                                "osVersion": "example",
-                                "memorySize": 1,
-                                "notes": null,
+                                "performanceId": 1,
+                                "authorId": "00000000-0000-4000-8000-000000000001",
+                                "status": "PENDING",
                                 "createdAt": "2026-01-31T12:00:00.000Z",
-                                "upVotes": 1,
-                                "downVotes": 1,
-                                "totalVotes": 1,
-                                "commentCount": 1,
                                 "game": {
                                   "id": "00000000-0000-4000-8000-000000000001",
                                   "title": "example",
                                   "imageUrl": null,
+                                  "boxartUrl": null,
+                                  "bannerUrl": null,
                                   "system": {
                                     "id": "00000000-0000-4000-8000-000000000001",
-                                    "name": "example"
-                                  }
-                                },
-                                "cpu": {
-                                  "id": "00000000-0000-4000-8000-000000000001",
-                                  "modelName": "example",
-                                  "brand": {
-                                    "name": "example"
-                                  }
-                                },
-                                "gpu": {
-                                  "id": "00000000-0000-4000-8000-000000000001",
-                                  "modelName": "example",
-                                  "brand": {
-                                    "name": "example"
+                                    "name": "example",
+                                    "key": null
                                   }
                                 },
                                 "emulator": {
@@ -29302,7 +30903,8 @@
                                 "performance": {
                                   "id": 1,
                                   "label": "example",
-                                  "rank": 1
+                                  "rank": 1,
+                                  "description": null
                                 },
                                 "author": {
                                   "id": "00000000-0000-4000-8000-000000000001",
@@ -29310,8 +30912,48 @@
                                   "profileImage": null,
                                   "isBanned": false
                                 },
+                                "developerVerifications": [
+                                  {
+                                    "id": "00000000-0000-4000-8000-000000000001",
+                                    "verifiedAt": "2026-01-31T12:00:00.000Z",
+                                    "developer": {
+                                      "id": "00000000-0000-4000-8000-000000000001",
+                                      "name": null
+                                    }
+                                  }
+                                ],
+                                "_count": {
+                                  "comments": 1
+                                },
+                                "upVotes": 1,
+                                "downVotes": 1,
+                                "totalVotes": 1,
+                                "successRate": 1,
                                 "userVote": null,
-                                "isVerifiedDeveloper": false
+                                "isVerifiedDeveloper": false,
+                                "cpuId": "00000000-0000-4000-8000-000000000001",
+                                "gpuId": "00000000-0000-4000-8000-000000000001",
+                                "memorySize": 1,
+                                "os": "WINDOWS",
+                                "osVersion": "example",
+                                "cpu": {
+                                  "id": "00000000-0000-4000-8000-000000000001",
+                                  "modelName": "example",
+                                  "brand": {
+                                    "id": "00000000-0000-4000-8000-000000000001",
+                                    "name": "example"
+                                  }
+                                },
+                                "gpu": {
+                                  "id": "00000000-0000-4000-8000-000000000001",
+                                  "modelName": "example",
+                                  "brand": {
+                                    "id": "00000000-0000-4000-8000-000000000001",
+                                    "name": "example"
+                                  }
+                                },
+                                "notes": null,
+                                "commentCount": 1
                               }
                             ],
                             "pagination": {
@@ -29900,15 +31542,22 @@
                             "items": [
                               {
                                 "id": "00000000-0000-4000-8000-000000000001",
-                                "cpuId": "00000000-0000-4000-8000-000000000001",
-                                "gpuId": "00000000-0000-4000-8000-000000000001",
                                 "emulatorId": "00000000-0000-4000-8000-000000000001",
-                                "os": "WINDOWS",
                                 "notes": null,
                                 "createdAt": "2026-01-31T12:00:00.000Z",
                                 "upVotes": 1,
                                 "downVotes": 1,
                                 "successRate": 1,
+                                "emulator": {
+                                  "name": "example"
+                                },
+                                "performance": {
+                                  "label": "example",
+                                  "rank": 1
+                                },
+                                "cpuId": "00000000-0000-4000-8000-000000000001",
+                                "gpuId": "00000000-0000-4000-8000-000000000001",
+                                "os": "WINDOWS",
                                 "cpu": {
                                   "modelName": "example",
                                   "brand": {
@@ -29920,13 +31569,6 @@
                                   "brand": {
                                     "name": "example"
                                   }
-                                },
-                                "emulator": {
-                                  "name": "example"
-                                },
-                                "performance": {
-                                  "label": "example",
-                                  "rank": 1
                                 }
                               }
                             ],
@@ -30020,8 +31662,8 @@
     },
     "/pcListings.mine": {
       "get": {
-        "summary": "Get a page of the signed-in user's own PC reports in every status, newest first. Pass the returned nextCursor to read the next page.",
-        "description": "Get a page of the signed-in user's own PC reports in every status, newest first. Pass the returned nextCursor to read the next page.",
+        "summary": "Get a page of the signed-in user's own PC reports in every status, by date. Pass the returned nextCursor with the same sortDirection to read the next page.",
+        "description": "Get a page of the signed-in user's own PC reports in every status, by date. Pass the returned nextCursor with the same sortDirection to read the next page.",
         "tags": [
           "pcListings"
         ],
@@ -30079,6 +31721,8 @@
                       "result": {
                         "data": {
                           "json": {
+                            "nextCursor": null,
+                            "total": 1,
                             "items": [
                               {
                                 "id": "00000000-0000-4000-8000-000000000001",
@@ -30129,8 +31773,7 @@
                                 "osVersion": "example",
                                 "memorySize": 1
                               }
-                            ],
-                            "nextCursor": null
+                            ]
                           }
                         }
                       }
@@ -30424,7 +32067,7 @@
                           "type": "object",
                           "properties": {
                             "json": {
-                              "$ref": "#/components/schemas/MobilePcReportCommentThreadSchema"
+                              "$ref": "#/components/schemas/PcFlatCommentThreadSchema"
                             },
                             "meta": {
                               "type": "object",
@@ -30453,20 +32096,20 @@
                               {
                                 "id": "00000000-0000-4000-8000-000000000001",
                                 "content": "example",
-                                "pcListingId": "00000000-0000-4000-8000-000000000001",
                                 "parentId": "00000000-0000-4000-8000-000000000001",
                                 "createdAt": "2026-01-31T12:00:00.000Z",
                                 "updatedAt": "2026-01-31T12:00:00.000Z",
-                                "deletedAt": "2026-01-31T12:00:00.000Z",
                                 "isEdited": false,
+                                "deletedAt": "2026-01-31T12:00:00.000Z",
                                 "score": 1,
-                                "userVote": null,
                                 "user": {
                                   "id": "00000000-0000-4000-8000-000000000001",
                                   "name": null,
                                   "profileImage": null,
                                   "role": "USER"
-                                }
+                                },
+                                "pcListingId": "00000000-0000-4000-8000-000000000001",
+                                "userVote": null
                               }
                             ],
                             "_count": {
@@ -30476,20 +32119,20 @@
                               "comment": {
                                 "id": "00000000-0000-4000-8000-000000000001",
                                 "content": "example",
-                                "pcListingId": "00000000-0000-4000-8000-000000000001",
                                 "parentId": "00000000-0000-4000-8000-000000000001",
                                 "createdAt": "2026-01-31T12:00:00.000Z",
                                 "updatedAt": "2026-01-31T12:00:00.000Z",
-                                "deletedAt": "2026-01-31T12:00:00.000Z",
                                 "isEdited": false,
+                                "deletedAt": "2026-01-31T12:00:00.000Z",
                                 "score": 1,
-                                "userVote": null,
                                 "user": {
                                   "id": "00000000-0000-4000-8000-000000000001",
                                   "name": null,
                                   "profileImage": null,
                                   "role": "USER"
-                                }
+                                },
+                                "pcListingId": "00000000-0000-4000-8000-000000000001",
+                                "userVote": null
                               },
                               "isReply": false,
                               "parentId": "00000000-0000-4000-8000-000000000001",
@@ -30634,7 +32277,7 @@
                           "type": "object",
                           "properties": {
                             "json": {
-                              "$ref": "#/components/schemas/MobilePcReportCommentChangeSchema"
+                              "$ref": "#/components/schemas/PcReportCommentSchema"
                             },
                             "meta": {
                               "type": "object",
@@ -30661,19 +32304,19 @@
                           "json": {
                             "id": "00000000-0000-4000-8000-000000000001",
                             "content": "example",
-                            "pcListingId": "00000000-0000-4000-8000-000000000001",
                             "parentId": "00000000-0000-4000-8000-000000000001",
                             "createdAt": "2026-01-31T12:00:00.000Z",
                             "updatedAt": "2026-01-31T12:00:00.000Z",
-                            "deletedAt": "2026-01-31T12:00:00.000Z",
                             "isEdited": false,
+                            "deletedAt": "2026-01-31T12:00:00.000Z",
                             "score": 1,
                             "user": {
                               "id": "00000000-0000-4000-8000-000000000001",
                               "name": null,
                               "profileImage": null,
                               "role": "USER"
-                            }
+                            },
+                            "pcListingId": "00000000-0000-4000-8000-000000000001"
                           }
                         }
                       }
@@ -30813,7 +32456,7 @@
                           "type": "object",
                           "properties": {
                             "json": {
-                              "$ref": "#/components/schemas/MobilePcReportCommentChangeSchema"
+                              "$ref": "#/components/schemas/PcReportCommentSchema"
                             },
                             "meta": {
                               "type": "object",
@@ -30840,19 +32483,19 @@
                           "json": {
                             "id": "00000000-0000-4000-8000-000000000001",
                             "content": "example",
-                            "pcListingId": "00000000-0000-4000-8000-000000000001",
                             "parentId": "00000000-0000-4000-8000-000000000001",
                             "createdAt": "2026-01-31T12:00:00.000Z",
                             "updatedAt": "2026-01-31T12:00:00.000Z",
-                            "deletedAt": "2026-01-31T12:00:00.000Z",
                             "isEdited": false,
+                            "deletedAt": "2026-01-31T12:00:00.000Z",
                             "score": 1,
                             "user": {
                               "id": "00000000-0000-4000-8000-000000000001",
                               "name": null,
                               "profileImage": null,
                               "role": "USER"
-                            }
+                            },
+                            "pcListingId": "00000000-0000-4000-8000-000000000001"
                           }
                         }
                       }
@@ -31291,7 +32934,7 @@
                 "type": "object",
                 "properties": {
                   "json": {
-                    "$ref": "#/components/schemas/CreatePcListingSchema"
+                    "$ref": "#/components/schemas/CreatePcReportSchema"
                   }
                 },
                 "required": [
@@ -31311,7 +32954,7 @@
               }
             }
           },
-          "description": "SuperJSON wrapped input matching CreatePcListingSchema schema."
+          "description": "SuperJSON wrapped input matching CreatePcReportSchema schema."
         },
         "responses": {
           "200": {
@@ -31987,7 +33630,7 @@
           {
             "name": "input",
             "in": "query",
-            "required": false,
+            "required": true,
             "schema": {
               "type": "string",
               "description": "SuperJSON wrapped input object"
@@ -32147,7 +33790,7 @@
           {
             "name": "input",
             "in": "query",
-            "required": false,
+            "required": true,
             "schema": {
               "type": "string",
               "description": "SuperJSON wrapped input object"
@@ -32307,7 +33950,7 @@
           {
             "name": "input",
             "in": "query",
-            "required": false,
+            "required": true,
             "schema": {
               "type": "string",
               "description": "SuperJSON wrapped input object"
@@ -37788,7 +39431,7 @@
           {
             "name": "input",
             "in": "query",
-            "required": false,
+            "required": true,
             "schema": {
               "type": "string",
               "description": "SuperJSON wrapped input object"
@@ -37961,7 +39604,7 @@
           {
             "name": "input",
             "in": "query",
-            "required": false,
+            "required": true,
             "schema": {
               "type": "string",
               "description": "SuperJSON wrapped input object"
