@@ -12050,13 +12050,15 @@
         "properties": {
           "followersCount": {
             "type": "integer",
-            "minimum": -9007199254740991,
-            "maximum": 9007199254740991
+            "minimum": 0,
+            "maximum": 9007199254740991,
+            "nullable": true
           },
           "followingCount": {
             "type": "integer",
-            "minimum": -9007199254740991,
-            "maximum": 9007199254740991
+            "minimum": 0,
+            "maximum": 9007199254740991,
+            "nullable": true
           }
         },
         "required": [
@@ -13109,18 +13111,6 @@
       "SocialProfileSchema": {
         "type": "object",
         "properties": {
-          "canFollow": {
-            "type": "boolean"
-          },
-          "canSendFriendRequest": {
-            "type": "boolean"
-          },
-          "followersVisible": {
-            "type": "boolean"
-          },
-          "followingVisible": {
-            "type": "boolean"
-          },
           "followersCount": {
             "type": "integer",
             "minimum": 0,
@@ -13132,6 +13122,18 @@
             "minimum": 0,
             "maximum": 9007199254740991,
             "nullable": true
+          },
+          "canFollow": {
+            "type": "boolean"
+          },
+          "canSendFriendRequest": {
+            "type": "boolean"
+          },
+          "followersVisible": {
+            "type": "boolean"
+          },
+          "followingVisible": {
+            "type": "boolean"
           },
           "isFollowing": {
             "type": "boolean"
@@ -13204,12 +13206,12 @@
           }
         },
         "required": [
+          "followersCount",
+          "followingCount",
           "canFollow",
           "canSendFriendRequest",
           "followersVisible",
           "followingVisible",
-          "followersCount",
-          "followingCount",
           "isFollowing"
         ]
       },
@@ -39843,12 +39845,12 @@
                       "result": {
                         "data": {
                           "json": {
+                            "followersCount": 1,
+                            "followingCount": null,
                             "canFollow": true,
                             "canSendFriendRequest": true,
                             "followersVisible": true,
                             "followingVisible": false,
-                            "followersCount": 1,
-                            "followingCount": null,
                             "isFollowing": false,
                             "friendStatus": {
                               "status": "none"

@@ -1,5 +1,4 @@
 import { type RoleHolder } from '@/server/auth/actor'
-import { USER_PUBLIC_IDENTITY_SELECT } from '@/server/persistence/user.prisma'
 import { buildShadowBanFilter, escapeLikePattern } from '@/server/utils/query-builders'
 import { excludeUserIds } from '@/server/utils/user-block-filters'
 import { roleIncludesRole } from '@/utils/permission-system'
@@ -20,15 +19,20 @@ export type FollowAccess = {
 export const newestFirst = [{ createdAt: Prisma.SortOrder.desc }, { id: Prisma.SortOrder.desc }]
 export const byName = [{ name: Prisma.SortOrder.asc }, { id: Prisma.SortOrder.asc }]
 
-const identity = { select: USER_PUBLIC_IDENTITY_SELECT }
-export const followerSelect = { follower: identity } satisfies Prisma.UserFollowSelect
-export const followingSelect = { following: identity } satisfies Prisma.UserFollowSelect
-const request = { id: true, createdAt: true } satisfies Prisma.UserRelationshipSelect
-export const receivedSelect = {
-  ...request,
-  sender: identity,
-} satisfies Prisma.UserRelationshipSelect
-export const sentSelect = { ...request, receiver: identity } satisfies Prisma.UserRelationshipSelect
+export function unblockedUserWhere(
+  viewer: RoleHolder | undefined,
+  hiddenUserIds: string[],
+  search?: string,
+): Prisma.UserWhereInput {
+  const hidden = excludeUserIds(hiddenUserIds)
+  return {
+    ...buildShadowBanFilter(viewer?.role, viewer?.id),
+    ...(hidden && { id: hidden }),
+    ...(search && {
+      name: { contains: escapeLikePattern(search), mode: Prisma.QueryMode.insensitive },
+    }),
+  }
+}
 
 export function visibleUserWhere(
   viewer: RoleHolder | undefined,
@@ -36,21 +40,12 @@ export function visibleUserWhere(
   search?: string,
   reciprocal?: 'followersVisible' | 'followingVisible',
 ): Prisma.UserWhereInput {
-  const hidden = excludeUserIds(hiddenUserIds)
-  const where: Prisma.UserWhereInput = {
-    ...buildShadowBanFilter(viewer?.role, viewer?.id),
-    ...(hidden && { id: hidden }),
-    ...(search && {
-      name: { contains: escapeLikePattern(search), mode: Prisma.QueryMode.insensitive },
-    }),
-  }
-  if (!roleIncludesRole(viewer?.role, Role.MODERATOR)) {
-    const settings: Prisma.UserSettingsWhereInput[] = [{ profilePublic: false }]
-    if (reciprocal) settings.push({ [reciprocal]: false })
-    const visible = { NOT: { settings: { OR: settings } } }
-    where.AND = viewer ? { OR: [{ id: viewer.id }, visible] } : visible
-  }
-  return where
+  const where = unblockedUserWhere(viewer, hiddenUserIds, search)
+  if (roleIncludesRole(viewer?.role, Role.MODERATOR)) return where
+  const settings: Prisma.UserSettingsWhereInput[] = [{ profilePublic: false }]
+  if (reciprocal) settings.push({ [reciprocal]: false })
+  const visible = { NOT: { settings: { OR: settings } } }
+  return { ...where, AND: viewer ? { OR: [{ id: viewer.id }, visible] } : visible }
 }
 
 export function followWhere(
@@ -58,7 +53,8 @@ export function followWhere(
   direction: FollowDirection,
   access: FollowAccess,
   search?: string,
-): Prisma.UserFollowWhereInput {
+): Prisma.UserFollowWhereInput | null {
+  if (!(direction === 'followers' ? access.followersVisible : access.followingVisible)) return null
   const { viewer, hiddenUserIds, bypass } = access
   const reciprocal = direction === 'followers' ? 'followingVisible' : 'followersVisible'
   const peer = visibleUserWhere(viewer, hiddenUserIds, search, bypass ? undefined : reciprocal)
@@ -76,8 +72,22 @@ export function followableWhere(viewerId: string, userIds: string[]): Prisma.Use
   }
 }
 
+const accepted = { type: RelationshipType.FRIEND, status: RelationshipStatus.ACCEPTED }
+
+export function friendshipsWhere(
+  userId: string,
+  peer: Prisma.UserWhereInput,
+): Prisma.UserRelationshipWhereInput {
+  return {
+    ...accepted,
+    OR: [
+      { senderId: userId, receiver: peer },
+      { receiverId: userId, sender: peer },
+    ],
+  }
+}
+
 export function friendsWhere(userId: string, peer: Prisma.UserWhereInput): Prisma.UserWhereInput {
-  const accepted = { type: RelationshipType.FRIEND, status: RelationshipStatus.ACCEPTED }
   return {
     AND: [
       peer,

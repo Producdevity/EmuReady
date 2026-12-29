@@ -34,18 +34,18 @@ import {
   UserBadgeItem,
 } from '@/components/ui'
 import { REPORT_KINDS } from '@/data/report-kinds'
+import { useFollowMutations } from '@/features/social/client/hooks/useFollowMutations'
 import { BlockUserButton } from '@/features/user-blocks/client/components/BlockUserButton'
 import { FlagUserButton } from '@/features/users/flag/client/FlagUserButton'
 import useDebouncedValue from '@/hooks/useDebouncedValue'
 import { api } from '@/lib/api'
-import toast from '@/lib/toast'
 import { cn } from '@/lib/utils'
 import { getRoleVariant } from '@/utils/badge-colors'
 import { validateClientData } from '@/utils/client-validation'
 import { formatUserRole } from '@/utils/format'
-import getErrorMessage from '@/utils/getErrorMessage'
 import { roleIncludesRole } from '@/utils/permission-system'
 import { Role } from '@orm'
+import FollowCountButton from './components/FollowCountButton'
 import FollowListModal from './components/FollowListModal'
 import GameFollowListModal from './components/GameFollowListModal'
 import ProfileListingCard from './components/ProfileListingCard'
@@ -148,7 +148,6 @@ function UserDetailsPage() {
     votesSearch: debouncedSearch || undefined,
   })
 
-  const utils = api.useUtils()
   const currentUserQuery = api.users.me.useQuery()
   const canViewBannedUsers = roleIncludesRole(currentUserQuery.data?.role, Role.MODERATOR)
   const isOwnProfile = currentUserQuery.data?.id === userId
@@ -158,7 +157,6 @@ function UserDetailsPage() {
     { userId },
     { enabled: isAuthenticated && !isOwnProfile },
   )
-  const followCountsQuery = api.social.getFollowCounts.useQuery({ userId })
   const gameFollowCountQuery = api.gameFollows.getGameFollowCount.useQuery(
     { userId },
     { enabled: !!userQuery.data },
@@ -168,24 +166,7 @@ function UserDetailsPage() {
     { enabled: !!userQuery.data },
   )
 
-  const followMutation = api.social.follow.useMutation({
-    onSuccess: () => {
-      utils.social.isFollowing.invalidate({ userId }).catch(console.error)
-      utils.social.getFollowCounts.invalidate({ userId }).catch(console.error)
-    },
-    onError: (error) => {
-      toast.error(getErrorMessage(error))
-    },
-  })
-  const unfollowMutation = api.social.unfollow.useMutation({
-    onSuccess: () => {
-      utils.social.isFollowing.invalidate({ userId }).catch(console.error)
-      utils.social.getFollowCounts.invalidate({ userId }).catch(console.error)
-    },
-    onError: (error) => {
-      toast.error(getErrorMessage(error))
-    },
-  })
+  const { follow, unfollow } = useFollowMutations()
 
   const handleTabChange = (tab: ProfileTab) => {
     setActiveTab(tab)
@@ -269,6 +250,7 @@ function UserDetailsPage() {
     return <UserDetailsPageError errorMessage={userQuery.error?.message} />
   }
 
+  const { followers, following } = userQuery.data._count
   const blockedByViewer = userQuery.data.blockedByViewer === true
   const contributionSummary = userQuery.data.contributionSummary
   const voteSummary = userQuery.data.voteSummary
@@ -346,28 +328,22 @@ function UserDetailsPage() {
                       Joined <LocalizedDate date={userQuery.data.createdAt} format="date" />
                     </span>
                   </div>
-                  {followCountsQuery.data && !blockedByViewer && (
+                  {(followers !== null || following !== null) && (
                     <div className="flex items-center gap-4 text-sm text-gray-600 dark:text-gray-400 justify-center lg:justify-start mb-3">
-                      <button
-                        type="button"
-                        onClick={() => setFollowListModal({ open: true, type: 'followers' })}
-                        className="hover:text-blue-600 dark:hover:text-blue-400 transition-colors"
-                      >
-                        <span className="font-semibold text-gray-900 dark:text-white">
-                          {followCountsQuery.data.followersCount}
-                        </span>{' '}
-                        {followCountsQuery.data.followersCount === 1 ? 'follower' : 'followers'}
-                      </button>
-                      <button
-                        type="button"
-                        onClick={() => setFollowListModal({ open: true, type: 'following' })}
-                        className="hover:text-blue-600 dark:hover:text-blue-400 transition-colors"
-                      >
-                        <span className="font-semibold text-gray-900 dark:text-white">
-                          {followCountsQuery.data.followingCount}
-                        </span>{' '}
-                        following
-                      </button>
+                      {followers !== null && (
+                        <FollowCountButton
+                          count={followers}
+                          label={followers === 1 ? 'follower' : 'followers'}
+                          onClick={() => setFollowListModal({ open: true, type: 'followers' })}
+                        />
+                      )}
+                      {following !== null && (
+                        <FollowCountButton
+                          count={following}
+                          label="following"
+                          onClick={() => setFollowListModal({ open: true, type: 'following' })}
+                        />
+                      )}
                     </div>
                   )}
                   {gameFollowCountQuery.data?.visibility === 'visible' &&
@@ -398,8 +374,8 @@ function UserDetailsPage() {
                             variant="outline"
                             size="sm"
                             rounded
-                            onClick={() => unfollowMutation.mutate({ userId })}
-                            disabled={unfollowMutation.isPending}
+                            onClick={() => unfollow.mutate({ userId })}
+                            disabled={unfollow.isPending}
                           >
                             Following
                           </Button>
@@ -408,8 +384,8 @@ function UserDetailsPage() {
                             variant="primary"
                             size="sm"
                             rounded
-                            onClick={() => followMutation.mutate({ userId })}
-                            disabled={followMutation.isPending}
+                            onClick={() => follow.mutate({ userId })}
+                            disabled={follow.isPending}
                           >
                             Follow
                           </Button>

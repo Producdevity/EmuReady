@@ -3,9 +3,9 @@
 import { skipToken } from '@tanstack/react-query'
 import { UserMinus } from 'lucide-react'
 import { Button } from '@/components/ui'
+import { useFollowMutations } from '@/features/social/client/hooks/useFollowMutations'
 import { api } from '@/lib/api'
 import toast from '@/lib/toast'
-import getErrorMessage from '@/utils/getErrorMessage'
 import { SocialConnectionList } from './SocialConnectionList'
 
 interface Props {
@@ -33,7 +33,6 @@ const CONFIG = {
 } as const
 
 function FollowConnectionList(props: Props) {
-  const utils = api.useUtils()
   const queryInput = {
     userId: props.userId,
     page: props.page,
@@ -50,25 +49,8 @@ function FollowConnectionList(props: Props) {
 
   const config = CONFIG[props.variant]
 
-  const removeFollowerMutation = api.social.removeFollower.useMutation({
-    onSuccess: () => {
-      toast.success(config.successMessage)
-      utils.social.getFollowers.invalidate({ userId: props.userId }).catch(console.error)
-      utils.social.getFollowCounts.invalidate({ userId: props.userId }).catch(console.error)
-    },
-    onError: (error) => toast.error(getErrorMessage(error)),
-  })
-
-  const unfollowMutation = api.social.unfollow.useMutation({
-    onSuccess: () => {
-      toast.success(config.successMessage)
-      utils.social.getFollowing.invalidate({ userId: props.userId }).catch(console.error)
-      utils.social.getFollowCounts.invalidate({ userId: props.userId }).catch(console.error)
-    },
-    onError: (error) => toast.error(getErrorMessage(error)),
-  })
-
-  const mutation = props.variant === 'followers' ? removeFollowerMutation : unfollowMutation
+  const { removeFollower, unfollow } = useFollowMutations()
+  const mutation = props.variant === 'followers' ? removeFollower : unfollow
 
   const followersData = followersQuery.data
   const followingData = followingQuery.data
@@ -96,7 +78,12 @@ function FollowConnectionList(props: Props) {
         <Button
           variant="outline"
           size="sm"
-          onClick={() => mutation.mutate({ userId: user.id })}
+          onClick={() =>
+            mutation.mutate(
+              { userId: user.id },
+              { onSuccess: () => toast.success(config.successMessage) },
+            )
+          }
           disabled={mutation.isPending}
           icon={UserMinus}
         >

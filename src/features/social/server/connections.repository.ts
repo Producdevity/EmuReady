@@ -6,27 +6,34 @@ import {
   PrismaRepository,
   type PrismaRepositoryClient,
 } from '@/server/persistence/prisma.repository'
+import {
+  FOLLOWER_SELECT,
+  FOLLOWING_SELECT,
+  RELATIONSHIP_SELECT,
+} from '@/server/persistence/social.prisma'
 import { USER_PUBLIC_IDENTITY_SELECT } from '@/server/persistence/user.prisma'
+import { hiddenList, visibleList } from '@/server/repositories/types'
 import { UserBlockRepository } from '@/server/repositories/user-block.repository'
 import { paginationResult, resolvePagination } from '@/server/utils/pagination'
 import { isUserBanned } from '@/server/utils/query-builders'
 import { roleIncludesRole } from '@/utils/permission-system'
 import { RelationshipStatus, RelationshipType, Role } from '@orm'
+import { type Prisma } from '@orm/client'
 import {
   byName,
+  unblockedUserWhere,
   type FollowAccess,
   type FollowDirection,
-  followerSelect,
   followableWhere,
-  followingSelect,
   followWhere,
+  friendshipsWhere,
   friendsWhere,
   newestFirst,
-  receivedSelect,
   requestsWhere,
-  sentSelect,
-  visibleUserWhere,
 } from './persistence/connections.prisma'
+
+type FollowInput = z.output<typeof GetFollowersSchema>
+type Page = z.output<typeof PeoplePageSchema>
 
 export class ConnectionsRepository extends PrismaRepository {
   private readonly blocks = new UserBlockRepository(this.prisma)
@@ -66,31 +73,54 @@ export class ConnectionsRepository extends PrismaRepository {
     return count > 0
   }
 
-  countFollows(userId: string, direction: FollowDirection, access: FollowAccess) {
-    return this.prisma.userFollow.count({ where: followWhere(userId, direction, access) })
+  async followCounts(userId: string, access: FollowAccess) {
+    const count = (direction: FollowDirection) => {
+      const where = followWhere(userId, direction, access)
+      return where ? this.prisma.userFollow.count({ where }) : null
+    }
+    const [followersCount, followingCount] = await Promise.all([
+      count('followers'),
+      count('following'),
+    ])
+    return { followersCount, followingCount }
   }
 
-  async follows(
-    direction: FollowDirection,
-    input: z.output<typeof GetFollowersSchema>,
+  followers(input: FollowInput, access: FollowAccess) {
+    return this.followPage(input, access, 'followers', FOLLOWER_SELECT)
+  }
+
+  following(input: FollowInput, access: FollowAccess) {
+    return this.followPage(input, access, 'following', FOLLOWING_SELECT)
+  }
+
+  private async followPage<T extends Prisma.UserFollowSelect>(
+    input: FollowInput,
     access: FollowAccess,
+    direction: FollowDirection,
+    select: T,
   ) {
     const where = followWhere(input.userId, direction, access, input.search)
+    if (!where) return hiddenList()
     const page = resolvePagination(input)
-    const query = { where, orderBy: newestFirst, skip: page.skip, take: page.take }
-    const [rows, total] = await Promise.all([
-      direction === 'followers'
-        ? this.prisma.userFollow.findMany({ ...query, select: followerSelect })
-        : this.prisma.userFollow.findMany({ ...query, select: followingSelect }),
+    const [items, total] = await Promise.all([
+      this.prisma.userFollow.findMany({
+        where,
+        orderBy: newestFirst,
+        skip: page.skip,
+        take: page.take,
+        select,
+      }),
       this.prisma.userFollow.count({ where }),
     ])
-    const items = rows.map((row) => ('follower' in row ? row.follower : row.following))
-    return { items, pagination: paginationResult(total, page) }
+    return visibleList(items, paginationResult(total, page))
   }
 
-  async friends(viewer: RoleHolder, input: z.output<typeof PeoplePageSchema>) {
-    const hidden = await this.blocks.hiddenUserIds(viewer.id)
-    const where = friendsWhere(viewer.id, visibleUserWhere(viewer, hidden, input.search))
+  private async unblockedPeer(viewer: RoleHolder, search?: string) {
+    return unblockedUserWhere(viewer, await this.blocks.hiddenUserIds(viewer.id), search)
+  }
+
+  async friends(viewer: RoleHolder, input: Page) {
+    const where = friendsWhere(viewer.id, await this.unblockedPeer(viewer, input.search))
     const page = resolvePagination(input)
     const [items, total] = await Promise.all([
       this.prisma.user.findMany({
@@ -105,22 +135,40 @@ export class ConnectionsRepository extends PrismaRepository {
     return { items, pagination: paginationResult(total, page) }
   }
 
-  async friendRequests(viewer: RoleHolder, input: z.output<typeof GetFriendRequestsSchema>) {
-    const hidden = await this.blocks.hiddenUserIds(viewer.id)
-    const where = requestsWhere(viewer.id, input.direction, visibleUserWhere(viewer, hidden))
+  async friendships(viewer: RoleHolder, input: Page) {
+    const where = friendshipsWhere(viewer.id, await this.unblockedPeer(viewer, input.search))
+    return this.relationshipPage(where, input)
+  }
+
+  async friendshipRequests(viewer: RoleHolder, input: z.output<typeof GetFriendRequestsSchema>) {
+    const where = requestsWhere(viewer.id, input.direction, await this.unblockedPeer(viewer))
+    return this.relationshipPage(where, input)
+  }
+
+  private async relationshipPage(where: Prisma.UserRelationshipWhereInput, input: Page) {
     const page = resolvePagination(input)
-    const query = { where, orderBy: newestFirst, skip: page.skip, take: page.take }
-    const [rows, total] = await Promise.all([
-      input.direction === 'received'
-        ? this.prisma.userRelationship.findMany({ ...query, select: receivedSelect })
-        : this.prisma.userRelationship.findMany({ ...query, select: sentSelect }),
+    const [items, total] = await Promise.all([
+      this.prisma.userRelationship.findMany({
+        where,
+        orderBy: newestFirst,
+        skip: page.skip,
+        take: page.take,
+        select: RELATIONSHIP_SELECT,
+      }),
       this.prisma.userRelationship.count({ where }),
     ])
-    const items = rows.map((row) => ({
-      id: row.id,
-      createdAt: row.createdAt,
-      user: 'sender' in row ? row.sender : row.receiver,
-    }))
     return { items, pagination: paginationResult(total, page) }
+  }
+
+  async friendRequests(viewer: RoleHolder, input: z.output<typeof GetFriendRequestsSchema>) {
+    const { items, pagination } = await this.friendshipRequests(viewer, input)
+    return {
+      items: items.map(({ id, createdAt, sender, receiver }) => ({
+        id,
+        createdAt,
+        user: input.direction === 'received' ? sender : receiver,
+      })),
+      pagination,
+    }
   }
 }

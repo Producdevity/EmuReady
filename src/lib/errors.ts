@@ -540,6 +540,7 @@ export class ResourceError {
     friendRequestNotFound: () => AppError.notFound('Friend request'),
     canOnlyRespondToOwnRequests: () =>
       AppError.forbidden('You can only respond to requests sent to you'),
+    canOnlyViewOwnFriends: () => AppError.forbidden('You can only view your own friends'),
     requestAlreadyResponded: () =>
       AppError.badRequest('This request has already been responded to'),
     userBlocked: () => AppError.forbidden('Cannot interact with this user'),
