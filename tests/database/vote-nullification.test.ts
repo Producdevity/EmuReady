@@ -3,12 +3,13 @@ import {
   nullifyUserVotes,
   restoreUserVotes,
 } from '@/features/reports/votes/server/vote-nullification.service'
+import { ListingType } from '@/schemas/common'
 import { calculateWilsonScore } from '@/utils/wilson-score'
 import { AuditAction, AuditEntityType, Role, type User } from '@orm/client'
 import { createVoteFixtures } from './vote.fixtures'
 
 const fixtures = createVoteFixtures('vote-nullification')
-const { db } = fixtures
+const { db, createComment: handheldComment, createPcComment: pcComment } = fixtures
 
 afterAll(fixtures.cleanup)
 
@@ -46,14 +47,6 @@ async function trustOf(user: User) {
     select: { trustScore: true },
   })
   return row.trustScore
-}
-
-function handheldComment(listingId: string, userId: string) {
-  return db.comment.create({ data: { content: 'comment', listingId, userId } })
-}
-
-function pcComment(pcListingId: string, userId: string) {
-  return db.pcListingComment.create({ data: { content: 'comment', pcListingId, userId } })
 }
 
 async function auditOf(action: AuditAction, voter: User) {
@@ -117,20 +110,6 @@ describe('nullifying a user’s votes', () => {
     expect(report.successRate).toBeCloseTo(calculateWilsonScore(0, 1))
   })
 
-  it('leaves a report without remaining votes at the neutral score', async () => {
-    const { voter, admin, authorA } = await createActors()
-    const [reportId] = await fixtures.castHandheldVotes(voter.id, authorA.id, [{ value: true }])
-
-    await nullify(voter, admin)
-
-    expect(await db.listing.findUniqueOrThrow({ where: { id: reportId } })).toMatchObject({
-      upvoteCount: 0,
-      downvoteCount: 0,
-      voteCount: 0,
-      successRate: calculateWilsonScore(0, 0),
-    })
-  })
-
   it('nullifies comment votes and recounts comment scores as upvotes minus downvotes', async () => {
     const { voter, admin, authorA, other } = await createActors()
     const handheld = await fixtures.createHandheldReport(authorA.id)
@@ -163,20 +142,6 @@ describe('nullifying a user’s votes', () => {
     ).toBe(1)
   })
 
-  it('keeps comment votes when they are excluded', async () => {
-    const { voter, admin, authorA } = await createActors()
-    const report = await fixtures.createHandheldReport(authorA.id)
-    const comment = await handheldComment(report.id, authorA.id)
-    await db.commentVote.create({ data: { userId: voter.id, commentId: comment.id, value: true } })
-
-    const result = await nullify(voter, admin, false)
-
-    expect(result.commentVotesNullified).toBe(0)
-    const vote = await db.commentVote.findFirstOrThrow({ where: { userId: voter.id } })
-    expect(vote.nullifiedAt).toBeNull()
-    expect(await trustOf(authorA)).toBe(0)
-  })
-
   it('reverses the voter’s trust for each vote and the author’s trust by vote direction', async () => {
     const { voter, admin, authorA, authorB } = await createActors()
     await fixtures.castHandheldVotes(voter.id, authorA.id, [{ value: true }])
@@ -191,6 +156,9 @@ describe('nullifying a user’s votes', () => {
     const logs = await db.trustActionLog.findMany({ where: { userId: authorA.id } })
     expect(logs).toHaveLength(1)
     expect(logs[0]?.metadata).toMatchObject({ reason: 'Vote nullification: Spam voting' })
+    const pcLogs = await db.trustActionLog.findMany({ where: { userId: authorB.id } })
+    expect(pcLogs).toHaveLength(1)
+    expect(pcLogs[0]?.metadata).toMatchObject({ reason: 'Vote nullification: Spam voting' })
   })
 
   it('does not adjust an author’s trust for votes on their own report', async () => {
@@ -201,16 +169,6 @@ describe('nullifying a user’s votes', () => {
     await nullify(voter, admin)
 
     expect(await trustOf(voter)).toBe(-2)
-  })
-
-  it('does not adjust trust for votes on reports without an author', async () => {
-    const { voter, admin } = await createActors()
-    await fixtures.castHandheldVotes(voter.id, null, [{ value: true }])
-
-    const result = await nullify(voter, admin)
-
-    expect(result.trustAdjustments).toBe(1)
-    expect(await trustOf(voter)).toBe(-1)
   })
 
   it('reverses comment author trust for handheld and PC comment votes, except on own comments', async () => {
@@ -239,22 +197,6 @@ describe('nullifying a user’s votes', () => {
     expect(await trustOf(voter)).toBe(0)
   })
 
-  it('nullifies more votes than one batch holds', async () => {
-    const { voter, admin, authorA } = await createActors()
-    await fixtures.castHandheldVotes(
-      voter.id,
-      authorA.id,
-      Array.from({ length: 230 }, () => ({ value: true })),
-    )
-
-    const result = await nullify(voter, admin)
-
-    expect(result.handheldVotesNullified).toBe(230)
-    expect(await db.vote.count({ where: { userId: voter.id, nullifiedAt: null } })).toBe(0)
-    expect(await trustOf(voter)).toBe(-230)
-    expect(await trustOf(authorA)).toBe(-460)
-  })
-
   it('writes one audit entry with the counts and the reason', async () => {
     const { voter, admin, authorA } = await createActors()
     await fixtures.castHandheldVotes(voter.id, authorA.id, [{ value: true }, { value: false }])
@@ -273,17 +215,6 @@ describe('nullifying a user’s votes', () => {
       listingsRecalculated: 3,
       trustAdjustments: 2,
     })
-  })
-
-  it('ignores votes that are already nullified', async () => {
-    const { voter, admin, authorA } = await createActors()
-    await fixtures.castHandheldVotes(voter.id, authorA.id, [{ value: true }])
-    await nullify(voter, admin)
-
-    const second = await nullify(voter, admin)
-
-    expect(second.handheldVotesNullified).toBe(0)
-    expect(await trustOf(voter)).toBe(-1)
   })
 
   it('handles handheld, PC and comment votes in one run', async () => {
@@ -311,63 +242,9 @@ describe('nullifying a user’s votes', () => {
       trustAdjustments: 3,
     })
   })
-
-  it('leaves votes that were nullified earlier untouched', async () => {
-    const { voter, admin, authorA } = await createActors()
-    const [reportId] = await fixtures.castHandheldVotes(voter.id, authorA.id, [{ value: true }])
-    const earlier = new Date('2026-01-01T00:00:00.000Z')
-    await db.vote.updateMany({ where: { userId: voter.id }, data: { nullifiedAt: earlier } })
-
-    const result = await nullify(voter, admin)
-
-    expect(result.handheldVotesNullified).toBe(0)
-    const vote = await db.vote.findUniqueOrThrow({
-      where: { userId_listingId: { userId: voter.id, listingId: reportId ?? '' } },
-    })
-    expect(vote.nullifiedAt?.getTime()).toBe(earlier.getTime())
-  })
-
-  it('changes nothing when the surrounding transaction fails', async () => {
-    const { voter, admin, authorA } = await createActors()
-    await fixtures.castHandheldVotes(voter.id, authorA.id, [{ value: true }])
-
-    await expect(
-      db.$transaction(async (tx) => {
-        await nullifyUserVotes(tx, {
-          userId: voter.id,
-          adminUserId: admin.id,
-          reason: 'Spam voting',
-          includeCommentVotes: false,
-        })
-        throw new Error('rollback')
-      }),
-    ).rejects.toThrow('rollback')
-
-    expect(await db.vote.count({ where: { userId: voter.id, nullifiedAt: null } })).toBe(1)
-    expect(await trustOf(voter)).toBe(0)
-    expect(await db.auditLog.count({ where: { targetUserId: voter.id } })).toBe(0)
-  })
 })
 
 describe('restoring a user’s votes', () => {
-  it('does nothing for a user without nullified votes', async () => {
-    const { voter, admin, authorA } = await createActors()
-    await fixtures.castHandheldVotes(voter.id, authorA.id, [{ value: true }])
-
-    const result = await restore(voter, admin)
-
-    expect(result).toEqual({
-      handheldVotesRestored: 0,
-      pcVotesRestored: 0,
-      commentVotesRestored: 0,
-      pcCommentVotesRestored: 0,
-      listingsRecalculated: 0,
-      commentsRecalculated: 0,
-      trustAdjustments: 0,
-    })
-    expect(await db.auditLog.count({ where: { targetUserId: voter.id } })).toBe(0)
-  })
-
   it('clears nullification on every vote type and recounts reports and comments', async () => {
     const { voter, admin, authorA } = await createActors()
     const [handheldId] = await fixtures.castHandheldVotes(voter.id, authorA.id, [{ value: true }])
@@ -407,7 +284,10 @@ describe('restoring a user’s votes', () => {
     const handheldReport = await db.listing.findUniqueOrThrow({ where: { id: handheldId } })
     expect(handheldReport).toMatchObject({ upvoteCount: 1, downvoteCount: 0, voteCount: 1 })
     expect(handheldReport.successRate).toBeCloseTo(calculateWilsonScore(1, 0))
-    expect(await db.pcListing.findUniqueOrThrow({ where: { id: pcId } })).toMatchObject({
+    const pcReport = await db.pcListing.findUniqueOrThrow({ where: { id: pcId } })
+    expect(pcReport.successRate).toBeCloseTo(calculateWilsonScore(0, 1))
+    expect(pcReport).toMatchObject({
+      voteCount: 1,
       upvoteCount: 0,
       downvoteCount: 1,
     })
@@ -450,29 +330,13 @@ describe('restoring a user’s votes', () => {
     })
   })
 
-  it('restores more votes than one batch holds', async () => {
-    const { voter, admin, authorA } = await createActors()
-    await fixtures.castHandheldVotes(
-      voter.id,
-      authorA.id,
-      Array.from({ length: 230 }, () => ({ value: false })),
-    )
-    await nullify(voter, admin)
-
-    const result = await restore(voter, admin)
-
-    expect(result.handheldVotesRestored).toBe(230)
-    expect(await db.vote.count({ where: { userId: voter.id, nullifiedAt: null } })).toBe(230)
-    expect(await trustOf(voter)).toBe(0)
-    expect(await trustOf(authorA)).toBe(0)
-  })
-
   it('leaves reports exactly as before after nullify and restore, with votes from others intact', async () => {
     const { voter, admin, authorA, authorB, other } = await createActors()
     const [handheldId] = await fixtures.castHandheldVotes(voter.id, authorA.id, [{ value: true }])
     const [pcId] = await fixtures.castPcVotes(voter.id, authorB.id, [{ value: false }])
     if (!handheldId || !pcId) throw new Error('No report was created')
     await db.vote.create({ data: { userId: other.id, listingId: handheldId, value: false } })
+    await db.pcListingVote.create({ data: { userId: other.id, pcListingId: pcId, value: true } })
     const before = await Promise.all([
       trustOf(voter),
       trustOf(authorA),
@@ -489,20 +353,227 @@ describe('restoring a user’s votes', () => {
     const report = await db.listing.findUniqueOrThrow({ where: { id: handheldId } })
     expect(report).toMatchObject({ upvoteCount: 1, downvoteCount: 1, voteCount: 2 })
     expect(report.successRate).toBeCloseTo(calculateWilsonScore(1, 1))
+    const pcReport = await db.pcListing.findUniqueOrThrow({ where: { id: pcId } })
+    expect(pcReport).toMatchObject({ upvoteCount: 1, downvoteCount: 1, voteCount: 2 })
+    expect(pcReport.successRate).toBeCloseTo(calculateWilsonScore(1, 1))
     expect(await db.vote.count({ where: { userId: voter.id, nullifiedAt: null } })).toBe(1)
+    expect(await db.pcListingVote.count({ where: { userId: voter.id, nullifiedAt: null } })).toBe(1)
+  })
+})
+
+describe.each(ListingType.options)('%s vote nullification and restoration', (kind) => {
+  const pc = kind === 'pc'
+  const castVotes = pc ? fixtures.castPcVotes : fixtures.castHandheldVotes
+  const createReport = pc ? fixtures.createPcReport : fixtures.createHandheldReport
+  const createComment = pc ? pcComment : handheldComment
+  const nullified = pc ? 'pcVotesNullified' : 'handheldVotesNullified'
+  const restored = pc ? 'pcVotesRestored' : 'handheldVotesRestored'
+
+  function countVotes(userId: string, nullifiedAt: null | { not: null }) {
+    const where = { userId, nullifiedAt }
+    return pc ? db.pcListingVote.count({ where }) : db.vote.count({ where })
+  }
+
+  function voteComment(userId: string, commentId: string, value: boolean) {
+    const data = { userId, commentId, value }
+    return pc ? db.pcListingCommentVote.create({ data }) : db.commentVote.create({ data })
+  }
+
+  it('leaves a report without remaining votes at the neutral score', async () => {
+    const { voter, admin, authorA } = await createActors()
+    const [reportId] = await castVotes(voter.id, authorA.id, [{ value: true }])
+
+    await nullify(voter, admin)
+
+    const where = { id: reportId }
+    const report = pc
+      ? await db.pcListing.findUniqueOrThrow({ where })
+      : await db.listing.findUniqueOrThrow({ where })
+    expect(report).toMatchObject({
+      upvoteCount: 0,
+      downvoteCount: 0,
+      voteCount: 0,
+      successRate: calculateWilsonScore(0, 0),
+    })
+  })
+
+  it('keeps comment votes when they are excluded', async () => {
+    const { voter, admin, authorA } = await createActors()
+    const report = await createReport(authorA.id)
+    const comment = await createComment(report.id, authorA.id)
+    await voteComment(voter.id, comment.id, true)
+
+    const result = await nullify(voter, admin, false)
+
+    expect(result[pc ? 'pcCommentVotesNullified' : 'commentVotesNullified']).toBe(0)
+    const where = { userId: voter.id }
+    const vote = pc
+      ? await db.pcListingCommentVote.findFirstOrThrow({ where })
+      : await db.commentVote.findFirstOrThrow({ where })
+    expect(vote.nullifiedAt).toBeNull()
+    expect(await trustOf(authorA)).toBe(0)
+  })
+
+  it('does not adjust trust for votes on reports without an author', async () => {
+    const { voter, admin } = await createActors()
+    await castVotes(voter.id, null, [{ value: true }])
+
+    const result = await nullify(voter, admin)
+
+    expect(result.trustAdjustments).toBe(1)
+    expect(await trustOf(voter)).toBe(-1)
+  })
+
+  it('nullifies more votes than one batch holds', async () => {
+    const { voter, admin, authorA } = await createActors()
+    await castVotes(
+      voter.id,
+      authorA.id,
+      Array.from({ length: 230 }, () => ({ value: true })),
+    )
+
+    const result = await nullify(voter, admin)
+
+    expect(result[nullified]).toBe(230)
+    expect(await countVotes(voter.id, null)).toBe(0)
+    expect(await trustOf(voter)).toBe(-230)
+    expect(await trustOf(authorA)).toBe(-460)
+  })
+
+  it('ignores votes that are already nullified', async () => {
+    const { voter, admin, authorA } = await createActors()
+    await castVotes(voter.id, authorA.id, [{ value: true }])
+    await nullify(voter, admin)
+
+    const second = await nullify(voter, admin)
+
+    expect(second[nullified]).toBe(0)
+    expect(await trustOf(voter)).toBe(-1)
+  })
+
+  it('leaves votes that were nullified earlier untouched', async () => {
+    const { voter, admin, authorA } = await createActors()
+    const [reportId] = await castVotes(voter.id, authorA.id, [{ value: true }])
+    const earlier = new Date('2026-01-01T00:00:00.000Z')
+    const update = { where: { userId: voter.id }, data: { nullifiedAt: earlier } }
+    if (pc) await db.pcListingVote.updateMany(update)
+    else await db.vote.updateMany(update)
+
+    const result = await nullify(voter, admin)
+
+    expect(result[nullified]).toBe(0)
+    const vote = pc
+      ? await db.pcListingVote.findUniqueOrThrow({
+          where: { userId_pcListingId: { userId: voter.id, pcListingId: reportId } },
+        })
+      : await db.vote.findUniqueOrThrow({
+          where: { userId_listingId: { userId: voter.id, listingId: reportId } },
+        })
+    expect(vote.nullifiedAt?.getTime()).toBe(earlier.getTime())
+  })
+
+  it('changes nothing when the surrounding transaction fails', async () => {
+    const { voter, admin, authorA } = await createActors()
+    await castVotes(voter.id, authorA.id, [{ value: true }])
+
+    await expect(
+      db.$transaction(async (tx) => {
+        await nullifyUserVotes(tx, {
+          userId: voter.id,
+          adminUserId: admin.id,
+          reason: 'Spam voting',
+          includeCommentVotes: false,
+        })
+        throw new Error('rollback')
+      }),
+    ).rejects.toThrow('rollback')
+
+    expect(await countVotes(voter.id, null)).toBe(1)
+    expect(await trustOf(voter)).toBe(0)
+    expect(await db.auditLog.count({ where: { targetUserId: voter.id } })).toBe(0)
+  })
+
+  it('does nothing for a user without nullified votes', async () => {
+    const { voter, admin, authorA } = await createActors()
+    await castVotes(voter.id, authorA.id, [{ value: true }])
+
+    const result = await restore(voter, admin)
+
+    expect(result).toEqual({
+      handheldVotesRestored: 0,
+      pcVotesRestored: 0,
+      commentVotesRestored: 0,
+      pcCommentVotesRestored: 0,
+      listingsRecalculated: 0,
+      commentsRecalculated: 0,
+      trustAdjustments: 0,
+    })
+    expect(await db.auditLog.count({ where: { targetUserId: voter.id } })).toBe(0)
+  })
+
+  it('restores more votes than one batch holds', async () => {
+    const { voter, admin, authorA } = await createActors()
+    await castVotes(
+      voter.id,
+      authorA.id,
+      Array.from({ length: 230 }, () => ({ value: false })),
+    )
+    await nullify(voter, admin)
+
+    const result = await restore(voter, admin)
+
+    expect(result[restored]).toBe(230)
+    expect(await countVotes(voter.id, null)).toBe(230)
+    expect(await trustOf(voter)).toBe(0)
+    expect(await trustOf(authorA)).toBe(0)
   })
 
   it('restores only the restored user’s votes and leaves other users’ nullified votes', async () => {
     const { voter, admin, authorA, other } = await createActors()
-    await fixtures.castHandheldVotes(voter.id, authorA.id, [{ value: true }])
-    await fixtures.castHandheldVotes(other.id, authorA.id, [{ value: true }])
+    await castVotes(voter.id, authorA.id, [{ value: true }])
+    await castVotes(other.id, authorA.id, [{ value: true }])
     await nullify(voter, admin)
     await nullify(other, admin)
 
     const result = await restore(voter, admin)
 
-    expect(result.handheldVotesRestored).toBe(1)
-    expect(await db.vote.count({ where: { userId: other.id, nullifiedAt: { not: null } } })).toBe(1)
+    expect(result[restored]).toBe(1)
+    expect(await countVotes(other.id, { not: null })).toBe(1)
     expect(await trustOf(other)).toBe(-1)
   })
+
+  it.each([
+    { value: true, adjustment: -2 },
+    { value: false, adjustment: 1 },
+  ])(
+    'restores report and comment trust for a vote of $value, skipping own authorship',
+    async ({ value, adjustment }) => {
+      const { voter, admin, authorA, authorB } = await createActors()
+      await castVotes(voter.id, voter.id, [{ value: false }])
+      await castVotes(voter.id, authorA.id, [{ value }])
+      const report = await createReport(authorA.id)
+      const own = await createComment(report.id, voter.id)
+      const other = await createComment(report.id, authorB.id)
+      await voteComment(voter.id, own.id, true)
+      await voteComment(voter.id, other.id, value)
+
+      await nullify(voter, admin)
+      expect(await trustOf(voter)).toBe(-2)
+      expect(await trustOf(authorA)).toBe(adjustment)
+      expect(await trustOf(authorB)).toBe(adjustment)
+
+      const result = await restore(voter, admin)
+
+      expect(result.trustAdjustments).toBe(3)
+      expect(await trustOf(voter)).toBe(0)
+      expect(await trustOf(authorA)).toBe(0)
+      expect(await trustOf(authorB)).toBe(0)
+      const entry = await auditOf(AuditAction.RESTORE_VOTES, voter)
+      expect(entry.metadata).toMatchObject({
+        reason: 'Ban lifted',
+        [pc ? 'pcVotes' : 'handheldVotes']: 2,
+        [pc ? 'pcCommentVotes' : 'commentVotes']: 2,
+      })
+    },
+  )
 })
