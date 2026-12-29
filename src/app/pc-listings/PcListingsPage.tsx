@@ -95,7 +95,6 @@ export function PcListingsPage() {
       isPending={reportsQuery.isPending}
       isFetching={reportsQuery.isFetching}
       isError={reportsQuery.isError}
-      emulatorFilter={{ limit: 100, hasPcReports: true }}
       hiddenSystemKeys={HIDDEN_SYSTEM_KEYS}
       hardwareColumns={HARDWARE_COLUMNS}
       hardwareFilters={hardware.filters}

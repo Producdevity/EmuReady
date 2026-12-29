@@ -17,13 +17,14 @@ import { type ReportBlockGuard } from '@/features/reports/shared/report-blocks'
 import { type ListingType } from '@/schemas/common'
 import { type PrismaRepositoryClient } from '@/server/persistence/prisma.repository'
 import { VerifiedDeveloperRepository } from '@/server/repositories/verified-developers.repository'
+import { newest } from '@/server/utils/newest'
 import {
   paginationResult,
   resolvePagination,
   type ResolvedPagination,
 } from '@/server/utils/pagination'
 import { andWhere } from '@/server/utils/user-block-filters'
-import { ApprovalStatus, type Prisma } from '@orm/client'
+import { ApprovalStatus } from '@orm/client'
 import {
   type HandheldPageQuery,
   type PcPageQuery,
@@ -135,19 +136,41 @@ export class ReportListService {
     return this.repository.pcCombinations((await this.filtersFor(viewer)).pc(filters))
   }
 
-  async newest(viewer: ListViewer) {
-    return this.featured(viewer, {
-      orderBy: handheldReportOrderBy(),
-      take: HOME_FEATURED_COUNT,
-    })
+  async featured(viewer: ListViewer) {
+    const member = { ...viewer, role: null, permissions: null }
+    const filters = await this.filtersFor(member)
+    const approved = { approvalStatus: ApprovalStatus.APPROVED }
+    const [handheld, pc] = await Promise.all([
+      this.repository.handheldFeatured({
+        where: filters.handheld(approved),
+        orderBy: handheldReportOrderBy(),
+        take: HOME_FEATURED_COUNT,
+      }),
+      this.repository.pcFeatured({
+        where: filters.pc(approved),
+        orderBy: pcReportOrderBy(),
+        take: HOME_FEATURED_COUNT,
+      }),
+    ])
+    return newest(
+      handheld.map((report) => ({ ...report, reportType: 'handheld' as const })),
+      pc.map((report) => ({ ...report, reportType: 'pc' as const })),
+      HOME_FEATURED_COUNT,
+    )
   }
 
   async bestRated(viewer: ListViewer, limit: number) {
-    return this.featured(viewer, {
-      extra: { successRate: { gte: FEATURED_MIN_SUCCESS_RATE }, voteCount: { gte: 1 } },
+    const member = { ...viewer, role: null, permissions: null }
+    const filters = await this.filtersFor(member)
+    const records = await this.repository.bestRatedHandheld({
+      where: andWhere(filters.handheld({ approvalStatus: ApprovalStatus.APPROVED }), {
+        successRate: { gte: FEATURED_MIN_SUCCESS_RATE },
+        voteCount: { gte: 1 },
+      }),
       orderBy: handheldReportOrderBy({ sortField: 'successRate' }),
       take: limit,
     })
+    return presentReports(this.viewerState, 'handheld', records, member)
   }
 
   catalogCounts() {
@@ -203,29 +226,6 @@ export class ReportListService {
       listings: await presentReports(this.viewerState, reportType, records, viewer),
       pagination: paginationResult(total, pagination),
     }
-  }
-
-  /** Featured lists show everyone, moderators included, what members see: no banned authors. */
-  private async featured(
-    viewer: ListViewer,
-    query: {
-      extra?: Prisma.ListingWhereInput
-      orderBy: Prisma.ListingOrderByWithRelationInput[]
-      take: number
-    },
-  ) {
-    const asMember = { ...viewer, role: null, permissions: null }
-    const hiddenUserIds = await this.blocks.hiddenUserIds(viewer.id)
-    const visible = handheldReportListWhere(
-      { approvalStatus: ApprovalStatus.APPROVED, ...viewerFilters(asMember) },
-      hiddenUserIds,
-    )
-    const records = await this.repository.handheldFeatured({
-      where: andWhere(visible, query.extra),
-      orderBy: query.orderBy,
-      take: query.take,
-    })
-    return presentReports(this.viewerState, 'handheld', records, asMember)
   }
 }
 

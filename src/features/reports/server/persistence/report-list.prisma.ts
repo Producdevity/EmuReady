@@ -38,6 +38,29 @@ const REPORT_SUMMARY_FIELDS = {
   _count: { select: { comments: { where: { deletedAt: null } } } },
 } as const
 
+const FEATURED_REPORT_FIELDS = {
+  id: true,
+  createdAt: true,
+  successRate: true,
+  voteCount: true,
+  game: REPORT_SUMMARY_FIELDS.game,
+  emulator: REPORT_SUMMARY_FIELDS.emulator,
+  performance: REPORT_SUMMARY_FIELDS.performance,
+  author: { select: { id: true, name: true } },
+  _count: REPORT_SUMMARY_FIELDS._count,
+} satisfies Prisma.ListingSelect & Prisma.PcListingSelect
+
+export const FEATURED_HANDHELD_SELECT = {
+  ...FEATURED_REPORT_FIELDS,
+  device: { select: REPORT_DEVICE_SELECT },
+} satisfies Prisma.ListingSelect
+
+export const FEATURED_PC_SELECT = {
+  ...FEATURED_REPORT_FIELDS,
+  cpu: { select: PC_HARDWARE_SELECT },
+  gpu: { select: PC_HARDWARE_SELECT },
+} satisfies Prisma.PcListingSelect
+
 export const HANDHELD_REPORT_SUMMARY_SELECT = {
   ...REPORT_SUMMARY_FIELDS,
   deviceId: true,

@@ -45,7 +45,7 @@ export const activityRouter = createTRPCRouter({
     .input(ActivityQuerySchema.pick({ timeRange: true }))
     .query(async ({ ctx, input }) => {
       const service = createActivityService(ctx.prisma)
-      return service.getPlatformStats(input.timeRange)
+      return service.getPlatformStats(input.timeRange, reportViewer(ctx.session))
     }),
 
   dashboard: protectedProcedure.input(DashboardQuerySchema).query(async ({ ctx, input }) => {
@@ -76,7 +76,7 @@ export const activityRouter = createTRPCRouter({
         ? service.getRecentReports(input.reportsTimeRange, 5, user.role)
         : Promise.resolve([]),
       canSeeBans ? service.getRecentBans(input.bansTimeRange, 5, user.role) : Promise.resolve([]),
-      service.getPlatformStats(input.statsTimeRange),
+      service.getPlatformStats(input.statsTimeRange, viewer),
     ])
 
     return {

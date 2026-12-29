@@ -17,7 +17,7 @@ const selected: Emulator = {
   androidGithubRepoUrl: null,
   systems: [],
   verifiedDevelopers: [],
-  _count: { systems: 0, listings: 1 },
+  _count: { pcListings: 0, systems: 0, listings: 1 },
 }
 let emulators: Emulator[] = []
 let params = new URLSearchParams()
@@ -25,7 +25,9 @@ vi.mock('next/navigation', () => ({
   useRouter: () => ({ replace: vi.fn() }),
   useSearchParams: () => params,
 }))
-vi.mock('@/hooks', () => ({ useColumnVisibility: () => ({ isColumnVisible: () => false }) }))
+vi.mock('@/hooks', () => ({
+  useColumnVisibility: () => ({ isColumnVisible: (key: string) => key === 'listings' }),
+}))
 vi.mock('@/lib/api', () => ({
   api: {
     emulators: {
@@ -56,4 +58,23 @@ it('keeps the selected details visible while the emulator leaves the current res
   params = new URLSearchParams('emulatorId=another-emulator')
   view.rerender(<EmulatorsPage />)
   expect(screen.queryByRole('dialog')).not.toBeInTheDocument()
+})
+
+it.each([
+  { listings: 2, pcListings: 0 },
+  { listings: 0, pcListings: 3 },
+  { listings: 2, pcListings: 3 },
+  { listings: 0, pcListings: 0 },
+])('shows the sum and links only to available reports for %o', ({ listings, pcListings }) => {
+  emulators = [{ ...selected, _count: { systems: 0, listings, pcListings } }]
+  render(<EmulatorsPage />)
+  expect(screen.getByText(String(listings + pcListings))).toBeInTheDocument()
+  for (const [label, path, count] of [
+    ['Handheld Reports', 'listings', listings],
+    ['PC Reports', 'pc-listings', pcListings],
+  ]) {
+    const link = screen.queryByRole('link', { name: String(label) })
+    if (count) expect(link).toHaveAttribute('href', `/${path}?emulatorIds=${selected.id}`)
+    else expect(link).toBeNull()
+  }
 })

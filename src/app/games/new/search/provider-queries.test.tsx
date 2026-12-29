@@ -4,7 +4,10 @@ import { TRPCClientError, type TRPCLink } from '@trpc/client'
 import { observable } from '@trpc/server/observable'
 import { useEffect } from 'react'
 import { beforeEach, describe, expect, it, vi } from 'vitest'
-import { type GameSearchFormProps, type BaseGameResult } from '@/components/game-search/types'
+import {
+  type GameSearchFormProps,
+  type GameSearchResultsProps,
+} from '@/components/game-search/types'
 import { api } from '@/lib/api'
 import { type AppRouter } from '@/types/trpc'
 import { Role } from '@orm'
@@ -14,23 +17,24 @@ import IGDBSearchPage from './v2/IGDBSearchPage'
 let params = new URLSearchParams()
 const mocks = vi.hoisted(() => ({
   replace: vi.fn(),
+  push: vi.fn(),
   error: vi.fn(),
   warning: vi.fn(),
   formMount: vi.fn(),
 }))
 vi.mock('next/navigation', () => ({
-  useRouter: () => ({ replace: mocks.replace, push: vi.fn() }),
+  useRouter: () => ({ replace: mocks.replace, push: mocks.push }),
   useSearchParams: () => params,
   usePathname: () => '/games/new/search',
 }))
 vi.mock('@clerk/nextjs', () => ({ useUser: () => ({ user: { id: 'user' }, isLoaded: true }) }))
-vi.mock('sonner', () => ({ toast: { error: mocks.error, warning: mocks.warning } }))
+vi.mock('sonner', () => ({
+  toast: { success: vi.fn(), error: mocks.error, warning: mocks.warning },
+}))
 vi.mock('@/lib/logger', () => ({ logger: { error: vi.fn() } }))
 vi.mock('@/features/human-verification/client', () => ({
-  useSubmitWithHumanVerification: () => vi.fn(),
+  useSubmitWithHumanVerification: () => (submit: () => Promise<unknown>) => submit(),
 }))
-vi.mock('./components/GamePreviewModal', () => ({ default: () => null }))
-vi.mock('./v2/components/IGDBGamePreviewModal', () => ({ default: () => null }))
 vi.mock('@/components/game-search', () => ({
   GameSearchHeader: () => null,
   GameSearchForm: function Form(props: GameSearchFormProps) {
@@ -43,10 +47,12 @@ vi.mock('@/components/game-search', () => ({
       </button>
     )
   },
-  GameSearchResults: (props: { results: { games: BaseGameResult[] } }) => (
+  GameSearchResults: (props: GameSearchResultsProps) => (
     <div>
-      {props.results.games.map((game) => (
-        <span key={game.id}>{game.name}</span>
+      {props.results?.games.map((game) => (
+        <button key={game.id} onClick={() => props.onGameSelect(game)}>
+          {game.name}
+        </button>
       ))}
     </div>
   ),
@@ -56,7 +62,7 @@ const systems = [{ id: 'switch2', name: 'Nintendo Switch 2', key: 'nintendo_swit
 let providerResult: (query: string) => Promise<string>
 const requests: { path: string; input: unknown }[] = []
 
-function mount(provider: 'igdb' | 'tgdb') {
+function mount(provider: 'igdb' | 'tgdb', existing: Record<string, string> = {}) {
   const queryClient = new QueryClient({
     defaultOptions: { queries: { retry: false }, mutations: { retry: false } },
   })
@@ -68,7 +74,8 @@ function mount(provider: 'igdb' | 'tgdb') {
         async function respond() {
           if (op.path === 'systems.get') return systems
           if (op.path === 'users.me') return { role: Role.ADMIN }
-          if (op.path === 'games.checkExistingByNamesAndSystems') return {}
+          if (op.path === 'games.checkExistingByNamesAndSystems') return existing
+          if (op.path === 'games.create') return { id: 'created' }
           requests.push({ path: op.path, input: op.input })
           const input = op.input
           if (
@@ -137,6 +144,15 @@ beforeEach(() => {
 })
 
 describe.each(['igdb', 'tgdb'] as const)('%s search query state', (provider) => {
+  it('links an existing game to its page with both report forms', async () => {
+    mount(provider, { 'Initial result_switch2': 'existing' })
+    fireEvent.click(await screen.findByText('Initial result'))
+    expect(await screen.findByRole('link', { name: 'Go to Existing Game' })).toHaveAttribute(
+      'href',
+      '/games/existing',
+    )
+  })
+
   it('uses the Switch 2 mapping for URL searches', async () => {
     mount(provider)
     await screen.findByText('Initial result')
@@ -222,4 +238,11 @@ describe.each(['igdb', 'tgdb'] as const)('%s search query state', (provider) => 
     await waitFor(() => expect(mocks.error).toHaveBeenCalledWith('Provider unavailable'))
     expect(screen.getByRole('button', { name: 'Search all platforms' })).toBeInTheDocument()
   })
+})
+
+it('opens the game page after adding a game from TGDB', async () => {
+  mount('tgdb')
+  fireEvent.click(await screen.findByText('Initial result'))
+  fireEvent.click(await screen.findByRole('button', { name: 'Add This Game' }))
+  await waitFor(() => expect(mocks.push).toHaveBeenCalledWith('/games/created'))
 })

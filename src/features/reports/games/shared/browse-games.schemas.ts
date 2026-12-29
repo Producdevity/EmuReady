@@ -27,7 +27,7 @@ export const BrowseGamesSchema = z
       'Leaves out games rated worse on the device, or not at all. 1 is the best rating. Needs `deviceId`',
     ),
     sort: GameSortSchema.default('popular').describe(
-      'popular: most approved Handheld Reports. newest: newest report. title: A to Z, without the games on the device first',
+      'popular: most approved Compatibility Reports. newest: newest report. title: A to Z, without the games on the device first',
     ),
     page: z.number().int().min(1).default(1),
     limit: z.number().int().min(1).max(50).default(20),
@@ -52,7 +52,7 @@ export const BrowsedGamesSchema = z.object({
         .number()
         .int()
         .nonnegative()
-        .describe('Approved Handheld Reports on every device'),
+        .describe('Approved Compatibility Reports across all hardware'),
       rank: RankSchema.nullable().describe('The rating on the device. 1 is the best'),
     }),
   ),
@@ -108,7 +108,7 @@ export const GameTitlesSchema = z.object({
         .number()
         .int()
         .nonnegative()
-        .describe('Approved Handheld Reports on every device'),
+        .describe('Approved Compatibility Reports across all hardware'),
     }),
   ),
 })

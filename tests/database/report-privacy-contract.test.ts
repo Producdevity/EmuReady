@@ -3,6 +3,7 @@ import { listingsRouter } from '@/server/api/routers/listings'
 import { mobileListingsRouter } from '@/server/api/routers/mobile/listings'
 import { mobilePcListingsRouter } from '@/server/api/routers/mobile/pcListings'
 import { pcListingsRouter } from '@/server/api/routers/pcListings'
+import { reportsRouter } from '@/server/api/routers/reports'
 import { PERMISSIONS } from '@/utils/permission-system'
 import { ApprovalStatus, Role, type User } from '@orm/client'
 import { createRepositoryFixtures } from './repository.fixtures'
@@ -289,9 +290,9 @@ describe.each(['web', 'app'] as const)('other viewers on the %s', (transport) =>
   )
 })
 
-describe('featured Handheld Reports', () => {
+describe('featured reports', () => {
   const featured = {
-    web: () => listingsRouter.createCaller(context(moderator)).featured(),
+    web: () => reportsRouter.createCaller(context(moderator)).featured(),
     app: () => mobileListingsRouter.createCaller(context(moderator)).featured(),
   }
 
@@ -308,6 +309,10 @@ describe('featured Handheld Reports', () => {
 
       expect(ids).toContain(approved)
       expect(ids).not.toContain(bannedAuthor)
+      if (transport === 'web') {
+        expect(ids).toContain(reports.pc.approved)
+        expect(ids).not.toContain(reports.pc.bannedAuthor)
+      }
     },
   )
 })

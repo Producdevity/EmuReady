@@ -8,9 +8,11 @@ import {
   type GameTitlesInput,
 } from '@/features/reports/games/shared/browse-games.schemas'
 import { emptyRatingCounts } from '@/features/reports/shared/rating-counts'
+import { type PageRequest } from '@/schemas/pagination'
 import { type PrismaRepositoryClient } from '@/server/persistence/prisma.repository'
 import { browsedGamesCache, deviceRatingsCache } from '@/server/utils/cache/instances'
 import { paginationResult, resolvePagination } from '@/server/utils/pagination'
+import { inIdOrder } from '@/server/utils/report-ranking'
 import { normalizeString } from '@/utils/text'
 import {
   type BrowsedGame,
@@ -27,10 +29,47 @@ type Order = (a: RatedGame, b: RatedGame) => number
 
 export class BrowseGamesService {
   constructor(
-    private readonly repository: Pick<BrowseGamesRepository, 'games' | 'deviceRatings' | 'cards'>,
+    private readonly repository: Pick<
+      BrowseGamesRepository,
+      'games' | 'deviceRatings' | 'cards' | 'mobileCards'
+    >,
   ) {}
 
   async page(input: BrowseGamesInput, showAdultGames: boolean): Promise<BrowsedGames> {
+    const { shown, ratedCount, pagination } = await this.selectPage(input, showAdultGames)
+    const cards = await this.repository.cards(shown.map(({ id }) => id))
+    const cardOf = new Map(cards.map((card) => [card.id, card]))
+    return {
+      games: shown.flatMap(({ id, reportCount, rank }) => {
+        const card = cardOf.get(id)
+        return card ? [{ ...card, reportCount, rank }] : []
+      }),
+      ratedCount,
+      pagination,
+    }
+  }
+
+  async mobilePage(
+    input: PageRequest & { systemId?: string; search?: string },
+    showAdultGames: boolean,
+  ) {
+    const { shown, pagination } = await this.selectPage(
+      {
+        ...input,
+        systemIds: input.systemId ? [input.systemId] : undefined,
+        sort: 'popular',
+      },
+      showAdultGames,
+    )
+    const ids = shown.map((game) => game.id)
+    const cards = await this.repository.mobileCards(ids, showAdultGames)
+    return { games: inIdOrder(ids, cards), pagination }
+  }
+
+  private async selectPage(
+    input: Omit<BrowseGamesInput, 'page'> & PageRequest,
+    showAdultGames: boolean,
+  ) {
     const { worstRank } = input
     const systemIds = input.systemIds?.length ? new Set(input.systemIds) : null
     const words = wordsOf(input.search)
@@ -51,13 +90,8 @@ export class BrowseGamesService {
 
     const pagination = resolvePagination(input)
     const shown = games.slice(pagination.skip, pagination.skip + pagination.take)
-    const cards = await this.repository.cards(shown.map(({ id }) => id))
-    const cardOf = new Map(cards.map((card) => [card.id, card]))
     return {
-      games: shown.flatMap(({ id, reportCount, rank }) => {
-        const card = cardOf.get(id)
-        return card ? [{ ...card, reportCount, rank }] : []
-      }),
+      shown,
       ratedCount: isGrouped ? games.filter(({ rank }) => rank !== null).length : null,
       pagination: paginationResult(games.length, pagination),
     }

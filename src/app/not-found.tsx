@@ -46,22 +46,21 @@ export default function NotFound() {
           </Link>
         </div>
 
-        <div className="mt-12 grid grid-cols-2 sm:grid-cols-4 gap-4">
-          <Link
-            href="/listings"
-            className="p-3 bg-white dark:bg-gray-800 shadow-sm border border-gray-200 dark:border-gray-700 rounded-lg hover:shadow-md transition-shadow"
-          >
-            <span className="block text-gray-900 dark:text-white font-medium">
-              Handheld Reports
-            </span>
-          </Link>
-
-          <Link
-            href="/games"
-            className="p-3 bg-white dark:bg-gray-800 shadow-sm border border-gray-200 dark:border-gray-700 rounded-lg hover:shadow-md transition-shadow"
-          >
-            <span className="block text-gray-900 dark:text-white font-medium">Games</span>
-          </Link>
+        <div className="mt-12 grid grid-cols-2 sm:grid-cols-3 gap-4">
+          {[
+            { href: '/listings', label: 'Handheld Reports' },
+            { href: '/pc-listings', label: 'PC Reports' },
+            { href: '/games', label: 'Games' },
+            { href: '/emulators', label: 'Emulators' },
+          ].map(({ href, label }) => (
+            <Link
+              key={href}
+              href={href}
+              className="p-3 bg-white dark:bg-gray-800 shadow-sm border border-gray-200 dark:border-gray-700 rounded-lg hover:shadow-md transition-shadow"
+            >
+              <span className="block text-gray-900 dark:text-white font-medium">{label}</span>
+            </Link>
+          ))}
 
           <SignInButton mode="modal">
             <p className="p-3 bg-white dark:bg-gray-800 shadow-sm border border-gray-200 dark:border-gray-700 rounded-lg hover:shadow-md transition-shadow">

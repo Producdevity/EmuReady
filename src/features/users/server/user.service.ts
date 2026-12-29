@@ -112,7 +112,7 @@ export class UserService {
           page: 1,
           limit: input.trustActionsLimit,
         }),
-        filterOptions: { devices: [], emulators: [] },
+        filterOptions: { devices: [], emulators: [], pcEmulators: [] },
         contributionSummary: null,
         voteSummary: null,
         isBanned: false,
@@ -148,7 +148,7 @@ export class UserService {
             }),
           ),
       this.repository.profileTrustActions(input),
-      this.repository.profileFilterOptions(input.userId),
+      this.repository.profileFilterOptions(input.userId, access),
       this.repository.contributionBreakdown(input.userId),
       this.repository.receivedReportVoteSummary(input.userId),
     ])
@@ -169,12 +169,13 @@ export class UserService {
       trustActionLogs,
       filterOptions: {
         devices: filterOptions.devices.map((entry) => ({
-          id: entry.device.id,
+          id: entry.id,
           label:
-            [entry.device.brand.name, entry.device.modelName].filter(Boolean).join(' ').trim() ||
+            [entry.brand.name, entry.modelName].filter(Boolean).join(' ').trim() ||
             'Unknown Device',
         })),
-        emulators: [...new Set(filterOptions.emulators.map((entry) => entry.emulator.name))],
+        emulators: filterOptions.emulators.map(({ name }) => name),
+        pcEmulators: filterOptions.pcEmulators.map(({ name }) => name),
       },
       contributionSummary,
       voteSummary,

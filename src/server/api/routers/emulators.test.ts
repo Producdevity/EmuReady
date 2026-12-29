@@ -1,7 +1,7 @@
 import { beforeEach, describe, expect, it, vi } from 'vitest'
 import { prisma } from '@/server/db'
 import { PERMISSIONS } from '@/utils/permission-system'
-import { ApprovalStatus, Prisma, Role } from '@orm'
+import { Prisma, Role } from '@orm'
 import { emulatorsRouter } from './emulators'
 
 const database = vi.hoisted(() => ({
@@ -107,22 +107,6 @@ describe('emulator admin catalog permissions', () => {
       ],
     }
 
-    expect(database.emulator.findMany).toHaveBeenCalledWith(expect.objectContaining({ where }))
-    expect(database.emulator.count).toHaveBeenCalledWith({ where })
-  })
-})
-
-describe('public emulator list', () => {
-  beforeEach(() => {
-    vi.resetAllMocks()
-    database.emulator.findMany.mockResolvedValue([])
-    database.emulator.count.mockResolvedValue(0)
-  })
-
-  it('offers only emulators with an approved PC report when asked to', async () => {
-    await caller(Role.USER, []).get({ hasPcReports: true })
-
-    const where = { pcListings: { some: { status: ApprovalStatus.APPROVED, deletedAt: null } } }
     expect(database.emulator.findMany).toHaveBeenCalledWith(expect.objectContaining({ where }))
     expect(database.emulator.count).toHaveBeenCalledWith({ where })
   })

@@ -1,7 +1,9 @@
-import { PAGINATION } from '@/data/constants'
+import { type MobileGame, mobileGameSelect } from '@/server/persistence/mobile-game.prisma'
+import { ADMIN_REPORT_COUNTS } from '@/server/persistence/report-counts.prisma'
 import { NOT_DELETED } from '@/server/persistence/soft-delete.prisma'
 import { adultGamesWhere } from '@/server/policies/game-visibility.policy'
 import { paginationResult, resolvePagination } from '@/server/utils/pagination'
+import { pageByReports } from '@/server/utils/report-ranking'
 import { normalizeGameTitle } from '@/server/utils/steamGameBatcher'
 import { andWhere, hiddenAuthorsWhere } from '@/server/utils/user-block-filters'
 import { roleIncludesRole } from '@/utils/permission-system'
@@ -16,7 +18,7 @@ function hasSteamAppId(metadata: unknown): metadata is { steamAppId: string } {
     typeof metadata === 'object' &&
     metadata !== null &&
     'steamAppId' in metadata &&
-    typeof (metadata as { steamAppId: unknown }).steamAppId === 'string'
+    typeof metadata.steamAppId === 'string'
   )
 }
 
@@ -36,6 +38,26 @@ export interface GameFilters {
   showNsfw?: boolean | null
 }
 
+const GAME_FIELDS = {
+  id: true,
+  title: true,
+  normalizedTitle: true,
+  systemId: true,
+  imageUrl: true,
+  boxartUrl: true,
+  bannerUrl: true,
+  tgdbGameId: true,
+  metadata: true,
+  isErotic: true,
+  ageRating: true,
+  status: true,
+  submittedBy: true,
+  submittedAt: true,
+  approvedBy: true,
+  approvedAt: true,
+  createdAt: true,
+} satisfies Prisma.GameSelect
+
 export class GamesRepository extends BaseRepository {
   static readonly includes = {
     minimal: {
@@ -44,89 +66,21 @@ export class GamesRepository extends BaseRepository {
   } as const
 
   static readonly selects = {
-    listingFields: {
-      id: true,
-      title: true,
-      normalizedTitle: true,
-      systemId: true,
-      imageUrl: true,
-      boxartUrl: true,
-      bannerUrl: true,
-      tgdbGameId: true,
-      metadata: true,
-      isErotic: true,
-      ageRating: true,
-      status: true,
-      submittedBy: true,
-      submittedAt: true,
-      approvedBy: true,
-      approvedAt: true,
-      createdAt: true,
-    } satisfies Prisma.GameSelect,
-
     withCounts: {
-      id: true,
-      title: true,
-      normalizedTitle: true,
-      systemId: true,
-      imageUrl: true,
-      boxartUrl: true,
-      bannerUrl: true,
-      tgdbGameId: true,
-      metadata: true,
-      isErotic: true,
-      ageRating: true,
-      status: true,
-      submittedBy: true,
-      submittedAt: true,
-      approvedBy: true,
-      approvedAt: true,
-      createdAt: true,
+      ...GAME_FIELDS,
       system: { select: { id: true, name: true } },
-      _count: { select: { listings: { where: NOT_DELETED }, pcListings: { where: NOT_DELETED } } },
+      _count: { select: ADMIN_REPORT_COUNTS },
     } satisfies Prisma.GameSelect,
 
     withSubmitter: {
-      id: true,
-      title: true,
-      normalizedTitle: true,
-      systemId: true,
-      imageUrl: true,
-      boxartUrl: true,
-      bannerUrl: true,
-      tgdbGameId: true,
-      metadata: true,
-      isErotic: true,
-      ageRating: true,
-      status: true,
-      submittedBy: true,
-      submittedAt: true,
-      approvedBy: true,
-      approvedAt: true,
-      createdAt: true,
+      ...GAME_FIELDS,
       system: { select: { id: true, name: true } },
       submitter: { select: { id: true, name: true } },
-      _count: { select: { listings: { where: NOT_DELETED }, pcListings: { where: NOT_DELETED } } },
+      _count: { select: ADMIN_REPORT_COUNTS },
     } satisfies Prisma.GameSelect,
 
     details: {
-      id: true,
-      title: true,
-      normalizedTitle: true,
-      systemId: true,
-      imageUrl: true,
-      boxartUrl: true,
-      bannerUrl: true,
-      tgdbGameId: true,
-      metadata: true,
-      isErotic: true,
-      ageRating: true,
-      status: true,
-      submittedBy: true,
-      submittedAt: true,
-      approvedBy: true,
-      approvedAt: true,
-      createdAt: true,
+      ...GAME_FIELDS,
       system: {
         select: {
           id: true,
@@ -137,28 +91,6 @@ export class GamesRepository extends BaseRepository {
         },
       },
       submitter: { select: { id: true, name: true } },
-    } satisfies Prisma.GameSelect,
-
-    mobile: {
-      id: true,
-      title: true,
-      normalizedTitle: true,
-      systemId: true,
-      imageUrl: true,
-      boxartUrl: true,
-      bannerUrl: true,
-      tgdbGameId: true,
-      metadata: true,
-      isErotic: true,
-      ageRating: true,
-      status: true,
-      createdAt: true,
-      system: { select: { id: true, name: true, key: true } },
-      _count: {
-        select: {
-          listings: { where: { status: ApprovalStatus.APPROVED, ...NOT_DELETED } },
-        },
-      },
     } satisfies Prisma.GameSelect,
   } as const
 
@@ -176,13 +108,24 @@ export class GamesRepository extends BaseRepository {
     const pagination = resolvePagination(filters)
     const includeSubmitter = roleIncludesRole(userRole, Role.ADMIN)
 
+    const select = includeSubmitter
+      ? GamesRepository.selects.withSubmitter
+      : GamesRepository.selects.withCounts
+    if (sortField === 'listingsCount') {
+      const counts = await this.prisma.game.findMany({
+        where,
+        select: { id: true, _count: { select: ADMIN_REPORT_COUNTS } },
+      })
+      const page = await pageByReports(counts, sortDirection ?? this.sortOrder, pagination, (ids) =>
+        this.prisma.game.findMany({ where: { AND: [where, { id: { in: ids } }] }, select }),
+      )
+      return { games: page.items, pagination: page.pagination }
+    }
     const [total, games] = await Promise.all([
       this.prisma.game.count({ where }),
       this.prisma.game.findMany({
         where,
-        select: includeSubmitter
-          ? GamesRepository.selects.withSubmitter
-          : GamesRepository.selects.withCounts,
+        select,
         // The same title exists on several systems, so pages need a fixed order.
         orderBy: [orderBy, { id: Prisma.SortOrder.asc }],
         skip: pagination.skip,
@@ -193,97 +136,10 @@ export class GamesRepository extends BaseRepository {
     return { games, pagination: paginationResult(total, pagination) }
   }
 
-  async listMobile(filters: GameFilters): Promise<{
-    games: Prisma.GameGetPayload<{ select: typeof GamesRepository.selects.mobile }>[]
-    pagination: PaginationResult
-  }> {
-    const { systemId, search, showNsfw = false } = filters
-
-    const where: Prisma.GameWhereInput = {
-      status: ApprovalStatus.APPROVED,
-      ...(systemId && { systemId }),
-      ...adultGamesWhere(showNsfw),
-    }
-
-    if (search?.trim()) {
-      const normalizedSearch = normalizeString(search)
-      const searchWords = normalizedSearch.split(/\s+/)
-      where.AND = searchWords.map((word) => ({
-        normalizedTitle: { contains: word, mode: Prisma.QueryMode.insensitive },
-      }))
-    }
-
-    const pagination = resolvePagination(filters)
-    const [games, total] = await Promise.all([
-      this.prisma.game.findMany({
-        where,
-        select: GamesRepository.selects.mobile,
-        orderBy: [
-          { listings: { _count: Prisma.SortOrder.desc } },
-          { createdAt: Prisma.SortOrder.desc },
-          { title: this.sortOrder },
-        ],
-        skip: pagination.skip,
-        take: pagination.take,
-      }),
-      this.prisma.game.count({ where }),
-    ])
-
-    return { games, pagination: paginationResult(total, pagination) }
-  }
-
-  async listPopularMobile(
-    showNsfw = false,
-  ): Promise<Prisma.GameGetPayload<{ select: typeof GamesRepository.selects.mobile }>[]> {
-    const where: Prisma.GameWhereInput = {
-      status: ApprovalStatus.APPROVED,
-      ...adultGamesWhere(showNsfw),
-    }
-
-    return this.prisma.game.findMany({
-      where,
-      select: GamesRepository.selects.mobile,
-      orderBy: { listings: { _count: Prisma.SortOrder.desc } },
-      take: PAGINATION.DEFAULT_LIMIT,
-    })
-  }
-
-  async listSearchMobile(
-    query: string,
-    showNsfw = false,
-  ): Promise<Prisma.GameGetPayload<{ select: typeof GamesRepository.selects.mobile }>[]> {
-    const where: Prisma.GameWhereInput = {
-      status: ApprovalStatus.APPROVED,
-      ...adultGamesWhere(showNsfw),
-    }
-
-    if (query?.trim()) {
-      const normalizedSearch = normalizeString(query)
-      const searchWords = normalizedSearch.split(/\s+/)
-      where.AND = searchWords.map((word) => ({
-        normalizedTitle: { contains: word, mode: this.mode },
-      }))
-    }
-
-    return this.prisma.game.findMany({
-      where,
-      select: GamesRepository.selects.mobile,
-      orderBy: [
-        { listings: { _count: Prisma.SortOrder.desc } },
-        { createdAt: Prisma.SortOrder.desc },
-        { title: this.sortOrder },
-      ],
-      take: PAGINATION.DEFAULT_LIMIT,
-    })
-  }
-
-  async byIdMobile(
-    id: string,
-    showAdultGames: boolean,
-  ): Promise<Prisma.GameGetPayload<{ select: typeof GamesRepository.selects.mobile }> | null> {
+  async byIdMobile(id: string, showAdultGames: boolean): Promise<MobileGame | null> {
     return this.prisma.game.findFirst({
       where: { id, ...adultGamesWhere(showAdultGames) },
-      select: GamesRepository.selects.mobile,
+      select: mobileGameSelect(),
     })
   }
 
@@ -386,8 +242,6 @@ export class GamesRepository extends BaseRepository {
         return { title: direction }
       case 'system.name':
         return { system: { name: direction } }
-      case 'listingsCount':
-        return { listings: { _count: direction } }
       case 'submittedAt':
         return { submittedAt: direction }
       case 'status':
@@ -441,8 +295,7 @@ export class GamesRepository extends BaseRepository {
     const games = await this.prisma.game.findMany({
       where,
       select: {
-        ...GamesRepository.selects.mobile,
-        metadata: true,
+        ...mobileGameSelect(),
         listings: {
           where: listingsWhere,
           select: {

@@ -5,6 +5,7 @@ import { useState } from 'react'
 import { extractBoxartUrl } from '@/app/games/new/search/utils/boxartHelpers'
 import { inferRatingAndNsfw } from '@/app/games/new/search/utils/nsfwHelpers'
 import { Button, Checkbox, LocalizedDate, Modal, OptimizedImage } from '@/components/ui'
+import { ExistingGameLink } from './ExistingGameLink'
 import type { TgdbGame, TgdbSearchGamesOutput } from '@/schemas/tgdb'
 
 interface Props {
@@ -14,6 +15,7 @@ interface Props {
   onClose: () => void
   onSelect: (game: TgdbGame, extras: { isErotic: boolean }) => void
   isSelecting: boolean
+  existingGameId?: string
 }
 
 function GamePreviewModal(props: Props) {
@@ -127,20 +129,24 @@ function GamePreviewModal(props: Props) {
           <Button onClick={props.onClose} variant="outline" className="flex-1">
             Close Preview
           </Button>
-          <Button
-            icon={Plus}
-            onClick={() =>
-              props.game &&
-              props.onSelect(props.game, {
-                isErotic,
-              })
-            }
-            disabled={props.isSelecting}
-            variant="primary"
-            className="flex-1"
-          >
-            Add This Game
-          </Button>
+          {props.existingGameId ? (
+            <ExistingGameLink gameId={props.existingGameId} />
+          ) : (
+            <Button
+              icon={Plus}
+              onClick={() =>
+                props.game &&
+                props.onSelect(props.game, {
+                  isErotic,
+                })
+              }
+              disabled={props.isSelecting}
+              variant="primary"
+              className="flex-1"
+            >
+              Add This Game
+            </Button>
+          )}
         </div>
       </div>
     </Modal>

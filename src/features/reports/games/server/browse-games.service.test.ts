@@ -3,8 +3,10 @@ import {
   BrowseGamesSchema,
   GetGameTitlesSchema,
 } from '@/features/reports/games/shared/browse-games.schemas'
+import { refreshReportCaches } from '@/features/reports/server/report-caches'
 import { browsedGamesCache, deviceRatingsCache } from '@/server/utils/cache/instances'
 import { normalizeString } from '@/utils/text'
+import { ApprovalStatus } from '@orm'
 import { type BrowsedGame, type GameCard } from './browse-games.repository'
 import { BrowseGamesService } from './browse-games.service'
 
@@ -51,6 +53,27 @@ const repository = {
         ['Okami', { rank: 1, latestReportAt: day(2) }],
         ['God of War', { rank: 4, latestReportAt: day(12) }],
       ]),
+  ),
+  mobileCards: vi.fn(async (ids: string[]) =>
+    ids
+      .map((id) => ({
+        id,
+        title: id,
+        system: { id: PS2, name: 'PlayStation 2', key: null },
+        systemId: PS2,
+        normalizedTitle: null,
+        imageUrl: null,
+        boxartUrl: null,
+        bannerUrl: null,
+        tgdbGameId: null,
+        metadata: null,
+        isErotic: false,
+        ageRating: null,
+        status: ApprovalStatus.APPROVED,
+        createdAt: day(1),
+        _count: { listings: 0, pcListings: 0 },
+      }))
+      .reverse(),
   ),
   cards: vi.fn(async (ids: string[]) =>
     ids
@@ -202,3 +225,43 @@ describe('BrowseGamesService.titles', () => {
     expect([0, 1, 100, 101].map(accepts)).toEqual([false, true, true, false])
   })
 })
+
+describe('mobile game cards', () => {
+  it.each([{ page: 2, offset: 2 }, { offset: 1 }])(
+    'keeps the requested slice in browse order for %o',
+    async (input) => {
+      const result = await service.mobilePage({ ...input, limit: 2 }, false)
+      const all = await browse({})
+      expect(result.games.map((game) => game.title)).toEqual(
+        all.titles.slice(input.offset, input.offset + 2),
+      )
+      expect(result.pagination.offset).toBe(input.offset)
+    },
+  )
+
+  it('ranks a whole title ahead of more reported matches', async () => {
+    const result = await service.mobilePage({ search: 'mario', limit: 2 }, false)
+    expect(result.games.map((game) => game.title)).toEqual(['Mario', 'Mario Kart 8'])
+  })
+})
+
+it.each(['handheld', 'pc'] as const)(
+  'refreshes game totals after a %s report changes',
+  async (reportType) => {
+    const before = await browse({})
+    const report = {
+      id: 'report',
+      gameId: 'Okami',
+      emulatorId: 'emulator',
+      status: ApprovalStatus.PENDING,
+    }
+    repository.games.mockResolvedValueOnce([game('Okami', PS2, 6, 21)])
+    await refreshReportCaches([
+      reportType === 'handheld'
+        ? { ...report, reportType, deviceId: DEVICE }
+        : { ...report, reportType, cpuId: 'cpu', gpuId: null },
+    ])
+    expect(before.games.find((g) => g.id === 'Okami')?.reportCount).toBe(5)
+    expect((await browse({})).games[0].reportCount).toBe(6)
+  },
+)

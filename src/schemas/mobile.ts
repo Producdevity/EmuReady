@@ -288,13 +288,13 @@ export const GetGamesSchema = z
   .object({
     search: z.string().max(MOBILE_SEARCH_QUERY_MAX_LENGTH).optional(),
     systemId: z.uuid().optional(),
-    page: z
+    page: z.number().int().min(1).nullish().meta({ default: 1 }),
+    offset: z
       .number()
       .int()
-      .min(1)
-      .default(1)
-      .nullable()
-      .transform((val) => val ?? 1),
+      .nonnegative()
+      .optional()
+      .describe('Start at this offset when no page is specified'),
     limit: z.number().int().min(1).max(50).default(20),
   })
   .superRefine(refinePaginationOffset)
@@ -321,6 +321,7 @@ export const GameMobileSchema = z.object({
   }),
   _count: z.object({
     listings: z.number(),
+    pcListings: z.number(),
   }),
 })
 

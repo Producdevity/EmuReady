@@ -170,6 +170,7 @@ export const PublicUserProfileOutputSchema = profileIdentity
     filterOptions: z.object({
       devices: z.array(z.object({ id: z.uuid(), label: z.string() })),
       emulators: z.array(z.string()),
+      pcEmulators: z.array(z.string()),
     }),
     contributionSummary: contribution.nullable(),
     voteSummary: z

@@ -2,7 +2,7 @@ import { afterAll, beforeAll, describe, expect, it, vi } from 'vitest'
 import { listingsRouter } from '@/server/api/routers/listings'
 import { pcListingsRouter } from '@/server/api/routers/pcListings'
 import { PERMISSIONS } from '@/utils/permission-system'
-import { ApprovalStatus, Role, type User } from '@orm/client'
+import { ApprovalStatus, Prisma, Role, type User } from '@orm/client'
 import { createRepositoryFixtures } from './repository.fixtures'
 
 vi.mock('next/cache', () => ({ revalidatePath: vi.fn(), revalidateTag: vi.fn() }))
@@ -195,5 +195,39 @@ it('finds a PC report by its GPU model and brand', async () => {
       .createCaller(context(member, []))
       .get({ cpuIds: [cpu.id], limit: 50, searchTerm: `metroid ${name}` })
     expect(page.pcListings.map((row) => row.id)).toEqual([report.id])
+  }
+})
+
+it('orders devices, CPUs and GPUs by brand before model', async () => {
+  const member = await fixtures.createUser()
+  const systemId = (await fixtures.createSystem()).id
+  for (const [brand, modelName] of [
+    ['Alpha', 'Z'],
+    ['Beta', 'A'],
+    ['Alpha', 'B'],
+  ]) {
+    const name = `${fixtures.prefix}-${brand}`
+    const { id: brandId } = await db.deviceBrand.upsert({
+      where: { name },
+      create: { name },
+      update: {},
+    })
+    const data = { brandId, modelName }
+    const device = await db.device.create({ data })
+    const cpu = await db.cpu.create({ data })
+    const gpu = await db.gpu.create({ data })
+    const { id: gameId } = await fixtures.createGame({ systemId })
+    await fixtures.createListing(catalog, { gameId, deviceId: device.id })
+    await fixtures.createPcListing(catalog, { gameId, cpuId: cpu.id }, { gpuId: gpu.id })
+  }
+  const filters = { systemIds: [systemId], sortDirection: Prisma.SortOrder.asc }
+  const handheld = await listingsRouter
+    .createCaller(context(member))
+    .get({ ...filters, sortField: 'device' })
+  expect(handheld.listings.map((row) => row.device.modelName)).toEqual(['B', 'Z', 'A'])
+  const pc = pcListingsRouter.createCaller(context(member))
+  for (const sortField of ['cpu', 'gpu'] as const) {
+    const { pcListings } = await pc.get({ ...filters, sortField })
+    expect(pcListings.map((row) => row[sortField]?.modelName)).toEqual(['B', 'Z', 'A'])
   }
 })
