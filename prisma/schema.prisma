@@ -88,7 +88,6 @@ model User {
   // Trust system fields
   trustScore                 Int                               @default(0)
   lastActiveAt               DateTime                          @default(now())
-  // Unused columns, dropped by the next release: the version it replaces still writes them on sign-up
   defaultToUserDevices       Boolean                           @default(false) @ignore
   defaultToUserSocs          Boolean                           @default(false) @ignore
   notifyOnNewListings        Boolean                           @default(true) @ignore
