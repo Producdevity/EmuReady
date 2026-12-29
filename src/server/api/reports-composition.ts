@@ -13,7 +13,7 @@ import {
 import { GameReportFacetsRepository } from '@/features/reports/game-reports/server/game-report-facets.repository'
 import { GameReportListService } from '@/features/reports/game-reports/server/game-report-list.service'
 import { GameReportsService } from '@/features/reports/game-reports/server/game-reports.service'
-import { PcReportsService } from '@/features/reports/list/server/pc-reports.service'
+import { MobileReportListService } from '@/features/reports/list/server/mobile-report-list.service'
 import { createReportDetailService } from '@/features/reports/list/server/report-detail.service'
 import { ReportFilterCountsRepository } from '@/features/reports/list/server/report-filter-counts.repository'
 import { ReportFilterCountsService } from '@/features/reports/list/server/report-filter-counts.service'
@@ -60,8 +60,8 @@ export function mobileGameReports(prisma: PrismaClient) {
   return new GameReportsService(reportLists(prisma))
 }
 
-export function mobilePcReports(prisma: PrismaClient) {
-  return new PcReportsService(reportLists(prisma))
+export function mobileReportLists(prisma: PrismaClient) {
+  return new MobileReportListService(reportLists(prisma))
 }
 
 export function reportDetails(prisma: PrismaClient) {
