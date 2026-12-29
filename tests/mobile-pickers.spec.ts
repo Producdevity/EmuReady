@@ -120,7 +120,11 @@ test('the sort button on a phone fits its longest label', async ({ page }) => {
   const button = getPicker(page, 'Sort by').filter({ visible: true })
   await expect(button).toHaveText(/Newest/)
 
-  const outer = await getBox(button)
-  const arrow = await getBox(button.locator('svg'))
-  expect(arrow.x + arrow.width).toBeLessThan(outer.x + outer.width)
+  const spaceAfterArrow = () =>
+    button.evaluate((element) => {
+      const arrow = element.querySelector('svg')
+      if (!arrow) return 0
+      return element.getBoundingClientRect().right - arrow.getBoundingClientRect().right
+    })
+  await expect.poll(spaceAfterArrow).toBeGreaterThan(0)
 })
