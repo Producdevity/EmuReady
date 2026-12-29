@@ -1,6 +1,9 @@
 import { ResourceError } from '@/lib/errors'
-import { socialIncludes } from '@/server/persistence/social.prisma'
-import { assertNotShadowBanned } from '@/server/policies/shadow-ban.policy'
+import {
+  FOLLOWER_SELECT,
+  FOLLOWING_SELECT,
+  RELATIONSHIP_SELECT,
+} from '@/server/persistence/social.prisma'
 import { UserBlockRepository } from '@/server/repositories/user-block.repository'
 import { paginationResult, resolvePagination } from '@/server/utils/pagination'
 import { TIME_CONSTANTS } from '@/utils/time'
@@ -150,7 +153,6 @@ export class SocialRepository extends BaseRepository {
   }
 
   async respondFriendRequest(currentUserId: string, requestId: string, accept: boolean) {
-    await assertNotShadowBanned(this.prisma, currentUserId)
     const request = await this.prisma.userRelationship.findUnique({
       where: { id: requestId },
       select: { id: true, senderId: true, receiverId: true, status: true },
@@ -324,7 +326,7 @@ export class SocialRepository extends BaseRepository {
         const [items, total] = await Promise.all([
           this.prisma.userFollow.findMany({
             where,
-            select: socialIncludes.followerWithUser,
+            select: FOLLOWER_SELECT,
             orderBy: { createdAt: Prisma.SortOrder.desc },
             skip: pagination.skip,
             take: pagination.take,
@@ -344,7 +346,7 @@ export class SocialRepository extends BaseRepository {
         const [items, total] = await Promise.all([
           this.prisma.userFollow.findMany({
             where,
-            select: socialIncludes.followingWithUser,
+            select: FOLLOWING_SELECT,
             orderBy: { createdAt: Prisma.SortOrder.desc },
             skip: pagination.skip,
             take: pagination.take,
@@ -368,7 +370,7 @@ export class SocialRepository extends BaseRepository {
         const [items, total] = await Promise.all([
           this.prisma.userRelationship.findMany({
             where,
-            select: socialIncludes.relationshipWithUsers,
+            select: RELATIONSHIP_SELECT,
             orderBy: { createdAt: Prisma.SortOrder.desc },
             skip: pagination.skip,
             take: pagination.take,

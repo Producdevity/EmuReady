@@ -1,6 +1,6 @@
 import { type z } from 'zod'
 import { type SocialProfileSchema } from '@/features/social/shared/social.schemas'
-import { AppError } from '@/lib/errors'
+import { ResourceError } from '@/lib/errors'
 import { type GetFollowersSchema, type GetFriendsSchema } from '@/schemas/social'
 import { type RoleHolder } from '@/server/auth/actor'
 import { type SocialRepository } from '@/server/repositories/social.repository'
@@ -41,7 +41,7 @@ export class SocialService {
   }
 
   friendships(viewer: RoleHolder, input: z.output<typeof GetFriendsSchema>) {
-    if (input.userId !== viewer.id) return AppError.forbidden('You can only view your own friends')
+    if (input.userId !== viewer.id) return ResourceError.social.canOnlyViewOwnFriends()
     return this.connections.friendships(viewer, input)
   }
 

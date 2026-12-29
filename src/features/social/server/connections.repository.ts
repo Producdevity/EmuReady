@@ -6,7 +6,11 @@ import {
   PrismaRepository,
   type PrismaRepositoryClient,
 } from '@/server/persistence/prisma.repository'
-import { socialIncludes } from '@/server/persistence/social.prisma'
+import {
+  FOLLOWER_SELECT,
+  FOLLOWING_SELECT,
+  RELATIONSHIP_SELECT,
+} from '@/server/persistence/social.prisma'
 import { USER_PUBLIC_IDENTITY_SELECT } from '@/server/persistence/user.prisma'
 import { hiddenList, visibleList } from '@/server/repositories/types'
 import { UserBlockRepository } from '@/server/repositories/user-block.repository'
@@ -17,7 +21,7 @@ import { RelationshipStatus, RelationshipType, Role } from '@orm'
 import { type Prisma } from '@orm/client'
 import {
   byName,
-  connectedUserWhere,
+  unblockedUserWhere,
   type FollowAccess,
   type FollowDirection,
   followableWhere,
@@ -82,11 +86,11 @@ export class ConnectionsRepository extends PrismaRepository {
   }
 
   followers(input: FollowInput, access: FollowAccess) {
-    return this.followPage(input, access, 'followers', socialIncludes.followerWithUser)
+    return this.followPage(input, access, 'followers', FOLLOWER_SELECT)
   }
 
   following(input: FollowInput, access: FollowAccess) {
-    return this.followPage(input, access, 'following', socialIncludes.followingWithUser)
+    return this.followPage(input, access, 'following', FOLLOWING_SELECT)
   }
 
   private async followPage<T extends Prisma.UserFollowSelect>(
@@ -111,12 +115,12 @@ export class ConnectionsRepository extends PrismaRepository {
     return visibleList(items, paginationResult(total, page))
   }
 
-  private async connectedPeer(viewer: RoleHolder, search?: string) {
-    return connectedUserWhere(viewer, await this.blocks.hiddenUserIds(viewer.id), search)
+  private async unblockedPeer(viewer: RoleHolder, search?: string) {
+    return unblockedUserWhere(viewer, await this.blocks.hiddenUserIds(viewer.id), search)
   }
 
   async friends(viewer: RoleHolder, input: Page) {
-    const where = friendsWhere(viewer.id, await this.connectedPeer(viewer, input.search))
+    const where = friendsWhere(viewer.id, await this.unblockedPeer(viewer, input.search))
     const page = resolvePagination(input)
     const [items, total] = await Promise.all([
       this.prisma.user.findMany({
@@ -132,12 +136,12 @@ export class ConnectionsRepository extends PrismaRepository {
   }
 
   async friendships(viewer: RoleHolder, input: Page) {
-    const where = friendshipsWhere(viewer.id, await this.connectedPeer(viewer, input.search))
+    const where = friendshipsWhere(viewer.id, await this.unblockedPeer(viewer, input.search))
     return this.relationshipPage(where, input)
   }
 
-  async requests(viewer: RoleHolder, input: z.output<typeof GetFriendRequestsSchema>) {
-    const where = requestsWhere(viewer.id, input.direction, await this.connectedPeer(viewer))
+  async friendshipRequests(viewer: RoleHolder, input: z.output<typeof GetFriendRequestsSchema>) {
+    const where = requestsWhere(viewer.id, input.direction, await this.unblockedPeer(viewer))
     return this.relationshipPage(where, input)
   }
 
@@ -149,7 +153,7 @@ export class ConnectionsRepository extends PrismaRepository {
         orderBy: newestFirst,
         skip: page.skip,
         take: page.take,
-        select: socialIncludes.relationshipWithUsers,
+        select: RELATIONSHIP_SELECT,
       }),
       this.prisma.userRelationship.count({ where }),
     ])
@@ -157,7 +161,7 @@ export class ConnectionsRepository extends PrismaRepository {
   }
 
   async friendRequests(viewer: RoleHolder, input: z.output<typeof GetFriendRequestsSchema>) {
-    const { items, pagination } = await this.requests(viewer, input)
+    const { items, pagination } = await this.friendshipRequests(viewer, input)
     return {
       items: items.map(({ id, createdAt, sender, receiver }) => ({
         id,

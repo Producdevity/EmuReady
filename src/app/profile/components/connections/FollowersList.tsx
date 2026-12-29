@@ -3,12 +3,10 @@
 import { skipToken } from '@tanstack/react-query'
 import { UserMinus } from 'lucide-react'
 import { Button } from '@/components/ui'
+import { useFollowMutations } from '@/features/social/client/hooks/useFollowMutations'
 import { api } from '@/lib/api'
-import { logger } from '@/lib/logger'
 import toast from '@/lib/toast'
-import getErrorMessage from '@/utils/getErrorMessage'
 import { SocialConnectionList } from './SocialConnectionList'
-import type { RouterInput } from '@/types/trpc'
 
 interface Props {
   variant: 'followers' | 'following'
@@ -35,7 +33,6 @@ const CONFIG = {
 } as const
 
 function FollowConnectionList(props: Props) {
-  const utils = api.useUtils()
   const queryInput = {
     userId: props.userId,
     page: props.page,
@@ -52,24 +49,8 @@ function FollowConnectionList(props: Props) {
 
   const config = CONFIG[props.variant]
 
-  function refreshAfter(variant: Props['variant']) {
-    const list = variant === 'followers' ? utils.social.getFollowers : utils.social.getFollowing
-    return {
-      onSuccess: (_result: unknown, peer: RouterInput['social']['unfollow']) => {
-        toast.success(CONFIG[variant].successMessage)
-        return Promise.all([
-          list.invalidate({ userId: props.userId }),
-          utils.users.getUserById.invalidate({ userId: props.userId }),
-          utils.users.getUserById.invalidate(peer),
-        ]).catch((error) => logger.error('Failed to refresh follow data', error))
-      },
-      onError: (error: unknown) => toast.error(getErrorMessage(error)),
-    }
-  }
-  const removeFollowerMutation = api.social.removeFollower.useMutation(refreshAfter('followers'))
-  const unfollowMutation = api.social.unfollow.useMutation(refreshAfter('following'))
-
-  const mutation = props.variant === 'followers' ? removeFollowerMutation : unfollowMutation
+  const { removeFollower, unfollow } = useFollowMutations()
+  const mutation = props.variant === 'followers' ? removeFollower : unfollow
 
   const followersData = followersQuery.data
   const followingData = followingQuery.data
@@ -97,7 +78,12 @@ function FollowConnectionList(props: Props) {
         <Button
           variant="outline"
           size="sm"
-          onClick={() => mutation.mutate({ userId: user.id })}
+          onClick={() =>
+            mutation.mutate(
+              { userId: user.id },
+              { onSuccess: () => toast.success(config.successMessage) },
+            )
+          }
           disabled={mutation.isPending}
           icon={UserMinus}
         >

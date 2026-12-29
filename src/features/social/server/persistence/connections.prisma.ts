@@ -19,8 +19,7 @@ export type FollowAccess = {
 export const newestFirst = [{ createdAt: Prisma.SortOrder.desc }, { id: Prisma.SortOrder.desc }]
 export const byName = [{ name: Prisma.SortOrder.asc }, { id: Prisma.SortOrder.asc }]
 
-/** People the viewer is friends with or shares a request with, whatever their profile privacy. */
-export function connectedUserWhere(
+export function unblockedUserWhere(
   viewer: RoleHolder | undefined,
   hiddenUserIds: string[],
   search?: string,
@@ -41,7 +40,7 @@ export function visibleUserWhere(
   search?: string,
   reciprocal?: 'followersVisible' | 'followingVisible',
 ): Prisma.UserWhereInput {
-  const where = connectedUserWhere(viewer, hiddenUserIds, search)
+  const where = unblockedUserWhere(viewer, hiddenUserIds, search)
   if (roleIncludesRole(viewer?.role, Role.MODERATOR)) return where
   const settings: Prisma.UserSettingsWhereInput[] = [{ profilePublic: false }]
   if (reciprocal) settings.push({ [reciprocal]: false })

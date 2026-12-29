@@ -1,30 +1,24 @@
 import type { Prisma } from '@orm/client'
 
-const socialUserSelect = {
+const member = {
+  select: { id: true, name: true, profileImage: true, role: true, trustScore: true },
+} satisfies Prisma.UserDefaultArgs
+
+export const FOLLOWER_SELECT = {
   id: true,
-  name: true,
-  profileImage: true,
-  role: true,
-  trustScore: true,
-} satisfies Prisma.UserSelect
+  createdAt: true,
+  follower: member,
+} satisfies Prisma.UserFollowSelect
 
-export const socialIncludes = {
-  followerWithUser: {
-    id: true,
-    createdAt: true,
-    follower: { select: socialUserSelect },
-  } satisfies Prisma.UserFollowSelect,
+export const FOLLOWING_SELECT = {
+  id: true,
+  createdAt: true,
+  following: member,
+} satisfies Prisma.UserFollowSelect
 
-  followingWithUser: {
-    id: true,
-    createdAt: true,
-    following: { select: socialUserSelect },
-  } satisfies Prisma.UserFollowSelect,
-
-  relationshipWithUsers: {
-    id: true,
-    createdAt: true,
-    sender: { select: socialUserSelect },
-    receiver: { select: socialUserSelect },
-  } satisfies Prisma.UserRelationshipSelect,
-}
+export const RELATIONSHIP_SELECT = {
+  id: true,
+  createdAt: true,
+  sender: member,
+  receiver: member,
+} satisfies Prisma.UserRelationshipSelect

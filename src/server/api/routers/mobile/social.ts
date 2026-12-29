@@ -125,6 +125,7 @@ export const mobileSocialRouter = createMobileTRPCRouter({
     .input(RespondFriendRequestSchema)
     .output(MutationSuccessSchema)
     .mutation(async ({ ctx, input }) => {
+      await assertNotShadowBanned(ctx.prisma, ctx.session.user.id)
       const repo = new SocialRepository(ctx.prisma)
       await repo.respondFriendRequest(ctx.session.user.id, input.requestId, input.accept)
       return createMutationSuccess()
@@ -134,7 +135,7 @@ export const mobileSocialRouter = createMobileTRPCRouter({
     .input(GetFriendRequestsSchema)
     .output(FriendRequestsOutputSchema)
     .query(({ ctx, input }) =>
-      new ConnectionsRepository(ctx.prisma).requests(ctx.session.user, input),
+      new ConnectionsRepository(ctx.prisma).friendshipRequests(ctx.session.user, input),
     ),
 
   getFriends: mobileProtectedProcedure
