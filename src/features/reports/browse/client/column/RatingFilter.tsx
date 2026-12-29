@@ -27,7 +27,11 @@ export function RatingFilter(props: Props) {
       }))}
       shown={filters.ratings}
       rows={7}
-      summary={<span aria-live="polite">{getSummary(summary, filters.ratings.length > 0)}</span>}
+      summary={
+        <span aria-live="polite" className="flow-root">
+          {getSummary(summary, filters.ratings.length > 0)}
+        </span>
+      }
       onChange={(ratings) => controls.changeGradually({ ...filters, ratings })}
       onFinish={(ratings) => {
         controls.finishChange()

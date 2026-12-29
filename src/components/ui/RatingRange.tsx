@@ -31,6 +31,7 @@ export function RatingRange(props: Props) {
   const unfinished = useRef<number[]>(null)
   const worstFirst = ratings.toReversed()
   const last = worstFirst.length - 1
+  const areNamesLoaded = ratings.every((rating) => rating.label !== '')
   const nameOf = (rank: number) => ratings.find((rating) => rating.rank === rank)?.label ?? ''
 
   function getEnds(): [low: number, high: number] {
@@ -61,7 +62,7 @@ export function RatingRange(props: Props) {
     >
       <h2 className="mb-3 flex items-center gap-3 leading-6 font-semibold">
         <span className="mr-auto">Rating</span>
-        <span aria-live="polite">{shownRatingsText(shown, nameOf)}</span>
+        <span aria-live="polite">{areNamesLoaded && shownRatingsText(shown, nameOf)}</span>
         <button
           type="button"
           aria-label="Clear Rating"

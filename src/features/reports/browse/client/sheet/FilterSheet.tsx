@@ -12,6 +12,8 @@ import { type ReportFilterControls } from '@/features/reports/browse/client/filt
 import { type FilterPanels } from '@/features/reports/browse/client/panels/useFilterPanels'
 import { cn } from '@/lib/utils'
 
+const columnClassName = 'mx-auto w-full max-w-150'
+
 interface Props {
   panels: FilterPanels
   controls: ReportFilterControls
@@ -22,7 +24,7 @@ interface Props {
   panel: ReactNode
 }
 
-/** All filters on a phone. An open panel takes the place of the column. */
+/** All filters on a phone or tablet. An open panel takes the place of the column. */
 export function FilterSheet(props: Props) {
   const { panels, controls } = props
   const hasPanel = panels.panel !== null
@@ -41,7 +43,11 @@ export function FilterSheet(props: Props) {
         className="flex size-full flex-col pb-[env(safe-area-inset-bottom)]"
       >
         <header
-          className={cn('flex shrink-0 items-center gap-2 px-4 pt-3 pb-4', hasPanel && 'sr-only')}
+          className={cn(
+            columnClassName,
+            'flex shrink-0 items-center gap-2 px-4 pt-3 pb-4',
+            hasPanel && 'sr-only',
+          )}
         >
           <DialogTitle className="mr-auto text-title">Filters</DialogTitle>
           {controls.activeCount > 0 && (
@@ -55,14 +61,16 @@ export function FilterSheet(props: Props) {
         </header>
         <div
           className={cn(
-            'min-h-0 flex-1 overflow-y-auto overscroll-contain px-4 pt-1 pb-6',
+            'min-h-0 flex-1 overflow-y-auto overscroll-contain pt-1 pb-6',
             hasPanel && 'hidden',
           )}
         >
-          {props.column}
+          <div className={cn(columnClassName, 'px-4')}>{props.column}</div>
         </div>
-        {hasPanel && <div className="min-h-0 flex-1 p-4 pb-2">{props.panel}</div>}
-        <footer className="shrink-0 px-4 pt-3.5 pb-4.5">
+        {hasPanel && (
+          <div className={cn(columnClassName, 'min-h-0 flex-1 p-4 pb-2')}>{props.panel}</div>
+        )}
+        <footer className={cn(columnClassName, 'shrink-0 px-4 pt-3.5 pb-4.5')}>
           {hasPanel ? (
             <Button size="lg" isFullWidth onClick={panels.closePanel}>
               Done
