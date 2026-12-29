@@ -18,24 +18,17 @@ import { FilterSheet } from './sheet/FilterSheet'
 
 interface Props extends Omit<FilterColumnProps, 'children' | 'search' | 'onHide'> {
   title: ReactNode
-  /** Stands above the filters and the results, with the title of the page. */
   header?: ReactNode
-  /** Inside a page that has its own width and title. */
   isEmbedded?: boolean
-  /** Names the search field, such as "Search in these games". */
   searchLabel: string
-  /** Switches of one list in the filter column. */
   filterSwitches?: ReactNode
-  /** Controls of the results: beside the title on a wide screen, beside "Filters" on a phone. */
   wideControls: ReactNode
   phoneControls: ReactNode
-  /** The button that closes the sheet, such as "Show 216 games". */
   showLabel: string
   onClear: () => void
   children: ReactNode
 }
 
-/** Filters in a column beside the results that can be hidden, or in a sheet on a phone. */
 export function BrowseLayout(props: Props) {
   const { controls, summary, panels } = props
   const isWide = useMediaQuery(WIDE_QUERY)

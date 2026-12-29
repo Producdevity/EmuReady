@@ -4,7 +4,6 @@ import { SavedListCheck } from './SavedListCheck'
 
 interface Props {
   skeleton: ReactNode
-  /** The list, which can get its first rows from the server. */
   children: ReactNode
 }
 

@@ -17,12 +17,10 @@ export type ReportTab = keyof typeof PAGE_PARAMS
 const FILTERS = ['rating', 'system', 'emulator', 'pcEmulator', 'device'] as const
 export type UserReportFilter = (typeof FILTERS)[number]
 
-/** The tab, search, filters and pages of a user page, kept in the address. */
 export function useUserPageState() {
   const { params, changeParams } = useUrlParams()
   const [searchText, setSearchText, search] = useUrlSearch({ params, changeParams: changeResults })
 
-  /** Other results start at their first page. */
   function changeResults(change: (params: URLSearchParams) => void) {
     changeParams((next) => {
       change(next)
@@ -33,7 +31,6 @@ export function useUserPageState() {
   const tab = params.get('tab')
 
   return {
-    /** Null without a tab in the address. */
     tab: isIncludedIn(tab, USER_PAGE_TABS) ? tab : null,
     setTab: (next: UserPageTab) => changeResults((params) => params.set('tab', next)),
 

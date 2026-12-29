@@ -10,7 +10,6 @@ import { getGroupDropId, getGroupSortId } from './drag-ids'
 import { SettingRow } from './SettingRow'
 
 interface Props {
-  /** Null for the settings without a group, which stay in their place. */
   group: { id: string; name: string } | null
   settings: CustomFieldOutput[]
   openId: string | undefined

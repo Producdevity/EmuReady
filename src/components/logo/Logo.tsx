@@ -5,17 +5,14 @@ import { type LogoSize, logoSizeFor, PEG_GRIDS } from './peg-grid'
 import { RaisedPegs } from './RaisedPegs'
 
 interface Props extends Pick<SVGProps<SVGSVGElement>, 'x' | 'y' | 'className'> {
-  /** In pixels. Small logos have fewer pegs and no depth. */
+  /** In pixels. */
   width: number
-  /** The grid, where the width alone should not choose it. */
   size?: LogoSize
-  /** Small logos only: the pegs press in while a parent of the class `group/logo` is hovered. */
   pressesOnHover?: boolean
-  /** For a picture with its own background. Without it the logo follows the theme of the page. */
   scheme?: LogoScheme
 }
 
-/** The controller of pegs. The name belongs next to it, so the picture itself is not read out. */
+/** The name belongs next to it, so the picture is not read out. */
 export function Logo(props: Props) {
   const size = props.size ?? logoSizeFor(props.width)
   const grid = PEG_GRIDS[size]

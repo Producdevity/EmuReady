@@ -10,7 +10,6 @@ interface Props {
   detail: string
 }
 
-/** For an address that leads nowhere. */
 export function NotFoundNotice(props: Props) {
   return (
     <NoticePage

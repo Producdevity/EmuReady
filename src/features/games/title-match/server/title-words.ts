@@ -8,14 +8,12 @@ const LETTERS: Readonly<Record<string, string>> = {
 }
 
 const FILLER_WORDS: ReadonlySet<string> = new Set(['the', 'a', 'an', 'and', 'version'])
-/** Words that name an edition of a game, not another game. */
 const EDITION_WORDS: ReadonlySet<string> = new Set(
   (
     'edition deluxe special complete goty game of year remaster remastered hd definitive ultimate ' +
     'enhanced directors cut platinum premium gold anniversary collectors limited standard digital'
   ).split(' '),
 )
-/** Names some lists put in front of a title, also as a possessive. */
 const BRANDS = ['disney pixar', 'disney', 'marvel', 'tom clancy', 'sid meier', 'ea sports'].map(
   (brand) => brand.split(' '),
 )
@@ -96,7 +94,6 @@ function pairedTitles(title: string): string[] {
   ]
 }
 
-/** What a game's title can stand for: all of it, without its brackets, or one title of a pair. */
 export function titleReadings(title: string): (readonly string[])[] {
   const readings = [title, title.replace(IN_BRACKETS, ' '), ...pairedTitles(title)]
   return [...new Set(readings)].map(titleWords)

@@ -22,12 +22,10 @@ interface Params {
   emulatorName: string
   reportType: ListingType
   lastReports: LastReports
-  /** The answers of a draft stay as they are. */
   isDraft: boolean
   onFieldsChange: (fields: CustomFieldDefinitionWithOptions[]) => void
 }
 
-/** Where the answers nobody typed come from: the last report of a kind, or a set of answers. */
 interface Source {
   reportType: ListingType | null
   answers: CustomFieldAnswers
@@ -35,7 +33,6 @@ interface Source {
 
 const DEFAULTS: Source = { reportType: null, answers: [] }
 
-/** Keeps one answer per setting of the chosen emulator in the form. */
 export function useEmulatorSettings(params: Params) {
   const { form, reportType, lastReports } = params
   const emulatorId = useWatch({ control: form.control, name: 'emulatorId' })
@@ -124,7 +121,6 @@ export function useEmulatorSettings(params: Params) {
     startWith({ reportType: null, answers: getDetailAnswers() })
   }
 
-  /** What describes the report stays when the settings change. */
   function getDetailAnswers(): CustomFieldAnswers {
     const detailIds = new Set(
       fields.filter((field) => isDetailField(field.name)).map((field) => field.id),

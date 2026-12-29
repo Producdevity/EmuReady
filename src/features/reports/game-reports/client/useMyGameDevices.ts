@@ -2,7 +2,6 @@ import { useMemo } from 'react'
 import { type GameReportFacets } from '@/features/reports/game-reports/shared/game-facets.schemas'
 import { useMyDevices } from '@/hooks/useMyDevices'
 
-/** What the reports of a game say about the viewer's own devices. */
 export function useMyGameDevices(facets: GameReportFacets | undefined) {
   const { devices: ownDevices, isPending, isStart, startChipIds } = useMyDevices()
 
@@ -20,7 +19,6 @@ export function useMyGameDevices(facets: GameReportFacets | undefined) {
 
     return {
       isPending,
-      /** The own device with the most reports for this game, also when it has none. */
       mainId,
       /** Without reports for them the page shows those of all devices. */
       startsWithMine: isStartPending ? ('pending' as const) : hasReports,

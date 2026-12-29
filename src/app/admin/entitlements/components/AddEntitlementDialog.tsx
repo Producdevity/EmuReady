@@ -15,7 +15,6 @@ const SOURCE_OPTIONS = [
 ].map((value) => ({ value, label: SOURCE_NAMES[value] }))
 
 interface Props {
-  /** The user who gets it. Without it the dialog asks. */
   user?: { id: string; name: string }
   onClose: () => void
 }

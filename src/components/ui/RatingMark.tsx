@@ -7,7 +7,6 @@ interface Props {
   className?: string
 }
 
-/** The rating of a report at the end of a row. */
 export function RatingMark(props: Props) {
   const { performance } = props
 

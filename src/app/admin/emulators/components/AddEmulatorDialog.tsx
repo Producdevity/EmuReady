@@ -11,7 +11,6 @@ interface Props {
   onClose: () => void
 }
 
-/** Everything but the name is filled in on the page of the new emulator. */
 export function AddEmulatorDialog(props: Props) {
   const router = useRouter()
   const utils = api.useUtils()

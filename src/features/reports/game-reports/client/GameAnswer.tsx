@@ -12,11 +12,9 @@ import { useMyGameDevices } from './useMyGameDevices'
 interface Props {
   gameId: string
   filters: AnswerFilters
-  /** The answer that the server sent with the page. */
   sentAnswer?: FirstGamePage['answer']
 }
 
-/** How the game runs on the filtered device or else the viewer's own, with what and with which settings. */
 export function GameAnswer(props: Props) {
   const { gameId, filters, sentAnswer } = props
   const { type } = filters

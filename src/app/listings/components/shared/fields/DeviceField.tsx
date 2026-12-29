@@ -12,7 +12,6 @@ import {
 interface Props {
   binding: FieldBinding<string>
   device: DeviceChoice | null
-  /** Says where a device comes from that was filled in for the reporter. */
   origin?: string
   onChange: (device: DeviceChoice | null) => void
 }

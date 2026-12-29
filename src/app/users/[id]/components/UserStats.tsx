@@ -11,7 +11,6 @@ type OpenList = 'followers' | 'following' | 'games'
 
 interface Props {
   user: UserProfile
-  /** The device the reports are narrowed to. */
   deviceId?: string
 }
 

@@ -13,11 +13,9 @@ interface MenuItem {
 interface Props {
   label: string
   items: MenuItem[]
-  /** The `href` of the item the reader is at. */
   current: string
 }
 
-/** Leads to the parts of a page or to its sibling pages: a list beside it, a picker on phones. */
 export function PageMenu(props: Props) {
   const router = useRouter()
 

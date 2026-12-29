@@ -6,7 +6,6 @@ import toast from '@/lib/toast'
 
 interface Props {
   emulatorId: string
-  /** The group to rename. Without it the dialog adds one. */
   group: { id: string; name: string } | null
   onClose: () => void
 }

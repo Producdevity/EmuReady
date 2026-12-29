@@ -54,7 +54,6 @@ async function getOptionNames() {
 interface FilterChoice {
   filter: string
   tab?: string
-  /** The full name of the option. */
   option: string
   param: string
 }

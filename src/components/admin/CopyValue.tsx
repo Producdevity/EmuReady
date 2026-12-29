@@ -2,12 +2,10 @@ import { Copy } from 'lucide-react'
 import { copyToClipboard } from '@/utils/copyToClipboard'
 
 interface Props {
-  /** Names the value, for example "SHA-256". */
   label: string
   value: string
 }
 
-/** A long value such as an ID on one line. A click copies all of it. */
 export function CopyValue(props: Props) {
   return (
     <button

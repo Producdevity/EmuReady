@@ -6,7 +6,6 @@ import { EMULATOR_LOGOS } from './emulator-logos'
 
 interface Props {
   name: string
-  /** Empty while there is no logo. */
   value: string
   onChange: (logo: string) => void
   error?: string

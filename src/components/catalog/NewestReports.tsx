@@ -10,7 +10,6 @@ export const NEWEST_REPORT_COUNT = 5
 
 interface Props {
   reports: RouterOutput['listings']['get']['listings']
-  /** What the rows name, next to the system. */
   detail: 'emulator' | 'device'
   allReportsHref: string
   pcReports?: RouterOutput['pcListings']['get']['pcListings']

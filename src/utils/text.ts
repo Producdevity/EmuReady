@@ -27,7 +27,6 @@ export function bytesToHuman(bytes?: number): string | null {
 
 const NAMES_SHOWN = 2
 
-/** "A", "A or B", "A, B or 2 more". */
 export function joinNames(names: readonly string[]): string {
   if (names.length <= NAMES_SHOWN) return names.join(' or ')
   const shown = names.slice(0, NAMES_SHOWN).join(', ')

@@ -10,7 +10,6 @@ interface Props {
   type: ListingType
 }
 
-/** Adds a report of the type that the page shows. Without reports the answer below has the button. */
 export function AddGameReportButton(props: Props) {
   const { facets } = useGameFacets(props.gameId)
   if (facets?.[props.type].total === 0) return null

@@ -25,7 +25,6 @@ export function RaisedPegs(props: Props) {
 
   return (
     <g fill="none" strokeLinecap="round" strokeWidth={PEG_RADIUS * 2}>
-      {/* The same light from above falls on every row. */}
       <linearGradient
         id={roundness}
         gradientUnits="userSpaceOnUse"

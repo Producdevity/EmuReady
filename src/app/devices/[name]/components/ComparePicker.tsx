@@ -22,7 +22,6 @@ const ALL_REPORTS = ReportFiltersSchema.parse({ type: 'handheld' })
 const SHOWN = 40
 
 interface Props {
-  /** The device of the page. */
   deviceId: string
   onPick: (deviceId: string) => void
 }

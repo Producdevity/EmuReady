@@ -21,7 +21,6 @@ import { readAnswer } from './setting-answers'
 type ListQuery =
   { type: 'handheld'; filters: HandheldListFilters } | { type: 'pc'; filters: PcListFilters }
 
-/** Turns the filters of the browse pages into the query every number and list on them shares. */
 export class ReportScopesService {
   constructor(
     private readonly lists: Pick<ReportListService, 'filtersFor'>,

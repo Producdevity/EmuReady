@@ -36,7 +36,6 @@ export const SITE_SEARCH_PLACEHOLDER = 'Search games, devices, emulators'
 
 interface Props {
   location: 'navbar' | 'home' | 'not_found'
-  /** `floating` opens the results over the page, `inline` under the field in a dialog. */
   results: 'floating' | 'inline'
   rightIcon?: ReactNode
   ref?: Ref<HTMLInputElement>

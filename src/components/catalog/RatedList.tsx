@@ -3,7 +3,6 @@ import { List } from '@/components/ui'
 
 interface Props {
   ref?: Ref<HTMLUListElement>
-  /** `RatedRow`s, two side by side on a wide screen. */
   children: ReactNode
 }
 

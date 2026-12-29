@@ -3,7 +3,6 @@ import { Cover } from '@/components/ui/Cover'
 import { Skeleton } from '@/components/ui/Skeleton'
 
 interface Props {
-  /** Null while the game loads. */
   title: string | null
   cover: string | null
   details: ReactNode

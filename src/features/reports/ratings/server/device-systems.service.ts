@@ -25,7 +25,6 @@ class DeviceSystemsService {
     private readonly counts: Pick<ReportCountsRepository, 'ratingScale'>,
   ) {}
 
-  /** The systems with enough reports on the device to judge them, most reports first. */
   async list(deviceId: string, showNsfw: boolean): Promise<DeviceSystems> {
     const key = [deviceId, showNsfw].join(':')
     const cached = deviceSystemsCache.get(key)

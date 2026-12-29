@@ -3,7 +3,6 @@ import { useLocalStorage } from '@/hooks/useLocalStorage'
 import { type ListingType } from '@/schemas/common'
 import { type ReportDraft, ReportDraftSchema } from './report-draft.schemas'
 
-/** One unfinished report of each kind, kept in this browser. */
 export function useReportDraft(userId: string, reportType: ListingType) {
   const [draft, setDraft] = useLocalStorage(
     `${storageKeys.newListing.draft}:${userId}:${reportType}`,

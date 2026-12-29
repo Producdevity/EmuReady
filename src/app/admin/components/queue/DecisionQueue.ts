@@ -23,10 +23,8 @@ export interface FailedDecision<TEntry> {
   message: string
 }
 
-/** Decided, while the data of the page may still show it as waiting. */
 interface DecidedEntry<TEntry> {
   entry: TEntry
-  /** When the server had the decision. */
   sentAt: number | null
 }
 
@@ -37,16 +35,12 @@ interface DecisionGroup<TEntry> {
 
 interface DecisionState<TEntry> {
   decided: readonly DecidedEntry<TEntry>[]
-  /** Decided entries whose rows are still closing. */
   leavingIds: readonly string[]
   failed: readonly FailedDecision<TEntry>[]
-  /** The part of the last failed group that did reach the server. */
   reached: { count: number; status: ApprovalStatus } | null
 }
 
-/** What a page tells the queue about its entries. */
 export interface QueueTasks<TEntry> {
-  /** The word for one entry, for example "report". */
   noun: string
   getTitle: (entry: TEntry) => string
   /** What the server decides instead, for example "rejected, because its author is banned". */
@@ -60,9 +54,8 @@ export interface QueueTasks<TEntry> {
 }
 
 /**
- * Holds a decision back for a few seconds, so that it can be undone before the server tells the
- * user. The next decision and leaving the page send it right away. Lives longer than its page:
- * a decision that fails after the page was left is still there on the next visit.
+ * Holds a decision back for undo, because the server then tells the user. Outlives its page, so a
+ * late failure is not lost.
  */
 export class DecisionQueue<TEntry extends QueueEntry> {
   private state: DecisionState<TEntry> = {
@@ -89,7 +82,6 @@ export class DecisionQueue<TEntry extends QueueEntry> {
     this.tasks = tasks
   }
 
-  /** Returns what to do when the page is left. */
   readonly openPage = () => {
     this.isPageOpen = true
     const sendWhenHidden = () => {
@@ -140,7 +132,6 @@ export class DecisionQueue<TEntry extends QueueEntry> {
     this.tasks?.onUndo(held.entries)
   }
 
-  /** Without an entry it sends everything that failed. */
   readonly sendAgain = async (entryId?: string) => {
     const again = this.state.failed.filter((item) => !entryId || item.entry.id === entryId)
     const groups = groupBy(
@@ -259,7 +250,6 @@ export class DecisionQueue<TEntry extends QueueEntry> {
     })
   }
 
-  /** The page now has data from after these decisions. */
   private forgetSent(entries: readonly TEntry[]) {
     this.change({
       decided: this.state.decided.filter(
@@ -277,7 +267,6 @@ function includesEntry(entries: readonly QueueEntry[], entry: QueueEntry) {
   return entries.some((other) => other.id === entry.id)
 }
 
-/** How many entries a number from the server still counts although they are decided. */
 export function countDecidedSince<TEntry extends QueueEntry>(
   decided: readonly DecidedEntry<TEntry>[],
   updatedAt: number,

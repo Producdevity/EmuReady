@@ -14,7 +14,6 @@ export interface EmulatorOption extends SelectOption {
   emulator: EmulatorChoice
 }
 
-/** An emulator that was chosen before the picker loaded its options, such as from the address. */
 export function useChosenEmulator(id: string | null | undefined): SelectOption | null {
   const query = api.emulators.byId.useQuery({ id: id ?? '' }, { enabled: Boolean(id) })
   return query.data ? toEmulatorOption(query.data) : null

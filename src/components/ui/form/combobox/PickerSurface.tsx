@@ -19,7 +19,6 @@ interface Props {
   trigger: ReactElement
   /** Focuses the search on touch screens too, which opens the touch keyboard. */
   searchFirst?: boolean
-  /** For a short list without a search: as large as its content, also on phones. */
   isShort?: boolean
   children: ReactNode
 }

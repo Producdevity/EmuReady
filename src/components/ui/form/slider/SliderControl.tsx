@@ -23,7 +23,6 @@ export type SliderInputProps = Omit<
 >
 
 interface Props {
-  /** One knob, or two that hold the ends of a range. */
   values: readonly (number | null)[]
   min: number
   max: number
@@ -32,16 +31,12 @@ interface Props {
   isLit?: (index: number) => boolean
   isFilled?: boolean
   onChange: (values: number[]) => void
-  /** After a press or a drag, and when the keyboard focus leaves. */
   onFinish?: () => void
-  /** The name and value text of each knob. */
   inputs: readonly SliderInputProps[]
-  /** Under the channel, and part of the area that can be pressed. */
   children?: ReactNode
   className?: string
 }
 
-/** Moves the knobs with a pointer or the keyboard. The drawing only follows their positions. */
 export function SliderControl(props: Props) {
   const { min, max, step, stops, onChange } = props
   const values = props.values.map((value) => value ?? getUnsetValue(props))
@@ -81,7 +76,6 @@ export function SliderControl(props: Props) {
     }
   })
 
-  /** One end of a range stops at the other one. */
   function changeWithKeys(knob: number, value: number) {
     const lowest = values[knob - 1] ?? min
     const highest = values[knob + 1] ?? max

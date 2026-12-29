@@ -66,7 +66,6 @@ function toReport(
   }
 }
 
-/** What the inbox shows next to the text: people, covers and the newest comment. */
 export async function readNotificationDetails(
   repository: NotificationInboxRepository,
   readerId: string,

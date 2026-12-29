@@ -15,7 +15,6 @@ interface Props {
   game: BrowseGame
   ratingLabels: ReadonlyMap<number, string>
   type: ListingType
-  /** The only device in the filters, which the game opens with. */
   deviceId?: string
   preload?: boolean
 }

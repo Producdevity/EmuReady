@@ -5,7 +5,6 @@ import type { Page } from '@playwright/test'
 
 const DEVICE = { id: '00000000-0000-4000-a000-000000000001', name: 'Test Device' }
 
-/** Shows the page as the HTML makes it, before its scripts run. */
 async function openWithoutScripts(page: Page) {
   await page.route('**/_next/static/**/*.js', (route) => route.abort())
   await page.goto('/games')

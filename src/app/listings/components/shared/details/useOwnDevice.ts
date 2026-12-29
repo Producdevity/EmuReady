@@ -7,7 +7,6 @@ interface ReportDevice {
   soc: { id: string } | null
 }
 
-/** The viewer's own device that says most about a report: the same one, one with its chip, or the first. */
 export function useOwnDevice(reportDevice: ReportDevice) {
   const { devices } = useMyDevices()
   const isSameDevice = devices.some((device) => device.id === reportDevice.id)

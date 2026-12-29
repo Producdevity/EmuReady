@@ -6,7 +6,6 @@ interface Props {
   children: ReactNode
 }
 
-/** The page before its address can be read. */
 export function BrowseSkeleton(props: Props) {
   return (
     <div

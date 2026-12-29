@@ -39,7 +39,6 @@ function compare<TItem extends Item>(
   return changes
 }
 
-/** What saving `after` over `before` adds, changes and deletes, by label. */
 export function getConfigChanges(
   before: CustomFieldConfig,
   after: CustomFieldConfig,

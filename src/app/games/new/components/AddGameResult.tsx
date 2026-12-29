@@ -7,7 +7,6 @@ interface Props {
   children: ReactNode
 }
 
-/** What the page shows instead of the form once there is an answer. */
 export function AddGameResult(props: Props) {
   useEffect(() => {
     window.scrollTo({ top: 0 })

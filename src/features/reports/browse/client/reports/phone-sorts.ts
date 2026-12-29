@@ -18,7 +18,6 @@ const FIRST_SORTS: PhoneSort[] = [
   toSort('helpful', 'asc', 'Fewest helpful votes'),
 ]
 
-/** Every order that the columns of a wide screen offer. */
 export function getPhoneSorts(columns: ReportColumn[]): PhoneSort[] {
   const others = columns.flatMap(({ sort, label }) => {
     if (!sort || FIRST_SORTS.some((first) => first.sort === sort)) return []

@@ -15,7 +15,6 @@ interface Props {
   groups: ActiveGroup[]
   panel: FilterPanelId
   name: string
-  /** How many options have reports. */
   total: number | undefined
   isSet: boolean
   cleared: ReportFilters

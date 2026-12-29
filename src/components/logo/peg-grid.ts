@@ -29,7 +29,7 @@ const GRIDS = {
 
 export type LogoSize = keyof typeof GRIDS
 
-/** Its middle, in cells from the top left. */
+/** In cells from the top left. */
 export interface Place {
   x: number
   y: number
@@ -38,9 +38,7 @@ export interface Place {
 export interface PegGrid {
   columns: number
   rows: number
-  /** Where no peg is. */
   holes: readonly Place[]
-  /** The pegs of each rating, from Nothing to Perfect. */
   levels: readonly (readonly Place[])[]
 }
 
@@ -77,7 +75,6 @@ export const PEG_GRIDS: Readonly<Record<LogoSize, PegGrid>> = {
   tiny: readGrid(GRIDS.tiny),
 }
 
-/** The largest grid whose pegs still read as pegs, for a logo this many pixels wide. */
 export function logoSizeFor(width: number): LogoSize {
   if (width >= 120) return 'large'
   if (width >= 48) return 'medium'

@@ -12,10 +12,8 @@ import { RangeSlider } from './form/RangeSlider'
 import { RatingMatrix } from './RatingMatrix'
 
 interface Props {
-  /** Every rating, the best first. */
   ratings: readonly { rank: PerformanceRank; label: string; count: number }[]
   shown: ShownRatings
-  /** While the slider moves. */
   onChange: (shown: number[]) => void
   /** Once per move of the slider, and after the filter is removed. */
   onFinish: (shown: number[]) => void
@@ -24,7 +22,6 @@ interface Props {
   summary?: ReactNode
 }
 
-/** How the reports are spread over the ratings, and a slider that chooses the ones to show. */
 export function RatingRange(props: Props) {
   const { ratings, shown } = props
   const sectionRef = useRef<HTMLElement>(null)

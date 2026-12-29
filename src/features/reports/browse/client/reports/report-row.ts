@@ -7,7 +7,6 @@ import { type ReportColumnKey } from './report-columns'
 
 export type ReportRow = HandheldRow | PcRow
 
-/** The hardware people look for first, and what it runs on. */
 export function getHardware(report: ReportRow): { name: string; detail: string | null } {
   return 'device' in report
     ? { name: brandedName(report.device), detail: report.device.soc?.name ?? null }
@@ -18,7 +17,6 @@ export function getEmulatorVersion(report: ReportRow): string | null {
   return report.emulatorVersion?.trim() || null
 }
 
-/** The name of a report on a phone and the lines below it. */
 export function getCardFacts(report: ReportRow, same: ReportColumnKey[]) {
   const hardware = getHardware(report)
   if (!same.includes('game')) {

@@ -13,7 +13,6 @@ interface Props {
   onDeleted?: () => void
 }
 
-/** What staff can do with a user, from the list and from the record. */
 export function UserDialog(props: Props) {
   const { user, onClose } = props
 

@@ -23,7 +23,6 @@ function indexByModel(): NamesByModel {
   return index
 }
 
-/** The names under which Google lists a model code. One code can stand for several devices. */
 export function googleDeviceNames(model: string): GoogleDeviceName[] {
   namesByModel ??= indexByModel()
   return namesByModel.get(model) ?? []

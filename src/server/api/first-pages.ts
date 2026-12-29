@@ -43,12 +43,11 @@ const LONGEST_WAIT_MS = 500
 
 const NO_SEARCH_PARAMS: SearchParams = Promise.resolve({})
 
-/** The API without a session, as a visitor calls it. */
 function visitorApi() {
   return appRouter.createCaller({ session: null, prisma, headers: new Headers() })
 }
 
-/** The first rows of Games for a visitor, or `null` when the browser has to ask for them. */
+/** `null` means the browser has to ask for the rows. */
 export function getFirstGames(searchParams: SearchParams): Promise<FirstGamesPage | null> {
   return getFirstPage(searchParams, async (params) => {
     const api = visitorApi()
@@ -62,7 +61,6 @@ export function getFirstGames(searchParams: SearchParams): Promise<FirstGamesPag
   })
 }
 
-/** The first rows of Handheld Reports or PC Reports for a visitor, or `null`. */
 export function getFirstReports(
   type: ListingType,
   searchParams: SearchParams,
@@ -76,7 +74,6 @@ export function getFirstReports(
   })
 }
 
-/** The ranking of the emulators over all devices, or `null`. */
 export function getFirstEmulators(searchParams: SearchParams): Promise<FirstEmulatorsPage | null> {
   return getFirstPage(searchParams, async () => {
     const input = {}
@@ -84,7 +81,6 @@ export function getFirstEmulators(searchParams: SearchParams): Promise<FirstEmul
   })
 }
 
-/** What the page of an emulator shows a visitor without a device, or `null`. */
 export function getFirstEmulator(emulatorId: string): Promise<FirstEmulatorPage | null> {
   return getFirstPage(NO_SEARCH_PARAMS, async () => {
     const api = visitorApi()
@@ -97,7 +93,6 @@ export function getFirstEmulator(emulatorId: string): Promise<FirstEmulatorPage 
   })
 }
 
-/** The first devices and the list of brands or chips beside them, or `null`. */
 export function getFirstDevices(searchParams: SearchParams): Promise<FirstDevicesPage | null> {
   return getFirstPage(searchParams, async (params) => {
     const api = visitorApi()
@@ -112,7 +107,6 @@ export function getFirstDevices(searchParams: SearchParams): Promise<FirstDevice
   })
 }
 
-/** What the page of a device shows a visitor, or `null`. */
 export function getFirstDevice(device: string): Promise<FirstDevicePage | null> {
   return getFirstPage(NO_SEARCH_PARAMS, async () => {
     const api = visitorApi()
@@ -125,7 +119,6 @@ export function getFirstDevice(device: string): Promise<FirstDevicePage | null> 
   })
 }
 
-/** A Handheld Report as a visitor sees it, or `null`. */
 export function getFirstHandheldReport(id: string): Promise<FirstHandheldReportPage | null> {
   return getFirstPage(NO_SEARCH_PARAMS, async () => {
     const api = visitorApi()
@@ -139,7 +132,6 @@ export function getFirstHandheldReport(id: string): Promise<FirstHandheldReportP
   })
 }
 
-/** A PC Report as a visitor sees it, or `null`. */
 export function getFirstPcReport(id: string): Promise<FirstPcReportPage | null> {
   return getFirstPage(NO_SEARCH_PARAMS, async () => {
     const input = { id }
@@ -147,7 +139,6 @@ export function getFirstPcReport(id: string): Promise<FirstPcReportPage | null> 
   })
 }
 
-/** What the page of a game shows a visitor without a device, or `null`. */
 export function getFirstGame(
   gameId: string,
   searchParams: SearchParams,

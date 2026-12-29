@@ -4,12 +4,10 @@ import { useLocalizedDate } from '@/utils/date'
 
 interface Props<TItem> {
   items: readonly TItem[]
-  /** Search results are one list, because their months are far apart. */
   isGrouped: boolean
   children: (item: TItem) => ReactNode
 }
 
-/** The rows of one card, with a small heading for each month. */
 export function MonthList<TItem extends { createdAt: Date }>(props: Props<TItem>) {
   const id = useId()
   const { formatMonthYear } = useLocalizedDate()

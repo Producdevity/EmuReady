@@ -52,7 +52,6 @@ function visible<T extends { visibility: string }>(list: T) {
   return list
 }
 
-// Users are created with a stable alphabetical name so search and order are predictable.
 async function createUsers(count: number, name = 'user') {
   const users: User[] = []
   for (let index = 0; index < count; index += 1) {

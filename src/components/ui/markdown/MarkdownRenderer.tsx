@@ -17,7 +17,6 @@ interface Props {
   fallbackToPlainText?: boolean
 }
 
-/** Loads the parser only in the browser, for a text that needs it. Until then the text shows as it was written. */
 export function MarkdownRenderer(props: Props) {
   const isMounted = useMounted()
   const text = {

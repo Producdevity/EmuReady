@@ -2,12 +2,10 @@ import { ResultsFromControl } from '@/components/catalog/ResultsFromControl'
 import { type ResultsFrom } from '@/components/catalog/useResultsFrom'
 
 interface Props {
-  /** Whether the emulator has reports on the device of the reader. */
   hasOwnReports: boolean
   resultsFrom: ResultsFrom
 }
 
-/** Chooses between the device of the reader and all devices, when both have reports. */
 export function ResultsSource(props: Props) {
   const { ownDevice } = props.resultsFrom
 

@@ -16,7 +16,6 @@ export function isMyHardwareOn(filters: ReportFilters, mine: MyHardware): boolea
   return own.length > 0 && own.every((id) => chosen.includes(id))
 }
 
-/** Turning it on replaces the chosen hardware, turning it off removes only the own hardware. */
 export function toggleMyHardware(filters: ReportFilters, mine: MyHardware): ReportFilters {
   const isOn = isMyHardwareOn(filters, mine)
   if (filters.type === 'pc') {

@@ -10,7 +10,6 @@ export type AppRelease = NonNullable<RouterOutput['releases']['latest']>
 
 const STARTED_MS = 6000
 
-/** Starts the download of an APK and tells which one was started a moment ago. */
 export function useReleaseDownload() {
   const { isSignedIn = false } = useUser()
   const accessQuery = api.entitlements.getMy.useQuery(undefined, { enabled: isSignedIn })

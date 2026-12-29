@@ -20,13 +20,9 @@ export interface FilterColumnProps {
   controls: ReportFilterControls
   summary: FilterSummary
   panels: FilterPanels
-  /** On a phone. A wide screen has it beside the results. */
   search?: ReactNode
-  /** Leaves out filters that have one answer on the page, such as the system of one game. */
   hidesSystem?: boolean
-  /** Hides the column on a wide screen. */
   onHide?: () => void
-  /** Switches of one list, above "Only my reports". */
   children?: ReactNode
 }
 

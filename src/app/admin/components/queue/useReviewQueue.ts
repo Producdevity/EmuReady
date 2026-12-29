@@ -14,22 +14,18 @@ interface Options<TEntry extends QueueEntry> extends Omit<QueueTasks<TEntry>, 'o
   queue: DecisionQueue<TEntry>
   entries: readonly TEntry[] | undefined
   pagination: AdminPagination | undefined
-  /** When the entries were loaded. */
   dataUpdatedAt: number
-  /** Without reasons a rejection does not ask for one. */
   reasons?: readonly string[]
   selection: {
     ids: readonly string[]
     toggle: (id: string, isSelected: boolean) => void
     set: (ids: string[]) => void
   }
-  /** Whether several entries can be decided at once. */
   canSelect?: boolean
   onEdit?: (entry: TEntry) => void
   onPageChange: (page: number) => void
 }
 
-/** A list to decide on one by one: the decided entry leaves and the next one opens. */
 export function useReviewQueue<TEntry extends QueueEntry>(options: Options<TEntry>) {
   const { queue, entries, pagination, selection, reasons = NO_REASONS, canSelect = true } = options
   const [rejecting, setRejecting] = useState<{ id: string; note: string } | null>(null)
@@ -119,12 +115,10 @@ export function useReviewQueue<TEntry extends QueueEntry>(options: Options<TEntr
   const currentFailure = state.failed.find((item) => item.entry.id === current?.id)
 
   return {
-    /** Everything the list shows: entries that wait, and decided ones until their row is closed. */
     rows: entries?.filter((entry) => !isDecided(entry.id) || state.leavingIds.includes(entry.id)),
     leavingIds: state.leavingIds,
     openEntry,
     decideSelected,
-    /** Every entry of this page is decided, but the list goes on. */
     nextPage:
       waiting?.length === 0 && total
         ? {
@@ -149,7 +143,6 @@ export function useReviewQueue<TEntry extends QueueEntry>(options: Options<TEntr
     },
     isCurrentFailed: currentFailure !== undefined,
     shortcuts,
-    /** What the bar with the decision needs. */
     bar: {
       reasons,
       isRejecting,

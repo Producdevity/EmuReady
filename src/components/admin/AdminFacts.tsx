@@ -1,5 +1,4 @@
 export interface AdminFact {
-  /** Undefined while it loads. */
   value: number | undefined
   label: string
 }

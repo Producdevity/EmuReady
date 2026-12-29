@@ -15,7 +15,6 @@ interface Props<TValue extends string> {
   onChange: (value: TValue) => void
 }
 
-/** Choices that need a line of explanation each. */
 export function RadioList<TValue extends string>(props: Props<TValue>) {
   const name = useId()
 

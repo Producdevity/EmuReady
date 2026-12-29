@@ -12,7 +12,6 @@ const MATCH_LABELS: Record<string, string> = {
   normalized: 'matched by similar name',
 }
 
-/** Splits at new lines, commas and semicolons. Anything that is not a number is left out. */
 export function readSteamIds(text: string) {
   const entries = text
     .split(/[\n,;]+/)
@@ -24,10 +23,8 @@ export function readSteamIds(text: string) {
 
 interface SteamRow {
   steamId: string
-  /** Null when no game was found. */
   gameId: string | null
   title: string | null
-  /** How the game was found and how many reports it has. The short answer leaves this out. */
   facts: string[]
   rating: { label: string; rank: number } | null
 }

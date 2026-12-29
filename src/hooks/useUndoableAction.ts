@@ -4,7 +4,6 @@ import toast from '@/lib/toast'
 const TOAST_ID = 'undoable-action'
 
 interface UndoableAction {
-  /** Says what happened, such as "Notification deleted". */
   message: string
   send: () => void
   /** Sends the same while the page is being closed. */
@@ -12,10 +11,7 @@ interface UndoableAction {
   undo: () => void
 }
 
-/**
- * Sends an action only when its Undo button goes away. It is sent earlier when the next action
- * starts or the page is left.
- */
+/** Also sent when the next action starts or the page is left, so it is never lost. */
 export function useUndoableAction() {
   const pending = useRef<UndoableAction | null>(null)
 

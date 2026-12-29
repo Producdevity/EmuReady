@@ -8,7 +8,6 @@ import { PinnedComment } from './PinnedComment'
 import { type CommentContext, type CommentWithReplies, type PinnedCommentData } from './types'
 import { useLinkedCommentId } from './useLinkedCommentId'
 
-/** How many comments are loaded at most to find the one that the address names. */
 const LINKED_SEARCH_LIMIT = 200
 
 interface Props<TSort extends string> extends Omit<
@@ -20,7 +19,6 @@ interface Props<TSort extends string> extends Omit<
   onSortChange: (sortBy: TSort) => void
   comments: CommentWithReplies[]
   pinnedComment: PinnedCommentData | null
-  /** Top-level comments across all pages, not counting a pinned one. */
   totalCount: number
   isLoading: boolean
   hasMore: boolean

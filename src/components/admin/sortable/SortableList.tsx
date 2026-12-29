@@ -26,7 +26,6 @@ interface Props<TItem extends { key: string }> {
   renderItem: (item: TItem, index: number, handle: ReactNode) => ReactNode
 }
 
-/** A list whose rows move with the mouse, a finger or the keyboard. */
 export function SortableList<TItem extends { key: string }>(props: Props<TItem>) {
   const { items, getName } = props
   const sensors = useSensors(

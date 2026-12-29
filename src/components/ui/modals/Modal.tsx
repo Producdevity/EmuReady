@@ -31,7 +31,6 @@ interface Props {
   title: string
   description?: ReactNode
   size?: keyof typeof sizeClasses
-  /** Keeps the modal open while its work is being saved. */
   isBusy?: boolean
   closeOnBackdropClick?: boolean
   closeOnEscape?: boolean

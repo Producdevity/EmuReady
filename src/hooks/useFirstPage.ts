@@ -13,9 +13,7 @@ export function useFirstPage<Page extends { input: object }>(firstPage: Promise<
 
   return {
     page,
-    /** Set until the browser knows which rows this person sees. */
     shownPage: isHydrating ? page : null,
-    /** Makes the sent rows the answer to the first request, if that asks for the same. */
     answers: (input: object) => page !== null && isSameInput(page.input, input),
   }
 }

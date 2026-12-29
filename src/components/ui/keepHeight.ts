@@ -1,7 +1,4 @@
-/**
- * A ref for a surface whose content changes while people search or filter it. Its style sets a
- * minimum height from `--kept-height`, the greatest height it has had since it opened.
- */
+/** The element's style reads `--kept-height`, its greatest height since it opened. */
 export function keepHeight(element: HTMLElement | null) {
   if (!element) return
   let highest = 0

@@ -35,9 +35,7 @@ const FilterOptionSchema = z.object({
   id: z.string(),
   name: z.string(),
   detail: z.string().nullable(),
-  /** The brand or maker. */
   group: z.string().nullable(),
-  /** Emulators only. */
   logo: z.string().nullish(),
   ratings: RatingCountsSchema,
 })
@@ -97,7 +95,6 @@ export const BrowseGamesInputSchema = z
 
 const BrowseGameSchema = ReportGameSchema.extend({
   isPending: z.boolean(),
-  /** The rating most matching reports give; null without reports. */
   rank: z.number().int().nullable(),
   reportCount: CountSchema,
   /** The rating on all hardware, or on the own one while none is chosen, if it is another one. */
@@ -154,7 +151,6 @@ const FILTER_CHANGES = [
 ] as const
 
 export const GetFilterChangesSchema = z.object({ filters: ReportFiltersSchema })
-/** What finds reports when the filters match none: a filter to remove, or the same chip to add. */
 export const FilterChangesSchema = z.array(
   z.object({ change: z.enum(FILTER_CHANGES), reportCount: z.number().int().positive() }),
 )

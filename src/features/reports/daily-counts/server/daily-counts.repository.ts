@@ -18,7 +18,6 @@ export class ReportDailyCountsRepository extends PrismaRepository {
     super(prisma)
   }
 
-  /** Handheld and PC Reports sent on each of the last days, today included. */
   async lastDays(now: Date): Promise<ReportDailyCounts> {
     const days = Array.from({ length: DAILY_COUNT_DAYS }, (_, index) =>
       utcDay(subDays(now, DAILY_COUNT_DAYS - 1 - index)),

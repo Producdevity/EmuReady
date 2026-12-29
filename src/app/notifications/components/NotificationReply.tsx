@@ -13,7 +13,6 @@ import getErrorMessage from '@/utils/getErrorMessage'
 interface Props {
   report: NonNullable<NotificationItem['details']['report']>
   commentId: string
-  /** The person who wrote the comment. */
   name: string
   onPosted: () => void
 }

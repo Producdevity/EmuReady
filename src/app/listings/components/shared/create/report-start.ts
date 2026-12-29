@@ -2,7 +2,6 @@ import { DEFAULT_PC_HARDWARE } from './pc-hardware'
 import { type ReportDraft } from './report-draft.schemas'
 import { type LastReports } from './useLastReports'
 
-/** A new report starts on the hardware of the last one of its kind. */
 export function getStart(
   lastReports: LastReports,
 ): Pick<ReportDraft, 'device' | 'pcParts' | 'values'> {

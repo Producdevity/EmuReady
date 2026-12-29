@@ -1,9 +1,7 @@
 export type ConfigValue = string | number | boolean
 
 interface AnswerTable<Value extends ConfigValue> {
-  /** Returns undefined for an answer the emulator has no value for. */
   toConfig: (answer: unknown) => Value | undefined
-  /** Returns undefined for a value the form has no answer for. */
   fromConfig: (value: unknown) => string | undefined
 }
 

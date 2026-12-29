@@ -6,7 +6,6 @@ import toast from '@/lib/toast'
 import getErrorMessage from '@/utils/getErrorMessage'
 import { type NotificationType } from '@orm'
 
-/** Which notifications are on, with changes shown before they are saved. */
 export function useNotificationPreferences() {
   const utils = api.useUtils()
   const itemsQuery = api.notifications.getPreferenceItems.useQuery()
@@ -33,7 +32,6 @@ export function useNotificationPreferences() {
       void itemsQuery.refetch()
       void savedQuery.refetch()
     },
-    /** The types this user can turn on and off. */
     types: isLoaded ? itemsQuery.data?.map((item) => item.type) : undefined,
     isEnabled: (type: NotificationType) =>
       changes[type] ?? saved.get(type) ?? isInAppEnabledByDefault(type),

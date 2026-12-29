@@ -10,7 +10,6 @@ interface Props {
   href?: LinkProps['href']
   onClick?: () => void
   isSelected?: boolean
-  /** False keeps the scroll position when the link stays on the page. */
   scroll?: boolean
 }
 

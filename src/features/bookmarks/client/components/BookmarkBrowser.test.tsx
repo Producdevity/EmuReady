@@ -50,7 +50,6 @@ function Browser() {
   )
 }
 
-// The filters are on the page itself only on wide screens.
 let isWide = true
 vi.mock('@/hooks/useMediaQuery', () => ({ useMediaQuery: () => isWide }))
 

@@ -1,7 +1,6 @@
 import { type PropsWithChildren } from 'react'
 import { cn } from '@/lib/utils'
 
-/** What a state means for the user. */
 export type BadgeState = 'good' | 'waiting' | 'bad' | 'off'
 
 const DOTS: Record<BadgeState, string> = {
@@ -12,12 +11,10 @@ const DOTS: Record<BadgeState, string> = {
 }
 
 interface Props extends PropsWithChildren {
-  /** Shows a dot. A label, which names something that is not a state, has none. */
   state?: BadgeState
   className?: string
 }
 
-/** Lies flat in a sunken panel. */
 export function Badge(props: Props) {
   return (
     <span

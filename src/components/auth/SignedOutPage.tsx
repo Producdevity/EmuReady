@@ -5,11 +5,9 @@ import { Button, Card } from '@/components/ui'
 interface Props {
   title: string
   detail: string
-  /** Shown next to the account buttons. */
   children?: ReactNode
 }
 
-/** Takes the place of a page about the visitor's own account. */
 export function SignedOutPage(props: Props) {
   return (
     <div className="page-width pt-5 pb-16 desk:pt-7">

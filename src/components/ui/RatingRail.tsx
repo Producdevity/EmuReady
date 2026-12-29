@@ -9,13 +9,11 @@ const sizes = {
 }
 
 interface Props {
-  /** Null leaves the holes empty. */
   rank: PerformanceRank | null
   size?: keyof typeof sizes
   className?: string
 }
 
-/** The place of a rating between the worst and the best. The label next to it carries the text. */
 export function RatingRail(props: Props) {
   return (
     <span

@@ -2,7 +2,6 @@ import { getQueryKey } from '@trpc/react-query'
 import { type RemoteOptions, type SelectOption } from '@/components/ui/form/combobox/types'
 import { api } from '@/lib/api'
 
-/** The badges that can be given to a user. */
 export function useBadgeOptions(): RemoteOptions<SelectOption> {
   const utils = api.useUtils()
 

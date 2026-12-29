@@ -41,7 +41,6 @@ export function needsAnswer(field: Pick<FieldWithDefault, 'isRequired' | 'defaul
   return field.isRequired && isCustomFieldValueEmpty(field.defaultValue)
 }
 
-/** Form values for a new report, one per field: its answer, else its default, else `null`. */
 export function getCustomFieldFormValues(
   fields: readonly FieldWithDefault[],
   answers: CustomFieldAnswers,
@@ -55,7 +54,6 @@ export function getCustomFieldFormValues(
   }))
 }
 
-/** Whether the form values hold one answer per field, in the order of the fields. */
 export function hasAnswerPerField(
   fields: readonly Pick<FieldWithDefault, 'id'>[],
   answers: CustomFieldAnswers,

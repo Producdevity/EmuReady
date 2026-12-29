@@ -24,7 +24,6 @@ function hasNamedOptions(filters: ReportFilters): boolean {
   return [...hardware, filters.systemIds, filters.emulatorIds].some((ids) => ids.length > 0)
 }
 
-/** The names of the chosen options, and the filters without IDs that name nothing. */
 export function useSelectedOptions(filters: ReportFilters, isReady: boolean) {
   const hasNames = hasNamedOptions(filters)
   const query = api.reportBrowse.selected.useQuery(

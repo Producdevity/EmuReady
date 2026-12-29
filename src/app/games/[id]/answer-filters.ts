@@ -1,7 +1,6 @@
 import { type AnswerFilters } from '@/features/reports/game-reports/client/answer-filters'
 import { type GameReportsBrowser } from './useGameReports'
 
-/** Lets the answer at the top read and change the filters of the reports below it. */
 export function getAnswerFilters({ controls }: GameReportsBrowser): AnswerFilters {
   const { filters, change, switchType } = controls
 

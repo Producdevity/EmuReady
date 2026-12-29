@@ -10,7 +10,6 @@ type ReportWithRisk = Pick<
   game: { title: string }
 }
 
-/** Asks before a group of reports is approved, and names every report with a warning. */
 export function confirmBulkApproval(
   reports: readonly ReportWithRisk[],
   confirm: ReturnType<typeof useConfirmDialog>,

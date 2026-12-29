@@ -8,7 +8,6 @@ interface Props {
   panels: FilterPanels
 }
 
-/** Settings belong to one emulator, so without exactly one the row leads to the emulators. */
 export function SettingsRow(props: Props) {
   const { controls, panels } = props
   const { filters, names } = controls

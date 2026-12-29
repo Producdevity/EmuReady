@@ -1,13 +1,11 @@
 import { prefersLessMotion } from '@/utils/prefers-less-motion'
 
 const SPRING_MS = 340
-/** How far past the last stop a spring may show, as it moves back from the wall instead. */
 const BOUNCE = 0.7
 
-/** Between 0 and 1 where a knob is. It follows a pointer at once and springs to a stop. */
+/** A knob position from 0 to 1. */
 export class SliderPosition {
   #target: number
-  /** What was left of the way when the spring started. */
   #distance = 0
   #startedAt = 0
   #frame = 0
@@ -30,7 +28,6 @@ export class SliderPosition {
     }
   }
 
-  /** A spring that is still underway goes on towards the new target. */
   follow(target: number) {
     this.#target = target
     if (this.#distance === 0) this.#show(target)

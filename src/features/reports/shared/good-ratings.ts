@@ -10,7 +10,6 @@ export const RUNS_WELL_SHARE = 0.7
 export const RUNS_POORLY_SHARE = 0.4
 
 export interface RatingShare {
-  /** Reports that say Great or better. */
   good: number
   total: number
 }
@@ -44,7 +43,6 @@ export function safeShare({ good, total }: RatingShare, z = Z_FOR_95_PERCENT_CON
   return (share + z2 / (2 * total) - z * spread) / (1 + z2 / total)
 }
 
-/** Null when no entry has enough reports, or none of them says Great or better. */
 export function findBest<Entry extends RatingShare>(entries: Iterable<Entry>): Entry | null {
   const [best] = [...entries]
     .filter((entry) => entry.total >= MIN_REPORTS_TO_JUDGE && entry.good > 0)

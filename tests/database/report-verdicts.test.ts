@@ -67,8 +67,6 @@ interface Report {
   createdAt?: Date
 }
 
-// Each kind names its exact hardware, a sibling that only matches through a fallback (none for
-// PC), and how a moderator approves.
 const handheld = {
   kind: 'handheld' as const,
   async hardware() {

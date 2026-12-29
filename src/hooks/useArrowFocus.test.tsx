@@ -3,7 +3,6 @@ import { useRef } from 'react'
 import { expect, it, vi } from 'vitest'
 import { useArrowFocus } from './useArrowFocus'
 
-/** Three covers in a line, the second and the fifth with a shorter title. */
 const COVERS = [
   { name: 'A', left: 0, top: 0, height: 280 },
   { name: 'B', left: 100, top: 0, height: 260 },

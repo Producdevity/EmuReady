@@ -11,7 +11,6 @@ interface Props {
   hasSystem?: boolean
 }
 
-/** A game card that loads. Everything stands where the card will have it. */
 export function GameTileSkeleton(props: Props) {
   return (
     <div aria-hidden className="@container min-w-0">

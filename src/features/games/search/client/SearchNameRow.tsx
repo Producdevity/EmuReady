@@ -8,7 +8,6 @@ interface Props {
   reportCount: number
 }
 
-/** A device or an emulator among the search results. */
 export function SearchNameRow(props: Props) {
   return (
     <>

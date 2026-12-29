@@ -4,7 +4,6 @@ import { getAppErrorData } from '@/lib/trpc-client-errors'
 export type GameRefusal =
   { type: 'limit'; reportsNeeded: number } | { type: 'known'; gameId: string }
 
-/** The reasons of the server that the page explains itself. Other errors give null. */
 export function getGameRefusal(error: unknown): GameRefusal | null {
   const data = getAppErrorData(error)
 

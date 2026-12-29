@@ -33,7 +33,6 @@ interface Props {
   changes: FilterChange[]
 }
 
-/** Changes of the filters that find more reports, with how many they find. */
 export function FilterChangeList(props: Props) {
   const { controls, changes } = props
   const { filters } = controls

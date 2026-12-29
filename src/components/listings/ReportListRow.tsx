@@ -5,25 +5,17 @@ import { type PerformanceRank } from '@/types/api'
 import { getGameCoverUrl } from '@/utils/images/getGameCoverUrl'
 
 interface Props {
-  /** Left out for a report without a page, such as a rejected one. */
   href?: string
   game: { title: string } & Parameters<typeof getGameCoverUrl>[0]
-  /** The hardware and the emulator. */
   detail: string
   performance?: { label: string; rank: PerformanceRank; description: string | null }
-  /** Under the detail, such as the status of the report. */
   note?: ReactNode
-  /** Left of the rating on wide screens, such as the date. */
   meta?: ReactNode
-  /** Phones show it under the detail instead of leaving it out. */
   hasMetaOnPhones?: boolean
-  /** Controls at the end of the row. */
   children?: ReactNode
-  /** Controls with text. They get a line of their own on phones. */
   actions?: ReactNode
 }
 
-/** One report in a list about a person, where the game comes first. */
 export function ReportListRow(props: Props) {
   const { game, performance } = props
 

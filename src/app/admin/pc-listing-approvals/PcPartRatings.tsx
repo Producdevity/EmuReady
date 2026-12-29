@@ -3,7 +3,6 @@ import { usePcReportRatings } from '@/features/reports/ratings/client/useReportR
 
 interface Props {
   cpuId: string
-  /** Missing with the graphics of the processor. */
   gpuId: string | null
 }
 

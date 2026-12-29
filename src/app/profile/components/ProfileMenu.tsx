@@ -11,7 +11,6 @@ import { Role } from '@orm'
 import { ProfileMenuRow } from './ProfileMenuRow'
 
 interface Props {
-  /** Marked on wide screens, where the part is next to the menu. */
   selected: ProfilePartId
   profile: RouterOutput['users']['getProfile'] | undefined
   className?: string

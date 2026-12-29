@@ -44,7 +44,6 @@ export function NotificationInbox() {
   const kind = findNotificationKind(params.get('kind'))
   const readFilter = params.get('show') === 'unread' ? 'unread' : 'all'
   const page = getPageParam(params)
-  /** Null outside the select mode. */
   const [selectedIds, setSelectedIds] = useState<ReadonlySet<string> | null>(null)
   const actions = useNotificationActions()
 

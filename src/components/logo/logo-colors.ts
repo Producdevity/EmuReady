@@ -1,12 +1,9 @@
 export type LogoScheme = 'light' | 'dark'
 
 interface LogoColors {
-  /** The side of a peg, from Nothing to Perfect. */
   walls: readonly string[]
   hole: string
-  /** The edge of a hole that catches the light. */
   lip: string
-  /** The wide one and the narrow one under a peg. */
   shadows: readonly [string, string]
 }
 

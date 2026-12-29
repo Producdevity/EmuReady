@@ -16,14 +16,12 @@ const LAYOUTS = {
 
 interface Props {
   aside: ReactNode
-  /** Keeps the aside at the bottom of the screen on a phone. */
   isAsideAtBottom?: boolean
   /** The width from which both stand side by side. Next to a page menu it has to be `xl`. */
   from?: keyof typeof LAYOUTS
   children: ReactNode
 }
 
-/** The aside stays in view next to a long column, and follows it on a phone. */
 export function AsideLayout(props: Props) {
   const layout = LAYOUTS[props.from ?? 'desk']
 

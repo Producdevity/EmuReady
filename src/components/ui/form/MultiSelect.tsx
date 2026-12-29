@@ -15,10 +15,8 @@ interface Props<TOption extends SelectOption> extends Omit<PickerFieldProps, 'ar
   value: string[]
   onChange: (values: string[], selectedOptions: SelectOption[]) => void
   options: OptionSource<TOption>
-  /** The current choices, for a server list that was not loaded yet. */
   selectedOptions?: SelectOption[]
   maxDisplayed?: number
-  /** Names what is searched, such as "Search emulators". */
   searchPlaceholder: string
 }
 
@@ -137,7 +135,6 @@ export function MultiSelect<TOption extends SelectOption>(props: Props<TOption>)
   )
 }
 
-/** Choices whose name is not loaded, or could not be, are still counted. */
 function describeSelection(selected: SelectOption[], count: number, maxDisplayed: number) {
   if (count === 0) return null
   if (selected.length === 0) return `${count} selected`

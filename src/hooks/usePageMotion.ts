@@ -4,7 +4,6 @@ import { animate } from '@/utils/animate'
 
 const RISE_AND_FADE = [{ opacity: 0, transform: 'translateY(0.5rem)' }, { opacity: 1 }]
 
-/** Lets a new page rise and fade in. Back and Forward show the page as it was, without movement. */
 export function usePageMotion(mainRef: RefObject<HTMLElement | null>) {
   const pathname = usePathname()
   const lastPathname = useRef(pathname)

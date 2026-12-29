@@ -29,7 +29,6 @@ export function useOpenEntry<TEntry extends { id: string }>(
   }
 
   return {
-    /** The opened entry, or the first one where the list has room for an entry next to it. */
     current: isNew ? undefined : (opened ?? entries?.[0]),
     isNew,
     openId: isNew ? NEW_ENTRY : (opened?.id ?? null),

@@ -44,7 +44,6 @@ function findNext(items: HTMLElement[], current: HTMLElement, key: string) {
 
 const KEYS = new Set(['ArrowUp', 'ArrowDown', 'ArrowLeft', 'ArrowRight', 'Home', 'End'])
 
-/** Arrow keys, Home and End move the focus between the matching elements, by where they stand. */
 export function useArrowFocus(ref: RefObject<HTMLElement | null>, selector: string) {
   useEffect(() => {
     const container = ref.current

@@ -4,7 +4,6 @@ import { Card, Cover, RatingMark } from '@/components/ui'
 export interface ReportSummary {
   title: string | undefined
   cover: string | null | undefined
-  /** The hardware and the emulator. */
   parts: readonly (string | undefined)[]
 }
 
@@ -14,7 +13,6 @@ interface Props {
   children: ReactNode
 }
 
-/** On a phone only the buttons stay, at the bottom of the screen. */
 export function ReportAside(props: Props) {
   const { title, cover, parts } = props.summary
 

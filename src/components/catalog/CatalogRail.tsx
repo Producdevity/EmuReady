@@ -15,13 +15,11 @@ interface Props {
   label: string
   items: readonly RailItem[]
   activeId: string | null
-  /** What the active item is: a part of this page, or the list that the page shows. */
   current: 'location' | 'page'
   onPick: (id: string) => void
   className?: string
 }
 
-/** The parts of a long list with their sizes: a column beside it, or a strip above it on a phone. */
 export function CatalogRail(props: Props) {
   const { activeId } = props
   const padId = useId()

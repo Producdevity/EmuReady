@@ -4,7 +4,6 @@ import { countDecidedSince, type DecisionQueue, type QueueEntry } from './Decisi
 
 const isWaiting = (entry: QueueEntry) => entry.status === ApprovalStatus.PENDING
 
-/** The number of waiting entries from the server, without those that were just decided. */
 export function usePendingCount<TEntry extends QueueEntry>(
   queue: DecisionQueue<TEntry>,
   server: { count: number | undefined; dataUpdatedAt: number },

@@ -33,7 +33,6 @@ export interface SettingGroup<TField> {
   settings: Setting<TField>[]
 }
 
-/** The settings of the emulator by category, without the fields that describe the report. */
 export function groupSettings<TField extends SettingField>(
   fields: readonly TField[],
 ): SettingGroup<TField>[] {
@@ -71,7 +70,6 @@ export function isChangedSetting(
   )
 }
 
-/** Changed settings, and those the report can't do without. */
 export function isListedSetting(setting: Setting<SettingField>, answers: SettingAnswers): boolean {
   return needsAnswer(setting.field) || isChangedSetting(setting, answers)
 }

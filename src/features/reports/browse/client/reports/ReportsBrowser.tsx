@@ -24,11 +24,8 @@ import { type ReportListState } from './useReportList'
 interface Props {
   browser: ReportListState
   renderSaveButton: (report: ReportRow) => ReactNode
-  /** Stands above the filters, with the title of the page. */
   header?: ReactNode
-  /** Stands below the reports. */
   footer?: ReactNode
-  /** Inside a page that has its own width and title. */
   isEmbedded?: boolean
 }
 

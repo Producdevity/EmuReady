@@ -1,7 +1,6 @@
 import { expect } from '@playwright/test'
 import type { Locator, Page } from '@playwright/test'
 
-/** The row of a filter in the column, such as "System". */
 export function getFilterRow(page: Page, name: string): Locator {
   return page
     .getByRole('region', { name: 'Filters', exact: true })
@@ -26,7 +25,6 @@ export async function closeFilterPanel(panel: Locator) {
   await expect(panel).toBeHidden()
 }
 
-/** Chooses an option by its name and leaves the panel open. */
 export async function chooseFilterOption(panel: Locator, name: string) {
   await expect(panel.getByRole('checkbox').first()).toBeVisible()
   const search = panel.getByRole('searchbox')
@@ -39,7 +37,6 @@ export async function chooseFilterOption(panel: Locator, name: string) {
   await option.check()
 }
 
-/** Chooses one option of a filter and closes its panel, so that the next filter can be opened. */
 export async function addFilter(page: Page, name: string, option: string) {
   const panel = await openFilterPanel(page, name)
   await chooseFilterOption(panel, option)

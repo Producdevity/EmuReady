@@ -11,7 +11,6 @@ const ROWS = 5
 const PHONE_ROWS = 3
 
 interface Props {
-  /** From the second place on. */
   entries: readonly RankedEmulator[]
 }
 

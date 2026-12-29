@@ -18,7 +18,6 @@ interface Props {
   reportType: ListingType
 }
 
-/** Opens the draft of this kind, or offers it when the address asks for another game. */
 export function NewReport(props: Props) {
   const { reportType, userId } = props
   const gameId = useSearchParams().get('gameId')

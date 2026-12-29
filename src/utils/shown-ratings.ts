@@ -24,12 +24,10 @@ export function isRatingShown(shown: ShownRatings, rank: number): boolean {
   return shown.length === 0 || shown.includes(rank)
 }
 
-/** Ratings without a gap, as the two ends of the slider can choose them. */
 export function isRatingRange(shown: ShownRatings): boolean {
   return shown.length === ratingsBetween(getRatingEnds(shown)).length
 }
 
-/** "Great or better", "Poor to Great" or, with gaps, "Perfect or Poor". */
 export function shownRatingsText(shown: ShownRatings, nameOf: (rank: number) => string): string {
   if (shown.length === 0) return 'Any'
   if (shown.length === 1 || !isRatingRange(shown)) {

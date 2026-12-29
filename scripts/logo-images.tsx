@@ -1,7 +1,4 @@
-/**
- * Writes the favicons, app icons, notification badge, logo files and share picture from
- * `src/components/logo`. Run it with `pnpm logo:images` after a change of the logo or its colors.
- */
+/** Run with `pnpm logo:images` after a change of the logo or its colors. */
 import { writeFileSync } from 'node:fs'
 import path from 'node:path'
 import { fileURLToPath } from 'node:url'
@@ -14,7 +11,6 @@ import { type LogoSize, PEG_GRIDS } from '@/components/logo/peg-grid'
 const ROOT = path.join(path.dirname(fileURLToPath(import.meta.url)), '..')
 const FONT_FOLDER = path.join(ROOT, 'src/app/fonts/host-grotesk')
 
-/** The dark board of the Android app icon. */
 const BOARD = { top: '#25505a', bottom: '#1a3a42' }
 const ROUNDED_CORNER = 0.22
 /** A phone may cut a maskable icon to a circle of 80 percent. */
@@ -87,7 +83,6 @@ function drawIcon(size: number, shape: IconShape) {
   })
 }
 
-/** The logo takes as much of the width as in the Android app icon. */
 const largeIcon = (size: number, isRounded: boolean, share = 0.76) =>
   drawIcon(size, {
     size: 'medium',

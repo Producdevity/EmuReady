@@ -583,7 +583,6 @@ function convertJsonSchemaToOpenApi30(schema: Record<string, unknown>): Record<s
   const resolved = resolveDefinitionRefs(cloned, definitions)
   const converted = isRecord(resolved) ? resolved : {}
 
-  // Remove JSON Schema specific properties that aren't valid in OpenAPI
   delete converted.$schema
   delete converted.definitions
 
@@ -781,7 +780,6 @@ function generateSwaggerEndpoints(routerInfos: RouterInfo[]): {
 
   for (const routerInfo of routerInfos) {
     for (const procedure of routerInfo.procedures) {
-      // tRPC uses GET for queries and POST for mutations when using fetchRequestHandler
       const method = procedure.type === 'mutation' ? 'post' : 'get'
       const path = `/${routerInfo.router}.${procedure.name}`
 

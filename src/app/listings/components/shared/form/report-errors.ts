@@ -22,7 +22,6 @@ export function getAnswerName(index: number) {
   return `customFieldValues.${index}.value` as const
 }
 
-/** The errors in the order of the fields on the page. */
 export function getReportErrors(
   errors: FieldErrors<FieldValues>,
   shownSettings: readonly number[],

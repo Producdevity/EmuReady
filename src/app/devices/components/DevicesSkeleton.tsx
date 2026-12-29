@@ -1,6 +1,5 @@
 import { Skeleton } from '@/components/ui/Skeleton'
 
-/** The page before its address or its devices are there. */
 export function DevicesSkeleton() {
   return (
     <div aria-busy className="page-width pt-5 pb-16 desk:pt-7">

@@ -6,7 +6,6 @@ import { cn } from '@/lib/utils'
 import { GoodShare } from './GoodShare'
 
 interface Props {
-  /** Follows the row when the list changes. */
   itemId: string
   href: string
   place?: number
@@ -14,12 +13,10 @@ interface Props {
   title: ReactNode
   detail?: ReactNode
   ratings: RatingCounts
-  /** The entry that the page is about. */
   isCurrent?: boolean
   className?: string
 }
 
-/** A row that compares how the reports of an emulator, a device or a chip are rated. */
 export function RatedRow(props: Props) {
   return (
     <li data-item={props.itemId} className={props.className}>

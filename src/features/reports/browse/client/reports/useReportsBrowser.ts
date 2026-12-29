@@ -9,7 +9,6 @@ import { useFirstPage } from '@/hooks/useFirstPage'
 import { type ListingType } from '@/schemas/common'
 import { useReportList } from './useReportList'
 
-/** The state of the Handheld Reports and the PC Reports list. */
 export function useReportsBrowser(type: ListingType, firstPage: Promise<FirstReportsPage | null>) {
   const first = useFirstPage(firstPage)
   const router = useRouter()

@@ -12,7 +12,7 @@ interface ReviewedGame {
 
 type GameDecision = typeof ApprovalStatus.APPROVED | typeof ApprovalStatus.REJECTED
 
-/** Every action asks first where it hides a game, and resolves to whether it was done. */
+/** Resolves to whether it was done. */
 export function useGameReview() {
   const refresh = useRefreshReportLists()
   const confirm = useConfirmDialog()

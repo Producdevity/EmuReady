@@ -5,7 +5,6 @@ import { MAX_SEARCH_LENGTH } from '@/features/reports/browse/shared/report-filte
 
 interface Props {
   controls: ReportFilterControls
-  /** Says what it searches, such as "Search in these games". */
   label: string
 }
 

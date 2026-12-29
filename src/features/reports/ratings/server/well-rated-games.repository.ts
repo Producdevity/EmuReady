@@ -28,7 +28,6 @@ export class WellRatedGamesRepository extends PrismaRepository {
     return this.prisma.soC.findUnique({ where: { id }, select: { id: true, name: true } })
   }
 
-  /** The games with the most reports of the rating. */
   async candidateIds(candidates: GameCandidates): Promise<string[]> {
     const groups = await this.prisma.listing.groupBy({
       by: ['gameId'],

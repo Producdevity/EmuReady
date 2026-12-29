@@ -3,7 +3,6 @@ import { addRating, noRatings, totalOf } from '@/features/reports/server/rating-
 import { type RatingCounts } from '@/features/reports/shared/rating-counts.schemas'
 import { type EmulatorTally } from './hardware-results.repository'
 
-/** The emulators that have reports, the best results first. */
 export function resultsPerEmulator(
   tallies: EmulatorTally[],
   countIn: (tally: EmulatorTally) => number,

@@ -13,10 +13,8 @@ import { formatCountLabel } from '@/utils/text'
 
 interface Props {
   emulator: EmulatorRecord
-  /** Undefined until it is known. */
   reportCount: number | undefined
   pcReportCount: number
-  /** How the emulator is rated. */
   children: ReactNode
 }
 

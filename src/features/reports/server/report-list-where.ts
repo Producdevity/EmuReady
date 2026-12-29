@@ -27,7 +27,7 @@ interface ReportListFilters {
   performanceIds?: number[] | null
   ranks?: number[]
   settings?: SettingAnswers[]
-  /** Words of the game's title; `search` also looks at the emulator, hardware and notes. */
+  /** `search` also looks at the emulator, hardware and notes. */
   gameTitle?: string
   search?: string | null
   approvalStatus?: ApprovalStatus | null
@@ -128,7 +128,6 @@ export function handheldReportListWhere(
 
 const PUBLIC_REPORTS = { approvalStatus: ApprovalStatus.APPROVED, viewer: ANONYMOUS_VIEWER }
 
-/** The reports a visitor finds on the public Handheld Reports list. */
 export function publicHandheldReportsWhere(showNsfw?: boolean): Prisma.ListingWhereInput {
   return handheldReportListWhere({ ...PUBLIC_REPORTS, showNsfw })
 }
@@ -164,7 +163,6 @@ export function pcReportListWhere(
   }
 }
 
-/** The reports a visitor finds on the public PC Reports list, which leaves out Windows games. */
 export function publicPcReportsWhere(
   options: Pick<PcReportFilters, 'showNsfw' | 'includeWindowsGames'> = {},
 ): Prisma.PcListingWhereInput {

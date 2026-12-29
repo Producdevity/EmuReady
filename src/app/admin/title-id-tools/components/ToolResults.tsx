@@ -11,13 +11,10 @@ interface Props {
   isLoading: boolean
   error: unknown
   onRetry: () => void
-  /** The whole answer. Undefined before the first search. */
   answer: unknown
   isEmpty: boolean
-  /** Says what to fill in before the first search. */
   intro: string
   actions?: ReactNode
-  /** The answer as a list. */
   children: ReactNode
 }
 

@@ -1,4 +1,3 @@
-/** The part of a query that a list needs for its loading and error states. */
 export interface AdminListQuery {
   isFetching: boolean
   isPlaceholderData: boolean

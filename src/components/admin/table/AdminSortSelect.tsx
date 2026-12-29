@@ -10,7 +10,6 @@ interface Props {
   >
 }
 
-/** Sorting on a phone, where the table has no column headers. */
 export function AdminSortSelect(props: Props) {
   const options = props.columns.flatMap((column) =>
     column.sortField ? [{ value: column.sortField, label: column.label }] : [],

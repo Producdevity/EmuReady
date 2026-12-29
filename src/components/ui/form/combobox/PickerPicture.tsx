@@ -7,7 +7,6 @@ interface Props {
   picture: OptionPicture
 }
 
-/** Reaches into the padding of its row, so a picture does not make the row higher. */
 export function PickerPicture(props: Props) {
   const { kind, src } = props.picture
 

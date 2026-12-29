@@ -24,7 +24,6 @@ export function decodeText(value: string): string {
   }
 }
 
-/** Keeps the values the schema knows, each one once. */
 export function validValues<T>(values: string[], schema: z.ZodType<T>, max: number): T[] {
   const known = values.flatMap((value) => {
     const parsed = schema.safeParse(value)
@@ -38,7 +37,6 @@ export function readWholeNumber(params: URLSearchParams, key: string): number | 
   return value !== null && /^\d{1,10}$/.test(value) ? Number(value) : null
 }
 
-/** A null or empty value leaves the parameter out. */
 export function writeParam(
   params: URLSearchParams,
   key: string,

@@ -26,7 +26,6 @@ interface LastReport {
 
 export type LastReports = Record<ListingType, LastReport | null>
 
-/** The newest report of each kind of the viewer. The form can start without them. */
 export function useLastReports(): { reports: LastReports; isLoading: boolean } {
   const query = api.reportHistory.lastReports.useQuery(undefined, { retry: false })
   const { handheld, pc } = query.data ?? {}

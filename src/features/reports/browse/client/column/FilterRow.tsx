@@ -7,10 +7,8 @@ interface Props {
   name: string
   value: string | null
   isPending?: boolean
-  /** The filter limits the results. */
   isSet?: boolean
   isOpen?: boolean
-  /** The value explains what to do first instead of naming a choice. */
   isHint?: boolean
   onOpen: (row: HTMLElement) => void
   onClear: () => void

@@ -6,7 +6,6 @@ interface Props {
   changeCount: number
   isSaving: boolean
   onCancel: () => void
-  /** The bar submits the form with this id. */
   formId: string
 }
 

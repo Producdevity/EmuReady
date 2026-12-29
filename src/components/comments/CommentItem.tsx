@@ -22,7 +22,6 @@ const SHOWN_REPLIES = 3
 interface Props {
   comment: AnyComment
   context: CommentContext
-  /** The pinned copy at the top, next to the one in the thread. */
   isPinnedCopy?: boolean
   isReply?: boolean
 }

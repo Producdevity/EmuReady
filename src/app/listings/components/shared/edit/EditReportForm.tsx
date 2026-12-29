@@ -24,9 +24,7 @@ interface Props {
       customFieldDefinitions: readonly (RenderedCustomField & { options?: unknown })[]
     }
   }
-  /** Has the cover, which the edit form does not load. */
   game: Parameters<typeof getGameImageUrl>[0] | undefined
-  /** The hardware that stays as it is. */
   hardware: readonly string[]
   hardwareFields?: ReactNode
   access: ReportEditAccess

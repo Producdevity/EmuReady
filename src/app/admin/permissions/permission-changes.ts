@@ -16,7 +16,6 @@ export const GROUP_NAMES: Record<PermissionCategory, string> = {
 
 const GROUP_ORDER = Object.values(PermissionCategory)
 
-/** Only the switches that differ from what is stored, by role and permission. */
 export type PermissionChanges = ReadonlyMap<string, PermissionChange>
 
 export interface PermissionChange {
@@ -36,7 +35,6 @@ export function isChanged(changes: PermissionChanges, permission: MatrixPermissi
   return changes.has(getChangeKey(role, permission.id))
 }
 
-/** Switching back to what is stored takes the change away. */
 export function toggleChange(
   changes: PermissionChanges,
   permission: MatrixPermission,

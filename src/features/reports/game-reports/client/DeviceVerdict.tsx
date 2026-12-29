@@ -8,7 +8,6 @@ import { GameRatings } from './GameRatings'
 interface Props {
   answer: GameAnswer
   type: ListingType
-  /** Clears the device filter of the reports. Left out when none is set. */
   onAllDevices?: () => void
 }
 

@@ -32,7 +32,6 @@ export class ReportSettingsService {
     private readonly counts: ReportCountsRepository,
   ) {}
 
-  /** The settings of an emulator that reports answer, in the order of the emulator's form. */
   async fields({
     type,
     emulatorId,
@@ -66,7 +65,6 @@ export class ReportSettingsService {
     })
   }
 
-  /** The answers to one setting with the reports each would show, most reports first. */
   async values(
     { filters, fieldId }: z.output<typeof GetSettingValuesSchema>,
     viewer: ListViewer,
@@ -100,7 +98,6 @@ export class ReportSettingsService {
       .sort((a, b) => totalOf(b.ratings) - totalOf(a.ratings))
   }
 
-  /** The names of the chosen settings; those of deleted settings and unused answers are left out. */
   async selected(
     type: ListingType,
     settings: SettingFilter[],
@@ -127,7 +124,6 @@ export class ReportSettingsService {
   }
 }
 
-/** One label per answer: the spelling most reports use. */
 function mostUsedSpellings(
   field: SettingFieldRecord,
   answers: { value: Prisma.JsonValue; count?: number }[],

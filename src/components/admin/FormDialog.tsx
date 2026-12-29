@@ -15,7 +15,6 @@ interface Props extends Pick<ComponentProps<typeof Modal>, 'title' | 'descriptio
   submitVariant?: ButtonProps['variant']
   isSaving?: boolean
   isSubmitDisabled?: boolean
-  /** Why the last attempt failed. */
   error?: string
   children?: ReactNode
 }

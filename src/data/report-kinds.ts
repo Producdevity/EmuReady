@@ -1,9 +1,7 @@
 import { type ListingType } from '@/schemas/common'
 
 interface ReportKind {
-  /** For titles, buttons and messages. */
   label: string
-  /** Inside a sentence. */
   noun: string
   path: string
 }
@@ -21,7 +19,6 @@ export function editReportHref(reportType: ListingType, reportId: string): strin
   return `${reportHref(reportType, reportId)}/edit`
 }
 
-/** For staff, who may edit the reports of others. */
 export function adminEditReportHref(reportType: ListingType, reportId: string): string {
   return `/admin${editReportHref(reportType, reportId)}`
 }

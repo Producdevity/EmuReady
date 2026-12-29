@@ -8,7 +8,6 @@ import { SplitListRow, type SplitListRowContent } from './SplitListRow'
 import { SplitView, type SplitViewSteps } from './SplitView'
 
 interface Props<TEntry extends { id: string }> {
-  /** Names the list for screen readers. */
   label: string
   toolbar?: ReactNode
   notice?: ReactNode
@@ -18,9 +17,7 @@ interface Props<TEntry extends { id: string }> {
   empty: { title: string; detail?: string; action?: { label: string; onClick: () => void } }
   pagination?: AdminPagination
   onPageChange?: (page: number) => void
-  /** Entries can be selected for an action on all of them. */
   selection?: { ids: readonly string[]; toggle: (id: string, isSelected: boolean) => void }
-  /** The bar for the selected entries. */
   bulkBar?: ReactNode
   openEntry: {
     current: TEntry | undefined
@@ -29,14 +26,11 @@ interface Props<TEntry extends { id: string }> {
     close: () => void
   }
   backLabel: string
-  /** Buttons for the entries around the open one, for lists that are worked through in order. */
   steps?: SplitViewSteps
-  /** Handled entries whose rows close. */
   leavingIds?: readonly string[]
   detail: ReactNode
 }
 
-/** A list with the open entry next to it, or in place of it on a phone. */
 export function SplitList<TEntry extends { id: string }>(props: Props<TEntry>) {
   const { entries, query, openEntry, selection, pagination, onPageChange } = props
 

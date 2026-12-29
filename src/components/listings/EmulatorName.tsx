@@ -4,11 +4,10 @@ import { breakAfterSlash } from '@/utils/text'
 
 interface Props {
   emulator: { name: string; logo: string | null }
-  /** Stands instead of the plain name. */
   children?: ReactNode
 }
 
-/** An emulator in a row of a table. A narrow cell, marked `@container/emulator`, has only the name. */
+/** A narrow parent marked `@container/emulator` shows only the name. */
 export function EmulatorName(props: Props) {
   const { name, logo } = props.emulator
 

@@ -8,7 +8,6 @@ import {
 
 const id = '123e4567-e89b-12d3-a456-426614174000'
 
-/** The form always holds the hardware of both kinds. */
 const EMPTY_HARDWARE = {
   deviceId: '',
   cpuId: '',

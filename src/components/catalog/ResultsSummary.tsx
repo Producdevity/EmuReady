@@ -8,12 +8,9 @@ import { toMatrixRatings } from './matrix-ratings'
 
 interface Props {
   ratings: RatingCounts
-  /** Stands above the rating, and says whose reports these are if the page does not. */
   title?: string
   labels: ReadonlyMap<number, string>
-  /** Takes the place of the ratings when there are no reports. */
   emptyText: ReactNode
-  /** Stands under empty dots instead, so the panel keeps its size when other reports are chosen. */
   emptyNote?: string
 }
 

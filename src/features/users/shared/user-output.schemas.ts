@@ -172,7 +172,6 @@ export const PublicUserProfileOutputSchema = profileIdentity
       pagination,
     }),
     filterOptions: z.object({
-      /** With the number of Handheld Reports, the most used first. */
       devices: z.array(z.object({ id: z.uuid(), label: z.string(), count: z.number().int() })),
       emulators: z.array(z.string()),
       /** By the name of the emulator. */
@@ -180,7 +179,6 @@ export const PublicUserProfileOutputSchema = profileIdentity
       systems: z.array(z.object({ id: z.uuid(), name: z.string() })),
       pcEmulators: z.array(z.string()),
     }),
-    /** Handheld Reports per rating, best first, for one device when that filter is set. */
     ratings: z.array(
       z.object({ rank: z.number().int(), label: z.string(), count: z.number().int() }),
     ),

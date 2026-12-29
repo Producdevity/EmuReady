@@ -89,7 +89,6 @@ interface Props extends Pick<
   onChange: (value: string) => void
   rows?: number
   size?: FieldSize
-  /** Starts at the height of its rows and grows with the text. */
   isGrowing?: boolean
   isToolbarHidden?: boolean
   label?: string

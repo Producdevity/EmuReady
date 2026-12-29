@@ -1,4 +1,3 @@
-/* The side of the thumb that goes ahead is faster, so the thumb gets longer and then settles. */
 .track {
   --gap: calc((var(--height) - var(--thumb)) / 2);
   --travel: calc(var(--width) - var(--height));

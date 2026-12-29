@@ -11,7 +11,6 @@ import { toEmulatorOption } from '@/utils/options'
 import { Role } from '@orm'
 
 interface Props {
-  /** The entry to change. Without it the dialog adds one. */
   developer?: VerifiedDeveloper
   onClose: () => void
 }

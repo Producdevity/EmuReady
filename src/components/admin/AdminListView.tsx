@@ -15,7 +15,6 @@ interface Props<TRow> {
   children: (rows: readonly TRow[]) => ReactNode
 }
 
-/** The loading, error and empty states of a list, and its pages. */
 export function AdminListView<TRow>(props: Props<TRow>) {
   const { rows, query, pagination, onPageChange } = props
 

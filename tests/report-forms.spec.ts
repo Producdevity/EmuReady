@@ -122,7 +122,6 @@ const RENDERER_FIELD = {
 
 type Field = Omit<CustomFieldDefinition, 'emulatorId'>
 
-/** Replaces the settings of the emulators: one list per emulator, in the order they are chosen. */
 async function mockSettings(page: Page, settings: Field[][]) {
   const emulatorIds: string[] = []
   await page.route(
@@ -166,7 +165,6 @@ function submitButton(page: Page) {
   return page.getByRole('button', { name: 'Submit report' })
 }
 
-/** Without a last report the form starts empty. */
 async function mockNoLastReport(page: Page) {
   const lastReports = 'reportHistory.lastReports'
   await page.route(
@@ -213,7 +211,6 @@ const EditFormResult = z.object({
   }),
 })
 
-/** Replaces the settings of the emulator in the edit form. */
 async function mockEditSettings(page: Page, kind: Kind, customFieldDefinitions: Field[]) {
   const procedure = `${kind.router}.getForUserEdit`
   await page.route(

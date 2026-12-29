@@ -16,15 +16,12 @@ interface Query {
 
 interface Props {
   query: Query
-  /** For messages, such as "Games". */
   subject: string
   hasData: boolean
   skeleton: ReactNode
-  /** The results, or what to show when there are none. */
   children: ReactNode
 }
 
-/** Results in every state of the connection. The filters stay usable in each of them. */
 export function ResultsArea(props: Props) {
   const { query, subject, hasData } = props
   const isOffline = query.fetchStatus === 'paused'

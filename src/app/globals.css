@@ -4,9 +4,7 @@
 @import './themes/graphite.css' screen;
 @import './themes/sky.css' screen;
 @import './themes/blush.css' screen;
-/* The look of every button: style-8, style-1b or style-1c. */
 @import './buttons/style-8.css';
-/* The corners of every button and one-line field: corners-pill or corners-rounded. */
 @import './buttons/corners-pill.css';
 
 @plugin '@tailwindcss/typography';
@@ -129,7 +127,7 @@
 @theme {
   --breakpoint-desk: 62.5rem;
 
-  /* Large text on a phone needs the room, so the space around it stops growing with it. */
+  /* Large text on a phone needs the room. */
   --spacing: min(0.25rem, 1.25vw);
   --leading-4: 1rem;
   --leading-4_5: 1.125rem;
@@ -345,12 +343,10 @@
   }
 }
 
-/* The current row of a list, pressed into its surface. */
 @utility pressed-row {
   @apply relative isolate before:absolute before:inset-1 before:-z-1 before:rounded-field before:bg-well before:shadow-sunken;
 }
 
-/* Lines between rows, clear of the edges of their surface. */
 @utility inset-lines {
   & > * + * {
     background-image: linear-gradient(var(--line), var(--line));

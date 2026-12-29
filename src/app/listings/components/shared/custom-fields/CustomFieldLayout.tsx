@@ -16,7 +16,6 @@ export interface CustomFieldTypeProps<TFieldValues extends FieldValues> {
   rules: NonNullable<ControllerProps<TFieldValues, FieldPath<TFieldValues>>['rules']>
   control: Control<TFieldValues, unknown, unknown>
   errorMessage?: string
-  /** Shows the setting as a row with its default value. */
   isRow?: boolean
 }
 

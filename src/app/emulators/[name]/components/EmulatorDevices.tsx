@@ -21,7 +21,6 @@ interface Props {
   onDevice: Results['onDevice']
 }
 
-/** Where the emulator runs best, with the device of the reader on top. */
 export function EmulatorDevices(props: Props) {
   const { devices, chips, onDevice } = props
   const [kind, setKind] = useState<(typeof KINDS)[number]['value']>('devices')

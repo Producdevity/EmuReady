@@ -29,7 +29,6 @@ export class FollowedGamesRepository extends PrismaRepository {
     })
   }
 
-  /** New reports per followed game, one entry for each kind of report. */
   async countNewReports({ userId, since, showNsfw }: FollowedReports) {
     const followed = { game: { followers: { some: { userId } } }, createdAt: { gte: since } }
     const [handheld, pc] = await Promise.all([

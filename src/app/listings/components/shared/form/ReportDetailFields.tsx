@@ -14,7 +14,6 @@ interface Props {
   settings: readonly RenderedCustomField[]
 }
 
-/** The fields of the emulator that describe the report, such as its version. */
 export function ReportDetailFields(props: Props) {
   const { control, formState } = useFormContext<ReportResultValues>()
 

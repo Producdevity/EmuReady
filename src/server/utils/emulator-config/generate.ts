@@ -16,7 +16,6 @@ interface EmulatorConfigInput {
   listingId: string
   emulatorName: string
   customFieldValues: readonly CustomFieldAnswer[]
-  /** Whether a person imports the result as a file or our app starts a game with it. */
   target: GameNativeConfigTarget
   packageName?: string
 }

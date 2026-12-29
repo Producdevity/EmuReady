@@ -12,7 +12,6 @@ interface Props {
   labels: ReadonlyMap<number, string>
 }
 
-/** The results of all devices with a chip, above the list of them. */
 export function ChipPanel(props: Props) {
   const { chip, labels } = props
   const rank = verdictRank(new Map(chip.ratings.map((count, index) => [index + 1, count])))

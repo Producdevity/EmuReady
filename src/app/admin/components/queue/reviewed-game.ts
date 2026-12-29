@@ -1,6 +1,5 @@
 import { type ApprovalStatus } from '@orm'
 
-/** What the lists of waiting and of reviewed games have in common. */
 export interface ReviewedGame {
   id: string
   title: string

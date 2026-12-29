@@ -18,7 +18,6 @@ export function nameToAddress(name: string): string {
     .replace(/^-|-$/g, '')
 }
 
-/** Gives every entry an address of its own. Names that lead to the same one get a part of their ID. */
 export function withAddresses<Entry extends CatalogEntry>(
   entries: readonly Entry[],
 ): (Entry & { address: string })[] {

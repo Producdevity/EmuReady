@@ -6,7 +6,6 @@ function storageKey(type: ReportFilters['type']): string {
   return `${storageKeys.reportFilters.otherType}_${type}`
 }
 
-/** Keeps the hardware filters of one type for as long as the tab is open. */
 export function rememberHardware(filters: ReportFilters) {
   try {
     window.sessionStorage.setItem(storageKey(filters.type), hardwareQuery(filters))

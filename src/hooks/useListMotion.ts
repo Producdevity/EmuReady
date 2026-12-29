@@ -14,10 +14,7 @@ interface Places {
   byId: Map<string, { left: number; top: number }>
 }
 
-/**
- * Lets the items of a list, each with its ID in `data-item`, move to their new places. In a grid an
- * item slides within its row; one that changes the row appears there, so items never cross.
- */
+/** Each item needs its ID in `data-item`. */
 export function useListMotion(
   listRef: RefObject<HTMLElement | null>,
   ids: readonly string[],

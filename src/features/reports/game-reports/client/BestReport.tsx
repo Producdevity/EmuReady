@@ -6,7 +6,6 @@ import { type ListingType } from '@/schemas/common'
 interface Props {
   report: NonNullable<GameAnswer['report']>
   type: ListingType
-  /** Names the hardware when the report is not from the device in question. */
   hasHardware: boolean
 }
 

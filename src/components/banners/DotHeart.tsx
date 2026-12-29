@@ -10,7 +10,6 @@ const places = ROWS.flatMap((row, y) =>
   Array.from(row).flatMap((mark, x) => (mark === 'X' ? [{ x, y }] : [])),
 )
 
-/** A heart in the colors of the ratings. The dots appear one after the other. */
 export function DotHeart(props: { className?: string }) {
   return (
     <span aria-hidden className={cn(dots.dots, '@container', props.className)}>

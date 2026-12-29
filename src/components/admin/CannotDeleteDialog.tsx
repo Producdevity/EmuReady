@@ -2,9 +2,7 @@ import { type ReactNode } from 'react'
 import { Button, Modal } from '@/components/ui'
 
 interface Props {
-  /** What the person tried to delete. */
   name: string
-  /** Why it cannot be deleted. */
   children: ReactNode
   onClose: () => void
 }

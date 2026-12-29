@@ -25,7 +25,6 @@ export function useNotificationActions() {
   const deleteNotification = api.notifications.delete.useMutation()
   const [readIds, setReadIds] = useState(NONE)
   const [removedIds, setRemovedIds] = useState(NONE)
-  /** Removed rows that have finished leaving the list. */
   const [goneIds, setGoneIds] = useState(NONE)
   const [isAllRead, setIsAllRead] = useState(false)
 

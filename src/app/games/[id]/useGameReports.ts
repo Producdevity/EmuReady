@@ -4,7 +4,6 @@ import { useMyGameDevices } from '@/features/reports/game-reports/client/useMyGa
 import { type useFirstPage } from '@/hooks/useFirstPage'
 import { type FirstGamePage } from '@/types/first-pages'
 
-/** The reports of one game with their filters. */
 export function useGameReports(
   gameId: string,
   first?: ReturnType<typeof useFirstPage<FirstGamePage>>,

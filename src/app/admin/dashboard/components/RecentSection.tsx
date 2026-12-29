@@ -4,7 +4,6 @@ import { Button, Card, List, Section } from '@/components/ui'
 
 interface Props {
   title: string
-  /** Stands under the title. */
   note?: string
   viewAllHref?: string
   empty: string

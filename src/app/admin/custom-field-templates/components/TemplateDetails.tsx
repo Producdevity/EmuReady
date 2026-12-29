@@ -7,7 +7,6 @@ interface Props {
   template: Template
 }
 
-/** The template for people who can use the list but not change it. */
 export function TemplateDetails(props: Props) {
   const { template } = props
 

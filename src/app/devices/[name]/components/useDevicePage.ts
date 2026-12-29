@@ -21,7 +21,6 @@ interface Options {
   first: ReturnType<typeof useFirstPage<FirstDevicePage>>
 }
 
-/** What the page of a device shows about its reports. */
 export function useDevicePage({ deviceId, urlParams, first }: Options) {
   const input = { device: deviceId }
   const isSent = first.answers(input)

@@ -54,7 +54,6 @@ export class FilterOptionsService {
     private readonly settings: ReportSettingsService,
   ) {}
 
-  /** Every option of one filter with the reports it would show, those with most reports first. */
   async options(
     { filters, filter }: z.output<typeof GetFilterOptionsSchema>,
     viewer: ListViewer,
@@ -92,7 +91,6 @@ export class FilterOptionsService {
     return addUpRatings(devices, (deviceId) => socIds.get(deviceId))
   }
 
-  /** How many options of each filter have reports when nothing is filtered. */
   async totals(
     input: z.output<typeof GetOptionTotalsSchema>,
     viewer: ListViewer,

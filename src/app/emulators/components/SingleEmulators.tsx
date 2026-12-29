@@ -5,9 +5,7 @@ import { LeadEmulator } from './LeadEmulator'
 
 interface Props {
   id: string
-  /** Systems with exactly one emulator. */
   rankings: readonly SystemRanking[]
-  /** Null for the results of all devices. */
   deviceName: string | null
 }
 

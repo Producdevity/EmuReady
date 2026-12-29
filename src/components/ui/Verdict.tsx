@@ -6,7 +6,6 @@ import { type PerformanceRank } from '@/types/api'
 interface Props {
   label: string
   rank?: PerformanceRank
-  /** For a text that only holds the place of a rating. */
   isMuted?: boolean
   children?: ReactNode
   className?: string

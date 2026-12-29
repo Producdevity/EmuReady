@@ -10,10 +10,8 @@ import { OwnDeviceButton } from './OwnDeviceButton'
 
 interface Props {
   device: DeviceRecord
-  /** Undefined until it is known. */
   hasOwnReports: boolean | undefined
   hasChipReports: boolean
-  /** How games run on the device. */
   children: ReactNode
 }
 

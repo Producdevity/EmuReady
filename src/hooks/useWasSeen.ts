@@ -1,6 +1,5 @@
 import { useEffect, useState } from 'react'
 
-/** Tells whether the element with `ref` has been in view. `rootMargin` grows or shrinks the view. */
 export function useWasSeen(rootMargin: string) {
   const [element, ref] = useState<Element | null>(null)
   const [wasSeen, setWasSeen] = useState(false)

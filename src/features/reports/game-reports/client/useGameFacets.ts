@@ -3,7 +3,6 @@ import { type GameReportFacets } from '@/features/reports/game-reports/shared/ga
 import { getPageLoadTime } from '@/hooks/useFirstPage'
 import { api } from '@/lib/api'
 
-/** How many reports of each kind a game has, and the kind to show first. */
 export function useGameFacets(gameId: string, sentFacets?: GameReportFacets) {
   const query = api.gameReports.facets.useQuery(
     { gameId },

@@ -6,7 +6,6 @@ interface Props {
   rating: RatingEntry
 }
 
-/** The rating for people who can use the list but not change it. */
 export function RatingDetails(props: Props) {
   const { rating } = props
 

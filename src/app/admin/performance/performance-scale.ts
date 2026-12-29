@@ -2,7 +2,6 @@ import { type RouterOutput } from '@/types/trpc'
 
 type Scale = RouterOutput['performanceScales']['getWithCounts'][number]
 
-/** A rating as an entry of the catalog, which knows its entries by text. */
 export interface RatingEntry extends Omit<Scale, 'id'> {
   id: string
   scaleId: number

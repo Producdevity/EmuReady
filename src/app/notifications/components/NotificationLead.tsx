@@ -7,7 +7,6 @@ interface Props {
   notification: NotificationItem
 }
 
-/** The person for a comment, otherwise the game or an icon for the kind of notification. */
 export function NotificationLead(props: Props) {
   const { type, category, details } = props.notification
 

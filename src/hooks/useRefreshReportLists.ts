@@ -1,6 +1,5 @@
 import { api } from '@/lib/api'
 
-/** Marks every answer that lists or counts reports and games as old. The shown ones load again. */
 export function useRefreshReportLists() {
   const utils = api.useUtils()
 

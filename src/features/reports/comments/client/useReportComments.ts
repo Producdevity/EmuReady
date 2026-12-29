@@ -48,7 +48,6 @@ function useThreadPages(reportType: ListingType, reportId: string, sortBy: Comme
   })
 }
 
-/** Asks for the first comments together with the report, instead of after it. */
 export function usePrefetchReportComments(reportType: ListingType, reportId: string) {
   const queryClient = useQueryClient()
   const threadPages = useThreadPages(reportType, reportId, FIRST_SORT)

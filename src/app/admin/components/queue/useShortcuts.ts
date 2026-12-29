@@ -6,7 +6,6 @@ import { useLocalStorage } from '@/hooks/useLocalStorage'
 const FIELD = 'input, textarea, select, [contenteditable="true"]'
 const OPEN_LAYER = '[role="dialog"], [role="alertdialog"]'
 
-/** Runs an action by its key, except while a field has the focus or a menu or dialog is open. */
 export function useShortcuts(actions: Partial<Record<string, () => void>>) {
   const [isOn, setIsOn] = useLocalStorage(storageKeys.reviewShortcuts, true, z.boolean())
 

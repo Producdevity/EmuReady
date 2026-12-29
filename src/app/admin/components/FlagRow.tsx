@@ -8,7 +8,6 @@ interface Props {
   flag: RouterOutput['listingReports']['getUserReports']['reports'][number]
 }
 
-/** A flag on a report of the person the page is about. */
 export function FlagRow(props: Props) {
   const { flag } = props
 

@@ -3,7 +3,7 @@ import { RATING_COUNT } from '@/data/ratings'
 import { readOldRatingIds } from '@/features/reports/browse/shared/address/filter-address'
 import { api } from '@/lib/api'
 
-/** The ranks of an older address, which lists its ratings by ID. */
+/** Older addresses list their ratings by ID. */
 export function useOldRatings(params: URLSearchParams) {
   const ids = useMemo(() => readOldRatingIds(params), [params])
   const { data: scales, isPending } = api.performanceScales.get.useQuery(undefined, {

@@ -12,7 +12,6 @@ interface Props {
   onChange: (device: DeviceChoice | null) => void
 }
 
-/** Starts with the only device of the reporter. */
 export function HandheldSection(props: Props) {
   const form = useFormContext<ReportFormValues>()
   const binding = useController({ control: form.control, name: 'deviceId' })

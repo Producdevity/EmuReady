@@ -6,7 +6,6 @@ type HardwareInput = RouterInput['hardwareResults']
 type HardwareOutput = RouterOutput['hardwareResults']
 type Scales = RouterOutput['performanceScales']['get']
 
-/** Answers that the server sends with a page, and the question they answer. */
 export interface FirstHandheldReportPage {
   input: RouterInput['listings']['byId']
   report: RouterOutput['listings']['byId']
@@ -21,7 +20,6 @@ export interface FirstPcReportPage {
 export interface FirstGamePage extends FirstReportsPage {
   game: RouterOutput['games']['byId']
   facets: RouterOutput['gameReports']['facets']
-  /** `null` for a game without reports. */
   answer: {
     input: RouterInput['gameReports']['answer']
     data: RouterOutput['gameReports']['answer']

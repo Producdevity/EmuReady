@@ -8,7 +8,6 @@ import { focusResultTitle } from './result-title'
 interface Props {
   controls: ReportFilterControls
   onClear: () => void
-  /** A way to add what is missing. */
   addLink?: ReactNode
 }
 

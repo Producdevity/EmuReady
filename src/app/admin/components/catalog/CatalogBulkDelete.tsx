@@ -5,22 +5,18 @@ import { runWithToast } from '@/utils/runWithToast'
 import { formatCountLabel } from '@/utils/text'
 
 interface Props<TEntry extends { id: string }> {
-  /** The kind of entry in the middle of a sentence, for example "badge". */
   noun: string
-  /** The entries on this page. */
   entries: readonly TEntry[]
   selectedIds: readonly string[]
   onSelect: (ids: string[]) => void
   getName: (entry: TEntry) => string
   isInUse: (entry: TEntry) => boolean
   remove: (entry: TEntry) => Promise<unknown>
-  /** What the question before deleting says. */
   deleteNote?: string
   /** Runs after the deletion, also when a part of it failed. */
   onDone: () => Promise<unknown>
 }
 
-/** Deletes the selected entries. The ones in use stay. */
 export function CatalogBulkDelete<TEntry extends { id: string }>(props: Props<TEntry>) {
   const { noun, getName, deleteNote = 'You cannot undo this.' } = props
   const confirm = useConfirmDialog()

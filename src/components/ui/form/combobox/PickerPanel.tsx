@@ -10,9 +10,7 @@ export interface PickerPanelProps<TOption extends SelectOption> {
   label: string
   searchPlaceholder: string
   initialSearch: string
-  /** Shown first, so the current choice is visible without scrolling. */
   selectedIds: ReadonlySet<string>
-  /** The options that can be shown without being on a loaded page. */
   knownOptions: ReadonlyMap<string, SelectOption>
   multiple?: boolean
   onPick: (option: SelectOption, source: TOption | null) => void

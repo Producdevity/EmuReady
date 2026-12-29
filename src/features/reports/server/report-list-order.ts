@@ -18,7 +18,6 @@ function byDate(direction: Direction): SharedOrder[] {
   return [{ createdAt: direction }, { id: direction }]
 }
 
-/** The reports that follow `position` when ordered by date. */
 export function reportsAfterWhere(
   position: ReportPosition,
   direction: Direction = Prisma.SortOrder.desc,

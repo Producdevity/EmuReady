@@ -30,7 +30,6 @@ const SAVED_DEVICES_LIMIT_MS = 3000
 
 export interface FilterEvent {
   name: SelectableFilter
-  /** The names of all values the filter has after the change. */
   labels: string[]
 }
 
@@ -39,18 +38,14 @@ export type StartsWithMine = boolean | 'pending'
 interface Options {
   address: Address
   type: ReportFilters['type']
-  /** Limits everything to one game. */
   gameId?: string
-  /** Search game titles only. */
   searchTitles?: boolean
   /** The page shows rows that the server sent, which only someone without saved devices sees. */
   hasServerRows?: boolean
-  /** Whether an address without filters gets the own hardware. */
   startsWithMine?: StartsWithMine
   onTypeChange: (filters: ReportFilters) => void
 }
 
-/** Everything the filter column and the lists need: what is chosen, its names and how to change it. */
 export function useReportFilters(options: Options) {
   const { address, type, gameId, searchTitles, startsWithMine = true } = options
   const state = useFilterState(address, type)
@@ -150,7 +145,6 @@ export function useReportFilters(options: Options) {
     written: state.written,
     isReady,
     keepsServerRows: isReady || (isWaitingForHardware && myDevices.keepsServerRows),
-    /** Set when neither the saved devices nor the account can change the rows anymore. */
     isSettled: isReady && (!myDevices.isPending || isOverTime),
     activeCount: countActiveFilters(filters),
     names,
@@ -169,7 +163,6 @@ export function useReportFilters(options: Options) {
           ? []
           : (type === 'handheld' ? myDevices.devices : myGraphics).map(({ name }) => name),
       }),
-    /** Shows results for the devices that were just chosen as own ones. */
     showMyDevices: (devices: MyDevice[]) => {
       const deviceIds = devices.map((device) => device.id)
       if (filters.type !== 'handheld' || deviceIds.length === 0) return

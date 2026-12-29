@@ -20,7 +20,6 @@ type Report = Pick<
   'form' | 'target' | 'settings' | 'lastReport' | 'device' | 'pcParts'
 >
 
-/** The hardware, the emulator and its versions stay one line while they are those of the last report. */
 export function useReportSetup(report: Report) {
   const { form, target, settings, lastReport, device, pcParts } = report
   const [isOpen, setIsOpen] = useState(false)

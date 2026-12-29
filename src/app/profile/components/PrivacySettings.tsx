@@ -7,7 +7,6 @@ import { api } from '@/lib/api'
 interface Switch {
   setting: keyof Settings
   label: string
-  /** Who still sees something when the switch is off. */
   detail?: string
 }
 

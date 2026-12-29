@@ -12,7 +12,6 @@ import { NotificationText } from './NotificationText'
 
 interface Props {
   notification: NotificationItem
-  /** Null outside the select mode. */
   isSelected: boolean | null
   isLeaving: boolean
   onGone: () => void

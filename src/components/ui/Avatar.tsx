@@ -14,7 +14,7 @@ interface Props {
   className?: string
 }
 
-/** The person's name belongs next to it, so the picture itself is not read out. */
+/** The name belongs next to it, so the picture is not read out. */
 export function Avatar(props: Props) {
   const { frame, width } = sizes[props.size ?? 'md']
 

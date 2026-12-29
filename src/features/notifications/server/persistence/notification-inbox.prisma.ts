@@ -44,7 +44,6 @@ export const NOTIFICATION_COMMENT_SELECT = {
   content: true,
 } satisfies Prisma.CommentSelect & Prisma.PcListingCommentSelect
 
-/** Comments the reader also sees on the page of the report. */
 export function visibleCommentWhere(readerId: string) {
   return {
     ...NOT_DELETED,

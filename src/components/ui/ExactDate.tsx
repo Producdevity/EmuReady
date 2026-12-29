@@ -9,7 +9,6 @@ interface Props {
   format: DateFormat
 }
 
-/** A date that shows its time on hover and focus. */
 export function ExactDate(props: Props) {
   return (
     <Tooltip>

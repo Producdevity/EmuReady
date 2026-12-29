@@ -7,7 +7,6 @@ interface Props {
   isSoft?: (index: number) => boolean
 }
 
-/** The name of every stop under it. */
 export function SliderLabels(props: Props) {
   return (
     <span aria-hidden className="mt-2.5 flex">

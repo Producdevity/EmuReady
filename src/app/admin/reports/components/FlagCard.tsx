@@ -35,11 +35,9 @@ interface Props {
   flag: AdminReportWithDetails
   canManage: boolean
   isSaving: boolean
-  /** Whether the form has unsaved changes. */
   onChange: (hasChanges: boolean) => void
   onSave: (status: ReportStatus, reviewNotes: string | undefined) => void
   onDelete: () => void
-  /** Missing without the permission to delete reports of others. */
   onDeleteReport: (() => void) | undefined
 }
 

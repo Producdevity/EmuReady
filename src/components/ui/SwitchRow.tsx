@@ -8,7 +8,6 @@ interface Props {
   onChange: (checked: boolean) => void
 }
 
-/** One setting in a `List`. */
 export function SwitchRow(props: Props) {
   const { detail, ...field } = props
 

@@ -21,7 +21,6 @@ interface MissingSetting extends Pick<ReportError, 'name'> {
 export interface ImportSummary {
   fileName: string
   filled: number
-  /** The settings that need an answer the file did not have. */
   missing: MissingSetting[]
   warnings: string[]
 }

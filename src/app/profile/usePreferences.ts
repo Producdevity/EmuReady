@@ -9,7 +9,6 @@ import getErrorMessage from '@/utils/getErrorMessage'
 type Preferences = RouterInput['userPreferences']['update']
 export type Settings = Omit<Preferences, 'bio'>
 
-/** The saved preferences, with changes shown before they are saved. */
 export function usePreferences(type: 'general' | 'privacy') {
   const utils = api.useUtils()
   const query = api.userPreferences.get.useQuery()

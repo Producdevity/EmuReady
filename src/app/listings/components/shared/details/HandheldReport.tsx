@@ -13,7 +13,6 @@ const OWN_HARDWARE_TEXTS = { device: 'My device', chip: 'Same chip as my device'
 
 interface Props {
   report: RouterOutput['listings']['byId']
-  /** The ratings on this device that the server sent with the page. */
   sentRatings?: RouterOutput['reportRatings']['counts']
 }
 

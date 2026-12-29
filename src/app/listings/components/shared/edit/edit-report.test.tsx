@@ -121,7 +121,6 @@ describe.each([
         { customFieldDefinitionId: scale.id, value: 85 },
       ],
     })
-    // Back can show this page again, and then the report can be edited once more.
     await waitFor(() => expect(versionField).toBeEnabled())
   })
 

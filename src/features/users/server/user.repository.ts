@@ -256,7 +256,6 @@ export class UserRepository extends PrismaWriteRepository<WriteContext> {
     return { emulators, pcEmulators, systems }
   }
 
-  /** The devices of the visible Handheld Reports, the most used first. */
   async profileDevices(userId: string, visibility: ProfileVisibility) {
     const groups = await this.prisma.listing.groupBy({
       by: ['deviceId'],

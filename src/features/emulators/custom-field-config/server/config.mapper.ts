@@ -15,7 +15,7 @@ import { type ConfigEmulatorRecord } from './persistence/config.prisma'
 
 type ConfigFieldRecord = ConfigEmulatorRecord['customFieldDefinitions'][number]
 
-/** The stored field in config shape, keeping only the attributes its type uses. Not validated. */
+/** Not validated. */
 export function toConfigFieldInput(field: ConfigFieldRecord) {
   return {
     id: field.id,

@@ -3,13 +3,12 @@ import { pluralize } from '@/utils/text'
 import { ReportDate } from './ReportDate'
 
 interface Props {
-  /** The reports that give the rating this line stands next to. */
   count: number
   total: number
   newestAt: Date | null
 }
 
-/** "89 of 192 reports, newest Dec 23". A narrow `@container/facts` leaves out the word "reports". */
+/** A narrow `@container/facts` leaves out the word "reports". */
 export function ReportFacts(props: Props) {
   const { count, total, newestAt } = props
   const isPart = count < total

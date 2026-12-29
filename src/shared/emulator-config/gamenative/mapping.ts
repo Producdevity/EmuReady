@@ -2,9 +2,7 @@ import { answerTable, type ConfigValue, parseFlag } from '@/shared/emulator-conf
 
 interface GameNativeMapping {
   key: string
-  /** Returns undefined for an answer GameNative has no value for. */
   toConfig: (answer: unknown) => ConfigValue | undefined
-  /** Returns undefined for a value the form has no answer for. */
   fromConfig: (value: unknown) => ConfigValue | undefined
 }
 
@@ -13,7 +11,6 @@ const NAMED_RESOLUTIONS = new Map([
   ['1080p', '1920x1080'],
 ])
 
-/** Accepts labels such as "1280 x 720 (16:9)". */
 function toScreenSize(answer: unknown): string | undefined {
   const text = String(answer).trim().toLowerCase()
   const size = text.match(/(\d+)\s*x\s*(\d+)/)
@@ -33,7 +30,6 @@ function toEnvVars(answer: unknown): string | undefined {
   return variables.length > 0 ? variables.join(' ') : undefined
 }
 
-/** Keeps an answer only when it looks like something GameNative accepts for the setting. */
 function textMatching(pattern: RegExp) {
   return (answer: unknown) => {
     const text = String(answer).trim()

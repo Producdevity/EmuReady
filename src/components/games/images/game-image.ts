@@ -1,6 +1,5 @@
 import { getGameImageUrlValidationError, isKnownGameImageProviderUrl } from '@/utils/imageUrls'
 
-/** An image of a game on one of the services that can be searched. */
 export interface FoundImage {
   url: string
   label: string

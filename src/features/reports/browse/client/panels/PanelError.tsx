@@ -1,7 +1,6 @@
 import { Button } from '@/components/ui'
 
 interface Props {
-  /** What is missing, such as "Devices". */
   subject: string
   onRetry: () => void
 }

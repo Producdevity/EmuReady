@@ -4,13 +4,11 @@ import { List } from './List'
 
 interface Props<TItem> {
   items: readonly TItem[]
-  /** Items next to each other with the same heading form one group. */
   getHeading: (item: TItem) => string
   surface?: 'card' | 'flat'
   children: (item: TItem) => ReactNode
 }
 
-/** Lists under small headings, such as the days of a timeline. */
 export function GroupedList<TItem>(props: Props<TItem>) {
   const id = useId()
   const groups = [...groupBy(props.items, props.getHeading)]

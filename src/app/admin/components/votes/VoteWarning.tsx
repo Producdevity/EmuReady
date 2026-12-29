@@ -6,7 +6,6 @@ interface Props {
   flags: RouterOutput['voteInvestigation']['analyzePatterns']['flags']
 }
 
-/** What looks unusual about the votes of a user. */
 export function VoteWarning(props: Props) {
   if (props.flags.length === 0) return null
 

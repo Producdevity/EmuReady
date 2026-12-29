@@ -8,7 +8,6 @@ import { getNotSentText, getStatusWord } from './review-decision'
 
 interface Props<TEntry> {
   failed: readonly FailedDecision<TEntry>[]
-  /** The part of the same group that did arrive. */
   reached: { count: number; status: ApprovalStatus } | null
   noun: string
   getTitle: (entry: TEntry) => string
@@ -16,7 +15,6 @@ interface Props<TEntry> {
   className?: string
 }
 
-/** Stays until the entries are sent or decided again. */
 export function FailedDecisions<TEntry>(props: Props<TEntry>) {
   const { failed, reached, noun } = props
   const [first, ...others] = failed

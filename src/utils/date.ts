@@ -64,7 +64,6 @@ export type DateFormat =
 export const formatters: Record<DateFormat, (date: Date, locale: Locale) => string> = {
   date: (date, locale) => format(date, 'MMM d, yyyy', { locale }),
   day: formatDay,
-  /** The year only when it is not this one. */
   shortDate: (date, locale) => format(date, isThisYear(date) ? 'MMM d' : 'MMM d, yyyy', { locale }),
   shortMonthYear: (date, locale) => format(date, 'MMM yyyy', { locale }),
   monthYear: (date, locale) => format(date, 'MMMM yyyy', { locale }),
@@ -83,7 +82,6 @@ function formatDay(date: Date, locale: Locale) {
   return capitalize(label)
 }
 
-/** Belongs under a day heading: how long ago for today, the clock time for other days. */
 function formatTimeOfDay(date: Date, locale: Locale) {
   if (!isToday(date)) return format(date, 'p', { locale })
   const minutes = Math.max(1, differenceInMinutes(new Date(), date))

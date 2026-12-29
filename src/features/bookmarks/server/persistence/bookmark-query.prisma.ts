@@ -10,11 +10,9 @@ export type BookmarkListInput = z.output<typeof GetReportBookmarksSchema>
 export interface BookmarkViewer {
   id?: string
   role?: Role
-  /** The people who blocked the viewer or whom the viewer blocked. */
   hiddenUserIds: string[]
 }
 
-/** The saved reports that the viewer can also open. */
 export function bookmarkedReportWhere(viewer: BookmarkViewer) {
   const author = buildShadowBanFilter(viewer.role, viewer.id)
   return {

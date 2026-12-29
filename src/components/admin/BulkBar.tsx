@@ -5,12 +5,9 @@ import { StickyBar } from './StickyBar'
 
 interface Props {
   selectedIds: readonly string[]
-  /** The entries on this page. */
   pageIds: readonly string[]
   onChange: (ids: string[]) => void
-  /** Adds a button that opens every selected entry in its own tab. */
   getUrl?: (id: string) => string
-  /** The buttons for what can be done with the selected entries. */
   children: ReactNode
 }
 

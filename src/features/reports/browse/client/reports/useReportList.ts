@@ -53,17 +53,14 @@ const LIMIT_KEYS: Record<ListingType, string> = {
 
 interface Options {
   type: ListingType
-  /** Limits the list to one game. */
   gameId?: string
   address: Address
   panels: FilterPanels
-  /** Rows that the server sent with the page. */
   first?: ReturnType<typeof useFirstPage<FirstReportsPage>>
   startsWithMine?: StartsWithMine
   onTypeChange: (filters: ReportFilters) => void
 }
 
-/** The state of a list of reports: the filters, the columns, the order and the rows. */
 export function useReportList(options: Options) {
   const { type, gameId, address, panels, first } = options
   const [savedLimit, setSavedLimit] = useLocalStorage<ReportsPerPage>(
@@ -137,7 +134,6 @@ export function useReportList(options: Options) {
       setSavedLimit(limit)
       changeList({ limit })
     },
-    /** A second click on the same column turns the order around. */
     sortBy: (sort: ReportSort) => {
       const reversed = list.sortDirection === 'asc' ? 'desc' : 'asc'
       changeList({

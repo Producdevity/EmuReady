@@ -13,7 +13,6 @@ class FollowedGamesService {
     private readonly counts: Pick<ReportCountsRepository, 'ratingScale'>,
   ) {}
 
-  /** The followed games with the most new reports. */
   async news(userId: string, limit: number, showNsfw: boolean): Promise<FollowedGamesNews> {
     const since = new Date(Date.now() - ms.days(NEW_REPORT_DAYS))
     const [followedCount, newReports] = await Promise.all([

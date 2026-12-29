@@ -8,7 +8,6 @@ interface Props extends Omit<
   value: string
 }
 
-/** A text field for code, with line numbers. */
 export function CodeArea(props: Props) {
   const { value, className, ...textAreaProps } = props
   const lineCount = value.split('\n').length

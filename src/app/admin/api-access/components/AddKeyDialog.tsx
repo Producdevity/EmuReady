@@ -16,9 +16,7 @@ import getErrorMessage from '@/utils/getErrorMessage'
 import { LimitsFields } from './LimitsFields'
 
 interface Props {
-  /** The chosen owner at the start. */
   owner?: SelectOption
-  /** Only a Super Admin can add a key without limits. */
   canAddSystemKey: boolean
   onClose: () => void
   onAdded: (key: NewKey) => void

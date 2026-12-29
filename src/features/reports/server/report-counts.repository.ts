@@ -4,7 +4,6 @@ import {
 } from '@/server/persistence/prisma.repository'
 import { type Prisma } from '@orm/client'
 
-/** The reports of one kind that the filters and the viewer allow. */
 export type ReportScope =
   | { type: 'handheld'; where: Prisma.ListingWhereInput }
   | { type: 'pc'; where: Prisma.PcListingWhereInput }
@@ -32,7 +31,6 @@ export class ReportCountsRepository extends PrismaRepository {
     return new Map(games.map((game) => [game.id, game.systemId]))
   }
 
-  /** The best rating first. */
   ratingScale() {
     return this.prisma.performanceScale.findMany({
       select: { id: true, rank: true, label: true },
@@ -65,7 +63,6 @@ export class ReportCountsRepository extends PrismaRepository {
     }))
   }
 
-  /** When the newest report of each rating was added. */
   async newestByRating(scope: ReportScope): Promise<ReadonlyMap<number, Date | null>> {
     const groups =
       scope.type === 'handheld'
@@ -82,14 +79,12 @@ export class ReportCountsRepository extends PrismaRepository {
     return new Map(groups.map((group) => [group.performanceId, group._max.createdAt]))
   }
 
-  /** Counts per game or emulator, which both kinds have. */
   by(column: SharedColumn, scope: ReportScope): Promise<ReportGroup<string | null>[]> {
     return scope.type === 'handheld'
       ? this.handheldBy(column, scope.where)
       : this.pcBy(column, scope.where)
   }
 
-  /** Counts of these games only. */
   byGames(gameIds: string[], scope: ReportScope): Promise<ReportGroup<string | null>[]> {
     const games = { gameId: { in: gameIds } }
     return scope.type === 'handheld'

@@ -7,7 +7,6 @@ function subscribe(onChange: () => void) {
   return () => window.removeEventListener('hashchange', onChange)
 }
 
-/** The comment that the address names, such as from a notification. */
 export function useLinkedCommentId(): string | undefined {
   const hash = useSyncExternalStore(
     subscribe,

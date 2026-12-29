@@ -10,7 +10,6 @@ interface Props extends SliderInputProps {
   className?: string
 }
 
-/** Chooses one stop. Every stop keeps its color and the knob takes the color of the chosen one. */
 export function Slider(props: Props) {
   const { label, stops, value, onChange, className, ...inputProps } = props
 

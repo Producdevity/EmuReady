@@ -36,7 +36,6 @@ interface Props {
   userId: string
 }
 
-/** Every vote of a user on Handheld and PC Reports, with the votes that are not counted. */
 export function UserVoteList(props: Props) {
   const table = useAdminTable({
     sortFields: VoteSortField.options,

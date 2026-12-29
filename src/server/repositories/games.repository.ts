@@ -257,7 +257,6 @@ export class GamesRepository extends BaseRepository {
     }
   }
 
-  /** Matches by Steam app id in metadata first, then exact title, then punctuation-insensitive title. */
   async batchBySteamAppIds(
     steamAppIdToName: Map<string, string>,
     options: {

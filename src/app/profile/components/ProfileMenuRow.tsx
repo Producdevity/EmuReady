@@ -9,10 +9,8 @@ interface Props {
   icon: LucideIcon
   label: string
   isSelected?: boolean
-  /** Shown on phones, where the menu is a page of its own. */
   detail?: string
   count?: number
-  /** Things that wait for an answer. */
   openCount?: number
 }
 

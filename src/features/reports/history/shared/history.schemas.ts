@@ -32,7 +32,6 @@ export const ReportHistoryOutputSchema = z.object({
       emulatorName: z.string(),
       hardwareLabel: z.string(),
       performance: ReportPerformanceSchema,
-      /** What the author was told when the report was rejected. */
       rejectionReason: z.string().nullable(),
     }),
   ),
@@ -68,7 +67,6 @@ const PcSpecsFields = {
   memorySize: z.number().int(),
 }
 
-/** What a new report can start from: the newest report of each kind. */
 export const LastReportsOutputSchema = z.object({
   handheld: z.object({ ...LastReportFields, device: ReportDeviceSchema }).nullable(),
   pc: z.object({ ...LastReportFields, ...PcSpecsFields }).nullable(),

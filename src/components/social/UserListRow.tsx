@@ -9,9 +9,7 @@ type SocialUser = RouterOutput['social']['getFriends']['items'][number]['sender'
 
 interface Props {
   user: SocialUser
-  /** Shown instead of the role and trust. */
   detail?: ReactNode
-  /** What can be done with this user. */
   children?: ReactNode
 }
 

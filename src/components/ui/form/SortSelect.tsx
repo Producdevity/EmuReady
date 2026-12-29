@@ -8,7 +8,6 @@ interface Props<TValue extends string> {
   options: readonly SelectChoice<TValue>[]
   value: NoInfer<TValue>
   onChange: (value: TValue) => void
-  /** Writes "Sort by" in front of the choice. */
   hasPrefix?: boolean
   className?: string
 }

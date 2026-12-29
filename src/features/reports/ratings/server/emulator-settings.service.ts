@@ -25,7 +25,6 @@ class EmulatorSettingsService {
     >,
   ) {}
 
-  /** The settings that most good reports changed from the default, with the value they use. */
   async mostUsed(emulatorId: string, showNsfw: boolean): Promise<EmulatorSettings> {
     const key = [emulatorId, showNsfw].join(':')
     const cached = emulatorSettingsCache.get(key)

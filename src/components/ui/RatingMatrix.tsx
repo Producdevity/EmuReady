@@ -12,7 +12,6 @@ import dots from './rating-dots.module.css'
 
 const REPORTS_PER_DOT = [1, 2, 5, 10, 20, 50, 100, 200, 500, 1000, 2000, 5000]
 
-/** Dots move one after the other, those of one rating within this time. */
 const DOT_STEP_MS = 12
 const ROW_STEP_MS = 34
 const MAX_TURN_DELAY_MS = 170
@@ -25,19 +24,15 @@ interface RatingTotal {
 
 interface Props {
   ratings: readonly RatingTotal[]
-  /** The dots of the others sink into their holes. */
   shownRatings?: ShownRatings
   rows?: number
   dotsPerRow?: number
   summary?: ReactNode
-  /** A control under the dots that names every rating, so the matrix does not. */
   children?: ReactNode
-  /** Only the dots, for a card that states the numbers itself. */
   isBare?: boolean
   className?: string
 }
 
-/** How the reports are spread over the ratings. The holes stay the same, only the dots change. */
 export function RatingMatrix(props: Props) {
   const matrixRef = useRef<HTMLDivElement>(null)
   const { ref: figureRef, wasSeen } = useWasSeen('0px 0px -60px')

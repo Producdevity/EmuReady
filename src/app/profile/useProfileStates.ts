@@ -5,7 +5,6 @@ import { ApprovalStatus } from '@orm'
 import { type ProfilePartId } from './profile-parts'
 import { useNotificationPreferences } from './useNotificationPreferences'
 
-/** Keeps the line of a detail that is still loading. */
 const LOADING_DETAIL = '\u00a0'
 
 interface PartState {
@@ -14,7 +13,6 @@ interface PartState {
   openCount?: number
 }
 
-/** What the menu says about each part of the own profile. */
 export function useProfileStates(
   profile: RouterOutput['users']['getProfile'] | undefined,
 ): Record<ProfilePartId, PartState> {

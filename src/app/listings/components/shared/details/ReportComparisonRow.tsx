@@ -11,7 +11,6 @@ import { type RouterOutput } from '@/types/trpc'
 interface Props {
   gameId: string
   deviceId: string
-  /** "this device" or "my AYN Odin 2". */
   place: string
   isShownWithoutReports?: boolean
   sentRatings?: RouterOutput['reportRatings']['counts']

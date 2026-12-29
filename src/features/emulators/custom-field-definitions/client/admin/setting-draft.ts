@@ -13,14 +13,11 @@ export interface SettingValueDraft {
   label: string
 }
 
-/** A setting while a person edits it. Every field a person types in holds text. */
 export interface SettingDraft {
   label: string
   name: string
-  /** Whether the name follows the label. */
   isNameAutomatic: boolean
   type: CustomFieldType
-  /** The group as the form stores it. Empty means none. */
   group: string
   options: SettingValueDraft[]
   defaultValue: string
@@ -70,7 +67,6 @@ export function createSettingDraft(setting: StoredSetting | undefined, group = '
   }
 }
 
-/** What a draft says about the setting itself, without its group and place. */
 export function readSettingDraft(draft: SettingDraft) {
   const { type } = draft
   const isRange = type === CustomFieldType.RANGE

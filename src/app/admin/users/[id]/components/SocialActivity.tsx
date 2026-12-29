@@ -8,7 +8,6 @@ interface Props {
   overview: RouterOutput['users']['getSocialOverview']
 }
 
-/** How fast someone follows others and asks for friends, which gives away automated accounts. */
 export function SocialActivity(props: Props) {
   const { counts, rateIndicators: rates } = props.overview
   const rows = [

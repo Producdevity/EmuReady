@@ -117,7 +117,6 @@ export class ReportBrowseService {
     return sumRatings(groups, ranks)
   }
 
-  /** How many reports "Include the same chip" would add to the chosen devices. */
   private async sameChip(
     filters: ReportFilters,
     count: (filters: ReportFilters) => Promise<RatingCounts>,

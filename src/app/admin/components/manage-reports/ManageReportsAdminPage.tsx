@@ -154,7 +154,6 @@ export function ManageReportsAdminPage<TReport extends ManagedReport, THardware 
   return (
     <AdminPage title={title} facts={getReportFacts(props.stats)}>
       <AdminTableView
-        // The deleted reports have columns of their own.
         key={isShowingDeleted ? 'deleted' : 'reports'}
         label={isShowingDeleted ? `Deleted ${title}` : title}
         table={table}

@@ -3,10 +3,8 @@ import { useCallback, useEffect, useRef, useState } from 'react'
 /** For browsers without `scrollend`. */
 const LONGEST_JUMP_MS = 2500
 const PAGE_END_PX = 4
-/** How far below its resting place the title of a section already counts as reached. */
 const REACH_PX = 40
 
-/** The section that the reader is at, by the ID of its element. */
 export function useActiveSection(ids: readonly string[]) {
   const [activeId, setActiveId] = useState<string | null>(null)
   const heldUntil = useRef(0)
@@ -41,7 +39,6 @@ export function useActiveSection(ids: readonly string[]) {
     }
   }, [key])
 
-  /** Keeps the target of a jump active while the page scrolls past the others. */
   const holdSection = useCallback((id: string) => {
     heldUntil.current = performance.now() + LONGEST_JUMP_MS
     setActiveId(id)

@@ -7,7 +7,6 @@ import { ApprovalStatus } from '@orm'
 
 interface Props {
   report: UserReport
-  /** Left out when all reports are for one device. */
   isHardwareShown: boolean
 }
 

@@ -11,7 +11,6 @@ interface RatingTally {
   count: number
 }
 
-/** The rating that most of the counted reports give, with their number. */
 export function findVerdict(tallies: readonly RatingTally[], scales: readonly RatingScale[]) {
   const rankById = new Map(scales.map((scale) => [scale.id, scale.rank]))
   const countsByRank = new Map<number, number>()

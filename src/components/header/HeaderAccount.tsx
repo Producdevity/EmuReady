@@ -37,7 +37,6 @@ export function HeaderAccount() {
   return (
     <>
       <NotificationCenter />
-      {/* On a phone the menu has these links. */}
       <div className="flex shrink-0 max-desk:hidden">
         <UserButton appearance={{ elements: { avatarBox: 'size-9.5' } }}>
           <UserButton.MenuItems>

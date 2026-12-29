@@ -5,7 +5,6 @@ import { WIDE_QUERY } from '@/data/breakpoints'
 import { cn } from '@/lib/utils'
 
 export interface SplitViewSteps {
-  /** For example "4 of 38". */
   text: string
   onPrevious?: () => void
   onNext?: () => void
@@ -13,10 +12,8 @@ export interface SplitViewSteps {
 
 interface Props {
   list: ReactNode
-  /** The open entry, or the first one where both stand side by side. */
   detail: ReactNode
   detailId: string | undefined
-  /** The entry the person opened. On a phone it takes the place of the list. */
   openId: string | null
   onBack: () => void
   backLabel: string
@@ -48,7 +45,6 @@ export function SplitView(props: Props) {
       <div className={cn('min-w-0', isOpen && 'max-desk:hidden')}>{props.list}</div>
       <div
         ref={detailRef}
-        // The buttons of a queue take the place of the page menu at the bottom of a phone.
         data-bottom-bar={isOpen && props.steps ? true : undefined}
         tabIndex={-1}
         className={cn(

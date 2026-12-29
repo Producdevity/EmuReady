@@ -10,7 +10,6 @@ interface Props {
   onReject: (reason?: string) => void
 }
 
-/** Choosing a reason rejects. The note is added to it, or is the reason itself. */
 export function RejectReasons(props: Props) {
   const headingId = useId()
   const headingRef = useRef<HTMLHeadingElement>(null)

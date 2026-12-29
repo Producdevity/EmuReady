@@ -170,7 +170,6 @@ export function readOldRatingIds(params: URLSearchParams): number[] {
   return validValues(readList(params, 'performanceIds'), OldRatingIdSchema, MAX_FILTER_VALUES)
 }
 
-/** The filters that only one type of report has. */
 export function hardwareQuery(filters: ReportFilters): string {
   const params = new URLSearchParams()
   writeFilters(params, filters)
@@ -178,7 +177,6 @@ export function hardwareQuery(filters: ReportFilters): string {
   return addressQuery(params)
 }
 
-/** The same filters for the other type of report, with that type's own `hardware` query. */
 export function withOtherType(filters: ReportFilters, hardware: string): ReportFilters {
   const params = new URLSearchParams(hardware)
   const current = new URLSearchParams()

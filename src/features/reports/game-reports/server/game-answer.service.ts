@@ -113,7 +113,6 @@ export class GameAnswerService {
     }
   }
 
-  /** The scopes with reports, narrowest first. */
   private async scopes(
     tallies: AnswerTally[],
     device: Awaited<ReturnType<GameAnswerRepository['device']>>,
@@ -151,7 +150,6 @@ function verdictOf(tallies: AnswerTally[], scales: Scale[]): GameAnswer['verdict
   )
 }
 
-/** The best emulator of the narrowest scope that has one, else the most reported one. */
 function pickEmulator(scopes: ScopedTallies[], scales: Scale[]) {
   const rated = scopes.map(({ tallies, ...scope }) => ({
     ...scope,
@@ -181,7 +179,6 @@ function countReports(tallies: AnswerTally[]): number {
   return tallies.reduce((total, tally) => total + tally.count, 0)
 }
 
-/** The versions, then what the author changed from the default. */
 function notableSettings(report: BestReport) {
   const settings = sortCustomFieldsByCategory(report.customFieldValues)
     .flatMap((group) => group.fields)

@@ -5,19 +5,15 @@ import { SliderLabels } from './slider/SliderLabels'
 type Range = readonly [low: number, high: number]
 
 interface Props {
-  /** Names the two ends, such as "Lowest rating" and "Highest rating". */
   labels: readonly [low: string, high: string]
   stops: readonly SliderStop[]
   value: Range
   onChange: (value: Range) => void
-  /** After a drag, and when the keyboard focus leaves. */
   onFinish?: () => void
-  /** For stops that are left out between the two ends. */
   isLit?: (index: number) => boolean
   className?: string
 }
 
-/** Chooses the stops between two ends. The others fade. */
 export function RangeSlider(props: Props) {
   const { stops, value } = props
   const [low, high] = value

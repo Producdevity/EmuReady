@@ -16,7 +16,6 @@ interface Props<TValue extends string> {
   label: string
   options: readonly SelectChoice<TValue>[]
   value: string | null | undefined
-  /** The key that opened the list. */
   initialTyped: string
   onPick: (value: TValue) => void
 }

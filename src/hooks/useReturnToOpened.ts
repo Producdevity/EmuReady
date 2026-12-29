@@ -15,10 +15,7 @@ function writeOpened(id: string | undefined) {
   window.history.replaceState({ ...window.history.state, [HISTORY_KEY]: id }, '')
 }
 
-/**
- * Back from a page returns to the item of the list that led there, marks it and gives it the focus.
- * Each item has its ID in `data-item`. The mark reaches `spread` pixels over the edges of the item.
- */
+/** Each item needs its ID in `data-item`. `spread` is in pixels. */
 export function useReturnToOpened<TList extends HTMLElement>(hasItems: boolean, spread = 0) {
   const listRef = useRef<TList>(null)
   const isMounted = useMounted()

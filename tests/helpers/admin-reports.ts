@@ -20,7 +20,6 @@ export function getFlagRows(page: Page, kind: FlagKind = 'Handheld') {
   return page.getByRole('list', { name: `Flagged ${kind} Reports` }).getByRole('listitem')
 }
 
-/** Searches for a flag by its description and opens it. */
 export async function openFlag(page: Page, kind: FlagKind, description: string) {
   await openFlags(page, kind)
   await page.getByRole('searchbox', { name: 'Search flags' }).fill(description)

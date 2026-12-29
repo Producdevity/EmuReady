@@ -17,7 +17,6 @@ interface Props {
   className?: string
 }
 
-/** Says on the button itself that the text was copied. */
 export function CopyButton(props: Props) {
   const [isDone, setIsDone] = useState(false)
 

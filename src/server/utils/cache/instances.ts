@@ -142,7 +142,6 @@ export const deviceResultsCache = new LRUCache<string, DeviceResults>({
   max: 500,
 })
 
-/** For new, renamed or deleted emulators, devices, brands and chips. */
 export function clearHardwareResultCaches(): void {
   emulatorListCache.clear()
   emulatorResultsCache.clear()

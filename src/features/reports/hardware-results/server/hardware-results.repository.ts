@@ -63,7 +63,6 @@ export class HardwareResultsRepository extends PrismaRepository {
     return this.prisma.device.findMany({ select: HARDWARE_DEVICE_SELECT })
   }
 
-  /** Reports per system, emulator and rating: from all devices, from the device and from its chip. */
   countBySystemAndEmulator(
     hardware: Hardware,
     showNsfw: boolean,
@@ -80,7 +79,6 @@ export class HardwareResultsRepository extends PrismaRepository {
     `)
   }
 
-  /** The most reported games with a cover that run well with the emulator given for their system. */
   async bestGames(
     emulators: SystemEmulator[],
     deviceId: string | undefined,

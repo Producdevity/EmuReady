@@ -32,7 +32,6 @@ export const siteConfig = {
   authors: [{ name: 'Producdevity', url: appUrl }],
 } as const
 
-/** What the site is, for the home page and for previews of pages without their own text. */
 export const SITE_TITLE = `${siteConfig.name} - Check if a game runs on your device`
 
 const SITE_IMAGE = {

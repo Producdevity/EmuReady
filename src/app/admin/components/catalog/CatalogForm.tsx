@@ -10,17 +10,13 @@ import getErrorMessage from '@/utils/getErrorMessage'
 import { type CatalogFormControl } from './catalog.types'
 
 interface Props {
-  /** The kind of entry in the middle of a sentence, for example "device". */
   noun: string
   control: CatalogFormControl<{ id: string }>
-  /** The fields as they are now. */
   draft: object
-  /** Whether the fields can be saved. It shows what is missing. */
   check: () => boolean
   /** Resolves to the id of the entry. */
   save: () => Promise<string>
   note?: ReactNode
-  /** More about the entry, below the form. */
   aside?: ReactNode
   children: ReactNode
 }

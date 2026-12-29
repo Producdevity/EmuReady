@@ -9,11 +9,9 @@ import { type RouterOutput } from '@/types/trpc'
 interface Props {
   alternatives: RouterOutput['hardwareResults']['emulator']['alternatives'][number]
   emulatorId: string
-  /** Null for the results of all devices. */
   device: { name: string } | null
 }
 
-/** The emulators for one system, with the one of the page in its place. */
 export function EmulatorAlternatives(props: Props) {
   const { system, emulatorCount, onDevice, allDevices } = props.alternatives
   const isFromDevice = props.device !== null && onDevice.length > 0

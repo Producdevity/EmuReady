@@ -19,7 +19,6 @@ import { showReportField } from './showReportField'
 interface Props {
   title: string
   notice?: ReactNode
-  /** What the report is about, above the rating. */
   subject: ReactNode
   summary: ReportSummary
   emulatorName: string | undefined

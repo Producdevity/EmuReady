@@ -8,7 +8,6 @@ import { SiteSearchField } from '@/features/games/search/client/SiteSearchField'
 import { cn } from '@/lib/utils'
 import { SearchDialog } from './SearchDialog'
 
-/** Ctrl K or ⌘ K opens the search, Escape gives the focus back. */
 export function HeaderSearch() {
   const [isDialogOpen, setIsDialogOpen] = useState(false)
   const fieldRef = useRef<HTMLInputElement>(null)

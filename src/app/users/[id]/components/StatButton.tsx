@@ -1,6 +1,5 @@
 interface Props {
   label: string
-  /** Null while it loads. */
   count: number | null
   onClick: () => void
 }

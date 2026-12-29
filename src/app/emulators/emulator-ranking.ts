@@ -13,11 +13,8 @@ export interface RankedEmulator {
 
 export interface SystemRanking {
   system: Pick<System, 'id' | 'name'>
-  /** The part of the page address that leads to the system. */
   anchor: string
-  /** The best results first. */
   ranked: RankedEmulator[]
-  /** Emulators for the system that nobody reported, on this device if one is chosen. */
   unrated: ListedEmulator[]
   bestGames: Ranking['bestGames']
   isFromAllDevices: boolean

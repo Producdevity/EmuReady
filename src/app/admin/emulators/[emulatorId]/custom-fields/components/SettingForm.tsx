@@ -17,7 +17,6 @@ interface Props {
   emulatorId: string
   control: CatalogFormControl<CustomFieldOutput>
   groups: { id: string; name: string }[]
-  /** Where a new setting starts. */
   newGroupId: string | null
 }
 

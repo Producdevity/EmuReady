@@ -68,7 +68,6 @@ interface Props<TReport extends PendingReport, THardwareSortField extends string
   state: PendingReportsState<THardwareSortField>
   hardwareSorts: readonly { field: THardwareSortField; label: string }[]
   getHardware: (report: TReport) => { label: string; value: string }[]
-  /** Facts of other reports that help with the decision. */
   renderContext?: (report: TReport) => ReactNode
   decisions: DecisionQueue<TReport>
   queue: {

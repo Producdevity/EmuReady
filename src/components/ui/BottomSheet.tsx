@@ -10,7 +10,7 @@ interface Props {
   children: ReactNode
 }
 
-/** Stands at the bottom of a phone and is as high as its content. Place it inside a `Dialog`. */
+/** Place it inside a `Dialog`. */
 export function BottomSheet(props: Props) {
   return (
     <DialogSurface

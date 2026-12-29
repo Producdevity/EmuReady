@@ -15,7 +15,6 @@ interface Props {
     emulator: string
     game: Parameters<typeof GameCover>[0]['game']
   }
-  /** Stands in front of the date, such as whose report it is. */
   context?: ReactNode
 }
 

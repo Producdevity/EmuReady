@@ -42,17 +42,13 @@ interface CommentFormSlot {
   onCancel?: () => void
 }
 
-/** What every comment of a thread needs to know about the viewer and the page around it. */
 export interface CommentContext {
   viewerId?: string
   viewerRole?: Role
   ownerId?: string
   pinnedCommentId?: string
-  /** The comment that the address names. */
   linkedCommentId?: string
-  /** The comment the viewer has just posted. */
   postedCommentId?: string
-  /** Set when the viewer may pin comments. */
   pinning?: {
     pin: (params: { commentId: string; replaceExisting: boolean }) => Promise<unknown>
     unpin: () => Promise<unknown>

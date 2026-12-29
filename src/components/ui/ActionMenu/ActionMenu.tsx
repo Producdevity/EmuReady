@@ -6,7 +6,6 @@ import { Button, type ButtonProps } from '@/components/ui/Button'
 import { Popover, PopoverContent, PopoverTrigger } from '@/components/ui/Popover'
 
 interface Props extends Pick<ButtonProps, 'variant' | 'size' | 'className'> {
-  /** Names the button and the menu. */
   label: string
   children: ReactNode
 }

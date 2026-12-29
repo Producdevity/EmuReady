@@ -4,7 +4,6 @@ import { type ReportRatings } from './report-ratings.schemas'
 
 export interface RatingSummary {
   total: number
-  /** The rating that most reports give. Null without reports. */
   verdict: ReportRatings[number] | null
   newestAt: Date | null
 }

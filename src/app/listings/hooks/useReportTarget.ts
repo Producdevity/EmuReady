@@ -5,9 +5,7 @@ import { api } from '@/lib/api'
 
 interface Params {
   gameIdFromUrl: string | null
-  /** The choices of an opened draft. */
   initial?: { game: GameChoice | null; emulator: EmulatorChoice | null }
-  /** The emulator a newly chosen game starts with, when the current one does not run it. */
   getEmulatorFor?: (game: GameChoice) => EmulatorChoice | null
   onGameChange: (gameId: string) => void
   onEmulatorChange: (emulatorId: string) => void

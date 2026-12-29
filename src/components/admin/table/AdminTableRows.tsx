@@ -4,7 +4,6 @@ import { AdminRowMenu } from './AdminRowMenu'
 import { AdminRowTitleCell } from './AdminRowTitleCell'
 import { type AdminTableProps } from './AdminTable'
 
-/** The table on a phone. Every column that has no place in a row stays on the wide table. */
 export function AdminTableRows<TRow>(props: AdminTableProps<TRow>) {
   const detailColumns = props.columns.filter((column) => column.inRow === 'detail')
   const trailingColumns = props.columns.filter((column) => column.inRow === 'trailing')

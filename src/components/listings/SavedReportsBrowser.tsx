@@ -14,7 +14,6 @@ interface Props {
   ownProfile?: boolean
 }
 
-/** The saved reports of a user, with the hardware filters of the other features. */
 export function SavedReportsBrowser(props: Props) {
   const browser = useBookmarkBrowser()
   const filters = browser.filters

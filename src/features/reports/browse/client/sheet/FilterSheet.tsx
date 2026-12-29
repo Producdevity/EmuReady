@@ -18,13 +18,11 @@ interface Props {
   panels: FilterPanels
   controls: ReportFilterControls
   onClear: () => void
-  /** Closes the sheet, such as "Show 216 games". */
   showLabel: string
   column: ReactNode
   panel: ReactNode
 }
 
-/** All filters on a phone or tablet. An open panel takes the place of the column. */
 export function FilterSheet(props: Props) {
   const { panels, controls } = props
   const hasPanel = panels.panel !== null

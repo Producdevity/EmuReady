@@ -10,14 +10,11 @@ import { useReportList } from './useReportList'
 
 interface Options {
   gameId: string
-  /** The kind of reports to show when the address names none. */
   defaultType: ListingType
   startsWithMine: StartsWithMine
-  /** Rows that the server sent with the page. */
   first?: ReturnType<typeof useFirstPage<FirstReportsPage>>
 }
 
-/** The state of the reports of one game. The address of its page keeps the kind of reports. */
 export function useGameReportsBrowser(options: Options) {
   const panels = useFilterPanels()
   const address = useAddress(panels.overlay)

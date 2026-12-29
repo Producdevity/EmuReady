@@ -408,7 +408,6 @@ async function decideOpenReport(page: Page, decide: () => Promise<void>) {
   expect((await sent).ok()).toBe(true)
 }
 
-/** Approves the open report on an approvals page. */
 export async function approveOpenReport(page: Page) {
   await decideOpenReport(page, () =>
     page.getByRole('button', { name: /^Approve( anyway)?$/ }).click(),

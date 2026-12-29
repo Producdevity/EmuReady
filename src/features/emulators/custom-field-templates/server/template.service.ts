@@ -145,7 +145,6 @@ export class CustomFieldTemplateService {
   }
 }
 
-/** Keeps each template's order within a category and puts its fields after the emulator's own. */
 function placeAfterExistingFields<T extends { categoryName: string | null; categoryOrder: number }>(
   target: TemplateTarget,
   fields: readonly T[],

@@ -33,7 +33,7 @@ interface View {
   filter: OptionFilter
   search: string
   openGroup: string | null
-  /** The options chosen before the panel opened. Rows keep their place after a click. */
+  /** Taken when the panel opens, so rows keep their place after a click. */
   pinnedIds: string[]
 }
 

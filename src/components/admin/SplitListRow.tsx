@@ -7,11 +7,9 @@ export interface SplitListRowContent {
   detail?: ReactNode
   leading?: ReactNode
   trailing?: ReactNode
-  /** What went wrong with this entry. */
   problem?: string
 }
 
-/** Next to a narrow list the end of a row goes below its title. */
 function getNarrowIndent(hasLeading: boolean, hasCheckbox: boolean) {
   if (hasLeading) return hasCheckbox ? 'desk:max-xl:pl-28' : 'desk:max-xl:pl-19'
   return hasCheckbox ? 'desk:max-xl:pl-14' : 'desk:max-xl:pl-5'
@@ -20,7 +18,6 @@ function getNarrowIndent(hasLeading: boolean, hasCheckbox: boolean) {
 interface Props extends SplitListRowContent {
   isOpen: boolean
   onOpen: () => void
-  /** The entry was handled and its row closes. */
   isLeaving?: boolean
   isSelected?: boolean
   onSelect?: (isSelected: boolean) => void

@@ -68,7 +68,6 @@ async function voteOnPc(user: User, pcListingId: string, fields: { createdAt?: D
 
 type OwnerOptions = Parameters<typeof fixtures.createUser>[0]
 
-/** An owner with a report of each kind, which others voted on, and votes on someone's reports. */
 async function createOwner(options: OwnerOptions = {}) {
   const owner = await fixtures.createUser(options)
   const otherAuthor = await fixtures.createUser()

@@ -41,7 +41,6 @@ const LENGTH_OPTIONS = [
 ] as const
 
 interface Props {
-  /** The user to ban. Without it the dialog asks. */
   userId?: string
   onClose: () => void
 }

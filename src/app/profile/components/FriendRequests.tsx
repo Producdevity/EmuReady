@@ -5,7 +5,6 @@ import toast from '@/lib/toast'
 import getErrorMessage from '@/utils/getErrorMessage'
 import { UserRowButton } from './UserRowButton'
 
-/** Shows the newest ones. Older requests follow when these are answered. */
 const LIMIT = 10
 
 export function FriendRequests() {

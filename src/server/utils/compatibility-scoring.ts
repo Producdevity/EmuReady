@@ -142,7 +142,6 @@ const DEFAULT_AGGREGATION_WEIGHTS: AggregationWeights = {
 
 type VoteCounts = Pick<ScoringListing, 'upvoteCount' | 'downvoteCount'>
 
-/** 1 without votes. Upvotes raise it and downvotes lower it, the more of them the further. */
 export function calculateVoteWeight({ upvoteCount, downvoteCount }: VoteCounts): number {
   const { offset, logBase, assumedUpvotes, assumedDownvotes } = SCORING_CONFIG.voteWeight
   const votes = upvoteCount + downvoteCount

@@ -3,7 +3,6 @@ import { getLoadErrorReason, getServerAnswer } from '@/lib/trpc-client-errors'
 
 interface Props {
   error: unknown
-  /** Takes the place of what the server said. */
   message?: string
   onRetry: () => void
   title?: string

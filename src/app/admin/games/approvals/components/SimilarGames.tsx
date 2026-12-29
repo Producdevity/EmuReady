@@ -11,7 +11,6 @@ interface Props {
   game: ReviewedGame
 }
 
-/** Approved games of the same system that may be the same game. */
 export function SimilarGames(props: Props) {
   const { id, title, system } = props.game
   const { data } = api.games.matchTitles.useQuery({ entries: [{ title, systemId: system.id }] })

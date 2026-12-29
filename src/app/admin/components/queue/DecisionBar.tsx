@@ -16,7 +16,6 @@ interface Props {
   status?: ApprovalStatus
   hasWarning?: boolean
   bar: DecisionBarState
-  /** The items of the menu next to the decision. */
   children: ReactNode
 }
 
@@ -24,7 +23,6 @@ const buttonClassName =
   'max-desk:flex-1 @max-[24rem]:flex-1 @max-[24rem]:px-3 @max-[24rem]:[&>svg]:hidden'
 const keyClassName = '@max-[24rem]:hidden'
 
-/** Stays in view while the entry scrolls: below the header, or at the bottom on a phone. */
 export function DecisionBar(props: Props) {
   const { bar, status = ApprovalStatus.PENDING } = props
   const { failedDecision, shortcuts } = bar

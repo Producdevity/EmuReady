@@ -26,12 +26,10 @@ export function getGamesInput(
   } satisfies z.input<typeof BrowseGamesInputSchema>
 }
 
-/** What the lists of reports ask for. */
 export function getReportsInput(filters: ReportFilters, list: ReportListAddress) {
   return { filters, ...list } satisfies z.input<typeof BrowseReportsInputSchema>
 }
 
-/** Rows that the server sends with a page, and the question they answer. */
 export interface FirstGamesPage {
   input: ReturnType<typeof getGamesInput>
   data: z.output<typeof BrowseGamesSchema>

@@ -2,7 +2,6 @@ import { type useSortable } from '@dnd-kit/sortable'
 import { GripVertical } from 'lucide-react'
 
 interface Props {
-  /** What it moves, for example "Move Resolution". */
   label: string
   sortable: Pick<ReturnType<typeof useSortable>, 'attributes' | 'listeners'>
 }

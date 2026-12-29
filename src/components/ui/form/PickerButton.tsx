@@ -9,17 +9,14 @@ import { type OptionSource, type SelectOption } from './combobox/types'
 import { usePickerState } from './combobox/usePickerState'
 
 interface Props {
-  /** Names the button and the list. */
   label: string
   icon?: LucideIcon
   options: OptionSource<SelectOption>
-  /** Marked as chosen and shown first. */
   chosen: readonly SelectOption[]
   onPick: (option: SelectOption) => void
   searchPlaceholder: string
 }
 
-/** A button that picks one option to add to a list elsewhere on the page. */
 export function PickerButton(props: Props) {
   const picker = usePickerState({})
 

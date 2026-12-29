@@ -25,7 +25,6 @@ function describeNames(names: readonly string[]) {
 interface Props {
   emulator: { id: string; name: string }
   snapshot: CustomFieldConfigSnapshot
-  /** Whether there are changes that would be lost. */
   onDraftChange: (hasDraft: boolean) => void
   onSaved: () => void
 }

@@ -15,7 +15,6 @@ interface Props {
   className?: string
 }
 
-/** The rating matrix, with empty holes until its counts are there. */
 export function RatingOverview(props: Props) {
   return (
     <div className={props.className}>

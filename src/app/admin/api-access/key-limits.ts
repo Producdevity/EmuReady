@@ -5,7 +5,6 @@ import { type AdminApiKey } from './api-key'
 const LIMIT_KEYS = ['monthlyQuota', 'weeklyQuota', 'burstQuota'] as const
 const MAX_LIMIT = 1_000_000_000
 
-/** The limits as they are typed. */
 export type LimitsDraft = Record<(typeof LIMIT_KEYS)[number] | 'expiresAt', string>
 export type LimitsErrors = Partial<Record<keyof LimitsDraft, string>>
 

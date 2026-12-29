@@ -14,7 +14,6 @@ const STEPS = [
 ]
 
 interface Props {
-  /** Marks the first step. */
   isStarted: boolean
 }
 

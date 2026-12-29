@@ -39,9 +39,7 @@ interface Props {
   reportType: ListingType
   userId: string
   isReviewed: boolean
-  /** The draft this form starts with. */
   draft: ReportDraft | null
-  /** The drafts in this browser. */
   drafts: Record<ListingType, ReportDraft | null>
   lastReports: LastReports
   onStart: (draft: ReportDraft | null) => void

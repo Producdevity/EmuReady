@@ -18,7 +18,6 @@ const SettingFilterSchema = z.object({
 })
 export type SettingFilter = z.output<typeof SettingFilterSchema>
 
-/** The hardware someone owns, by device or graphics card. */
 export const OwnHardwareIdsSchema = z.array(GpuFilterIdSchema).max(MAX_FILTER_VALUES).default([])
 
 const SharedFilterFields = {

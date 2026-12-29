@@ -23,7 +23,6 @@ export function createSessionGate(initialSession: string | null | undefined) {
       }
       sentSessions.add(readSentSession(document.cookie))
     },
-    /** Tells whether requests already went out for another session than this one. */
     open(session: string | null) {
       if (isOpen) return { hasOtherAnswers: false }
       isOpen = true

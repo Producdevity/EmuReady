@@ -1,7 +1,6 @@
 export interface NavigationItem {
   href: string
   label: string
-  /** Other addresses of the same section. */
   otherHrefs?: string[]
 }
 

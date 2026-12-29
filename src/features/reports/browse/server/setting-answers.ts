@@ -8,7 +8,6 @@ export interface SettingAnswer {
   label: string
 }
 
-/** Null when the answer says nothing, such as an empty text. */
 export function readAnswer(field: SettingFieldRecord, value: unknown): SettingAnswer | null {
   if (isCustomFieldValueEmpty(value)) return null
   const label = formatCustomFieldValue({ value, customFieldDefinition: field })

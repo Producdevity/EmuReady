@@ -4,7 +4,6 @@ import { type OptionFilter } from '@/features/reports/browse/shared/report-brows
 export type FilterPanelId =
   'hardware' | 'memory' | 'settings' | Exclude<OptionFilter, 'deviceIds' | 'socIds'>
 
-/** Which panel is open, and whether the phone shows the sheet with all filters. */
 export function useFilterPanels() {
   const [panel, setPanel] = useState<FilterPanelId | null>(null)
   const [openedAt, setOpenedAt] = useState<number | null>(null)
@@ -52,7 +51,6 @@ export function useFilterPanels() {
 
   return {
     panel,
-    /** Where in the window the row stands that opened the panel. */
     openedAt,
     closePanel,
     togglePanel: (id: FilterPanelId, opener: HTMLElement) =>

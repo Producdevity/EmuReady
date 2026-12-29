@@ -10,7 +10,6 @@ interface Drag {
   knob: number
   /** What the slider holds so far. The page can be a render behind. */
   values: readonly number[]
-  /** From the pointer to the middle of a knob that was picked up beside its middle. */
   grip: number
   startX: number
   /** A finger can still turn out to scroll the page. */
@@ -29,7 +28,6 @@ interface Options {
   onFinish: () => void
 }
 
-/** A press moves the closest knob, which then follows the pointer until it is let go. */
 export function useSliderDrag(options: Options) {
   const { positions, values, isUnset, toPosition, toValue } = options
   const drag = useRef<Drag>(null)
@@ -47,7 +45,6 @@ export function useSliderDrag(options: Options) {
     const others = current.values.filter((_, knob) => knob !== current.knob)
     const next = [...others, value].toSorted((a, b) => a - b)
 
-    // The knob that passes the other one becomes the other end.
     if (next[current.knob] !== value) {
       const passed = 1 - current.knob
       positions[passed].jumpTo(positions[current.knob].value)

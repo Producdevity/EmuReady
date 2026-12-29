@@ -11,7 +11,6 @@ interface Props<TValue extends string> extends Pick<
   'id' | 'disabled' | 'ref' | 'aria-describedby' | 'aria-invalid' | 'aria-required'
 > {
   label: string
-  /** Keeps the label for screen readers only. */
   hideLabel?: boolean
   options: readonly SelectChoice<TValue>[]
   value: NoInfer<TValue> | '' | null | undefined
@@ -24,7 +23,6 @@ interface Props<TValue extends string> extends Pick<
   className?: string
 }
 
-/** A choice from a short, fixed list. Use `Autocomplete` for long lists or lists from the server. */
 export function Select<TValue extends string>(props: Props<TValue>) {
   const {
     label,

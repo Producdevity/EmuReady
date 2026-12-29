@@ -17,7 +17,6 @@ interface Params {
   hasChangedSettings: (answers: CustomFieldAnswers) => boolean
 }
 
-/** Keeps the report in this browser once it has something that was not filled in for the reporter. */
 export function useDraftSaving(params: Params) {
   const { form, openedDraft } = params
   const store = useReportDraft(params.userId, params.reportType)
@@ -74,7 +73,6 @@ export function useDraftSaving(params: Params) {
       isFinished.current = true
       store.clear()
     },
-    /** For a change to the other kind of report, which saves the draft as that kind. */
     release: () => {
       if (!savedContent.current) return
       savedContent.current = null

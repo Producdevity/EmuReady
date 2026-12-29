@@ -13,7 +13,6 @@ import { HomeNewestReports } from './HomeNewestReports'
 const columnsClassName =
   'grid grid-cols-1 items-start gap-11 *:only:col-span-full desk:grid-cols-[minmax(0,2.09fr)_minmax(0,1fr)]'
 
-/** What is new on the viewer's own device comes first. */
 export function HomeSections() {
   const { isOwnDevice } = useHomeDevice()
 

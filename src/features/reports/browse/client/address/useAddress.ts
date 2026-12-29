@@ -20,9 +20,7 @@ type WriteParams = (params: URLSearchParams) => void
 
 export interface Address {
   params: URLSearchParams
-  /** Whether a choice on this page led to the address, not a link or Back. */
   isChosen: boolean
-  /** Adds a step to the browser history, unless `replace` is set or nothing changed. */
   change: (write: WriteParams, options?: { replace?: boolean }) => void
 }
 

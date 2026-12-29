@@ -4,7 +4,7 @@ import { type RouterOutput } from '@/types/trpc'
 import { formatUserRole } from '@/utils/format'
 import { canBanUser } from '@/utils/permission-system'
 
-/** Why the viewer cannot ban this user, as the server would answer. */
+/** Mirrors the server's checks. */
 export function getBanObstacle(
   viewer: RouterOutput['users']['me'] | undefined,
   user: AdminUser,

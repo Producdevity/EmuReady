@@ -7,7 +7,6 @@ export async function getBackendPid(tx: Prisma.TransactionClient) {
   return row.pid
 }
 
-/** Resolves with the pid of the session that waits for a lock held by blockingPid. */
 export async function waitUntilBlockedBy(db: PrismaClient, blockingPid: number) {
   const deadline = Date.now() + 5_000
   while (Date.now() < deadline) {

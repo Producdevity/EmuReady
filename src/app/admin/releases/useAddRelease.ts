@@ -6,7 +6,6 @@ import { uploadApk } from './utils/uploadApk'
 
 interface UploadedFile {
   file: File
-  /** The place in the storage follows from the channel, the version and the build. */
   target: string
   fileKey: string
   fileSha256: string

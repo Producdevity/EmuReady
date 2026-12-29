@@ -7,7 +7,6 @@ interface Props {
   className?: string
 }
 
-/** Only shows for text in another language. */
 export function TranslateButton(props: Props) {
   const { translation } = props
   if (!translation.showTranslationOption) return null

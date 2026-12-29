@@ -9,7 +9,6 @@ export interface DeviceListAddress {
   chip: string | null
   isByName: boolean
   page: number
-  /** What the list beside the devices shows. */
   grouping: DeviceGrouping
 }
 

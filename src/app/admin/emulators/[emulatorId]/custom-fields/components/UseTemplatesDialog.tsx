@@ -12,7 +12,6 @@ const MAX_TEMPLATES = 10
 
 interface Props {
   emulatorId: string
-  /** The internal names the emulator has. */
   usedNames: ReadonlySet<string>
   onAdded: () => Promise<void>
   onClose: () => void

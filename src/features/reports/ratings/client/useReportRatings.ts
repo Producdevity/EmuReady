@@ -6,7 +6,6 @@ import {
 } from '@/features/reports/ratings/shared/report-ratings.schemas'
 import { api } from '@/lib/api'
 
-/** Approved Handheld Reports per rating. */
 export function useReportRatings(filters: ReportRatingFilters, enabled = true) {
   const { data: counts, isLoadingError } = api.reportRatings.counts.useQuery(filters, {
     enabled,
@@ -15,7 +14,6 @@ export function useReportRatings(filters: ReportRatingFilters, enabled = true) {
   return summarize(counts, isLoadingError)
 }
 
-/** Approved PC Reports with this graphics card or processor per rating. */
 export function usePcReportRatings(filters: PcReportRatingFilters) {
   const { data: counts, isLoadingError } = api.reportRatings.pcCounts.useQuery(filters)
   return summarize(counts, isLoadingError)

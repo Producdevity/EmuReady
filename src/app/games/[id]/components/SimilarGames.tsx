@@ -11,7 +11,6 @@ interface Props {
   system: { id: string; name: string }
 }
 
-/** For a game without any report: games of the same system that run well on the viewer's device. */
 export function SimilarGames(props: Props) {
   const myDevices = useMyDevices()
   const deviceId = myDevices.devices.at(0)?.id

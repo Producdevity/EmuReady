@@ -3,9 +3,7 @@ import { Fragment, type ReactNode } from 'react'
 
 interface Props {
   breadcrumbs: { label: string; href: string }[]
-  /** Holds the h1. */
   title: ReactNode
-  /** The ratings, beside the rest on a wide screen. */
   aside: ReactNode
   children: ReactNode
 }

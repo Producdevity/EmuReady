@@ -11,15 +11,12 @@ import { type FilterEvent } from './useReportFilters'
 interface ActiveValue {
   id: string
   label: string
-  /** The filters without this value, and what the filter still has then. */
   filtersWithout: ReportFilters
   eventWithout?: FilterEvent
 }
 
-/** Reports have one of the values of every group. */
 export interface ActiveGroup {
   id: string
-  /** Names the group where its values alone say too little. */
   name?: string
   values: ActiveValue[]
 }
@@ -33,10 +30,6 @@ const OPTION_GROUPS: { id: string; filters: OptionFilter[] }[] = [
   { id: 'emulatorIds', filters: ['emulatorIds'] },
 ]
 
-/**
- * The chosen hardware, systems, emulators, settings and memory with their names. Values whose name
- * is not loaded yet are left out.
- */
 export function getActiveGroups(
   filters: ReportFilters,
   selected: SelectedOptions | null,

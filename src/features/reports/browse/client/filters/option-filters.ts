@@ -3,7 +3,6 @@ import { type SelectableFilter } from '@/lib/analytics/filterAnalytics'
 
 interface OptionFilterText {
   title: string
-  /** For counts, such as "11 emulators". */
   noun: string
   groups: string
   event: SelectableFilter

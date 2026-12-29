@@ -9,7 +9,6 @@ interface Props {
   date: Date
 }
 
-/** "Dec 23", or "Dec 2024" for a report from another year. */
 export function ReportDate(props: Props) {
   const isMounted = useMounted()
   const [today] = useState(() => new Date())

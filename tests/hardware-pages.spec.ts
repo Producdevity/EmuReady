@@ -23,7 +23,6 @@ function detailLinks(page: Page, list: string) {
   return page.getByRole('main').locator(`a[href^="${list}/"]`)
 }
 
-/** Opens the first entry of a list, so the test needs no particular emulator or device. */
 async function openFirstDetail(page: Page, list: string) {
   await page.goto(list)
   const link = detailLinks(page, list).first()

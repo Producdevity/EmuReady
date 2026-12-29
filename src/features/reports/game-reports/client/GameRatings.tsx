@@ -6,7 +6,6 @@ interface Props {
   ratings: RatingCounts
 }
 
-/** For a phone. A wide screen has the dots in the filters beside the reports. */
 export function GameRatings(props: Props) {
   return (
     <RatingMatrix

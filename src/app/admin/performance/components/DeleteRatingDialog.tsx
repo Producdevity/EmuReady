@@ -12,7 +12,6 @@ interface Props {
   onDeleted: () => void
 }
 
-/** For a rating that reports use. They get another rating before it goes. */
 export function DeleteRatingDialog(props: Props) {
   const { rating } = props
   const [replacementId, setReplacementId] = useState<string>()

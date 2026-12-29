@@ -3,9 +3,7 @@ import { cn } from '@/lib/utils'
 interface Bar {
   key: string
   value: number
-  /** Says what the bar stands for, for example "December 3: 12 reports". */
   label: string
-  /** The short text below the bar. Every second one shows. */
   tick: string
 }
 

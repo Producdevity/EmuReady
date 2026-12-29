@@ -92,7 +92,6 @@ export function formatCustomFieldValue(fieldValue: CustomFieldAnswer): string {
   }
 }
 
-/** The default as text, or null when the setting has none. */
 export function formatDefaultValue(field: CustomFieldDefinition): string | null {
   return isCustomFieldValueEmpty(field.defaultValue)
     ? null

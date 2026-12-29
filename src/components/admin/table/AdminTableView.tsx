@@ -12,13 +12,10 @@ import { AdminTable, type AdminTableProps } from './AdminTable'
 interface Props<TRow> extends Omit<AdminTableProps<TRow>, 'columns' | 'rows' | 'sort'> {
   table: Omit<UseAdminTableReturn<string>, 'setSortField'>
   columns: AdminColumn<TRow>[]
-  /** Remembers the chosen columns. Without it the columns are fixed. */
   columnsStorageKey?: string
   searchLabel?: string
   filters?: ReactNode
-  /** Offers to undo the search and every filter. */
   clear?: { isActive: boolean; onClear: () => void }
-  /** Stands between the filters and the table. */
   notice?: ReactNode
   rows: readonly TRow[] | undefined
   query: AdminListQuery

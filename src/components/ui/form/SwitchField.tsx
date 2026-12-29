@@ -4,7 +4,6 @@ import { Toggle } from './Toggle'
 
 interface Props {
   label: string
-  /** What the switch changes. */
   hint?: ReactNode
   checked: boolean
   onChange: (checked: boolean) => void
@@ -12,7 +11,6 @@ interface Props {
   className?: string
 }
 
-/** A switch at the end of its own line, inside a form. */
 export function SwitchField(props: Props) {
   const id = useId()
   const hintId = `${id}-hint`

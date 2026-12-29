@@ -1,7 +1,6 @@
 import { type EmulatorRecord } from '@/server/db/seo-queries'
 import { getSystemsLabel } from '@/utils/systems-label'
 
-/** For search results and link previews. */
 export function getEmulatorDescription(emulator: Pick<EmulatorRecord, 'name' | 'systems'>): string {
   const systems = emulator.systems.map((system) => system.name)
   const subject =

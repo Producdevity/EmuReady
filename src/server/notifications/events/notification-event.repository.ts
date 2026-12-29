@@ -34,8 +34,7 @@ export function oncePerActorAndSubject(event: {
 
 type FinalStatus = typeof NotificationEventStatus.DONE | typeof NotificationEventStatus.FAILED
 
-// The notification outbox. Domain writes record events with the transaction client of the write
-// they describe; the notification worker claims and processes them.
+// Domain writes record events with the transaction client of the write they describe.
 export class NotificationEventRepository extends PrismaRepository {
   constructor(prisma: PrismaRepositoryClient) {
     super(prisma)

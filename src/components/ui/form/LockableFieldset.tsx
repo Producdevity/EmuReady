@@ -4,7 +4,7 @@ interface Props extends Omit<ComponentProps<'fieldset'>, 'disabled' | 'ref'> {
   isLocked?: boolean
 }
 
-/** Locks its fields, for example while they are saved. The browser takes the focus from a locked field, and unlocking gives it back. */
+/** The browser takes the focus from a locked field, and unlocking gives it back. */
 export function LockableFieldset({ isLocked = false, ...rest }: Props) {
   const ref = useRef<HTMLFieldSetElement>(null)
   const lastFocused = useRef<HTMLElement>(null)

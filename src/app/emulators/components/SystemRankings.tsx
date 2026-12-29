@@ -12,7 +12,6 @@ const SINGLE_ID = 'one-emulator'
 
 interface Props {
   rankings: readonly SystemRanking[]
-  /** Null for the results of all devices. */
   deviceName: string | null
 }
 

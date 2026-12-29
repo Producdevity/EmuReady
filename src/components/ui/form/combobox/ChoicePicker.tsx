@@ -5,7 +5,7 @@ import { ChoiceList, type SelectChoice } from './ChoiceList'
 import { PickerSurface } from './PickerSurface'
 import { usePickerState } from './usePickerState'
 
-export interface ChoiceTriggerProps {
+interface ChoiceTriggerProps {
   role: 'combobox'
   'aria-haspopup': 'listbox'
   onKeyDown: (event: KeyboardEvent) => void
@@ -17,11 +17,9 @@ interface Props<TValue extends string> {
   value: string | null | undefined
   onChange: (value: TValue) => void
   onClose?: () => void
-  /** A button. */
   renderTrigger: (props: ChoiceTriggerProps) => ReactElement
 }
 
-/** A button that opens a short list: under the button, or from the bottom of a phone. */
 export function ChoicePicker<TValue extends string>(props: Props<TValue>) {
   const picker = usePickerState({ onClose: props.onClose })
 

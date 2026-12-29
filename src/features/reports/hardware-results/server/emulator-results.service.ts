@@ -121,7 +121,6 @@ function countEmulators(list: EmulatorList, system: SystemResults): number {
   return list.emulators.filter((emulator) => emulator.systemIds.includes(system.id)).length
 }
 
-/** The best emulators; the one of the page takes the last place when it is ranked lower. */
 function alternatives(
   list: EmulatorList,
   results: SystemResults['allDevices']['results'],

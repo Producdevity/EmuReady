@@ -14,7 +14,6 @@ export interface ReleaseDraft {
   versionName: string
   versionCode: string
   notes: string
-  /** Whether `latest.json` points to the release at once. */
   isOffered: boolean
   file: File | null
 }

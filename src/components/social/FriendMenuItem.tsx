@@ -8,7 +8,6 @@ import getErrorMessage from '@/utils/getErrorMessage'
 
 interface Props {
   userId: string
-  /** Whether the user accepts new friend requests. */
   canRequest: boolean
 }
 

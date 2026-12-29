@@ -6,7 +6,6 @@ interface Props extends Omit<ComponentProps<typeof Field>, 'id' | 'isGroup' | 'c
   children: (control: ReturnType<typeof getFieldControlProps>) => ReactNode
 }
 
-/** A `Field` that finds the id for its control itself. */
 export function FormField(props: Props) {
   const { isRequired, children, ...field } = props
   const id = useId()

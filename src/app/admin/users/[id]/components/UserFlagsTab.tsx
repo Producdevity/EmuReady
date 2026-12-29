@@ -21,7 +21,6 @@ interface Props {
   userId: string
 }
 
-/** What others flagged on the reports of this user. */
 export function UserFlagsTab(props: Props) {
   const [status, setStatus] = useState('')
   const [page, setPage] = useState(1)

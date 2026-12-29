@@ -4,7 +4,6 @@ import { type SortDirection } from '@/types/api'
 
 interface Props {
   label: string
-  /** Null when the table is sorted by another column. */
   direction: SortDirection | null
   onSort?: () => void
 }

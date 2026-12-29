@@ -4,7 +4,6 @@ import { animate } from '@/utils/animate'
 const lastPlaces = new Map<string, DOMRect>()
 
 interface Props {
-  /** Shared by the pads of one control, so the pad slides from the old choice to the new one. */
   layoutId: string
 }
 

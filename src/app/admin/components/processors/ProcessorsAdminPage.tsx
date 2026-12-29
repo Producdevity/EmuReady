@@ -21,7 +21,6 @@ interface Props {
   kind: ProcessorKind
 }
 
-/** CPUs and GPUs of PC Compatibility Reports. */
 export function ProcessorsAdminPage(props: Props) {
   const { title, noun } = PROCESSOR_KINDS[props.kind]
   const isCpu = props.kind === 'cpu'

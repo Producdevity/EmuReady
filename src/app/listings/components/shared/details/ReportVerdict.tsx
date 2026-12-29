@@ -8,7 +8,6 @@ interface Props {
   performance: Pick<DetailedReport['performance'], 'label' | 'rank' | 'description'>
   hardwareName: ReactNode
   hardwareDetail: ReactNode
-  /** How the hardware relates to the viewer's own. */
   ownHardwareText: string | null
 }
 

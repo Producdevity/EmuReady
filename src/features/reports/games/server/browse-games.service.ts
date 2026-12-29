@@ -221,7 +221,6 @@ function ratedFirst(sort: GameSort): Order {
   }
 }
 
-/** The whole title, its start, the start of a word, then anywhere. */
 function likeness(game: BrowsedGame, search: string): number {
   const title = searchedTitle(game)
   if (title === search) return 3

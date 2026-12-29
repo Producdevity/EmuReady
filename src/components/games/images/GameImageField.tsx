@@ -19,7 +19,6 @@ interface Props extends Pick<
   ComponentProps<typeof GameImageSearch>,
   'gameTitle' | 'system' | 'canSearchIgdb'
 > {
-  /** Which image this is, for example "Cover". */
   name: string
   addressRef?: Ref<HTMLInputElement>
   hint?: string

@@ -8,7 +8,6 @@ interface Props {
   className?: string
 }
 
-/** The letter of a badge on its color, as it stands next to the name of a user. */
 export function BadgeDot(props: Props) {
   return (
     <span

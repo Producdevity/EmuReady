@@ -7,7 +7,6 @@ interface Props {
   canManage: boolean | undefined
 }
 
-/** What a page of an emulator shows while there is no emulator to manage. */
 export function ManagedEmulatorState(props: Props) {
   const { error } = props.query
 

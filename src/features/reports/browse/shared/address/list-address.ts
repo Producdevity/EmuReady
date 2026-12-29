@@ -43,7 +43,6 @@ const OLD_REPORT_SORTS = new Map<string | null, ReportSort>([
 
 const DESCENDING_FIRST: readonly ReportSort[] = ['date', 'helpful', 'memory']
 
-/** Newest, best, most or A first. */
 export function firstDirection(sort: ReportSort): SortDirection {
   return DESCENDING_FIRST.includes(sort) ? 'desc' : 'asc'
 }

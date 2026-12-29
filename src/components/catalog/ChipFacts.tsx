@@ -5,12 +5,10 @@ interface Props {
     graphics: string | null
     architecture: string | null
   }
-  /** Left out where the page already says it. */
   deviceCount?: number
   className?: string
 }
 
-/** What is known about a chip. A missing fact is left out. */
 export function ChipFacts(props: Props) {
   const { chip, deviceCount } = props
   const facts = [

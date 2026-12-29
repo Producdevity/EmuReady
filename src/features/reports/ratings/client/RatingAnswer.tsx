@@ -10,7 +10,6 @@ interface Props {
   className?: string
 }
 
-/** How many of the reports are good, with room for two lines on a phone in every state. */
 export function RatingAnswer(props: Props) {
   return (
     <div className={cn('min-h-14 text-lg desk:min-h-7', props.className)}>

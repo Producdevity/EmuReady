@@ -14,7 +14,6 @@ export interface OptionGroup {
 export interface OptionSections {
   pinned: FilterOption[]
   mine: FilterOption[]
-  /** The options with most reports first, in part when there are groups to open. */
   rest: FilterOption[]
   groups: OptionGroup[]
 }
@@ -57,7 +56,6 @@ function getGroups(options: readonly FilterOption[]): OptionGroup[] {
     .sort((a, b) => a.name.localeCompare(b.name, 'en'))
 }
 
-/** Options that contain every word, with those without reports apart. */
 export function searchOptions(options: readonly FilterOption[], search: string) {
   const words = normalizeString(search).split(/\s+/).filter(Boolean)
   const found = options.filter((option) => {

@@ -4,7 +4,6 @@ import { type RouterOutput } from '@/types/trpc'
 
 type IgdbGame = RouterOutput['igdb']['searchGames']['games'][number]
 
-/** A game on IGDB or TheGamesDB, as this page shows and adds it. */
 export interface FoundGame {
   id: number
   title: string

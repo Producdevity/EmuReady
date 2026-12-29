@@ -9,7 +9,6 @@ const LOADING = { counts: undefined, total: undefined, isError: false }
 
 interface Props {
   deviceName?: string
-  /** Left out while they load. */
   ratings?: ReturnType<typeof useReportRatings>
 }
 

@@ -16,7 +16,6 @@ interface Props {
   onShowTrust: () => void
 }
 
-/** What an account is, next to what it did. */
 export function UserSummary(props: Props) {
   const { user, can } = props
   const viewer = api.users.me.useQuery().data

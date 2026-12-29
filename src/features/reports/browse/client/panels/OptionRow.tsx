@@ -13,7 +13,6 @@ interface Props {
   shownRatings: ShownRatings
   isSelected: boolean
   onToggle: () => void
-  /** Stands under the option, outside its label. */
   action?: ReactNode
 }
 

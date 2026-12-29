@@ -13,12 +13,10 @@ import { formatCountLabel } from '@/utils/text'
 interface Props {
   entry: RankedEmulator
   games?: SystemRanking['bestGames']
-  /** Names the system, where the section around it does not. */
   systemName?: string
   note?: string
 }
 
-/** The emulator with the best results of a system. */
 export function LeadEmulator(props: Props) {
   const { emulator, ratings } = props.entry
   const games = props.games ?? []

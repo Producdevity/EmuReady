@@ -3,14 +3,9 @@ import { useConfirmDialog } from '@/components/ui'
 import { useOpenEntry } from './useOpenEntry'
 
 interface EditedEntry<TEntry> {
-  /** Undefined for a new entry. */
   entry: TEntry | undefined
 }
 
-/**
- * The open entry of a list whose entries are edited next to it. An entry with unsaved changes stays
- * open while the list around it changes, and opening another one asks first.
- */
 export function useEditedEntry<TEntry extends { id: string }>(
   entries: readonly TEntry[] | undefined,
 ) {

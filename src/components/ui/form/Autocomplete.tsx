@@ -15,9 +15,7 @@ interface Props<TOption extends SelectOption> extends PickerFieldProps {
   /** The option is null when the value was cleared or typed. */
   onChange: (value: string | null, option: TOption | null) => void
   options: OptionSource<TOption>
-  /** The current choice, for a server list that was not loaded yet. */
   selectedOption?: SelectOption | null
-  /** Names what is searched, such as "Search emulators". */
   searchPlaceholder: string
   emptyMessage?: ReactElement
   allowText?: boolean

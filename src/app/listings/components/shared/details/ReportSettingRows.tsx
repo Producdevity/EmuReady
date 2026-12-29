@@ -6,9 +6,7 @@ import { type DetailedReport } from './report'
 
 interface Props {
   settings: DetailedReport['customFieldValues']
-  /** Two columns where there is room. */
   isWide?: boolean
-  /** Sets changed values apart from the others in the list. */
   isMarked?: boolean
 }
 

@@ -10,7 +10,6 @@ interface Props {
   report: AdminReportWithDetails['compatibilityReport']
 }
 
-/** The report that the flag is about, with everything a flag usually claims something about. */
 export function FlaggedReport(props: Props) {
   const { report } = props
 

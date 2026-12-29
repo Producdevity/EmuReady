@@ -1,12 +1,10 @@
 import { type ReactNode } from 'react'
 
 interface Props {
-  /** What is selected or changed, for example "3 selected". */
   text: string
   children: ReactNode
 }
 
-/** Stays at the bottom of the screen while a selection or a change is open. The page menu of a phone makes room for it. */
 export function StickyBar(props: Props) {
   return (
     <div

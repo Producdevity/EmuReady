@@ -8,13 +8,11 @@ import { SystemShare } from './SystemShare'
 
 interface Props {
   system: RouterOutput['hardwareResults']['device']['own']['systems'][number]
-  /** Names the results of the page next to those of the other device. */
   name: string
   comparedWith?: { name: string; ratings: RatingCounts | null }
   reportsHref: string
 }
 
-/** How games of a system run on a device, and the emulator with the best results. */
 export function DeviceSystemCard(props: Props) {
   const { system, comparedWith } = props
   const { emulator } = system.best

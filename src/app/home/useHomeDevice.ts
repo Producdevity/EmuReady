@@ -11,7 +11,6 @@ export interface HomeDevice {
   chip: string | null
 }
 
-/** The device in the address, or else the first of the viewer's own. */
 export function useHomeDevice() {
   const router = useRouter()
   const requested = useSearchParams().get('deviceId')

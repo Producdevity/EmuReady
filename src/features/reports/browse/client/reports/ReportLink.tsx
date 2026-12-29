@@ -7,7 +7,6 @@ interface Props {
   children: string
 }
 
-/** The name of a row, which opens the report from anywhere in the row. */
 export function ReportLink(props: Props) {
   return (
     <Link

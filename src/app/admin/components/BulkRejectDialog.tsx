@@ -5,7 +5,6 @@ import { formatCountLabel } from '@/utils/text'
 
 interface Props {
   count: number
-  /** The word for one entry, for example "game". */
   noun: string
   onClose: () => void
   onReject: (notes: string | undefined) => void

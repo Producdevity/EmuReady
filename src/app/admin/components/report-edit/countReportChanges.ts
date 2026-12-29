@@ -4,7 +4,6 @@ interface ReportValues {
   customFieldValues?: { customFieldDefinitionId: string; value?: unknown }[] | null
 }
 
-/** Fields without an answer in the stored report count once they get one. */
 export function countReportChanges<TValues extends ReportValues>(
   stored: TValues,
   current: TValues,

@@ -13,7 +13,6 @@ const getDecisionNoun = (decision: ReviewDecision) =>
 
 export const getStatusWord = (status: ApprovalStatus) => status.toLowerCase()
 
-/** For example "Approval not sent" or "3 approvals not sent". */
 export function getNotSentText(decisions: readonly ReviewDecision[]) {
   const [first, ...others] = decisions
   if (!first) return ''

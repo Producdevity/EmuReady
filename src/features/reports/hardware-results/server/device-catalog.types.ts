@@ -28,7 +28,6 @@ export interface CatalogDevice extends Linked {
   searchText: string
 }
 
-/** Everything with the most reports first. */
 export interface DeviceCatalog {
   devices: CatalogDevice[]
   brands: CatalogGroup[]

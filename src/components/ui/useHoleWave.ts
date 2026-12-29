@@ -3,10 +3,8 @@ import { animate } from '@/utils/animate'
 
 const WAVE = { duration: 420, easing: 'ease-in-out', fill: 'backwards' } as const
 
-/** From the worst rating to the best. */
 export const WAVE_STEP_MS = 30
 
-/** Runs a wave through the holes when `key` changes. A new wave goes on from where the last one is. */
 export function useHoleWave(matrixRef: RefObject<HTMLElement | null>, key: string) {
   const lastKey = useRef(key)
   const running = useRef<(Animation | null)[]>([])

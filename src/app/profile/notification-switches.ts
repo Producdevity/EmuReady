@@ -3,9 +3,7 @@ import { NotificationType } from '@orm'
 interface NotificationSwitch {
   type: NotificationType
   label: string
-  /** When the notification is sent, where the label does not say it. */
   detail?: string
-  /** The saved hardware or followed games the notifications are about. */
   subject?: 'games' | 'devices' | 'chips'
 }
 

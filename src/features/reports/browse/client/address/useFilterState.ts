@@ -13,8 +13,8 @@ interface Draft {
 }
 
 /**
- * The filters in the address. Typing and moving the slider show at once, reach the results after a
- * short pause, and become one step in the history when they end.
+ * Typing and the slider show at once, reach the results after a pause, and become one history step
+ * when they end.
  */
 export function useFilterState(address: Address, type: ReportFilters['type']) {
   const { params, change: changeAddress } = address
@@ -67,7 +67,6 @@ export function useFilterState(address: Address, type: ReportFilters['type']) {
 
   return {
     filters,
-    /** The filters in the address, without typing or a slider move that has not ended. */
     written,
     applied: isDrafting && rested.type === type ? rested : written,
     change,

@@ -1,4 +1,3 @@
-/* A flat top with steep sides around it: lit at the top left, in shade at the bottom right. */
 :root {
   --button-face: none;
   --main-face: linear-gradient(var(--main-top), var(--main-top));

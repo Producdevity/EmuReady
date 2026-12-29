@@ -7,12 +7,10 @@ export function dots(places: readonly Place[], down = 0) {
   return places.map(({ x, y }) => `M${x} ${round(y + down)}h0`).join('')
 }
 
-/** A short line down from each place, for the side of a peg. */
 export function walls(places: readonly Place[], depth: number) {
   return places.map(({ x, y }) => `M${x} ${y}v${round(depth)}`).join('')
 }
 
-/** The light along the top edge of each peg, from 20 to 160 degrees. */
 export function shines(places: readonly Place[]) {
   const radius = PEG_RADIUS * 0.86
   const angle = (20 / 180) * Math.PI

@@ -17,13 +17,11 @@ import { VerifiedMark } from './VerifiedMark'
 interface Props {
   type: ListingType
   reports: ReportRow[]
-  /** Facts that are left out because the page or the filters give them one answer. */
   sameColumns: ReportColumnKey[]
   viewer: ReportListViewer
   renderSaveButton: (report: ReportRow) => ReactNode
 }
 
-/** The reports on a phone. */
 export function ReportCards(props: Props) {
   const { type, viewer } = props
   const listRef = useReturnToOpened<HTMLUListElement>(true)

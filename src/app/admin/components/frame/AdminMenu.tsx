@@ -19,7 +19,6 @@ interface Props {
   viewer: AdminViewer
   groups: readonly AdminMenuGroup[]
   counts: Partial<Record<AdminCountKey, number>>
-  /** On a phone the whole menu is open. */
   areAllOpen?: boolean
   onNavigate?: () => void
 }

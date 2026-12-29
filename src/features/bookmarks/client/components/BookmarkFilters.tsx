@@ -17,13 +17,10 @@ import { performanceOptions, systemOptions, toEmulatorOption } from '@/utils/opt
 
 interface Props {
   browser: ReturnType<typeof useBookmarkBrowser>
-  /** The hardware filters, which belong to other features. */
   children: ReactNode
-  /** Stays outside the screen of filters. */
   sort: ReactNode
 }
 
-/** Above the list on wide screens, a screen of its own on narrow ones. */
 export function BookmarkFilters(props: Props) {
   const { browser } = props
   const { filters, changeFilters } = browser

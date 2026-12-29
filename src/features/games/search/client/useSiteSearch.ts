@@ -7,7 +7,6 @@ import { api } from '@/lib/api'
 const DEVICES_SHOWN = 3
 const EMULATORS_SHOWN = 3
 
-/** The games, devices and emulators whose name matches the text. */
 export function useSiteSearch(term: string) {
   const searchedTerm = useDebouncedValue(term, UI_CONSTANTS.DEBOUNCE_DELAY)
   const canSearch = term.length >= GAME_SEARCH_MIN_LENGTH
@@ -39,7 +38,6 @@ export function useSiteSearch(term: string) {
     emulators: emulatorsQuery.data?.emulators ?? [],
     isError: queries.some((query) => query.isError),
     isSearching: canSearch && (term !== searchedTerm || queries.some((query) => query.isFetching)),
-    /** The results still belong to an earlier text. */
     isOutdated: term !== searchedTerm || queries.some((query) => query.isPlaceholderData),
   }
 }

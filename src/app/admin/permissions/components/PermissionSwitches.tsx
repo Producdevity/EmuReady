@@ -20,7 +20,6 @@ interface Props {
   onToggle: (permission: MatrixPermission, role: Role) => void
 }
 
-/** One role at a time, because all roles next to each other need a wide screen. */
 export function PermissionSwitches(props: Props) {
   const [role, setRole] = useState<Role>(Role.MODERATOR)
 

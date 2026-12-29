@@ -17,7 +17,6 @@ import getErrorMessage from '@/utils/getErrorMessage'
 import { PcOs } from '@orm'
 
 interface Props {
-  /** Null adds a preset. */
   preset: RouterOutput['pcListings']['presets']['get'][number] | null
   onClose: () => void
 }

@@ -6,7 +6,6 @@ import { DragHandle } from './DragHandle'
 
 interface Props {
   id: string
-  /** Names the row, for example "Resolution". */
   name: string
   className?: string
   children: (handle: ReactNode) => ReactNode

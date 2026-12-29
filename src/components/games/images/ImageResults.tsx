@@ -4,7 +4,6 @@ import { type FoundImage } from './game-image'
 
 interface Props {
   images: FoundImage[] | undefined
-  /** What the search failed with. */
   error: unknown
   onRetry: () => void
   selectedUrl: string

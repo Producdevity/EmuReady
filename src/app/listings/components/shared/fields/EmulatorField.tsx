@@ -20,7 +20,6 @@ interface Props {
   onChange: (emulator: EmulatorChoice | null) => void
 }
 
-/** Starts with the only emulator for the system of the game. */
 export function EmulatorField(props: Props) {
   const { game, emulator, binding } = props
   const options = useEmulatorOptions(game?.system.id)

@@ -51,7 +51,6 @@ const OBJECTS: Record<AuditEntityType, string> = {
   [AuditEntityType.OTHER]: 'something else',
 }
 
-/** Says what happened as a short sentence, for example "Deleted a Handheld Report". */
 export function getAuditTitle(log: Pick<AuditLog, 'action' | 'entityType' | 'targetUser'>) {
   const person = log.targetUser?.name ?? 'a user'
   switch (log.action) {

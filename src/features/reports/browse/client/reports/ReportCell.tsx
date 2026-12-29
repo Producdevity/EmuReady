@@ -20,9 +20,7 @@ import { VerifiedMark } from './VerifiedMark'
 interface Props {
   report: ReportRow
   column: ReportColumnKey
-  /** Names the row and links to the report. */
   isFirst: boolean
-  /** Columns that are on screen or need not be, so no fact stands in a row twice. */
   shown: ReadonlySet<ReportColumnKey>
   href: string
   saveButton: ReactNode
@@ -125,7 +123,6 @@ export function ReportCell(props: Props) {
     return shown.has('soc') || shown.has('cpu') ? null : hardware.detail
   }
 
-  /** The device and the emulator matter most, so they stand here when their column is not shown. */
   function getGameDetail() {
     const missing = [
       !shown.has('device') && !shown.has('gpu') && hardware.name,

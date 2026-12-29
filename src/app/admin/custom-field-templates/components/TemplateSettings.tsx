@@ -19,7 +19,6 @@ interface Props {
   onChange: (update: (settings: TemplateSettingDraft[]) => TemplateSettingDraft[]) => void
 }
 
-/** The settings of a template. One is open for editing at a time. */
 export function TemplateSettings(props: Props) {
   const { settings, errors, onChange } = props
   const id = useId()

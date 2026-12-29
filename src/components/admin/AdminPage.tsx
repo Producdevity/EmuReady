@@ -8,15 +8,11 @@ import { AdminFacts, type AdminFact } from './AdminFacts'
 export interface AdminPageProps {
   title: string
   subtitle?: ReactNode
-  /** For example the picture of a person. */
   leading?: ReactNode
-  /** The list this record belongs to. */
   back?: { href: string; label: string }
-  /** For example the status of the record. */
   badge?: ReactNode
   actions?: ReactNode
   facts?: readonly AdminFact[]
-  /** On a phone an open record takes the place of the page. The title stays for screen readers. */
   isHeaderHiddenOnPhone?: boolean
   children: ReactNode
 }

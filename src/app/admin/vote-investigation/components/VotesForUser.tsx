@@ -11,7 +11,6 @@ const FIRST_VOTES = 20
 
 interface Props {
   userId: string
-  /** Shows everything that a voter voted for. */
   onViewVotesBy: (userId: string) => void
 }
 

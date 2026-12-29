@@ -2,12 +2,10 @@ import { RatingOverview } from '@/features/reports/ratings/client/RatingOverview
 import { type useReportRatings } from '@/features/reports/ratings/client/useReportRatings'
 
 interface Props {
-  /** What the other reports share with this one, for example "chip". */
   part: string
   ratings: ReturnType<typeof useReportRatings>
 }
 
-/** How games run on the same hardware in the approved reports. */
 export function OtherReports(props: Props) {
   if (!props.ratings.total) return null
 

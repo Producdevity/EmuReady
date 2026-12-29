@@ -1,7 +1,6 @@
 import Image from 'next/image'
 import { Card } from '@/components/ui'
 
-/** For visitors on a PC, who install the app on another device. */
 export function PageCode() {
   return (
     <Card className="flex items-center gap-4.5 max-desk:hidden desk:p-4.5">

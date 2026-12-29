@@ -40,7 +40,6 @@ export const PROFILE_GROUPS = [
 type ProfilePart = (typeof PROFILE_GROUPS)[number]['parts'][number]
 export type ProfilePartId = ProfilePart['id']
 
-/** Addresses of parts that moved into another part. */
 const MOVED_PARTS: Record<string, ProfilePartId> = { 'pc-presets': 'devices' }
 
 export function findProfilePart(tab: string | null): ProfilePart | undefined {

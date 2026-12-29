@@ -11,7 +11,6 @@ interface Props {
   userId: string
 }
 
-/** The newest flags on the reports of a banned user. */
 export function BannedUserFlags(props: Props) {
   const query = api.listingReports.getUserReports.useQuery({
     userId: props.userId,

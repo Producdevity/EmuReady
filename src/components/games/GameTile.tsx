@@ -17,7 +17,6 @@ interface Props {
   game: Parameters<typeof getGameImageUrl>[0] & { id: string; title: string }
   rating: { rank: PerformanceRank; label: string | undefined } | null
   reportCount: number
-  /** Opens the game with this device filtered. */
   deviceId?: string
   systemName?: string
   preload?: boolean

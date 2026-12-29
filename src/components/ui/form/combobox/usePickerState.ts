@@ -3,7 +3,6 @@ import { type KeyboardEvent, useState } from 'react'
 const OPENING_KEYS = ['Enter', ' ', 'ArrowDown', 'ArrowUp']
 
 interface Params {
-  /** The text to start from when the picker opens without a typed character. */
   defaultSearch?: string
   onClose?: () => void
 }

@@ -14,7 +14,6 @@ import { showReportField } from './showReportField'
 interface Props {
   title: string
   settings: readonly RenderedCustomField[]
-  /** Says where the values come from. */
   origin?: ReactNode
   actions?: ReactNode
 }

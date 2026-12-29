@@ -16,7 +16,6 @@ interface Props {
   userId: string
 }
 
-/** Bookmarked reports and followed games. */
 export function UserSavedTab(props: Props) {
   const [section, setSection] = useState<Section>('handheld')
   const table = useAdminTable({ sortFields: [], defaultLimit: PAGE_SIZE, enableUrlState: false })

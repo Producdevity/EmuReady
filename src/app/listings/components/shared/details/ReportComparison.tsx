@@ -12,7 +12,6 @@ interface Props {
   sentRatings?: RouterOutput['reportRatings']['counts']
 }
 
-/** What all reports for the game say, on the device of this report and on the viewer's own. */
 export function ReportComparison(props: Props) {
   const { gameId, deviceId, own } = props
 

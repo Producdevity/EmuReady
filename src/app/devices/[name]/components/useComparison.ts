@@ -4,7 +4,6 @@ import { setUrlParam } from '@/utils/url-params'
 
 const PARAM = 'compare'
 
-/** The device whose results stand next to those of the page. */
 export function useComparison(deviceId: string, { params, changeParams }: UrlParams) {
   const requested = params.get(PARAM)
   const query = api.hardwareResults.device.useQuery(
@@ -16,7 +15,6 @@ export function useComparison(deviceId: string, { params, changeParams }: UrlPar
   return {
     other,
     isPending: query.isLoading,
-    /** `null` stops comparing. */
     compareWith: (id: string | null) =>
       changeParams((next) => setUrlParam(next, PARAM, id), { push: true }),
   }

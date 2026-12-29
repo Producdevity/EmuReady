@@ -15,7 +15,6 @@ import VotingHelpModal from './VotingHelpModal'
 
 interface Props {
   gameId: string
-  /** Authors see the votes on their own report without the question. */
   isOwnReport: boolean
   currentVote: boolean | null
   upVoteCount: number

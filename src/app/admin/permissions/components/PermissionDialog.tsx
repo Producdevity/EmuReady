@@ -14,7 +14,6 @@ const GROUP_OPTIONS = Object.values(PermissionCategory).map((value) => ({
 }))
 
 interface Props {
-  /** The permission to change. Without it the dialog adds one. */
   permission?: MatrixPermission
   onClose: () => void
 }

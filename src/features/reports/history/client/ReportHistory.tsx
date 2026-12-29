@@ -36,7 +36,6 @@ interface Props {
   renderEdit: (report: { type: ListingType; id: string }) => ReactNode
 }
 
-/** The reports of the signed-in user, whatever their status. */
 export function ReportHistory(props: Props) {
   const urlParams = useUrlParams()
   const { params, changeParams } = urlParams

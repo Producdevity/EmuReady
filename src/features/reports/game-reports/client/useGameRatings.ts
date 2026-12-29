@@ -2,7 +2,6 @@ import { useMemo } from 'react'
 import { type RatingCounts } from '@/features/reports/shared/rating-counts.schemas'
 import { api } from '@/lib/api'
 
-/** The ratings with their names and the number of reports. */
 export function useGameRatings(counts: RatingCounts) {
   const { data: scales } = api.performanceScales.get.useQuery(undefined, { staleTime: Infinity })
 

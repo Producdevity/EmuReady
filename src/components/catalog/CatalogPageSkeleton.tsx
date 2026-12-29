@@ -3,11 +3,9 @@ import { Skeleton } from '@/components/ui/Skeleton'
 import { PartsSkeleton } from './PartsSkeleton'
 
 interface Props {
-  /** The place of the title. */
   children: ReactNode
 }
 
-/** The page of an emulator or a device before it is known. */
 export function CatalogPageSkeleton(props: Props) {
   return (
     <div aria-busy className="page-width space-y-11 pt-5 pb-16 desk:space-y-13 desk:pt-7">

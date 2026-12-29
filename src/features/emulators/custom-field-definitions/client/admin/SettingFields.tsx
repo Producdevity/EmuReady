@@ -21,11 +21,9 @@ interface Props {
   draft: SettingDraft
   errors: SettingErrors
   onChange: (changes: Partial<SettingDraft>) => void
-  /** The field for the group, which an emulator and a template choose in their own way. */
   groupField: ReactNode
 }
 
-/** The fields of one setting, for an emulator as well as for a template. */
 export function SettingFields(props: Props) {
   const { draft, errors, onChange } = props
 

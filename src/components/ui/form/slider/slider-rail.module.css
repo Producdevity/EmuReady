@@ -1,4 +1,3 @@
-/* `--step` is the room of one stop. The first and the last stop are half of it from the ends. */
 .rail {
   --knob: min(var(--widest-knob), calc(var(--step) - 3px));
   --channel: calc(var(--knob) + 8px);

@@ -15,7 +15,6 @@ interface Props {
   results: RouterOutput['hardwareResults']['device']
   scope: DeviceScope
   comparison: Comparison
-  /** Limits a report list to the device or its chip. */
   hardwareFilter: string
 }
 

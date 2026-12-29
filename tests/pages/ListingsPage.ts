@@ -4,7 +4,6 @@ import type { Page } from '@playwright/test'
 
 type Column = 'Device' | 'Emulator' | 'Rating'
 
-/** Cells have a name with details below it, such as a device and its chip. */
 function firstLine(text: string) {
   return text.trim().split('\n')[0]
 }

@@ -21,13 +21,11 @@ import { type CatalogFormControl } from './catalog.types'
 import { CatalogBulkDelete } from './CatalogBulkDelete'
 
 interface CatalogRow extends Omit<SplitListRowContent, 'trailing'> {
-  /** How often it is used, for example "12 reports". */
   count: string
 }
 
 interface Props<TEntry extends { id: string }, TSortField extends string> {
   title: string
-  /** The kind of entry in the middle of a sentence, for example "device". */
   noun: string
   facts?: readonly AdminFact[]
   entries: readonly TEntry[] | undefined
@@ -41,22 +39,16 @@ interface Props<TEntry extends { id: string }, TSortField extends string> {
   isFiltered?: boolean
   renderRow: (entry: TEntry) => CatalogRow
   isInUse: (entry: TEntry) => boolean
-  /** Deletes the entry after the person confirmed it. */
   remove: (entry: TEntry) => Promise<unknown>
-  /** What the question before deleting says. */
   deleteNote?: string
-  /** False stops the usual question, because the page asks in its own way. */
   shouldConfirmDelete?: (entry: TEntry) => boolean
   refresh: () => Promise<unknown>
-  /** Adds checkboxes and a way to delete the selected entries. */
   canSelect?: boolean
-  /** False leaves out the button to add an entry. */
   canChange?: boolean
   renderForm: (control: CatalogFormControl<TEntry>) => ReactNode
   children?: ReactNode
 }
 
-/** A list of the catalog with the form of the open entry next to it. */
 export function CatalogPage<TEntry extends { id: string }, TSortField extends string>(
   props: Props<TEntry, TSortField>,
 ) {

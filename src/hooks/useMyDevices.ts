@@ -16,7 +16,6 @@ export type MyDevice = z.output<typeof MyDevicesSchema>[number]
 const NO_DEVICES: MyDevice[] = []
 const NO_IDS: string[] = []
 
-/** The devices someone owns and whether the lists start with them: saved in the account, or in the browser while signed out. */
 export function useMyDevices() {
   const { isLoaded, isSignedIn } = useUser()
   const isVisitor = useIsVisitor()
@@ -80,10 +79,8 @@ export function useMyDevices() {
     /** What the server sent for everyone stays until an account turns out to have devices. */
     keepsServerRows: !isPending || (isHydrated && stored.length === 0),
     devices,
-    /** Whether the lists start with My device. */
     isStart: isSignedIn ? preferences?.defaultToUserDevices === true : isStartHere,
     setIsStart,
-    /** The saved chips, when the lists start with them. */
     startChipIds:
       isSignedIn && preferences?.defaultToUserSocs
         ? preferences.socPreferences.map((preference) => preference.socId)

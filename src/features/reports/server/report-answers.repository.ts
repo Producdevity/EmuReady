@@ -8,7 +8,6 @@ export class ReportAnswersRepository extends PrismaRepository {
   constructor(prisma: PrismaRepositoryClient) {
     super(prisma)
   }
-  /** Every spelling the reports use, with how often each occurs. */
   async storedAnswers(scope: ReportScope, fieldIds: string[]) {
     if (fieldIds.length === 0) return []
     const customFieldDefinitionId = { in: fieldIds }

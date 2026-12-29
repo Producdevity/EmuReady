@@ -1,4 +1,3 @@
-/** The systems of an emulator in one short line. */
 export function getSystemsLabel(systems: readonly string[]): string {
   const [first, second, ...rest] = systems
   if (!first) return 'No systems listed'

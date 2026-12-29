@@ -12,20 +12,16 @@ const OUTCOMES = [
   { value: 'problems', label: 'With problems' },
 ] as const
 
-/** For one row on a wide screen. */
 export const CATALOG_GAME_COUNT = 7
 
 interface Props {
   wellRated: RatedGames | undefined
   withProblems: RatedGames | undefined
-  /** Whose results the page shows. Other games come from the chip or from all devices. */
   scope: RatedGames['scope']
-  /** Opens the games with this device filtered. */
   deviceId?: string
   allGamesHref: string
 }
 
-/** The games that run well, and those with problems, with an emulator or on a device. */
 export function CatalogGames(props: Props) {
   const [chosen, setChosen] = useState<(typeof OUTCOMES)[number]['value']>('well')
   const hasWellRated = (props.wellRated?.games.length ?? 0) > 0

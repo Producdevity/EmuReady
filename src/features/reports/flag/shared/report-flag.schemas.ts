@@ -33,7 +33,6 @@ export const FlagPageQuerySchema = z
   .object({
     search: z.string().optional(),
     status: z.enum(ReportStatus).optional(),
-    /** Only flags without a final status. */
     isOpen: z.boolean().optional(),
     reason: z.enum(ReportReason).optional(),
     sortField: z.enum(FLAG_SORT_FIELDS).optional(),
@@ -112,7 +111,6 @@ export const PcFlagSchema = z.object({
 /** Only the permission-gated moderation queue carries the reporter's email. */
 const ReporterWithEmailSchema = NamedUserSchema.extend({ email: z.string() })
 
-/** What a moderator needs to judge a flag without opening the report. */
 const ReviewedReportFields = {
   status: z.enum(ApprovalStatus),
   notes: z.string().nullable(),

@@ -8,7 +8,6 @@ interface Props {
   className?: string
 }
 
-/** "64%" over "140 reports" at the end of a row. */
 export function GoodShare(props: Props) {
   return (
     <span className={cn('block text-right leading-5 tabular-nums', props.className)}>

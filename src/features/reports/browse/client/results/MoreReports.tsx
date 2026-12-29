@@ -9,11 +9,9 @@ const FEW_RESULTS = 3
 interface Props {
   controls: ReportFilterControls
   summary: FilterSummary
-  /** How many games or reports the list has. */
   total: number
 }
 
-/** Below a list that is almost empty. */
 export function MoreReports(props: Props) {
   const { controls, summary, total } = props
   const hasFew = total > 0 && total <= FEW_RESULTS && controls.activeCount > 0

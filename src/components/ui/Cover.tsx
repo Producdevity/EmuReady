@@ -25,7 +25,7 @@ interface Props {
   className?: string
 }
 
-/** The cover of a game. Its title belongs next to it, so the picture itself is not read out. */
+/** The title belongs next to it, so the picture is not read out. */
 export function Cover(props: Props) {
   const size = props.size ?? 'lg'
   const { frame, width, sizes: imageSizes } = sizes[size]

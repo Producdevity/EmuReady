@@ -17,7 +17,6 @@ interface Props {
   type: ListingType
   reports: ReportRow[]
   columns: ReportColumn[]
-  /** Columns that are left out because the filters give them one answer. */
   sameColumns: ReportColumnKey[]
   sort: ReportSort
   sortDirection: SortDirection

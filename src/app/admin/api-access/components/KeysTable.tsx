@@ -133,7 +133,6 @@ const COLUMNS: AdminColumn<AdminApiKey>[] = [
 ]
 
 interface Props {
-  /** Only a Super Admin can change, replace or revoke a system key. */
   canChangeSystemKeys: boolean
   onNewKey: (key: NewKey) => void
 }

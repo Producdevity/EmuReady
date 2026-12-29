@@ -87,7 +87,6 @@ export function catalog() {
   return currentCatalog
 }
 
-// Rows every report shares. Reports, games and devices are created per test.
 async function createCatalog() {
   const emulator = await db.emulator.create({ data: { name: `${prefix}-Dolphin` } })
   const performance = await db.performanceScale.create({ data: { label: prefix, rank: 1 } })
@@ -101,7 +100,6 @@ async function createGame() {
   return db.game.create({ data: { title: 'Metroid Prime', systemId: system.id } })
 }
 
-// A game the catalog emulator supports, and a device with its SoC.
 export async function createHardware() {
   const game = await createGame()
   await db.emulator.update({
@@ -201,7 +199,6 @@ export async function notificationsFor(userId: string, type: NotificationType) {
   return db.notification.findMany({ where: { userId, type }, orderBy: { createdAt: 'asc' } })
 }
 
-// Newest actor first, as the inbox renders them.
 export async function actorIds(notificationId: string | undefined) {
   const actors = await db.notificationActor.findMany({
     where: { notificationId },
@@ -282,8 +279,6 @@ export async function createProcessedEvent(status: NotificationEventStatus, proc
   return event
 }
 
-// Writes the draft for a fresh claimed event through insertNotifications and returns the users
-// who received a notification.
 export async function deliver(
   draft: Partial<Omit<NotificationDraft, 'eventId'>>,
   chunkSize?: number,
@@ -330,7 +325,6 @@ export function names(users: User[], ids: string[]) {
     .sort((a, b) => (a ?? '').localeCompare(b ?? ''))
 }
 
-// Registers the shared setup and the cleanup by prefix in the calling test file.
 export function setupNotificationDatabase() {
   beforeAll(async () => {
     await drain()

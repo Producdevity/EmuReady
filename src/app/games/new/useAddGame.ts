@@ -37,7 +37,6 @@ export function useAddGame() {
     }
   }
 
-  /** The game that the server found instead of adding this one. */
   function getKnownGameId(title: string, systemId: string | null) {
     if (result?.type !== 'known') return undefined
     const isSame = result.game.title === title && result.game.systemId === systemId

@@ -59,7 +59,6 @@ export const PC_COLUMNS: AdminColumn<PcReport>[] = [
   },
 ]
 
-/** Not every list can be sorted by it. */
 export const PC_MEMORY_COLUMN: AdminColumn<PcReport> = {
   key: 'memory',
   label: 'Memory and system',

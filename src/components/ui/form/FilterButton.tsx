@@ -4,7 +4,6 @@ import { cn } from '@/lib/utils'
 
 interface Props extends Omit<ButtonProps, 'children'> {
   label: string
-  /** The current choice. */
   text: string
 }
 

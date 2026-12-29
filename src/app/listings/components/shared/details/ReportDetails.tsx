@@ -37,7 +37,6 @@ const PendingReportNotice = dynamic(() =>
 )
 
 interface Props extends ReportPart {
-  /** What the verdict is about: the device, or the graphics card of a PC. */
   hardwareName: ReactNode
   hardwareDetail: ReactNode
   ownHardwareText?: string | null
@@ -116,7 +115,6 @@ export function ReportDetails(props: Props) {
         />
       )}
 
-      {/* On a phone both columns become one, with the actions between the votes and the comments. */}
       <div className="flex flex-col gap-4 desk:grid desk:grid-cols-[minmax(0,26.25rem)_minmax(0,1fr)] desk:items-start desk:gap-8">
         <div className="max-desk:contents desk:space-y-4">
           <ReportHeading

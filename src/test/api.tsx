@@ -14,7 +14,6 @@ export function createTestQueryClient() {
   })
 }
 
-/** Runs the real API client against fixed answers. */
 export function createApiWrapper(answers: ApiAnswers, queryClient = createTestQueryClient()) {
   const link: TRPCLink<AppRouter> =
     () =>

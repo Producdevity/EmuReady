@@ -4,12 +4,10 @@ import { EmulatorRanking } from './EmulatorRanking'
 import { LeadEmulator } from './LeadEmulator'
 import { UnratedEmulators } from './UnratedEmulators'
 
-/** With a short ranking they stand under it, beside the first emulator. */
 const SHORT_RANKING = 3
 
 interface Props {
   ranking: SystemRanking
-  /** Null for the results of all devices. */
   deviceName: string | null
 }
 

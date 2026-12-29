@@ -46,7 +46,6 @@ export type AdminViewer = Pick<
 
 export type AdminCountKey = 'handheldApprovals' | 'pcApprovals' | 'gameApprovals' | 'flags'
 
-/** What the queries of the page ask for on the server. */
 type Access = { role: Role } | { permission: PermissionKey }
 
 export interface AdminMenuItem {
@@ -55,9 +54,7 @@ export interface AdminMenuItem {
   icon: LucideIcon
   access: Access
   countKey?: AdminCountKey
-  /** Who can read the page at its address without a link in the menu. */
   readAccess?: Access
-  /** Where people go who have no access, but have a page of their own for this. */
   insteadHref?: string
 }
 
@@ -292,7 +289,6 @@ const STAFF_GROUPS: AdminMenuGroup[] = [
   },
 ]
 
-/** Pages that stand outside the menu of the staff. */
 const OTHER_PAGES: AdminMenuItem[] = [
   DEVELOPER_API_ACCESS,
   {
@@ -363,7 +359,6 @@ function closestTo(pathname: string, items: readonly AdminMenuItem[]) {
     .toSorted((a, b) => b.href.length - a.href.length)[0]
 }
 
-/** The menu item to mark for an address, which may be a page under it. */
 export function getActiveMenuItem(pathname: string, groups: readonly AdminMenuGroup[]) {
   return closestTo(
     pathname,
@@ -371,7 +366,6 @@ export function getActiveMenuItem(pathname: string, groups: readonly AdminMenuGr
   )
 }
 
-/** The rule for an address, also for pages the viewer has no link to. */
 export function getAdminPage(pathname: string) {
   return closestTo(pathname, ALL_PAGES)
 }

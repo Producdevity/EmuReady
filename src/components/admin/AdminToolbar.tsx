@@ -6,7 +6,6 @@ interface Props {
   search?: {
     value: string
     onChange: (value: string) => void
-    /** Names the field and shows inside it. */
     label: string
   }
   children?: ReactNode

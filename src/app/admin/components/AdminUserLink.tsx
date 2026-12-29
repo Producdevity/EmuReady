@@ -9,7 +9,6 @@ interface Props {
   className?: string
 }
 
-/** Leads to the record of the user, or to the public profile without access to records. */
 export function AdminUserLink(props: Props) {
   const viewer = api.users.me.useQuery().data
   const canOpenRecord = hasPermission(viewer?.permissions, PERMISSIONS.VIEW_USER_BANS)

@@ -3,7 +3,6 @@ import { Skeleton } from './Skeleton'
 
 interface Props {
   rows: number
-  /** For rows that start with the cover of a game, which makes them higher. */
   hasCovers?: boolean
 }
 

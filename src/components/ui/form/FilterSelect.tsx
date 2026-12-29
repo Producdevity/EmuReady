@@ -3,7 +3,6 @@ import { ChoicePicker } from './combobox/ChoicePicker'
 import { FilterButton } from './FilterButton'
 
 interface Props<TValue extends string> {
-  /** Stands in front of the choice, for example "Status All". */
   label: string
   options: readonly SelectChoice<TValue>[]
   value: NoInfer<TValue>
@@ -11,7 +10,6 @@ interface Props<TValue extends string> {
   className?: string
 }
 
-/** A filter from a short, fixed list. Use `Autocomplete` for long lists or lists from the server. */
 export function FilterSelect<TValue extends string>(props: Props<TValue>) {
   const selected = props.options.find((option) => option.value === props.value)
 

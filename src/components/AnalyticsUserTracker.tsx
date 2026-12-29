@@ -41,10 +41,8 @@ function writeTrackedSessionId(sessionId: string): void {
 }
 
 /**
- * Sets the `signed_in` and `user_role` user properties and sends `login` or `sign_up` once per
- * Clerk session. A session created in the last 10 minutes counts as a fresh sign-in; an account
- * created in that window counts as a sign-up. Does nothing, and stores nothing, without analytics
- * consent.
+ * Sends `login` or `sign_up` once per Clerk session; one created in the last 10 minutes counts as
+ * fresh. Stores nothing without analytics consent.
  */
 function AnalyticsUserTracker() {
   const userState = useUser()

@@ -21,7 +21,6 @@ export function sumRatings(
   return ratings
 }
 
-/** Adds the groups up per option; a group whose option is undefined is left out. */
 export function ratingsPerOption<Key, Option>(
   groups: readonly ReportGroup<Key>[],
   ranks: RankLookup,
@@ -38,7 +37,6 @@ export function ratingsPerOption<Key, Option>(
   return perOption
 }
 
-/** Adds the options up per group; an option whose group is undefined is left out. */
 export function addUpRatings<Option, Group>(
   perOption: ReadonlyMap<Option, RatingCounts>,
   groupOf: (option: Option) => Group | undefined,

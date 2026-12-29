@@ -1,7 +1,6 @@
 import { ListSkeleton } from '@/components/ui/ListSkeleton'
 import { Skeleton } from '@/components/ui/Skeleton'
 
-/** The parts under the title of an emulator or a device while they load. */
 export function PartsSkeleton() {
   return (
     <div aria-hidden className="space-y-11 desk:space-y-13">

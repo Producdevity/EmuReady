@@ -23,7 +23,6 @@ export const LegacyNotificationMetadataSchema = z
   .catch({})
 
 const NotificationDetailsSchema = z.object({
-  /** The person who acted last, for kinds that name them. */
   actor: PublicAuthorSchema.nullable(),
   actorCount: z.number().int(),
   game: z
@@ -45,7 +44,6 @@ const NotificationDetailsSchema = z.object({
     .nullable(),
   /** The newest comment on the reader's report or comment, while the reader can still see it. */
   comment: z.object({ id: z.string(), content: z.string() }).nullable(),
-  /** Why a report was rejected or deleted. */
   reason: z.string().nullable(),
 })
 

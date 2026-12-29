@@ -5,7 +5,7 @@ import { Role } from '@orm'
 export type AdminUser = RouterOutput['users']['get']['users'][number]
 type Viewer = RouterOutput['users']['me']
 
-/** The buttons to offer. The server checks every action again. */
+/** The server checks every action again. */
 export function getUserActions(viewer: Viewer | undefined, user: AdminUser) {
   const may = (permission: Parameters<typeof hasPermission>[1]) =>
     hasPermission(viewer?.permissions, permission)

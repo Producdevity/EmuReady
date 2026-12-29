@@ -10,7 +10,6 @@ interface Props {
   onDone: () => void
 }
 
-/** Shows a new key in a dialog, and above the list until the person says it is stored. */
 export function NewKeyNotice(props: Props) {
   const { newKey } = props
   const [isDialogOpen, setIsDialogOpen] = useState(true)

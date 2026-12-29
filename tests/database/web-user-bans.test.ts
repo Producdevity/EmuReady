@@ -41,7 +41,6 @@ function auditCount(banId: string, action: AuditAction) {
   return db.auditLog.count({ where: { entityId: banId, action } })
 }
 
-/** Runs the action, with something else happening after its first checks and before its transaction. */
 async function interrupt<T>(interruption: () => Promise<unknown>, action: () => Promise<T>) {
   const runTransaction = db.$transaction.bind(db)
   const transaction = vi

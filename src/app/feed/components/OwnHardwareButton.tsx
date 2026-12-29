@@ -4,7 +4,6 @@ import { Button } from '@/components/ui'
 
 interface Props {
   isActive: boolean
-  /** Whether a device or chip is saved in the profile. */
   hasHardware: boolean
   onChange: (isActive: boolean) => void
 }

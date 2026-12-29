@@ -19,7 +19,6 @@ interface Props {
   onClose: () => void
 }
 
-/** The limits and the expiry of a key. A system key only has an expiry. */
 export function LimitsDialog(props: Props) {
   const { apiKey } = props
   const utils = api.useUtils()

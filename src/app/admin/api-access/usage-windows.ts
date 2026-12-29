@@ -10,7 +10,7 @@ function getCount(windows: readonly UsageWindow[], start: number) {
   return window?.requestCount ?? 0
 }
 
-/** The last weeks up to this one, with 0 for a week without requests. Weeks start on Monday. */
+/** Weeks start on Monday. */
 export function getLastWeeks(windows: readonly UsageWindow[], count: number, now: Date) {
   const today = Date.UTC(now.getUTCFullYear(), now.getUTCMonth(), now.getUTCDate())
   const monday = today - ((now.getUTCDay() + 6) % 7) * DAY

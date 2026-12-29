@@ -7,12 +7,10 @@ import { useArrowFocus } from '@/hooks/useArrowFocus'
 interface Props {
   title: string
   onClose: () => void
-  /** Fields that stay in place while the options scroll. */
   controls?: ReactNode
   children: ReactNode
 }
 
-/** Covers the filter column on a wide screen and fills the filter sheet on a phone. */
 export function PanelFrame(props: Props) {
   const titleId = useId()
   const headingRef = useRef<HTMLHeadingElement>(null)

@@ -10,7 +10,6 @@ import { useMediaQuery } from '@/hooks/useMediaQuery'
 
 type Props = Omit<ComponentProps<typeof ReportsBrowser>, 'renderSaveButton'>
 
-/** The reports browser with a button on every row that saves the report. */
 export function ReportList(props: Props) {
   const { browser } = props
   const isWide = useMediaQuery(WIDE_QUERY)

@@ -7,7 +7,6 @@ import { type ReportError } from './report-errors'
 
 interface Props {
   errors: readonly ReportError[]
-  /** Every new attempt to send the form shows the errors again, or goes to the only one. */
   submitCount: number
   onShowField: (name: string) => void
 }

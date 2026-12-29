@@ -111,7 +111,6 @@ export async function getDeviceForSEO(address: string) {
   }
 }
 
-/** The addresses of all emulators and of the devices that have reports. */
 export async function getHardwareForSitemap() {
   'use cache'
 

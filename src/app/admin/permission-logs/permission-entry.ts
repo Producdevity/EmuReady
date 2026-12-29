@@ -30,7 +30,6 @@ function getSubject(log: Pick<PermissionLog, 'permission' | 'metadata'>) {
     : 'a permission'
 }
 
-/** Says what happened, for example "Allowed Delete games". */
 export function getPermissionLogTitle(
   log: Pick<PermissionLog, 'action' | 'permission' | 'metadata' | 'targetRole'>,
 ) {

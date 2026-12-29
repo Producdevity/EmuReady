@@ -23,7 +23,6 @@ export function withoutOptions(filters: ReportFilters, filter: OptionFilter): Re
   }
 }
 
-/** The filters after one of the changes offered when they match no report. */
 export function applyFilterChange(
   filters: ReportFilters,
   change: FilterChange['change'],
@@ -46,7 +45,6 @@ export function applyFilterChange(
   }
 }
 
-/** The changes that would show more than the filters do now. */
 export function possibleFilterChanges(filters: ReportFilters): FilterChange['change'][] {
   const hardware: [FilterChange['change'], boolean][] =
     filters.type === 'handheld'
@@ -71,7 +69,6 @@ export function possibleFilterChanges(filters: ReportFilters): FilterChange['cha
   return [...hardware, ...shared].flatMap(([change, isPossible]) => (isPossible ? [change] : []))
 }
 
-/** Each setting of an emulator counts as one filter. */
 export function countActiveFilters(filters: ReportFilters): number {
   const active = possibleFilterChanges(filters).filter((change) => change !== 'sameChip').length
   const hasSameChip = filters.type === 'handheld' && filters.sameChip
@@ -93,7 +90,6 @@ export function chosenIds(filters: ReportFilters, filter: OptionFilter): string[
   }
 }
 
-/** The filters with other options for one filter, without what then no longer applies. */
 export function withOptions(
   filters: ReportFilters,
   filter: OptionFilter,
@@ -121,7 +117,6 @@ export function withOptions(
   }
 }
 
-/** The same reports on all hardware, or only on the given devices or graphics cards. */
 export function onHardware(filters: ReportFilters, ids: string[] = []): ReportFilters {
   return filters.type === 'handheld'
     ? { ...filters, deviceIds: ids, socIds: [], sameChip: false }
@@ -134,7 +129,6 @@ export function hasHardware(filters: ReportFilters): boolean {
     : filters.gpuIds.length + filters.cpuIds.length > 0
 }
 
-/** The filters with other values for one setting. Without values the setting is no filter. */
 export function withSetting(
   filters: ReportFilters,
   fieldId: string,

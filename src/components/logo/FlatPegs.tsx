@@ -9,7 +9,6 @@ interface Props {
   pressesOnHover?: boolean
 }
 
-/** Too small for depth: only the pegs, as discs. */
 export function FlatPegs(props: Props) {
   return (
     <g strokeWidth={props.pegWidth} strokeLinecap="round">

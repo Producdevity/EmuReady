@@ -25,9 +25,8 @@ export type ReportColumnKey =
 export interface ReportColumn extends ColumnDefinition {
   key: ReportColumnKey
   sort?: ReportSort
-  /** Pixels that the column needs. */
+  /** In pixels. */
   minWidth: number
-  /** Its part of the space that is left, none for a column that keeps its width. */
   share?: number
 }
 
@@ -91,7 +90,6 @@ const HARDWARE_COLUMNS: Record<ListingType, ReportColumn[]> = {
 
 const VIEWER_COLUMNS = { signedOut: [], signedIn: [SAVE], editor: [SAVE, EDIT] }
 
-/** What one game answers for every row. */
 export const GAME_COLUMNS: ReportColumnKey[] = ['game', 'system']
 
 /** `editor` may edit the reports of others. */
@@ -101,7 +99,6 @@ export function getColumns(type: ListingType, viewer: ReportListViewer): ReportC
   return [GAME, ...HARDWARE_COLUMNS[type], ...SHARED_COLUMNS, ...VIEWER_COLUMNS[viewer]]
 }
 
-/** The columns that would say the same in every row, because one game, device or card is chosen. */
 export function getSameColumns(filters: ReportFilters): ReportColumnKey[] {
   return [...(filters.gameId ? GAME_COLUMNS : []), ...getSameHardware(filters)]
 }
@@ -113,7 +110,6 @@ function getSameHardware(filters: ReportFilters): ReportColumnKey[] {
   return isOneDevice ? ['device', 'soc'] : []
 }
 
-/** The first column names the row and links to the report, so it always stays. */
 export function withoutSameColumns(
   columns: ReportColumn[],
   same: ReportColumnKey[],
@@ -146,7 +142,6 @@ export const COLUMN_GAP = 14
 
 const FIXED_COLUMNS = 3
 
-/** Leaves out the columns that have no room in this many pixels, but never the first three. */
 export function fitColumns(columns: ReportColumn[], width: number): ReportColumn[] {
   const kept = new Set<ReportColumnKey>()
   let used = -COLUMN_GAP

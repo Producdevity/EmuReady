@@ -16,10 +16,8 @@ interface Props {
   id: string
   label: string
   sections: SuggestionSection[]
-  /** Below the sections, such as a link to everything that matches. */
   lastRow?: Suggestion | null
   markedHref: string | undefined
-  /** The rows belong to an earlier text. */
   isOutdated: boolean
   onMark: (href: string) => void
   onOpen: () => void

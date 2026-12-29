@@ -16,8 +16,10 @@ interface Props {
   className?: string
 }
 
-/** The emulator's name belongs next to it, so the picture itself is not read out. The shadow
- *  keeps white and black logos visible on every color. */
+/**
+ * The name belongs next to it, so the picture is not read out. The shadow keeps white and black
+ * logos visible on every color.
+ */
 export function EmulatorLogo(props: Props) {
   const className = cn('shrink-0', sizes[props.size ?? 'md'], props.className)
 

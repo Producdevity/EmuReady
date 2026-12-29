@@ -10,11 +10,9 @@ import { Role } from '@orm'
 
 interface Props {
   query: ReturnType<typeof useAdminUser>
-  /** Why this user cannot be banned. */
   obstacle: string | null
 }
 
-/** Who gets the ban, with the pages to check first. */
 export function BanTarget(props: Props) {
   const { query, obstacle } = props
   const user = query.data

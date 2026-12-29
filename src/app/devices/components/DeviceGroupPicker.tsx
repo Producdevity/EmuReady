@@ -8,7 +8,6 @@ import { FilterButton } from '@/components/ui/form/FilterButton'
 import { formatCountLabel } from '@/utils/text'
 
 interface Props {
-  /** "Brand" or "Chip". */
   label: string
   items: readonly RailItem[]
   activeId: string

@@ -4,9 +4,7 @@ import { type RouterOutput } from '@/types/trpc'
 
 interface Props {
   games: RouterOutput['reportRatings']['wellRatedGames']['games']
-  /** Names the system of each game, for a list with games of several systems. */
   hasSystems?: boolean
-  /** Opens the games with this device filtered. */
   deviceId?: string
   className?: string
 }

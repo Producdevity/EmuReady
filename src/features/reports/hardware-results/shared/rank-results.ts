@@ -13,7 +13,6 @@ export function hasEnoughReportsToRank(rated: Rated): boolean {
   return toRatingShare(rated.ratings).total >= MIN_REPORTS_TO_RANK
 }
 
-/** The best results first, by the share of good reports that is safe to assume. */
 export function rankByResults<Entry extends Rated>(entries: Iterable<Entry>): Entry[] {
   return [...entries]
     .map((entry) => {

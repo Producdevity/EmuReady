@@ -4,9 +4,7 @@ import { type RatingCounts } from '@/features/reports/shared/rating-counts.schem
 import { formatCountLabel } from '@/utils/text'
 
 interface Props {
-  /** Whose reports these are, where two devices are compared. */
   name?: string
-  /** Null without reports. */
   ratings: RatingCounts | null
 }
 

@@ -22,7 +22,6 @@ interface Props {
   changeParams: UrlParams['changeParams']
 }
 
-/** Brands or chips beside the devices: a list on a wide screen, a picker on a phone. */
 export function DeviceGroups(props: Props) {
   const { groups, address, changeParams } = props
   const { grouping } = address

@@ -5,14 +5,11 @@ import { type ShownRatings } from '@/utils/shown-ratings'
 import dots from './rating-dots.module.css'
 
 interface Props {
-  /** The number of reports per rating, the best rating first. */
   counts: readonly number[]
   holes: number
-  /** The reports with another rating leave an empty hole. */
   shownRatings?: ShownRatings
 }
 
-/** The reports of one entry of a list, one dot each. The numbers next to it carry the text. */
 export function ReportDots(props: Props) {
   const row = toReportDots(props.counts, props.holes, props.shownRatings ?? [])
 

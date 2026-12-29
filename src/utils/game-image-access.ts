@@ -6,7 +6,6 @@ interface User {
   permissions?: string[] | null
 }
 
-/** Everybody else has to use an address of a known image service. */
 export function canUseAnyGameImageUrl(user: User): boolean {
   return (
     roleIncludesRole(user.role, Role.MODERATOR) ||

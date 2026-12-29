@@ -73,7 +73,6 @@ export async function presignGetObject(params: {
   return { url }
 }
 
-// Null when the object does not exist.
 export async function getJson(params: { bucket: string; key: string }): Promise<unknown> {
   const client = r2Client()
   try {

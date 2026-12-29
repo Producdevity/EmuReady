@@ -10,7 +10,6 @@ interface Props {
   viewer: Viewer
 }
 
-/** What is left of a user page that is private or belongs to a blocked user. */
 export function LimitedUser(props: Props) {
   const { user } = props
   const blocks = useUserBlockActions()

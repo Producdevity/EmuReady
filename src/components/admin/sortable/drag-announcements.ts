@@ -1,6 +1,5 @@
 import { type Announcements, type UniqueIdentifier } from '@dnd-kit/core'
 
-/** What a screen reader says while something is dragged. */
 export function getDragAnnouncements(
   getName: (id: UniqueIdentifier) => string | undefined,
 ): Announcements {

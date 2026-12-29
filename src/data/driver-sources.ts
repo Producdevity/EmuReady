@@ -1,7 +1,6 @@
 interface SourceBase {
   /** Saved in report values as "[name] ...", so renaming a source unlists those reports' driver. */
   name: string
-  /** Leaves out files an earlier source already lists. */
   skipListedFiles?: boolean
 }
 

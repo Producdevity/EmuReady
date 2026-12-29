@@ -7,7 +7,6 @@ interface Props {
   detail?: string | null
   checked: boolean
   onChange: (checked: boolean) => void
-  /** `detail` says why. */
   disabled?: boolean
   className?: string
 }

@@ -11,7 +11,6 @@ export function isTRPCNotFoundError(error: unknown): boolean {
   return isTRPCClientError<AppRouter>(error) && error.data?.code === NOT_FOUND_ERROR_CODE
 }
 
-/** The content is gone, not for this user, or never existed. */
 export function isRefusedTRPCError(error: unknown): boolean {
   return isTRPCClientError<AppRouter>(error) && REFUSED_ERROR_CODES.has(error.data?.code ?? '')
 }
@@ -42,7 +41,6 @@ export function getServerAnswer(error: unknown): string | null {
   return isTRPCClientError<AppRouter>(error) && error.data ? error.message : null
 }
 
-/** Why a part of a page is missing, in words that tell the user what to do. */
 export function getLoadErrorReason(error: unknown): string {
   if (!navigator.onLine) return 'There is no internet connection.'
   if (isRefusedByProxy(error)) {

@@ -1,7 +1,6 @@
 import { act } from '@testing-library/react'
 import { vi } from 'vitest'
 
-/** Replaces IntersectionObserver, so a test can decide when the end of a list comes into view. */
 export function mockListEnd() {
   const observers = new Set<IntersectionObserverCallback>()
 

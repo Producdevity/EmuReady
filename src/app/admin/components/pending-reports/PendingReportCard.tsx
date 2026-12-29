@@ -24,7 +24,6 @@ interface Props {
   report: ReviewSource
   hardware: readonly { label: string; value: string }[]
   reportHref: string
-  /** Missing without the permission to edit reports of others. */
   editHref: string | undefined
   bar: DecisionBarState
   children?: ReactNode

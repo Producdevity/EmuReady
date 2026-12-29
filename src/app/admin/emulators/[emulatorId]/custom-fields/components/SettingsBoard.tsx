@@ -33,7 +33,6 @@ import { getGroupDropId, getGroupSortId } from './drag-ids'
 import { GroupDialog } from './GroupDialog'
 import { SettingGroup } from './SettingGroup'
 
-/** More groups than this wait behind a button. */
 const FIRST_GROUPS = 3
 
 type Group = RouterOutput['customFieldCategories']['getByEmulator'][number]
@@ -44,11 +43,9 @@ interface Props {
   groups: Group[]
   openId: string | undefined
   onOpen: (settingId: string) => void
-  /** Adds a setting to the group, or to none. */
   onAdd: (groupId: string | null) => void
 }
 
-/** The settings of an emulator in their groups. Settings and groups move by their handle. */
 export function SettingsBoard(props: Props) {
   const { settings } = props
   const query = { emulatorId: props.emulatorId }
@@ -56,7 +53,6 @@ export function SettingsBoard(props: Props) {
   const confirm = useConfirmDialog()
   const [activeId, setActiveId] = useState<UniqueIdentifier | null>(null)
   const [isExpanded, setIsExpanded] = useState(false)
-  /** The group to rename, or null to add one. */
   const [groupDialog, setGroupDialog] = useState<{ group: Group | null }>()
   const sensors = useSensors(
     useSensor(PointerSensor, { activationConstraint: { distance: 3 } }),

@@ -13,7 +13,6 @@ interface Options {
   first: ReturnType<typeof useFirstPage<FirstEmulatorPage>>
 }
 
-/** What the page of an emulator shows about its reports. */
 export function useEmulatorPage({ emulatorId, resultsFrom, first }: Options) {
   const deviceId = resultsFrom.ownDevice?.id
   const input = deviceId ? { emulatorId, deviceId } : { emulatorId }
@@ -64,9 +63,7 @@ export function useEmulatorPage({ emulatorId, resultsFrom, first }: Options) {
     isRetrying: resultsQuery.isRefetching,
     labels,
     isSettled,
-    /** Null for the results of all devices. */
     device,
-    /** The chosen device, if the emulator has reports on it. */
     chosenId,
     wellRated: wellRatedQuery.data,
     withProblems: problemsQuery.data,

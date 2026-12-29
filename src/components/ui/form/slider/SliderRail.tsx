@@ -5,7 +5,6 @@ import { SliderRailFill } from './SliderRailFill'
 import { SliderRailKnob } from './SliderRailKnob'
 import rail from './slider-rail.module.css'
 
-/** Draws a sunken channel with a hole per stop, and round knobs that slide in it. */
 export function SliderRail(props: SliderDrawingProps) {
   const { stops = [], knobs, isFilled } = props
   const middle = (stops.length - 1) / 2

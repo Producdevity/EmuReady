@@ -39,7 +39,6 @@ export function OwnProfile() {
       </h1>
 
       <div className="mt-4 items-start desk:mt-6 desk:grid desk:grid-cols-[20rem_minmax(0,1fr)] desk:gap-8">
-        {/* A phone shows the menu or a part, a wide screen both. */}
         <ProfileMenu
           selected={part?.id ?? 'profile'}
           profile={profileQuery.data}

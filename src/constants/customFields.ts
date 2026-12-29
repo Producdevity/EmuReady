@@ -18,7 +18,6 @@ export const VERSION_FIELD_NAMES: readonly string[] = [
   DRIVER_VERSION_FIELD_NAME,
 ]
 
-/** Fields that describe the report. The others are settings of the emulator. */
 export function isDetailField(name: string): boolean {
   return RESULT_FIELD_NAMES.includes(name) || VERSION_FIELD_NAMES.includes(name)
 }

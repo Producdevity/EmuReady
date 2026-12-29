@@ -4,13 +4,11 @@ import { cn } from '@/lib/utils'
 interface Props {
   id: string
   label: string
-  /** Stands behind the label, such as "required". */
   note?: string
   hint?: ReactNode
   error?: string
   /** For a control that names itself, such as a radio group: a label can't point at it. */
   isGroup?: boolean
-  /** Puts the control next to the label where there is room. */
   isRow?: boolean
   className?: string
   children: ReactNode

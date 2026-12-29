@@ -11,7 +11,7 @@ interface Props {
   children: ReactNode
 }
 
-/** Covers the whole screen above the touch keyboard. Place it inside a `Dialog`. */
+/** Place it inside a `Dialog`. */
 export function FullScreenDialog(props: Props) {
   return (
     <DialogSurface

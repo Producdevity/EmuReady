@@ -60,7 +60,6 @@ const COOKIE_CATEGORIES = {
 } as const
 
 interface Props {
-  /** Show the banner on its own until the visitor chooses. Cookie settings always opens it. */
   promptForChoice: boolean
 }
 

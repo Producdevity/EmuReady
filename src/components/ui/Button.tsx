@@ -22,7 +22,6 @@ export const buttonVariants = cva(
         ),
         secondary: buttonSurfaceClassName,
         danger: cn(buttonSurfaceClassName, 'text-danger'),
-        /** Confirms in a dialog what cannot be undone. */
         destructive: cn(
           filledSurface,
           'bg-delete-face text-white shadow-delete hover:shadow-delete-hover active:bg-delete-shade active:bg-none',

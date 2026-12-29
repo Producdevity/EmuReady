@@ -2,11 +2,9 @@ import { type PropsWithChildren, useEffect, useRef } from 'react'
 import { animate } from '@/utils/animate'
 
 interface Props extends PropsWithChildren {
-  /** Where in the window the row stands that opened the panel. */
   openedAt: number | null
 }
 
-/** Grows from the row that was pressed until it covers the filter column. */
 export function PanelOverColumn(props: Props) {
   const { openedAt } = props
   const ref = useRef<HTMLDivElement>(null)

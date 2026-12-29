@@ -4,7 +4,6 @@ import { INTEGRATED_GRAPHICS_ID } from '@/features/reports/shared/pc-graphics'
 import { api } from '@/lib/api'
 import { graphicsLabel } from '@/utils/hardware-label'
 
-/** The graphics cards of the PCs saved in the account. */
 export function useMyGraphics(options: { enabled: boolean }) {
   const { isSignedIn } = useUser()
   const presetsQuery = api.pcListings.presets.get.useQuery(
