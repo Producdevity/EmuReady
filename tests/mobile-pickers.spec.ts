@@ -119,6 +119,7 @@ test('the sort button on a phone fits its longest label', async ({ page }) => {
   await page.goto('/pc-listings', { waitUntil: 'domcontentloaded' })
   const button = getPicker(page, 'Sort by').filter({ visible: true })
   await expect(button).toHaveText(/Newest/)
+  await expect(button.locator('svg')).toBeVisible()
 
   const spaceAfterArrow = () =>
     button.evaluate((element) => {
