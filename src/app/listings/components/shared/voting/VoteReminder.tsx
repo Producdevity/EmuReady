@@ -25,7 +25,10 @@ export function VoteReminder(props: Props) {
 
   return (
     <>
-      <div className="fixed right-4 bottom-4 z-40 w-80 max-w-[calc(100vw-2rem)] rounded-card bg-card-face p-5 shadow-modal transition-[opacity,translate] duration-220 ease-out starting:translate-x-full starting:opacity-0 desk:right-6 desk:bottom-6 print:hidden">
+      <div
+        data-bottom-bar
+        className="fixed right-4 bottom-4 z-40 w-80 max-w-[calc(100vw-2rem)] rounded-card bg-card-face p-5 shadow-modal transition-[opacity,translate] duration-220 ease-out starting:translate-x-full starting:opacity-0 desk:right-6 desk:bottom-6 print:hidden"
+      >
         <div className="flex items-start gap-1">
           <p className="mr-auto pt-1.5 font-semibold">{message.label}</p>
           <Button

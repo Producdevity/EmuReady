@@ -5,7 +5,7 @@ interface Props {
 
 export function StableLabel(props: Props) {
   return (
-    <span className="inline-grid justify-items-center *:col-start-1 *:row-start-1">
+    <span className="inline-grid min-w-0 grid-cols-[minmax(0,auto)] justify-items-center *:col-start-1 *:row-start-1 *:max-w-full *:overflow-hidden *:text-ellipsis">
       <span>{props.label}</span>
       {props.labels
         .filter((label) => label !== props.label)

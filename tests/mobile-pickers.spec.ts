@@ -113,3 +113,19 @@ test.describe('Pickers on a tablet', () => {
     await expect.poll(isAttached).toBe(true)
   })
 })
+
+test('the sort button on a phone fits its longest label', async ({ page }) => {
+  await page.setViewportSize(PHONE)
+  await page.goto('/pc-listings', { waitUntil: 'domcontentloaded' })
+  const button = getPicker(page, 'Sort by').filter({ visible: true })
+  await expect(button).toHaveText(/Newest/)
+  await expect(button.locator('svg')).toBeVisible()
+
+  const spaceAfterArrow = () =>
+    button.evaluate((element) => {
+      const arrow = element.querySelector('svg')
+      if (!arrow) return 0
+      return element.getBoundingClientRect().right - arrow.getBoundingClientRect().right
+    })
+  await expect.poll(spaceAfterArrow).toBeGreaterThan(0)
+})
