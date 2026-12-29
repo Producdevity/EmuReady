@@ -2,7 +2,7 @@
 
 The icons in `public/assets/emulators` are transparent 500 × 500 WebP files. They belong to their projects. Add the source here when you add or replace one.
 
-To make an icon, use the project's foreground layer when there is one, remove the empty border, keep the proportions, fit it inside 460 × 460 and save it as WebP at quality 90 with alpha quality 100. No AI upscaling.
+To make an icon, use the project's foreground layer when there is one, remove the empty border, keep the proportions, center it with at least 20 px of empty space on every side, and save it as WebP at quality 90 with alpha quality 100. No AI upscaling.
 
 Stored emulators and installed apps still ask for `.png` names. The rewrite in `next.config.ts` answers those with the WebP file.
 
