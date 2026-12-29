@@ -10,6 +10,7 @@ import { createUsersRouter } from './user.router'
 import { UserService } from './user.service'
 
 const deleteAccount = vi.fn<ConstructorParameters<typeof UserService>[1]>()
+const followCounts = vi.fn<ConstructorParameters<typeof UserService>[4]>()
 const usersRouter = createUsersRouter(
   (client) =>
     new UserService(
@@ -17,6 +18,7 @@ const usersRouter = createUsersRouter(
       deleteAccount,
       new UserBlockRepository(client),
       new VerifiedDeveloperRepository(client),
+      followCounts,
     ),
 )
 
@@ -286,6 +288,7 @@ describe('user administration and edits', () => {
       deleteAccount,
       new UserBlockRepository(prisma),
       new VerifiedDeveloperRepository(prisma),
+      followCounts,
     )
     expect(() => service.statistics({ type: 'anonymous' })).toThrow()
     expect(() =>

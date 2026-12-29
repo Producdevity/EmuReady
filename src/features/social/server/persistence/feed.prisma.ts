@@ -2,8 +2,8 @@ import { type z } from 'zod'
 import { type ReportFeedSchema } from '@/features/social/shared/social.schemas'
 import { type RoleHolder } from '@/server/auth/actor'
 import { NOT_DELETED } from '@/server/persistence/soft-delete.prisma'
+import { USER_PUBLIC_IDENTITY_SELECT } from '@/server/persistence/user.prisma'
 import { adultGamesWhere, canSeeAdultGames } from '@/server/policies/game-visibility.policy'
-import { SocialRepository } from '@/server/repositories/social.repository'
 import { ApprovalStatus } from '@orm'
 import { type Prisma } from '@orm/client'
 import { visibleUserWhere } from './connections.prisma'
@@ -27,17 +27,17 @@ export function feedWhere(viewer: FeedViewer, scope: FeedInput['scope'], hidden:
 }
 
 export const feedKey = { id: true, createdAt: true } satisfies Prisma.ListingSelect
-const preview = {
-  game: { select: { id: true, title: true, system: { select: { name: true, key: true } } } },
-  performance: { select: { label: true, rank: true } },
+const report = {
+  ...feedKey,
+  author: { select: USER_PUBLIC_IDENTITY_SELECT },
+  game: {
+    select: { id: true, title: true, system: { select: { id: true, name: true, key: true } } },
+  },
+  emulator: { select: { name: true } },
+  performance: { select: { label: true, rank: true, description: true } },
 } satisfies Prisma.ListingSelect & Prisma.PcListingSelect
 
-export const handheldSelect = {
-  ...SocialRepository.includes.listingFeedItem,
-  ...preview,
-} satisfies Prisma.ListingSelect
+const hardware = { select: { modelName: true, brand: { select: { name: true } } } } as const
 
-export const pcSelect = {
-  ...SocialRepository.includes.pcListingFeedItem,
-  ...preview,
-} satisfies Prisma.PcListingSelect
+export const handheldSelect = { ...report, device: hardware } satisfies Prisma.ListingSelect
+export const pcSelect = { ...report, cpu: hardware, gpu: hardware } satisfies Prisma.PcListingSelect

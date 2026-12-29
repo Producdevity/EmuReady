@@ -219,35 +219,44 @@ describe('mobile friendships', () => {
     },
   )
 
-  it('hides blocked, private and banned peers even when old edges remain', async () => {
+  it('hides blocked and banned peers but keeps private profiles in friends and requests', async () => {
     const reader = await createUser()
     const api = social(reader)
-    for (const status of [RelationshipStatus.PENDING, RelationshipStatus.ACCEPTED]) {
-      for (const incoming of [true, false]) {
-        for (const hide of [
-          block,
-          (peer: User) => block(reader, peer),
-          (peer: User) => ban(peer),
-          (peer: User) =>
-            db.userSettings.create({ data: { userId: peer.id, profilePublic: false } }),
-        ]) {
-          const peer = await createUser()
-          const [sender, receiver] = incoming ? [peer, reader] : [reader, peer]
-          await db.userRelationship.create({
-            data: { senderId: sender.id, receiverId: receiver.id, status },
-          })
-          await hide(peer, reader)
-        }
-      }
+    async function connect(status: RelationshipStatus, incoming: boolean) {
+      const peer = await createUser()
+      const [sender, receiver] = incoming ? [peer, reader] : [reader, peer]
+      await db.userRelationship.create({
+        data: { senderId: sender.id, receiverId: receiver.id, status },
+      })
+      return peer
     }
-    for (const page of [
-      await api.friends(),
-      await api.friendRequests({ direction: 'received' }),
-      await api.friendRequests({ direction: 'sent' }),
-    ]) {
-      expect(page.items).toEqual([])
-      expect(page.pagination.total).toBe(0)
+    async function connectAll(status: RelationshipStatus, incoming: boolean) {
+      await block(await connect(status, incoming), reader)
+      await block(reader, await connect(status, incoming))
+      await ban(await connect(status, incoming))
+      const { id } = await connect(status, incoming)
+      await db.userSettings.create({ data: { userId: id, profilePublic: false } })
+      return id
     }
+    const received = await connectAll(RelationshipStatus.PENDING, true)
+    const sent = await connectAll(RelationshipStatus.PENDING, false)
+    const friends = [
+      await connectAll(RelationshipStatus.ACCEPTED, true),
+      await connectAll(RelationshipStatus.ACCEPTED, false),
+    ]
+
+    for (const [direction, id] of [
+      ['received', received],
+      ['sent', sent],
+    ] as const) {
+      expect(await api.friendRequests({ direction })).toMatchObject({
+        items: [{ user: { id } }],
+        pagination: { total: 1 },
+      })
+    }
+    const page = await api.friends()
+    expect(page.items.map((friend) => friend.id).toSorted()).toEqual(friends.toSorted())
+    expect(page.pagination.total).toBe(2)
   })
 })
 

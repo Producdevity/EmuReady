@@ -213,7 +213,9 @@ function UserDetailsModal(props: Props) {
 
   if (!props.isOpen) return null
 
-  const TABS: { id: ActivityTab; label: string; icon: typeof GamepadIcon; count: number }[] = [
+  const { followers = null, following = null } = userQuery.data?._count ?? {}
+  const socialCount = followers === null || following === null ? undefined : followers + following
+  const TABS: { id: ActivityTab; label: string; icon: typeof GamepadIcon; count?: number }[] = [
     {
       id: 'listings',
       label: 'Handheld Reports',
@@ -242,7 +244,7 @@ function UserDetailsModal(props: Props) {
       id: 'social',
       label: 'Social',
       icon: Users,
-      count: (userQuery.data?._count?.followers ?? 0) + (userQuery.data?._count?.following ?? 0),
+      count: socialCount,
     },
     {
       id: 'bookmarksFollows',
