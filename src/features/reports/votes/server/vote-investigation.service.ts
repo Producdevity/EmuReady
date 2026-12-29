@@ -1,22 +1,13 @@
-import { type ListingType, type Severity } from '@/schemas/common'
+import { ListingType, type Severity } from '@/schemas/common'
 import {
   type GetUserVotesInput,
   type GetVotesOnAuthorListingsInput,
 } from '@/schemas/voteInvestigation'
 import { paginationResult, resolvePagination } from '@/server/utils/pagination'
 import { Prisma, type PrismaClient } from '@orm/client'
+import { VoteInvestigationRepository } from './vote-investigation.repository'
 
-interface UnifiedVote {
-  id: string
-  value: boolean
-  createdAt: Date
-  nullifiedAt: Date | null
-  type: ListingType
-  listingId: string
-  listingTitle: string
-  authorId: string | null
-  authorName: string | null
-}
+type UserVote = Awaited<ReturnType<VoteInvestigationRepository['userVotes']>>['votes'][number]
 
 type VotePatternFlagType =
   'RAPID_VOTING' | 'SINGLE_AUTHOR_TARGETING' | 'ALL_DOWNVOTES' | 'HIGH_VOLUME'
@@ -50,116 +41,22 @@ export interface VotePatternAnalysis {
 }
 
 export async function getUserVotes(prisma: PrismaClient, params: GetUserVotesInput) {
-  const { userId, voteType, listingType, sortField, sortDirection, includeNullified } = params
+  const { listingType, sortField, sortDirection } = params
   const pagination = resolvePagination(params)
-
-  const valueFilter = voteType === 'up' ? true : voteType === 'down' ? false : undefined
-  const nullifiedFilter = includeNullified ? {} : { nullifiedAt: null }
-
-  const results: UnifiedVote[] = []
-  let totalHandheld = 0
-  let totalPc = 0
-
-  if (listingType === 'all' || listingType === 'handheld') {
-    const where = {
-      userId,
-      ...(valueFilter !== undefined ? { value: valueFilter } : {}),
-      ...nullifiedFilter,
-    }
-
-    const [count, votes] = await Promise.all([
-      prisma.vote.count({ where }),
-      prisma.vote.findMany({
-        where,
-        include: {
-          listing: {
-            select: {
-              id: true,
-              authorId: true,
-              game: { select: { title: true } },
-              author: { select: { name: true } },
-            },
-          },
-        },
-        orderBy:
-          sortField === 'value'
-            ? { value: sortDirection }
-            : sortField === 'listingTitle'
-              ? { listing: { game: { title: sortDirection } } }
-              : { createdAt: sortDirection },
-        skip: listingType === 'handheld' ? pagination.skip : undefined,
-        take: listingType === 'handheld' ? pagination.take : undefined,
-      }),
-    ])
-
-    totalHandheld = count
-    for (const v of votes) {
-      results.push({
-        id: v.id,
-        value: v.value,
-        createdAt: v.createdAt,
-        nullifiedAt: v.nullifiedAt,
-        type: 'handheld',
-        listingId: v.listingId,
-        listingTitle: v.listing.game.title,
-        authorId: v.listing.authorId,
-        authorName: v.listing.author?.name ?? null,
-      })
-    }
+  const repository = new VoteInvestigationRepository(prisma)
+  const kinds = listingType === 'all' ? ListingType.options : [listingType]
+  const results: UserVote[] = []
+  let total = 0
+  for (const kind of kinds) {
+    const page = await repository.userVotes(kind, params, pagination)
+    total += page.total
+    for (const vote of page.votes) results.push(vote)
   }
 
-  if (listingType === 'all' || listingType === 'pc') {
-    const where = {
-      userId,
-      ...(valueFilter !== undefined ? { value: valueFilter } : {}),
-      ...nullifiedFilter,
-    }
-
-    const [count, votes] = await Promise.all([
-      prisma.pcListingVote.count({ where }),
-      prisma.pcListingVote.findMany({
-        where,
-        include: {
-          pcListing: {
-            select: {
-              id: true,
-              authorId: true,
-              game: { select: { title: true } },
-              author: { select: { name: true } },
-            },
-          },
-        },
-        orderBy:
-          sortField === 'value'
-            ? { value: sortDirection }
-            : sortField === 'listingTitle'
-              ? { pcListing: { game: { title: sortDirection } } }
-              : { createdAt: sortDirection },
-        skip: listingType === 'pc' ? pagination.skip : undefined,
-        take: listingType === 'pc' ? pagination.take : undefined,
-      }),
-    ])
-
-    totalPc = count
-    for (const v of votes) {
-      results.push({
-        id: v.id,
-        value: v.value,
-        createdAt: v.createdAt,
-        nullifiedAt: v.nullifiedAt,
-        type: 'pc',
-        listingId: v.pcListingId,
-        listingTitle: v.pcListing.game.title,
-        authorId: v.pcListing.authorId,
-        authorName: v.pcListing.author?.name ?? null,
-      })
-    }
-  }
-
+  const dir = sortDirection === Prisma.SortOrder.asc ? 1 : -1
   results.sort((a, b) => {
-    const dir = sortDirection === Prisma.SortOrder.asc ? 1 : -1
     if (sortField === 'listingTitle') {
-      return a.listingTitle.localeCompare(b.listingTitle) * dir
+      return a.report.game.title.localeCompare(b.report.game.title) * dir
     }
     if (sortField === 'value') {
       return (Number(a.value) - Number(b.value)) * dir
@@ -167,70 +64,35 @@ export async function getUserVotes(prisma: PrismaClient, params: GetUserVotesInp
     return (a.createdAt.getTime() - b.createdAt.getTime()) * dir
   })
 
-  const total =
-    listingType === 'all'
-      ? totalHandheld + totalPc
-      : listingType === 'handheld'
-        ? totalHandheld
-        : totalPc
-
   const paginatedResults =
     listingType === 'all'
       ? results.slice(pagination.skip, pagination.skip + pagination.take)
       : results
 
   return {
-    items: paginatedResults,
+    items: paginatedResults.map(({ id, value, createdAt, nullifiedAt, type, report }) => ({
+      id,
+      value,
+      createdAt,
+      nullifiedAt,
+      type,
+      listingId: report.id,
+      listingTitle: report.game.title,
+      authorId: report.authorId,
+      authorName: report.author?.name ?? null,
+    })),
     pagination: paginationResult(total, pagination),
   }
 }
+
+type VoterVote = Pick<UserVote, 'id' | 'value' | 'createdAt' | 'type'> & { listingTitle: string }
 
 export async function getVotesOnAuthorListings(
   prisma: PrismaClient,
   params: GetVotesOnAuthorListingsInput,
 ) {
-  const { authorId, voterId } = params
   const pagination = resolvePagination(params)
-
-  const voterFilter = voterId ? { userId: voterId } : {}
-
-  const [handheldVotes, pcVotes] = await Promise.all([
-    prisma.vote.findMany({
-      where: {
-        listing: { authorId },
-        nullifiedAt: null,
-        ...voterFilter,
-      },
-      include: {
-        user: { select: { id: true, name: true } },
-        listing: {
-          select: {
-            id: true,
-            game: { select: { title: true } },
-          },
-        },
-      },
-      orderBy: { createdAt: Prisma.SortOrder.desc },
-    }),
-    prisma.pcListingVote.findMany({
-      where: {
-        pcListing: { authorId },
-        nullifiedAt: null,
-        ...voterFilter,
-      },
-      include: {
-        user: { select: { id: true, name: true } },
-        pcListing: {
-          select: {
-            id: true,
-            game: { select: { title: true } },
-          },
-        },
-      },
-      orderBy: { createdAt: Prisma.SortOrder.desc },
-    }),
-  ])
-
+  const votes = await new VoteInvestigationRepository(prisma).votesOnAuthor(params)
   const voterMap = new Map<
     string,
     {
@@ -239,58 +101,24 @@ export async function getVotesOnAuthorListings(
       totalVotes: number
       upvotes: number
       downvotes: number
-      votes: {
-        id: string
-        value: boolean
-        createdAt: Date
-        type: ListingType
-        listingTitle: string
-      }[]
+      votes: VoterVote[]
     }
   >()
 
-  for (const v of handheldVotes) {
-    const existing = voterMap.get(v.userId) ?? {
-      voterId: v.userId,
-      voterName: v.user.name,
+  for (const { userId, user, report, id, value, createdAt, type } of votes) {
+    const existing = voterMap.get(userId) ?? {
+      voterId: userId,
+      voterName: user.name,
       totalVotes: 0,
       upvotes: 0,
       downvotes: 0,
       votes: [],
     }
     existing.totalVotes++
-    if (v.value) existing.upvotes++
+    if (value) existing.upvotes++
     else existing.downvotes++
-    existing.votes.push({
-      id: v.id,
-      value: v.value,
-      createdAt: v.createdAt,
-      type: 'handheld',
-      listingTitle: v.listing.game.title,
-    })
-    voterMap.set(v.userId, existing)
-  }
-
-  for (const v of pcVotes) {
-    const existing = voterMap.get(v.userId) ?? {
-      voterId: v.userId,
-      voterName: v.user.name,
-      totalVotes: 0,
-      upvotes: 0,
-      downvotes: 0,
-      votes: [],
-    }
-    existing.totalVotes++
-    if (v.value) existing.upvotes++
-    else existing.downvotes++
-    existing.votes.push({
-      id: v.id,
-      value: v.value,
-      createdAt: v.createdAt,
-      type: 'pc',
-      listingTitle: v.pcListing.game.title,
-    })
-    voterMap.set(v.userId, existing)
+    existing.votes.push({ id, value, createdAt, type, listingTitle: report.game.title })
+    voterMap.set(userId, existing)
   }
 
   const allVoters = [...voterMap.values()].sort((a, b) => b.downvotes - a.downvotes)
@@ -307,56 +135,7 @@ export async function analyzeVotePatterns(
   prisma: PrismaClient,
   userId: string,
 ): Promise<VotePatternAnalysis> {
-  const [handheldVotes, pcVotes] = await Promise.all([
-    prisma.vote.findMany({
-      where: { userId, nullifiedAt: null },
-      include: {
-        listing: {
-          select: {
-            authorId: true,
-            author: { select: { name: true } },
-          },
-        },
-      },
-      orderBy: { createdAt: Prisma.SortOrder.asc },
-    }),
-    prisma.pcListingVote.findMany({
-      where: { userId, nullifiedAt: null },
-      include: {
-        pcListing: {
-          select: {
-            authorId: true,
-            author: { select: { name: true } },
-          },
-        },
-      },
-      orderBy: { createdAt: Prisma.SortOrder.asc },
-    }),
-  ])
-
-  const allVotes: {
-    value: boolean
-    createdAt: Date
-    authorId: string | null
-    authorName: string | null
-  }[] = []
-
-  for (const v of handheldVotes) {
-    allVotes.push({
-      value: v.value,
-      createdAt: v.createdAt,
-      authorId: v.listing.authorId,
-      authorName: v.listing.author?.name ?? null,
-    })
-  }
-  for (const v of pcVotes) {
-    allVotes.push({
-      value: v.value,
-      createdAt: v.createdAt,
-      authorId: v.pcListing.authorId,
-      authorName: v.pcListing.author?.name ?? null,
-    })
-  }
+  const allVotes = await new VoteInvestigationRepository(prisma).votesForAnalysis(userId)
 
   allVotes.sort((a, b) => a.createdAt.getTime() - b.createdAt.getTime())
 
@@ -384,16 +163,16 @@ export async function analyzeVotePatterns(
     string,
     { authorName: string | null; total: number; downvotes: number }
   >()
-  for (const v of allVotes) {
-    if (!v.authorId) continue
-    const existing = authorVoteMap.get(v.authorId) ?? {
-      authorName: v.authorName,
+  for (const { report, value } of allVotes) {
+    if (!report.authorId) continue
+    const existing = authorVoteMap.get(report.authorId) ?? {
+      authorName: report.author?.name ?? null,
       total: 0,
       downvotes: 0,
     }
     existing.total++
-    if (!v.value) existing.downvotes++
-    authorVoteMap.set(v.authorId, existing)
+    if (!value) existing.downvotes++
+    authorVoteMap.set(report.authorId, existing)
   }
 
   const targetedAuthors: TargetedAuthor[] = [...authorVoteMap.entries()]

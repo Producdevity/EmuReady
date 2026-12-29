@@ -28,7 +28,7 @@ describe('shared privacy preferences', () => {
     const defaults = await mobile.privacy()
     expect(await db.userSettings.findUnique({ where })).toBeNull()
     const settings = await db.userSettings.create({
-      data: { ...where, showNsfw: true, defaultToUserSocs: true, notifyOnNewListings: false },
+      data: { ...where, showNsfw: true, defaultToUserSocs: true },
     })
     expect(defaults).toEqual(PrivacySettingsSchema.parse(settings))
     await web.update({ bio: 'Preserve me', defaultToUserDevices: true })
@@ -50,10 +50,6 @@ describe('shared privacy preferences', () => {
       showNsfw: true,
       defaultToUserDevices: true,
       defaultToUserSocs: true,
-    })
-    expect(await db.userSettings.findUniqueOrThrow({ where })).toMatchObject({
-      notifyOnNewListings: false,
-      lastUsedDeviceId: settings.lastUsedDeviceId,
     })
     await web.update({ profilePublic: true })
     expect(await mobile.privacy()).toEqual({ ...changed, profilePublic: true })

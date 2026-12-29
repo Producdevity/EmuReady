@@ -4,6 +4,7 @@ import {
   getUserVotes,
   getVotesOnAuthorListings,
 } from '@/features/reports/votes/server/vote-investigation.service'
+import { ListingType } from '@/schemas/common'
 import { type GetUserVotesInput } from '@/schemas/voteInvestigation'
 import { createVoteFixtures, type VoteSpec } from './vote.fixtures'
 
@@ -55,6 +56,23 @@ async function castPcTitled(
     data: { userId, pcListingId: report.id, value: spec.value, createdAt: spec.createdAt },
   })
 }
+
+const kinds = [
+  {
+    kind: ListingType.enum.handheld,
+    cast: castTitled,
+    castVotes: fixtures.castHandheldVotes,
+    markNullified: (where: { id: string } | { userId: string }) =>
+      db.vote.updateMany({ where, data: { nullifiedAt: new Date() } }),
+  },
+  {
+    kind: ListingType.enum.pc,
+    cast: castPcTitled,
+    castVotes: fixtures.castPcVotes,
+    markNullified: (where: { id: string } | { userId: string }) =>
+      db.pcListingVote.updateMany({ where, data: { nullifiedAt: new Date() } }),
+  },
+]
 
 function title(name: string) {
   return `${fixtures.prefix}-${name}`
@@ -137,6 +155,9 @@ describe('listing a user’s votes', () => {
     expect(hidden.items.map((item) => item.id)).not.toContain(nullifiedPc.id)
     expect(hidden.pagination.total).toBe(1)
     expect(included.items).toHaveLength(3)
+    expect(included.items.find((item) => item.id === nullifiedPc.id)?.nullifiedAt).toBeInstanceOf(
+      Date,
+    )
     expect(included.items.find((item) => item.id === nullified.id)?.nullifiedAt).toBeInstanceOf(
       Date,
     )
@@ -167,45 +188,58 @@ describe('listing a user’s votes', () => {
     expect(result.items.map((item) => item.value)).toEqual([true, false])
   })
 
-  it('describes each vote with its report, game and author', async () => {
+  it('keeps handheld votes first when both kinds have the same timestamp', async () => {
     const voter = await fixtures.createUser()
-    const author = await fixtures.createUser({ name: 'Alice' })
-    const createdAt = new Date('2025-06-01T12:00:00Z')
-    const vote = await castTitled(voter.id, author.id, 'Mario', { value: true, createdAt })
+    const spec = { value: true, createdAt: minutesAgo(1) }
+    const pc = await castPcTitled(voter.id, null, 'Doom', spec)
+    const handheld = await castTitled(voter.id, null, 'Mario', spec)
 
     const result = await listVotes(voter.id)
 
-    expect(result.items).toEqual([
-      {
-        id: vote.id,
-        value: true,
-        createdAt,
-        nullifiedAt: null,
-        type: 'handheld',
-        listingId: vote.listingId,
-        listingTitle: title('Mario'),
-        authorId: author.id,
-        authorName: 'Alice',
-      },
-    ])
+    expect(result.items.map((item) => item.id)).toEqual([handheld.id, pc.id])
   })
 
-  it('pages through the combined list', async () => {
-    const voter = await fixtures.createUser()
-    const cast = []
-    for (let index = 0; index < 5; index += 1) {
-      cast.push(
-        await castTitled(voter.id, null, `Game ${index}`, {
+  describe.each(kinds)('$kind votes', ({ kind, cast: castVote }) => {
+    it('describes each vote with its report, game and author', async () => {
+      const voter = await fixtures.createUser()
+      const author = await fixtures.createUser({ name: 'Alice' })
+      const createdAt = new Date('2025-06-01T12:00:00Z')
+      const vote = await castVote(voter.id, author.id, 'Mario', { value: true, createdAt })
+
+      const result = await listVotes(voter.id)
+
+      expect(result.items).toEqual([
+        {
+          id: vote.id,
           value: true,
-          createdAt: minutesAgo(50 - index),
-        }),
-      )
-    }
+          createdAt,
+          nullifiedAt: null,
+          type: kind,
+          listingId: 'listingId' in vote ? vote.listingId : vote.pcListingId,
+          listingTitle: title('Mario'),
+          authorId: author.id,
+          authorName: 'Alice',
+        },
+      ])
+    })
 
-    const result = await listVotes(voter.id, { page: 2, limit: 2 })
+    it('pages through the combined list', async () => {
+      const voter = await fixtures.createUser()
+      const cast = []
+      for (let index = 0; index < 5; index += 1) {
+        cast.push(
+          await castVote(voter.id, null, `Game ${index}`, {
+            value: true,
+            createdAt: minutesAgo(50 - index),
+          }),
+        )
+      }
 
-    expect(result.items.map((item) => item.id)).toEqual([cast[2]?.id, cast[1]?.id])
-    expect(result.pagination).toMatchObject({ page: 2, total: 5 })
+      const result = await listVotes(voter.id, { page: 2, limit: 2 })
+
+      expect(result.items.map((item) => item.id)).toEqual([cast[2]?.id, cast[1]?.id])
+      expect(result.pagination).toMatchObject({ page: 2, total: 5 })
+    })
   })
 
   it('pages a mix of both kinds, newest first', async () => {
@@ -247,11 +281,10 @@ describe('listing a user’s votes', () => {
     expect(result.items.map((item) => item.value)).toEqual([false, true])
   })
 
-  it.each(['handheld', 'pc'] as const)(
-    'pages %s votes alone and sorts them by title across pages',
-    async (listingType) => {
+  it.each(kinds)(
+    'pages $kind votes alone and sorts them by title across pages',
+    async ({ kind: listingType, cast }) => {
       const voter = await fixtures.createUser()
-      const cast = listingType === 'pc' ? castPcTitled : castTitled
       const otherCast = listingType === 'pc' ? castTitled : castPcTitled
       for (const name of ['Charlie', 'Alpha', 'Delta', 'Bravo', 'Echo']) {
         await cast(voter.id, null, name, { value: true })
@@ -262,7 +295,7 @@ describe('listing a user’s votes', () => {
         sortField: 'listingTitle',
         sortDirection: 'asc',
         limit: 2,
-      } as const
+      } satisfies Partial<GetUserVotesInput>
 
       const first = await listVotes(voter.id, options)
       const second = await listVotes(voter.id, { ...options, page: 2 })
@@ -314,74 +347,23 @@ describe('listing votes on an author’s reports', () => {
     return getVotesOnAuthorListings(db, { authorId, page: 1, limit: 10, ...extra })
   }
 
-  it('groups votes by voter and counts upvotes and downvotes', async () => {
-    const { author, voterA, voterB } = await setup()
-    await fixtures.castHandheldVotes(voterA.id, author.id, [{ value: true }, { value: false }])
-    await fixtures.castHandheldVotes(voterB.id, author.id, [{ value: false }])
-
-    const result = await listOnAuthor(author.id)
-
-    expect(result.items).toHaveLength(2)
-    expect(result.items.find((item) => item.voterId === voterA.id)).toMatchObject({
-      voterName: 'Voter A',
-      totalVotes: 2,
-      upvotes: 1,
-      downvotes: 1,
-    })
-    expect(result.items.find((item) => item.voterId === voterB.id)).toMatchObject({
-      totalVotes: 1,
-      upvotes: 0,
-      downvotes: 1,
-    })
-  })
-
-  it('lists the voters with the most downvotes first', async () => {
-    const { author, voterA, voterB } = await setup()
-    await fixtures.castHandheldVotes(voterA.id, author.id, [{ value: true }])
-    await fixtures.castHandheldVotes(voterB.id, author.id, [{ value: false }, { value: false }])
-
-    const result = await listOnAuthor(author.id)
-
-    expect(result.items.map((item) => item.voterId)).toEqual([voterB.id, voterA.id])
-  })
-
-  it('pages the voters', async () => {
-    const { author, voterA, voterB, voterC } = await setup()
-    for (const voter of [voterA, voterB, voterC]) {
-      await fixtures.castHandheldVotes(voter.id, author.id, [{ value: false }])
-    }
-
-    const result = await listOnAuthor(author.id, { limit: 2 })
-
-    expect(result.items).toHaveLength(2)
-    expect(result.pagination).toMatchObject({ total: 3, pages: 2 })
-
-    const second = await listOnAuthor(author.id, { limit: 2, page: 2 })
-
-    expect(second.items).toHaveLength(1)
-    expect(second.pagination).toMatchObject({ total: 3, pages: 2, hasNextPage: false })
-  })
-
-  it('narrows to one voter', async () => {
-    const { author, voterA, voterB } = await setup()
-    await fixtures.castHandheldVotes(voterA.id, author.id, [{ value: true }])
-    await fixtures.castHandheldVotes(voterB.id, author.id, [{ value: false }])
-
-    const result = await listOnAuthor(author.id, { voterId: voterB.id })
-
-    expect(result.items.map((item) => item.voterId)).toEqual([voterB.id])
-  })
-
   it('combines handheld and PC votes of the same voter', async () => {
     const { author, voterA } = await setup()
-    await castTitled(voterA.id, author.id, 'Mario', { value: true })
-    await castPcTitled(voterA.id, author.id, 'Doom', { value: false })
+    const handheld = await castTitled(voterA.id, author.id, 'Mario', {
+      value: true,
+      createdAt: minutesAgo(2),
+    })
+    const pc = await castPcTitled(voterA.id, author.id, 'Doom', {
+      value: false,
+      createdAt: minutesAgo(1),
+    })
 
     const result = await listOnAuthor(author.id)
 
     expect(result.items).toHaveLength(1)
     const [voter] = result.items
     expect(voter).toMatchObject({ totalVotes: 2, upvotes: 1, downvotes: 1 })
+    expect(voter?.votes.map((vote) => vote.id)).toEqual([handheld.id, pc.id])
     expect(voter?.votes.map((vote) => vote.type).toSorted()).toEqual(['handheld', 'pc'])
     expect(voter?.votes.map((vote) => vote.listingTitle).toSorted()).toEqual([
       title('Doom'),
@@ -389,61 +371,93 @@ describe('listing votes on an author’s reports', () => {
     ])
   })
 
-  it('ignores nullified votes and votes on other authors', async () => {
-    const { author, voterA, voterB } = await setup()
-    await castTitled(voterA.id, voterB.id, 'Mario', { value: false })
-    const nullified = await castTitled(voterA.id, author.id, 'Zelda', { value: false })
-    await db.vote.update({ where: { id: nullified.id }, data: { nullifiedAt: new Date() } })
+  describe.each(kinds)('$kind reports', ({ cast, castVotes, markNullified }) => {
+    it('groups votes by voter and counts upvotes and downvotes', async () => {
+      const { author, voterA, voterB } = await setup()
+      await castVotes(voterA.id, author.id, [{ value: true }, { value: false }])
+      await castVotes(voterB.id, author.id, [{ value: false }])
 
-    const result = await listOnAuthor(author.id)
+      const result = await listOnAuthor(author.id)
 
-    expect(result.items).toHaveLength(0)
-    expect(result.pagination.total).toBe(0)
-  })
+      expect(result.items).toHaveLength(2)
+      expect(result.items.find((item) => item.voterId === voterA.id)).toMatchObject({
+        voterName: 'Voter A',
+        totalVotes: 2,
+        upvotes: 1,
+        downvotes: 1,
+      })
+      expect(result.items.find((item) => item.voterId === voterB.id)).toMatchObject({
+        totalVotes: 1,
+        upvotes: 0,
+        downvotes: 1,
+      })
+    })
 
-  it('counts only the active votes of a voter who also has nullified ones', async () => {
-    const { author, voterA } = await setup()
-    await castTitled(voterA.id, author.id, 'Mario', { value: true })
-    const nullified = await castTitled(voterA.id, author.id, 'Zelda', { value: true })
-    await db.vote.update({ where: { id: nullified.id }, data: { nullifiedAt: new Date() } })
+    it('lists the voters with the most downvotes first', async () => {
+      const { author, voterA, voterB } = await setup()
+      await castVotes(voterA.id, author.id, [{ value: true }])
+      await castVotes(voterB.id, author.id, [{ value: false }, { value: false }])
 
-    const result = await listOnAuthor(author.id)
+      const result = await listOnAuthor(author.id)
 
-    expect(result.items).toHaveLength(1)
-    expect(result.items[0]).toMatchObject({ totalVotes: 1, upvotes: 1, downvotes: 0 })
-    expect(result.items[0]?.votes).toHaveLength(1)
+      expect(result.items.map((item) => item.voterId)).toEqual([voterB.id, voterA.id])
+    })
+
+    it('pages the voters', async () => {
+      const { author, voterA, voterB, voterC } = await setup()
+      for (const voter of [voterA, voterB, voterC]) {
+        await castVotes(voter.id, author.id, [{ value: false }])
+      }
+
+      const result = await listOnAuthor(author.id, { limit: 2 })
+
+      expect(result.items).toHaveLength(2)
+      expect(result.pagination).toMatchObject({ total: 3, pages: 2 })
+
+      const second = await listOnAuthor(author.id, { limit: 2, page: 2 })
+
+      expect(second.items).toHaveLength(1)
+      expect(second.pagination).toMatchObject({ total: 3, pages: 2, hasNextPage: false })
+    })
+
+    it('narrows to one voter', async () => {
+      const { author, voterA, voterB } = await setup()
+      await castVotes(voterA.id, author.id, [{ value: true }])
+      await castVotes(voterB.id, author.id, [{ value: false }])
+
+      const result = await listOnAuthor(author.id, { voterId: voterB.id })
+
+      expect(result.items.map((item) => item.voterId)).toEqual([voterB.id])
+    })
+
+    it('ignores nullified votes and votes on other authors', async () => {
+      const { author, voterA, voterB } = await setup()
+      await cast(voterA.id, voterB.id, 'Mario', { value: false })
+      const nullified = await cast(voterA.id, author.id, 'Zelda', { value: false })
+      await markNullified({ id: nullified.id })
+
+      const result = await listOnAuthor(author.id)
+
+      expect(result.items).toHaveLength(0)
+      expect(result.pagination.total).toBe(0)
+    })
+
+    it('counts only the active votes of a voter who also has nullified ones', async () => {
+      const { author, voterA } = await setup()
+      await cast(voterA.id, author.id, 'Mario', { value: true })
+      const nullified = await cast(voterA.id, author.id, 'Zelda', { value: true })
+      await markNullified({ id: nullified.id })
+
+      const result = await listOnAuthor(author.id)
+
+      expect(result.items).toHaveLength(1)
+      expect(result.items[0]).toMatchObject({ totalVotes: 1, upvotes: 1, downvotes: 0 })
+      expect(result.items[0]?.votes).toHaveLength(1)
+    })
   })
 })
 
 describe('analysing voting patterns', () => {
-  function flagsOf(result: Awaited<ReturnType<typeof analyzeVotePatterns>>, type: string) {
-    return result.flags.find((flag) => flag.type === type)
-  }
-
-  async function authors(count: number) {
-    return Promise.all(Array.from({ length: count }, () => fixtures.createUser()))
-  }
-
-  it('summarises the votes', async () => {
-    const voter = await fixtures.createUser()
-    await fixtures.castHandheldVotes(voter.id, null, [
-      { value: true, createdAt: new Date(Date.now() - DAY / 2) },
-      { value: true, createdAt: new Date(Date.now() - 3 * DAY) },
-      { value: false, createdAt: new Date(Date.now() - DAY / 2) },
-    ])
-
-    const { summary } = await analyzeVotePatterns(db, voter.id)
-
-    expect(summary).toMatchObject({
-      totalVotes: 3,
-      upvotes: 2,
-      downvotes: 1,
-      votesLast24h: 2,
-      votesLast7d: 3,
-    })
-    expect(summary.downvotePercentage).toBeCloseTo(33.33, 1)
-  })
-
   it('returns an empty analysis for a user without votes', async () => {
     const voter = await fixtures.createUser()
 
@@ -462,12 +476,25 @@ describe('analysing voting patterns', () => {
     })
   })
 
-  it('does not count nullified votes', async () => {
+  it('flags a five-minute burst split across both kinds', async () => {
     const voter = await fixtures.createUser()
-    await fixtures.castHandheldVotes(voter.id, null, [{ value: true }, { value: true }])
-    await db.vote.updateMany({ where: { userId: voter.id }, data: { nullifiedAt: new Date() } })
+    const start = Date.now() - 6 * MINUTE
+    const burst = votes(11, (index) => ({
+      value: true,
+      createdAt: new Date(start + index * 30_000),
+    }))
+    await fixtures.castPcVotes(voter.id, null, burst.slice(0, 5))
+    await fixtures.castHandheldVotes(voter.id, null, burst.slice(5))
 
-    expect((await analyzeVotePatterns(db, voter.id)).summary.totalVotes).toBe(0)
+    const result = await analyzeVotePatterns(db, voter.id)
+
+    expect(result.flags).toEqual([
+      {
+        type: 'RAPID_VOTING',
+        severity: 'medium',
+        description: '11 votes within a 5-minute window',
+      },
+    ])
   })
 
   it('counts handheld and PC votes together', async () => {
@@ -489,10 +516,48 @@ describe('analysing voting patterns', () => {
       },
     ])
   })
+})
+
+describe.each(kinds)('analysing $kind voting patterns', ({ castVotes, markNullified }) => {
+  function flagsOf(result: Awaited<ReturnType<typeof analyzeVotePatterns>>, type: string) {
+    return result.flags.find((flag) => flag.type === type)
+  }
+
+  async function authors(count: number) {
+    return Promise.all(Array.from({ length: count }, () => fixtures.createUser()))
+  }
+
+  it('summarises the votes', async () => {
+    const voter = await fixtures.createUser()
+    await castVotes(voter.id, null, [
+      { value: true, createdAt: new Date(Date.now() - DAY / 2) },
+      { value: true, createdAt: new Date(Date.now() - 3 * DAY) },
+      { value: false, createdAt: new Date(Date.now() - DAY / 2) },
+    ])
+
+    const { summary } = await analyzeVotePatterns(db, voter.id)
+
+    expect(summary).toMatchObject({
+      totalVotes: 3,
+      upvotes: 2,
+      downvotes: 1,
+      votesLast24h: 2,
+      votesLast7d: 3,
+    })
+    expect(summary.downvotePercentage).toBeCloseTo(33.33, 1)
+  })
+
+  it('does not count nullified votes', async () => {
+    const voter = await fixtures.createUser()
+    await castVotes(voter.id, null, [{ value: true }, { value: true }])
+    await markNullified({ userId: voter.id })
+
+    expect((await analyzeVotePatterns(db, voter.id)).summary.totalVotes).toBe(0)
+  })
 
   it('averages votes over the days since the first vote', async () => {
     const voter = await fixtures.createUser()
-    await fixtures.castHandheldVotes(voter.id, null, [
+    await castVotes(voter.id, null, [
       { value: true, createdAt: new Date(Date.now() - 2 * DAY) },
       { value: true },
     ])
@@ -504,7 +569,7 @@ describe('analysing voting patterns', () => {
 
   it('averages over at least one day', async () => {
     const voter = await fixtures.createUser()
-    await fixtures.castHandheldVotes(
+    await castVotes(
       voter.id,
       null,
       votes(3, (index) => ({ value: true, createdAt: minutesAgo(index) })),
@@ -519,10 +584,10 @@ describe('analysing voting patterns', () => {
       { count: 11, severity: 'medium' },
       { count: 20, severity: 'medium' },
       { count: 21, severity: 'high' },
-    ] as const)('rates $count votes in five minutes as $severity', async (scenario) => {
+    ])('rates $count votes in five minutes as $severity', async (scenario) => {
       const voter = await fixtures.createUser()
       const start = Date.now() - scenario.count * 6_000
-      await fixtures.castHandheldVotes(
+      await castVotes(
         voter.id,
         null,
         votes(scenario.count, (index) => ({
@@ -544,7 +609,7 @@ describe('analysing voting patterns', () => {
 
     it('does not flag votes spread over hours', async () => {
       const voter = await fixtures.createUser()
-      await fixtures.castHandheldVotes(
+      await castVotes(
         voter.id,
         null,
         votes(12, (index) => ({ value: true, createdAt: minutesAgo(index * 60 + 1) })),
@@ -558,12 +623,12 @@ describe('analysing voting patterns', () => {
     it('flags when more than half of the downvotes hit one author', async () => {
       const voter = await fixtures.createUser()
       const [target, other] = await authors(2)
-      await fixtures.castHandheldVotes(voter.id, target?.id ?? null, [
+      await castVotes(voter.id, target?.id ?? null, [
         { value: false },
         { value: false },
         { value: true },
       ])
-      await fixtures.castHandheldVotes(voter.id, other?.id ?? null, [{ value: false }])
+      await castVotes(voter.id, other?.id ?? null, [{ value: false }])
 
       const flag = flagsOf(await analyzeVotePatterns(db, voter.id), 'SINGLE_AUTHOR_TARGETING')
 
@@ -575,12 +640,12 @@ describe('analysing voting patterns', () => {
     it('rates more than 80 percent as high severity', async () => {
       const voter = await fixtures.createUser()
       const [target, other] = await authors(2)
-      await fixtures.castHandheldVotes(
+      await castVotes(
         voter.id,
         target?.id ?? null,
         votes(9, () => ({ value: false })),
       )
-      await fixtures.castHandheldVotes(voter.id, other?.id ?? null, [{ value: false }])
+      await castVotes(voter.id, other?.id ?? null, [{ value: false }])
 
       expect(
         flagsOf(await analyzeVotePatterns(db, voter.id), 'SINGLE_AUTHOR_TARGETING')?.severity,
@@ -590,12 +655,12 @@ describe('analysing voting patterns', () => {
     it('names the share of downvotes aimed at the author', async () => {
       const voter = await fixtures.createUser()
       const target = await fixtures.createUser({ name: 'the target' })
-      await fixtures.castHandheldVotes(
+      await castVotes(
         voter.id,
         target.id,
         votes(3, () => ({ value: false })),
       )
-      await fixtures.castHandheldVotes(
+      await castVotes(
         voter.id,
         null,
         votes(2, () => ({ value: false })),
@@ -611,12 +676,12 @@ describe('analysing voting patterns', () => {
     it('does not flag an even split between two authors', async () => {
       const voter = await fixtures.createUser()
       const [first, second] = await authors(2)
-      await fixtures.castHandheldVotes(
+      await castVotes(
         voter.id,
         first?.id ?? null,
         votes(2, () => ({ value: false })),
       )
-      await fixtures.castHandheldVotes(
+      await castVotes(
         voter.id,
         second?.id ?? null,
         votes(2, () => ({ value: false })),
@@ -630,10 +695,7 @@ describe('analysing voting patterns', () => {
     it('does not flag two downvotes or fewer', async () => {
       const voter = await fixtures.createUser()
       const [target] = await authors(1)
-      await fixtures.castHandheldVotes(voter.id, target?.id ?? null, [
-        { value: false },
-        { value: false },
-      ])
+      await castVotes(voter.id, target?.id ?? null, [{ value: false }, { value: false }])
 
       expect(
         flagsOf(await analyzeVotePatterns(db, voter.id), 'SINGLE_AUTHOR_TARGETING'),
@@ -644,15 +706,9 @@ describe('analysing voting patterns', () => {
   describe('all downvotes', () => {
     it('flags above 90 percent downvotes but not at 85 percent', async () => {
       const lowShare = await fixtures.createUser()
-      await fixtures.castHandheldVotes(lowShare.id, null, [
-        ...votes(6, () => ({ value: false })),
-        { value: true },
-      ])
+      await castVotes(lowShare.id, null, [...votes(6, () => ({ value: false })), { value: true }])
       const highShare = await fixtures.createUser()
-      await fixtures.castHandheldVotes(highShare.id, null, [
-        ...votes(10, () => ({ value: false })),
-        { value: true },
-      ])
+      await castVotes(highShare.id, null, [...votes(10, () => ({ value: false })), { value: true }])
 
       expect(flagsOf(await analyzeVotePatterns(db, lowShare.id), 'ALL_DOWNVOTES')).toBeUndefined()
       expect(flagsOf(await analyzeVotePatterns(db, highShare.id), 'ALL_DOWNVOTES')).toEqual({
@@ -664,20 +720,14 @@ describe('analysing voting patterns', () => {
 
     it('does not flag exactly 90 percent downvotes', async () => {
       const voter = await fixtures.createUser()
-      await fixtures.castHandheldVotes(voter.id, null, [
-        ...votes(9, () => ({ value: false })),
-        { value: true },
-      ])
+      await castVotes(voter.id, null, [...votes(9, () => ({ value: false })), { value: true }])
 
       expect(flagsOf(await analyzeVotePatterns(db, voter.id), 'ALL_DOWNVOTES')).toBeUndefined()
     })
 
     it('rates more than 95 percent as high severity', async () => {
       const voter = await fixtures.createUser()
-      await fixtures.castHandheldVotes(voter.id, null, [
-        ...votes(20, () => ({ value: false })),
-        { value: true },
-      ])
+      await castVotes(voter.id, null, [...votes(20, () => ({ value: false })), { value: true }])
 
       expect(flagsOf(await analyzeVotePatterns(db, voter.id), 'ALL_DOWNVOTES')?.severity).toBe(
         'high',
@@ -686,7 +736,7 @@ describe('analysing voting patterns', () => {
 
     it('does not flag five votes or fewer', async () => {
       const voter = await fixtures.createUser()
-      await fixtures.castHandheldVotes(
+      await castVotes(
         voter.id,
         null,
         votes(5, () => ({ value: false })),
@@ -702,9 +752,9 @@ describe('analysing voting patterns', () => {
       { count: 31, severity: 'medium' },
       { count: 50, severity: 'medium' },
       { count: 51, severity: 'high' },
-    ] as const)('rates $count votes in a day as $severity', async (scenario) => {
+    ])('rates $count votes in a day as $severity', async (scenario) => {
       const voter = await fixtures.createUser()
-      await fixtures.castHandheldVotes(
+      await castVotes(
         voter.id,
         null,
         votes(scenario.count, (index) => ({ value: true, createdAt: minutesAgo(index * 25) })),
@@ -726,7 +776,7 @@ describe('analysing voting patterns', () => {
     const voter = await fixtures.createUser()
     const [target] = await authors(1)
     const start = Date.now() - 55 * 5_000
-    await fixtures.castHandheldVotes(
+    await castVotes(
       voter.id,
       target?.id ?? null,
       votes(55, (index) => ({ value: false, createdAt: new Date(start + index * 5_000) })),
@@ -746,7 +796,7 @@ describe('analysing voting patterns', () => {
     it('lists at most 20 authors', async () => {
       const voter = await fixtures.createUser()
       for (const author of await authors(25)) {
-        await fixtures.castHandheldVotes(voter.id, author.id, [{ value: false }])
+        await castVotes(voter.id, author.id, [{ value: false }])
       }
 
       expect((await analyzeVotePatterns(db, voter.id)).targetedAuthors).toHaveLength(20)
@@ -755,11 +805,8 @@ describe('analysing voting patterns', () => {
     it('orders authors by downvotes and gives each one’s share of all votes', async () => {
       const voter = await fixtures.createUser()
       const [liked, disliked] = await authors(2)
-      await fixtures.castHandheldVotes(voter.id, liked?.id ?? null, [
-        { value: true },
-        { value: true },
-      ])
-      await fixtures.castHandheldVotes(voter.id, disliked?.id ?? null, [{ value: false }])
+      await castVotes(voter.id, liked?.id ?? null, [{ value: true }, { value: true }])
+      await castVotes(voter.id, disliked?.id ?? null, [{ value: false }])
 
       const { targetedAuthors } = await analyzeVotePatterns(db, voter.id)
 
@@ -770,8 +817,8 @@ describe('analysing voting patterns', () => {
     it('leaves out reports without an author', async () => {
       const voter = await fixtures.createUser()
       const [author] = await authors(1)
-      await fixtures.castHandheldVotes(voter.id, null, [{ value: true }])
-      await fixtures.castHandheldVotes(voter.id, author?.id ?? null, [{ value: false }])
+      await castVotes(voter.id, null, [{ value: true }])
+      await castVotes(voter.id, author?.id ?? null, [{ value: false }])
 
       const result = await analyzeVotePatterns(db, voter.id)
 
