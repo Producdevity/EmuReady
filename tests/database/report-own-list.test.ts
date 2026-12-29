@@ -134,7 +134,11 @@ describe.each(kinds)('own $kind reports in the app', ({ caller, create, hardware
     }
     const input = { limit: 50, userId: author.id, authorId: author.id }
 
-    await expect(caller(moderator).mine(input)).resolves.toEqual({ items: [], nextCursor: null })
+    await expect(caller(moderator).mine(input)).resolves.toEqual({
+      items: [],
+      nextCursor: null,
+      total: 0,
+    })
     for (const status of Object.values(ApprovalStatus)) {
       expect((await caller(moderator).mine({ ...input, status })).items).toEqual([])
     }
@@ -192,6 +196,36 @@ describe.each(kinds)('own $kind reports in the app', ({ caller, create, hardware
     expect(pages.map((page) => page.length)).toEqual([2, 2, 2, 1])
     expect(pages.flat()).toEqual(newestFirst)
     expect(await readAll(author, 7)).toEqual([newestFirst])
+  })
+
+  it('pages oldest first when asked, and counts the reports on all pages', async () => {
+    const author = await fixtures.createUser()
+    const game = await fixtures.createGame()
+    const shared = new Date(Date.UTC(2026, 5, 1))
+    const sameDay = [
+      await create(game.id, { authorId: author.id, createdAt: shared }),
+      await create(game.id, { authorId: author.id, createdAt: shared }),
+    ]
+    const later = await create(game.id, {
+      authorId: author.id,
+      status: ApprovalStatus.PENDING,
+      createdAt: new Date(Date.UTC(2026, 5, 2)),
+    })
+    const oldestFirst = [...idsOf(sameDay).sort(), later.id]
+
+    const input = { limit: 1, sortDirection: 'asc' } as const
+    const ids: string[] = []
+    let cursor: string | undefined
+    for (let page = 0; page < oldestFirst.length; page += 1) {
+      const result = await caller(author).mine({ ...input, cursor })
+      expect(result.total).toBe(3)
+      ids.push(...idsOf(result.items))
+      cursor = result.nextCursor ?? undefined
+    }
+
+    expect(ids).toEqual(oldestFirst)
+    expect(cursor).toBeUndefined()
+    expect((await caller(author).mine({ status: ApprovalStatus.PENDING })).total).toBe(1)
   })
 
   it('keeps its place when a report is added between two pages', async () => {

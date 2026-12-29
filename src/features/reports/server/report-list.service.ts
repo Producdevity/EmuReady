@@ -14,6 +14,7 @@ import {
 } from '@/features/reports/server/report-list-where'
 import { type ListViewer } from '@/features/reports/server/report-visibility.policy'
 import { type ReportBlockGuard } from '@/features/reports/shared/report-blocks'
+import { type ListingType } from '@/schemas/common'
 import { type PrismaRepositoryClient } from '@/server/persistence/prisma.repository'
 import { VerifiedDeveloperRepository } from '@/server/repositories/verified-developers.repository'
 import {
@@ -23,8 +24,12 @@ import {
 } from '@/server/utils/pagination'
 import { andWhere } from '@/server/utils/user-block-filters'
 import { ApprovalStatus, type Prisma } from '@orm/client'
-import { ReportListRepository } from './report-list.repository'
-import { presentReports } from './report-view'
+import {
+  type HandheldPageQuery,
+  type PcPageQuery,
+  ReportListRepository,
+} from './report-list.repository'
+import { type PresentableReport, presentReports } from './report-view'
 import { ReportViewerStateRepository } from './report-viewer-state.repository'
 
 type ViewerFilterKeys = 'viewer' | 'showNsfw'
@@ -32,6 +37,11 @@ type ViewerFilterKeys = 'viewer' | 'showNsfw'
 interface PageInput extends ReportSort {
   page: number
   limit: number
+}
+
+interface ReportRecords<Report> {
+  records: Report[]
+  total: number
 }
 
 interface CursorInput {
@@ -62,69 +72,37 @@ export class ReportListService {
     private readonly blocks: Pick<ReportBlockGuard, 'hiddenUserIds'>,
   ) {}
 
-  async handheldPage(input: HandheldPageInput, viewer: ListViewer) {
-    const pagination = resolvePagination(input)
-    const result = await this.repository.handheldSummaries({
-      where: (await this.filtersFor(viewer)).handheld(input),
-      orderBy: handheldReportOrderBy(input),
-      ...pageQuery(pagination),
-    })
-    return {
-      listings: await presentReports(this.viewerState, 'handheld', result.records, viewer),
-      pagination: paginationResult(result.total, pagination),
-    }
+  handheldPage(input: HandheldPageInput, viewer: ListViewer) {
+    return this.handheldReports((query) => this.repository.handheldSummaries(query), input, viewer)
   }
 
-  async handheldPageWithNotes(input: HandheldPageInput, viewer: ListViewer) {
-    const pagination = resolvePagination(input)
-    const result = await this.repository.handheldSummariesWithNotes({
-      where: (await this.filtersFor(viewer)).handheld(input),
-      orderBy: handheldReportOrderBy(input),
-      ...pageQuery(pagination),
-    })
-    return {
-      listings: await presentReports(this.viewerState, 'handheld', result.records, viewer),
-      pagination: paginationResult(result.total, pagination),
-    }
+  handheldPageWithNotes(input: HandheldPageInput, viewer: ListViewer) {
+    return this.handheldReports(
+      (query) => this.repository.handheldSummariesWithNotes(query),
+      input,
+      viewer,
+    )
   }
 
-  async handheldDetailPage(input: HandheldPageInput, viewer: ListViewer) {
-    const pagination = resolvePagination(input)
-    const result = await this.repository.handheldDetails({
-      where: (await this.filtersFor(viewer)).handheld(input),
-      orderBy: handheldReportOrderBy(input),
-      ...pageQuery(pagination),
-    })
-    return {
-      listings: await presentReports(this.viewerState, 'handheld', result.records, viewer),
-      pagination: paginationResult(result.total, pagination),
-    }
+  handheldDetailPage(input: HandheldPageInput, viewer: ListViewer) {
+    return this.handheldReports((query) => this.repository.handheldDetails(query), input, viewer)
   }
 
   async pcPage(input: PcPageInput, viewer: ListViewer) {
-    const pagination = resolvePagination(input)
-    const result = await this.repository.pcSummaries({
-      where: (await this.filtersFor(viewer)).pc(input),
-      orderBy: pcReportOrderBy(input),
-      ...pageQuery(pagination),
-    })
-    return {
-      pcListings: await presentReports(this.viewerState, 'pc', result.records, viewer),
-      pagination: paginationResult(result.total, pagination),
-    }
+    const { listings, pagination } = await this.pcReports(
+      (query) => this.repository.pcSummaries(query),
+      input,
+      viewer,
+    )
+    return { pcListings: listings, pagination }
   }
 
-  async pcPageWithNotes(input: PcPageInput, viewer: ListViewer) {
-    const pagination = resolvePagination(input)
-    const result = await this.repository.pcSummariesWithNotes({
-      where: (await this.filtersFor(viewer)).pc(input),
-      orderBy: pcReportOrderBy(input),
-      ...pageQuery(pagination),
-    })
-    return {
-      pcListings: await presentReports(this.viewerState, 'pc', result.records, viewer),
-      pagination: paginationResult(result.total, pagination),
-    }
+  pcPageWithNotes(input: PcPageInput, viewer: ListViewer) {
+    return this.pcReports((query) => this.repository.pcSummariesWithNotes(query), input, viewer)
+  }
+
+  pcDetailPage(input: PcPageInput, viewer: ListViewer) {
+    return this.pcReports((query) => this.repository.pcDetails(query), input, viewer)
   }
 
   async handheldCards(input: HandheldListFilters & CursorInput, viewer: ListViewer) {
@@ -184,6 +162,46 @@ export class ReportListService {
         handheldReportListWhere({ ...filters, ...visibility }, hiddenUserIds),
       pc: (filters: PcListFilters) =>
         pcReportListWhere({ ...filters, ...visibility }, hiddenUserIds),
+    }
+  }
+
+  private async handheldReports<Report extends PresentableReport>(
+    read: (query: HandheldPageQuery) => Promise<ReportRecords<Report>>,
+    input: HandheldPageInput,
+    viewer: ListViewer,
+  ) {
+    const pagination = resolvePagination(input)
+    const result = await read({
+      where: (await this.filtersFor(viewer)).handheld(input),
+      orderBy: handheldReportOrderBy(input),
+      ...pageQuery(pagination),
+    })
+    return this.present('handheld', result, pagination, viewer)
+  }
+
+  private async pcReports<Report extends PresentableReport>(
+    read: (query: PcPageQuery) => Promise<ReportRecords<Report>>,
+    input: PcPageInput,
+    viewer: ListViewer,
+  ) {
+    const pagination = resolvePagination(input)
+    const result = await read({
+      where: (await this.filtersFor(viewer)).pc(input),
+      orderBy: pcReportOrderBy(input),
+      ...pageQuery(pagination),
+    })
+    return this.present('pc', result, pagination, viewer)
+  }
+
+  private async present<Report extends PresentableReport>(
+    reportType: ListingType,
+    { records, total }: ReportRecords<Report>,
+    pagination: ResolvedPagination,
+    viewer: ListViewer,
+  ) {
+    return {
+      listings: await presentReports(this.viewerState, reportType, records, viewer),
+      pagination: paginationResult(total, pagination),
     }
   }
 
