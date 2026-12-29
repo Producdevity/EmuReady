@@ -601,6 +601,7 @@
   { "brand": "Intel", "model": "Pentium D 950" },
   { "brand": "Intel", "model": "Pentium D 960" },
   { "brand": "Intel", "model": "Xeon E5-1660 v3" },
+  { "brand": "Intel", "model": "Xeon E5-2640 v3" },
   { "brand": "Qualcomm", "model": "Snapdragon X Elite X1E-00-1DE" },
   { "brand": "Qualcomm", "model": "Snapdragon X Elite X1E-78-100" },
   { "brand": "Qualcomm", "model": "Snapdragon X Elite X1E-80-100" },
