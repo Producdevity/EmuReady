@@ -350,7 +350,7 @@ Send a `User-Agent` that starts with your app's name and version, such as `MyApp
 #### 46. **get**
 - **Method**: GET OR POST
 - **Path**: `/listings.get`
-- **Description**: get - listings
+- **Description**: Get approved Handheld reports with optional filters and order.
 - **Tags**: listings
 - **Request Body (POST)**: `{"json": …}`, required
 - **Content-Type**: application/json
@@ -423,7 +423,7 @@ Send a `User-Agent` that starts with your app's name and version, such as `MyApp
 #### 56. **get**
 - **Method**: GET OR POST
 - **Path**: `/pcListings.get`
-- **Description**: Get approved PC reports, newest first, with optional filters.
+- **Description**: Get approved PC reports with optional filters and order.
 - **Tags**: pcListings
 - **Request Body (POST)**: `{"json": …}`, required
 - **Content-Type**: application/json
@@ -671,7 +671,7 @@ Send a `User-Agent` that starts with your app's name and version, such as `MyApp
 #### 7. **mine**
 - **Method**: GET
 - **Path**: `/listings.mine`
-- **Description**: Get a page of the signed-in user's own Handheld reports in every status, newest first. Pass the returned nextCursor to read the next page.
+- **Description**: Get a page of the signed-in user's own Handheld reports in every status, by date. Pass the returned nextCursor with the same sortDirection to read the next page.
 - **Tags**: listings
 
 - **Authentication**: Bearer token required
@@ -810,7 +810,7 @@ Send a `User-Agent` that starts with your app's name and version, such as `MyApp
 #### 23. **mine**
 - **Method**: GET
 - **Path**: `/pcListings.mine`
-- **Description**: Get a page of the signed-in user's own PC reports in every status, newest first. Pass the returned nextCursor to read the next page.
+- **Description**: Get a page of the signed-in user's own PC reports in every status, by date. Pass the returned nextCursor with the same sortDirection to read the next page.
 - **Tags**: pcListings
 
 - **Authentication**: Bearer token required

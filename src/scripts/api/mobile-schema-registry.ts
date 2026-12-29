@@ -10,12 +10,13 @@ import * as reportApprovalSchemas from '@/features/reports/approval/shared/repor
 import * as reportReviewSchemas from '@/features/reports/approval/shared/report-review.schemas'
 import * as reportCommentSchemas from '@/features/reports/comments/shared/report-comment.schemas'
 import * as reportConfigSchemas from '@/features/reports/config/shared/report-config.schemas'
+import * as reportCreateSchemas from '@/features/reports/create/shared/report-create.schemas'
 import * as developerVerificationSchemas from '@/features/reports/developer-verification/shared/developer-verification.schemas'
 import * as reportFlagSchemas from '@/features/reports/flag/shared/report-flag.schemas'
 import * as gameReportsSchemas from '@/features/reports/game-reports/shared/game-reports.schemas'
 import * as browseGamesSchemas from '@/features/reports/games/shared/browse-games.schemas'
 import * as reportHistorySchemas from '@/features/reports/history/shared/history.schemas'
-import * as pcReportsSchemas from '@/features/reports/list/shared/pc-reports.schemas'
+import * as mobileReportQuerySchemas from '@/features/reports/list/shared/mobile-report-query.schemas'
 import * as reportFilterCountsSchemas from '@/features/reports/list/shared/report-filter-counts.schemas'
 import * as reportListSchemas from '@/features/reports/list/shared/report-list.schemas'
 import * as reportSchemas from '@/features/reports/shared/report.schemas'
@@ -62,12 +63,13 @@ const schemaModules: Record<string, Record<string, unknown>> = {
   '@/features/reports/approval/shared/report-review.schemas': reportReviewSchemas,
   '@/features/reports/comments/shared/report-comment.schemas': reportCommentSchemas,
   '@/features/reports/config/shared/report-config.schemas': reportConfigSchemas,
+  '@/features/reports/create/shared/report-create.schemas': reportCreateSchemas,
   '@/features/reports/developer-verification/shared/developer-verification.schemas':
     developerVerificationSchemas,
   '@/features/reports/flag/shared/report-flag.schemas': reportFlagSchemas,
   '@/features/reports/game-reports/shared/game-reports.schemas': gameReportsSchemas,
   '@/features/reports/history/shared/history.schemas': reportHistorySchemas,
-  '@/features/reports/list/shared/pc-reports.schemas': pcReportsSchemas,
+  '@/features/reports/list/shared/mobile-report-query.schemas': mobileReportQuerySchemas,
   '@/features/reports/list/shared/report-filter-counts.schemas': reportFilterCountsSchemas,
   '@/features/reports/list/shared/report-list.schemas': reportListSchemas,
   '@/features/reports/shared/report.schemas': reportSchemas,

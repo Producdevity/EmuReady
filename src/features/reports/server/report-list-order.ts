@@ -18,12 +18,17 @@ function byDate(direction: Direction): SharedOrder[] {
   return [{ createdAt: direction }, { id: direction }]
 }
 
-/** The reports that follow `position` in the default order, newest first. */
-export function reportsAfterWhere(position: ReportPosition) {
+/** The reports that follow `position` when ordered by date. */
+export function reportsAfterWhere(
+  position: ReportPosition,
+  direction: Direction = Prisma.SortOrder.desc,
+) {
+  const beyond = <Value>(value: Value) =>
+    direction === Prisma.SortOrder.desc ? { lt: value } : { gt: value }
   return {
     OR: [
-      { createdAt: { lt: position.createdAt } },
-      { createdAt: position.createdAt, id: { lt: position.id } },
+      { createdAt: beyond(position.createdAt) },
+      { createdAt: position.createdAt, id: beyond(position.id) },
     ],
   } satisfies Prisma.ListingWhereInput & Prisma.PcListingWhereInput
 }

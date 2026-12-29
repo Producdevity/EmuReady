@@ -2,7 +2,7 @@ import { z } from 'zod'
 import { JsonValueSchema, SignedInt32Schema } from '@/schemas/common'
 import { PcOs } from '@orm'
 
-export const ReportAnswersSchema = z.array(
+const ReportAnswersSchema = z.array(
   z.object({ customFieldDefinitionId: z.uuid(), value: JsonValueSchema.optional() }),
 )
 

@@ -55,7 +55,7 @@ describe('generated mobile numeric input contracts', () => {
 
   it.each([
     { name: 'GetGamesSchema', maxLimit: 50 },
-    { name: 'GetListingsSchema', maxLimit: 50 },
+    { name: 'GetMobileHandheldReportsSchema', maxLimit: 50 },
     { name: 'GetMobilePcReportsSchema', maxLimit: 50 },
     { name: 'GetNotificationsSchema', maxLimit: 50 },
   ])('documents nullable integer pages and bounded integer limits for $name', (schema) => {
@@ -211,7 +211,7 @@ describe('generated report integer input contracts', () => {
     .parse(JSON.parse(readFileSync(file, 'utf8'))).components.schemas
 
   it('documents bounded integer performance filters while retaining string inputs', () => {
-    expect(schemas.GetListingsSchema).toMatchObject({
+    expect(schemas.GetMobileHandheldReportsSchema).toMatchObject({
       properties: {
         performanceIds: {
           type: 'array',
@@ -227,9 +227,9 @@ describe('generated report integer input contracts', () => {
   })
 
   it.each([
-    'CreateListingSchema',
+    'CreateHandheldReportSchema',
     'UpdateListingSchema',
-    'CreatePcListingSchema',
+    'CreatePcReportSchema',
     'UpdatePcListingSchema',
   ])('documents persisted performance ID bounds for %s', (name) => {
     expect(schemas[name]).toMatchObject({
@@ -246,7 +246,7 @@ describe('generated report integer input contracts', () => {
     })
   })
 
-  it.each(['CreatePcListingSchema', 'UpdatePcListingSchema'])(
+  it.each(['CreatePcReportSchema', 'UpdatePcListingSchema'])(
     'documents inclusive memory bounds for %s without an invalid numeric exclusive bound',
     (name) => {
       const schema = z
