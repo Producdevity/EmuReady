@@ -85,7 +85,7 @@ export function MultiSelect<TOption extends SelectOption>(props: Props<TOption>)
               canClear={canClear}
               disabled={props.disabled}
               onBlur={picker.isOpen ? undefined : props.onBlur}
-              onOpenWithKey={picker.openWithKey}
+              {...picker.triggerProps}
               aria-required={props['aria-required']}
               aria-invalid={props['aria-invalid']}
               aria-describedby={props['aria-describedby']}

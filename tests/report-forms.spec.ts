@@ -13,7 +13,7 @@ import {
   createPendingPcListingFixture,
   fillAllRequiredCustomFields,
 } from './helpers/data-factory'
-import { chooseOption, getPicker, openPicker } from './helpers/pickers'
+import { chooseOption, getPicker, openPicker, pickChoice } from './helpers/pickers'
 import type { Page, Request, Route } from '@playwright/test'
 
 const DRIVER_FIELD_ID = '00000000-0000-4000-a000-000000000101'
@@ -204,7 +204,7 @@ async function fillReport(page: Page, kind: Kind) {
 
 async function answerSettings(page: Page) {
   await page.getByRole('textbox', { name: /^Driver Version/ }).fill('v1.0.0')
-  await page.getByRole('combobox', { name: /^Graphics Setting/ }).selectOption('high')
+  await pickChoice(page, /^Graphics Setting/, 'High')
 }
 
 const EditFormResult = z.object({
@@ -280,7 +280,7 @@ for (const kind of KINDS) {
       await mockSettings(page, [[DRIVER_FIELD, GRAPHICS_FIELD]])
       const requests = await mockCreate(page, kind, (route) => route.abort())
       await fillReport(page, kind)
-      await expect(page.getByRole('combobox', { name: /^Graphics Setting/ })).toHaveValue('')
+      await expect(getPicker(page, /^Graphics Setting/)).toHaveAttribute('data-placeholder')
       await submitButton(page).click()
 
       await expect(errorSummary(page).getByRole('button')).toHaveText([

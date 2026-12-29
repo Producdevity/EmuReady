@@ -55,7 +55,7 @@ export function DeleteReportDialog(props: Props) {
             onChange={setReason}
             placeholder="Choose a reason"
             aria-describedby={props.isAuthorNotified ? reasonHintId : undefined}
-            required
+            aria-required
           />
           {props.isAuthorNotified && (
             <p id={reasonHintId} className="mt-2 text-sm text-soft">

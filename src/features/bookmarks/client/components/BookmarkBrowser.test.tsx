@@ -1,6 +1,7 @@
 import { fireEvent, render, screen, waitFor } from '@testing-library/react'
 import { beforeEach, describe, expect, it, vi } from 'vitest'
 import { useBookmarkBrowser } from '@/features/bookmarks/client/hooks/useBookmarkBrowser'
+import { pickChoice } from '@/test/choices'
 import { type RouterInput } from '@/types/trpc'
 import { BookmarkBrowser } from './BookmarkBrowser'
 import type * as BulkBookmarkStatuses from '@/features/bookmarks/client/hooks/useBulkBookmarkStatuses'
@@ -64,7 +65,7 @@ describe('bookmark filter controls', () => {
     fireEvent.click(screen.getByRole('combobox', { name: 'System' }))
     fireEvent.click(screen.getByRole('option', { name: 'Nintendo Switch 2' }))
     fireEvent.click(screen.getByRole('button', { name: 'Done' }))
-    fireEvent.change(screen.getByLabelText('Sort by'), { target: { value: 'title' } })
+    pickChoice(screen.getByLabelText('Sort by'), 'Title')
     fireEvent.click(screen.getByRole('button', { name: 'Sort ascending' }))
     expect(mocks.handheld).toHaveBeenLastCalledWith(
       expect.objectContaining({

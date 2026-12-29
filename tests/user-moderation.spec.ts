@@ -1,6 +1,6 @@
 import { randomUUID } from 'node:crypto'
 import { test, expect } from './fixtures'
-import { chooseOption, getPicker } from './helpers/pickers'
+import { chooseOption, getPicker, pickChoice } from './helpers/pickers'
 import { resetUserBanActionTarget } from './helpers/user-ban-fixtures'
 import { USER_BAN_ACTION_TARGET, USER_BAN_TABLE_FIXTURE } from '../prisma/seed-data/userModeration'
 import type { Page } from '@playwright/test'
@@ -61,13 +61,12 @@ test.describe('Admin bans', () => {
 
   test('filters by status', async ({ page }) => {
     await openBans(page)
-    const status = page.getByRole('combobox', { name: 'Status' })
     const row = getBanRow(page, USER_BAN_TABLE_FIXTURE.reason)
     await getSearch(page).fill(USER_BAN_TABLE_FIXTURE.name)
 
-    await status.selectOption({ label: 'Lifted' })
+    await pickChoice(page, 'Status', 'Lifted')
     await expect(row).toBeVisible()
-    await status.selectOption({ label: 'Active' })
+    await pickChoice(page, 'Status', 'Active')
     await expect(row).toHaveCount(0)
   })
 

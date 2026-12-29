@@ -6,7 +6,6 @@ function Form() {
   return (
     <form ref={preventFieldEnterSubmit}>
       <input aria-label="Title" />
-      <select aria-label="Performance" />
       <textarea aria-label="Notes" />
       <button type="submit">Send</button>
     </form>
@@ -21,9 +20,9 @@ function pressEnter(name: string) {
 }
 
 describe('preventFieldEnterSubmit', () => {
-  it.each(['Title', 'Performance'])('does not send the form from %s', (name) => {
+  it('does not send the form from a field', () => {
     render(<Form />)
-    expect(pressEnter(name).defaultPrevented).toBe(true)
+    expect(pressEnter('Title').defaultPrevented).toBe(true)
   })
 
   it('keeps Enter for new lines', () => {

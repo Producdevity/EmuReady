@@ -1,5 +1,6 @@
-import { fireEvent, render, screen, within } from '@testing-library/react'
+import { render, screen, within } from '@testing-library/react'
 import { expect, it, vi } from 'vitest'
+import { pickChoice } from '@/test/choices'
 import { LegalPage } from './LegalPage'
 
 const push = vi.hoisted(() => vi.fn())
@@ -22,6 +23,6 @@ it('leads from the contents to every section', () => {
   expect(hrefs).toEqual(['#user-accounts', '#children-s-privacy'])
   for (const href of hrefs) expect(container.querySelector(String(href))).toBeInTheDocument()
 
-  fireEvent.change(contents.getByRole('combobox'), { target: { value: '#children-s-privacy' } })
+  pickChoice(contents.getByRole('combobox'), "2. Children's Privacy")
   expect(push).toHaveBeenCalledExactlyOnceWith('#children-s-privacy')
 })

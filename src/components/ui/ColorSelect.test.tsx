@@ -1,8 +1,8 @@
-import { render, screen, within } from '@testing-library/react'
-import userEvent from '@testing-library/user-event'
+import { fireEvent, render, screen } from '@testing-library/react'
 import { beforeEach, expect, it } from 'vitest'
 import ThemeProvider from '@/components/ThemeProvider'
 import storageKeys from '@/data/storageKeys'
+import { pickChoice } from '@/test/choices'
 import { ColorSelect } from './ColorSelect'
 
 beforeEach(() => {
@@ -19,18 +19,17 @@ function mount() {
   return screen.getByRole('combobox', { name: 'Colors' })
 }
 
-it('follows the system until a color set is chosen', async () => {
+it('follows the system until a color set is chosen', () => {
   const field = mount()
-  expect(field).toHaveValue('system')
-  expect(
-    within(field)
-      .getAllByRole('option')
-      .map((option) => option.textContent),
-  ).toEqual(expect.arrayContaining(['System', 'Porcelain', 'Graphite', 'Sky', 'Blush']))
+  expect(field).toHaveTextContent('System')
+  fireEvent.click(field)
+  expect(screen.getAllByRole('option').map((option) => option.textContent)).toEqual(
+    expect.arrayContaining(['System', 'Porcelain', 'Graphite', 'Sky', 'Blush']),
+  )
 
-  await userEvent.selectOptions(field, 'Sky')
+  fireEvent.click(screen.getByRole('option', { name: 'Sky' }))
   expect(document.documentElement).toHaveClass('sky')
-  await userEvent.selectOptions(field, 'Graphite')
+  pickChoice(field, 'Graphite')
   expect(document.documentElement).toHaveClass('dark')
   expect(document.documentElement).not.toHaveClass('sky')
   expect(localStorage.getItem(storageKeys.theme)).toBe('dark')
@@ -38,6 +37,6 @@ it('follows the system until a color set is chosen', async () => {
 
 it('keeps the choice of an earlier visit', () => {
   localStorage.setItem(storageKeys.theme, 'blush')
-  expect(mount()).toHaveValue('blush')
+  expect(mount()).toHaveTextContent('Blush')
   expect(document.documentElement).toHaveClass('blush')
 })

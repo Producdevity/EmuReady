@@ -7,6 +7,7 @@ import AdminPermissionLogsClientPage from '@/app/admin/permission-logs/AdminPerm
 import AdminTrustLogsClientPage from '@/app/admin/trust-logs/AdminTrustLogsClientPage'
 import { ConfirmDialogProvider } from '@/components/ui'
 import { createApiWrapper } from '@/test/api'
+import { pickChoice } from '@/test/choices'
 import { AuditAction, AuditEntityType, PermissionActionType, Role } from '@orm'
 
 vi.mock('@/lib/toast', () => ({ default: { error: vi.fn(), success: vi.fn() } }))
@@ -105,10 +106,7 @@ it('sends whole days as moments the server accepts', async () => {
 
 it('sorts the log by who did it', async () => {
   show(<AdminAuditLogsClientPage />)
-  await userEvent.selectOptions(
-    await screen.findByRole('combobox', { name: 'Sort' }),
-    'By who did it',
-  )
+  pickChoice(await screen.findByRole('combobox', { name: 'Sort' }), 'By who did it')
   expect(auditLogs).toHaveBeenLastCalledWith(
     expect.objectContaining({ sortField: 'actorId', sortDirection: 'asc' }),
   )

@@ -3,6 +3,7 @@ import userEvent from '@testing-library/user-event'
 import { type ComponentProps } from 'react'
 import { beforeEach, expect, it, vi } from 'vitest'
 import { createApiWrapper } from '@/test/api'
+import { pickChoice } from '@/test/choices'
 import { FlagReportDialog } from './FlagReportDialog'
 
 vi.mock('@/lib/toast', () => ({ default: { success: vi.fn() } }))
@@ -44,10 +45,7 @@ it.each([
   ['pc', flagPc],
 ] as const)('flags a %s report with a reason and details', async (reportType, flag) => {
   const { onSuccess, user } = mount({ reportType })
-  await user.selectOptions(
-    screen.getByRole('combobox', { name: /Reason/ }),
-    'Misleading or false information',
-  )
+  pickChoice(screen.getByRole('combobox', { name: /Reason/ }), 'Misleading or false information')
   await user.type(screen.getByRole('textbox', { name: /Additional details/ }), ' Wrong device ')
   await user.click(submit())
 
@@ -61,7 +59,7 @@ it.each([
 
 it('needs details for "Other"', async () => {
   const { user } = mount()
-  await user.selectOptions(screen.getByRole('combobox', { name: /Reason/ }), 'OTHER')
+  pickChoice(screen.getByRole('combobox', { name: /Reason/ }), 'Other (please specify)')
   await user.type(screen.getByRole('textbox', { name: /Additional details/ }), '   ')
   await user.click(submit())
   const details = screen.getByRole('textbox', { name: 'Additional details (required)' })

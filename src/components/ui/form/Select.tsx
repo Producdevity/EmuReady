@@ -1,24 +1,14 @@
-import { ChevronDown } from 'lucide-react'
-import { type ChangeEvent, type ComponentProps, type ReactNode, useId } from 'react'
+import { type ComponentProps, type ReactNode, useId } from 'react'
 import { cn } from '@/lib/utils'
-import { FieldShell, type FieldSize, getFieldControlClassName } from './FieldShell'
+import { type SelectChoice } from './combobox/ChoiceList'
+import { ChoicePicker } from './combobox/ChoicePicker'
+import { PickerTrigger } from './combobox/PickerField'
 
-export interface SelectChoice<TValue extends string = string> {
-  value: TValue
-  label: string
-}
+export type { SelectChoice } from './combobox/ChoiceList'
 
 interface Props<TValue extends string> extends Pick<
-  ComponentProps<'select'>,
-  | 'id'
-  | 'name'
-  | 'disabled'
-  | 'required'
-  | 'onBlur'
-  | 'ref'
-  | 'aria-describedby'
-  | 'aria-invalid'
-  | 'aria-required'
+  ComponentProps<'button'>,
+  'id' | 'disabled' | 'ref' | 'aria-describedby' | 'aria-invalid' | 'aria-required'
 > {
   label: string
   /** Keeps the label for screen readers only. */
@@ -26,9 +16,10 @@ interface Props<TValue extends string> extends Pick<
   options: readonly SelectChoice<TValue>[]
   value: NoInfer<TValue> | '' | null | undefined
   onChange: (value: TValue) => void
+  onBlur?: () => void
   /** Shown while nothing is chosen. It can't be chosen: add an option for "All" or "None". */
   placeholder?: string
-  size?: FieldSize
+  size?: 'sm' | 'md'
   leftIcon?: ReactNode
   className?: string
 }
@@ -41,58 +32,40 @@ export function Select<TValue extends string>(props: Props<TValue>) {
     options,
     value,
     onChange,
+    onBlur,
     placeholder,
     size,
-    leftIcon,
     className,
-    ...selectProps
+    ...buttonProps
   } = props
 
   const generatedId = useId()
-  const id = selectProps.id ?? generatedId
-
-  const isUnknownValue = Boolean(value) && !options.some((option) => option.value === value)
-
-  function handleChange(event: ChangeEvent<HTMLSelectElement>) {
-    const option = options.find((candidate) => candidate.value === event.target.value)
-    if (option) onChange(option.value)
-  }
+  const id = buttonProps.id ?? generatedId
+  const selected = options.find((option) => option.value === value)
 
   const field = (
-    <FieldShell
-      leftIcon={leftIcon}
-      rightIcon={<ChevronDown className="size-4" />}
-      className={className}
-    >
-      <select
-        {...selectProps}
-        id={id}
-        aria-label={hideLabel ? label : undefined}
-        value={value ?? ''}
-        onChange={handleChange}
-        className={cn(
-          getFieldControlClassName({ size, hasLeftIcon: Boolean(leftIcon), hasRightIcon: true }),
-          'cursor-pointer appearance-none truncate [&>option]:bg-surface [&>option]:text-ink',
-        )}
-      >
-        {placeholder !== undefined && (
-          <option value="" disabled hidden>
-            {placeholder}
-          </option>
-        )}
-        {/* Without this, the browser would show the first option as if it was chosen. */}
-        {isUnknownValue && (
-          <option value={value ?? ''} disabled hidden>
-            Unavailable
-          </option>
-        )}
-        {options.map((option) => (
-          <option key={option.value} value={option.value}>
-            {option.label}
-          </option>
-        ))}
-      </select>
-    </FieldShell>
+    <ChoicePicker
+      label={label}
+      options={options}
+      value={value}
+      onChange={onChange}
+      onClose={onBlur}
+      renderTrigger={(trigger) => (
+        <PickerTrigger
+          {...buttonProps}
+          {...trigger}
+          id={id}
+          aria-label={hideLabel ? label : undefined}
+          text={selected?.label ?? null}
+          placeholder={value ? 'Unavailable' : (placeholder ?? '')}
+          className={cn(
+            size === 'sm' &&
+              'min-h-10 text-[0.9375rem] pointer-coarse:min-h-11 pointer-coarse:text-base',
+            className,
+          )}
+        />
+      )}
+    />
   )
 
   if (hideLabel) return field

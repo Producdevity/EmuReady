@@ -1,4 +1,5 @@
 import { test, expect } from './fixtures'
+import { pickChoice } from './helpers/pickers'
 
 test.describe('Admin field templates', () => {
   test.beforeEach(async ({ page }) => {
@@ -32,7 +33,7 @@ test.describe('Admin field templates', () => {
         'true',
       )
       await form.getByRole('textbox', { name: 'Label' }).fill('Resolution')
-      await form.getByRole('combobox', { name: 'Type' }).selectOption({ label: 'Range' })
+      await pickChoice(page, 'Type', 'Range')
       await expect(form.getByRole('spinbutton', { name: 'Lowest' })).toBeVisible()
       await expect(form.getByRole('button', { name: /^Resolution/ })).toBeVisible()
     })

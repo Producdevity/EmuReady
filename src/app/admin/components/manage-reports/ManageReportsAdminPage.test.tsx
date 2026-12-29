@@ -1,4 +1,4 @@
-import { render, screen, waitFor, within } from '@testing-library/react'
+import { fireEvent, render, screen, waitFor, within } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
 import { beforeEach, describe, expect, it, vi } from 'vitest'
 import AdminListingsClientPage from '@/app/admin/listings/AdminListingsClientPage'
@@ -7,6 +7,7 @@ import { ConfirmDialogProvider } from '@/components/ui'
 import { type ReportDeletion } from '@/features/reports/shared/report-deletion.schemas'
 import toast from '@/lib/toast'
 import { createApiWrapper } from '@/test/api'
+import { pickChoice } from '@/test/choices'
 import { PERMISSIONS } from '@/utils/permission-system'
 import { ApprovalStatus, PcOs, ReportDeletionReason } from '@orm'
 
@@ -145,7 +146,7 @@ describe.each(kinds)('$kind report management', (kind) => {
     expect(within(dialog).getByText('Test Game')).toBeInTheDocument()
     expect(within(dialog).getByText(/The author gets a notification/)).toBeInTheDocument()
     expect(within(dialog).getByRole('button', { name: 'Delete' })).toBeDisabled()
-    await user.selectOptions(within(dialog).getByLabelText('Reason'), 'Duplicate')
+    pickChoice(within(dialog).getByLabelText('Reason'), 'Duplicate')
     if (note) await user.type(within(dialog).getByLabelText('Private note (optional)'), note)
     await user.click(within(dialog).getByRole('button', { name: 'Delete' }))
   }
@@ -238,10 +239,9 @@ describe.each(kinds)('$kind report management', (kind) => {
     })
 
     it('lists them under the Deleted filter, newest first', async () => {
-      const user = userEvent.setup()
       renderPage()
-      await screen.findByRole('option', { name: 'Deleted' })
-      await user.selectOptions(screen.getByLabelText('Status'), 'Deleted')
+      await screen.findByText('Test Game')
+      pickChoice(screen.getByLabelText('Status'), 'Deleted')
 
       await waitFor(() =>
         expect(list).toHaveBeenLastCalledWith(
@@ -269,7 +269,9 @@ describe.each(kinds)('$kind report management', (kind) => {
     it('hides the filter from staff who cannot restore', async () => {
       renderPage([PERMISSIONS.EDIT_ANY_LISTING])
       await screen.findByText('Test Game')
+      fireEvent.click(screen.getByLabelText('Status'))
 
+      expect(screen.getAllByRole('option')).not.toHaveLength(0)
       expect(screen.queryByRole('option', { name: 'Deleted' })).not.toBeInTheDocument()
     })
 

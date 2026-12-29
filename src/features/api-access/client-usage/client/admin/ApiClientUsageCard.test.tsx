@@ -1,5 +1,6 @@
 import { fireEvent, render, screen } from '@testing-library/react'
 import { beforeEach, describe, expect, it, vi } from 'vitest'
+import { pickChoice } from '@/test/choices'
 import { ApiClientUsageCard } from './ApiClientUsageCard'
 
 const mocks = vi.hoisted(() => ({
@@ -149,9 +150,7 @@ describe('ApiClientUsageCard', () => {
     expect(mocks.clients).toHaveBeenLastCalledWith({ period: 90, limit: 100 }, expect.anything())
     expect(screen.getByText(/^API calls in the last 90 days/)).toBeVisible()
 
-    fireEvent.change(screen.getByRole('combobox', { name: 'Period' }), {
-      target: { value: '365' },
-    })
+    pickChoice(screen.getByRole('combobox', { name: 'Period' }), '365 days')
     expect(mocks.changeParams).toHaveBeenCalledOnce()
     const next = new URLSearchParams(mocks.params)
     mocks.changeParams.mock.calls[0][0](next)

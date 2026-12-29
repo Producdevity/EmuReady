@@ -86,7 +86,7 @@ export function Autocomplete<TOption extends SelectOption>(props: Props<TOption>
               className={props.triggerClassName}
               disabled={props.disabled}
               onBlur={picker.isOpen ? undefined : props.onBlur}
-              onOpenWithKey={picker.openWithKey}
+              {...picker.triggerProps}
               aria-label={props['aria-label']}
               aria-required={props['aria-required']}
               aria-invalid={props['aria-invalid']}

@@ -1,5 +1,5 @@
 import { CatalogRail, type RailItem } from '@/components/catalog/CatalogRail'
-import { FilterSelect, SegmentedControl } from '@/components/ui'
+import { SegmentedControl } from '@/components/ui'
 import {
   BY_NAME_VIEW,
   type DeviceListAddress,
@@ -7,6 +7,7 @@ import {
 import { type UrlParams } from '@/hooks/useUrlParams'
 import { type RouterOutput } from '@/types/trpc'
 import { setUrlParam } from '@/utils/url-params'
+import { DeviceGroupPicker } from './DeviceGroupPicker'
 
 const GROUPINGS = [
   { value: 'brand', label: 'Brands' },
@@ -83,12 +84,12 @@ export function DeviceGroups(props: Props) {
         onPick={choose}
         className="max-desk:hidden"
       />
-      <FilterSelect
+      <DeviceGroupPicker
         label={label}
-        options={items.map((item) => ({ value: item.id, label: item.label }))}
-        value={activeId ?? MOST_REPORTED}
-        onChange={choose}
-        className="w-full desk:hidden"
+        items={items}
+        activeId={activeId ?? MOST_REPORTED}
+        onPick={choose}
+        className="desk:hidden"
       />
     </div>
   )

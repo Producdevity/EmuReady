@@ -4,6 +4,7 @@ import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import { ConfirmDialogProvider } from '@/components/ui'
 import { CHAR_LIMITS } from '@/data/constants'
 import { createApiWrapper } from '@/test/api'
+import { pickChoice } from '@/test/choices'
 import { Role } from '@orm'
 import { ReportCommentThread } from './ReportCommentThread'
 import type { ReactNode } from 'react'
@@ -157,7 +158,7 @@ describe.each(kinds)('$reportType report comments', (kind) => {
     await user.click(await screen.findByRole('button', { name: 'Show more comments' }))
     await screen.findByText('Comment number 25')
 
-    await user.selectOptions(screen.getByRole('combobox', { name: 'Sort comments' }), 'Oldest')
+    pickChoice(screen.getByRole('combobox', { name: 'Sort comments' }), 'Oldest')
 
     await waitFor(() =>
       expect(thread).toHaveBeenLastCalledWith(

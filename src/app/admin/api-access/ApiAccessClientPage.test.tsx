@@ -3,6 +3,7 @@ import userEvent from '@testing-library/user-event'
 import { beforeEach, expect, it, vi } from 'vitest'
 import { ConfirmDialogProvider } from '@/components/ui'
 import { createApiWrapper } from '@/test/api'
+import { pickChoice } from '@/test/choices'
 import { Role } from '@orm'
 import ApiAccessClientPage from './ApiAccessClientPage'
 
@@ -103,7 +104,7 @@ it('tells system keys apart and filters by them', async () => {
   await showPage(Role.SUPER_ADMIN)
   expect(screen.getByText(/^System key, Kofi/)).toBeInTheDocument()
 
-  await userEvent.selectOptions(screen.getByRole('combobox', { name: 'Kind' }), 'System keys')
+  pickChoice(screen.getByRole('combobox', { name: 'Kind' }), 'System keys')
   await waitFor(() =>
     expect(recordList).toHaveBeenLastCalledWith(expect.objectContaining({ isSystemKey: true })),
   )

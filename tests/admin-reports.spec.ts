@@ -8,6 +8,7 @@ import {
   openFlags,
 } from './helpers/admin-reports'
 import { createPcReport, createReport, withContext } from './helpers/data-factory'
+import { pickChoice } from './helpers/pickers'
 import { expectEveryRowToMatch } from './helpers/rows'
 
 test.describe('Flagged reports', () => {
@@ -32,14 +33,13 @@ test.describe('Flagged reports', () => {
 
   test('filters by status', async ({ page }) => {
     await openFlags(page)
-    const status = page.getByRole('combobox', { name: 'Status' })
     const rows = getFlagRows(page)
 
-    await status.selectOption({ label: 'Resolved' })
+    await pickChoice(page, 'Status', 'Resolved')
     await expect(rows.first().or(page.getByText('No flags found'))).toBeVisible()
     await expect(rows.filter({ hasText: 'Pending' })).toHaveCount(0)
 
-    await status.selectOption({ label: 'Pending' })
+    await pickChoice(page, 'Status', 'Pending')
     await expectEveryRowToMatch(rows, /Pending/)
   })
 

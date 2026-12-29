@@ -3,6 +3,7 @@ import userEvent from '@testing-library/user-event'
 import { beforeEach, describe, expect, it, vi } from 'vitest'
 import { ConfirmDialogProvider } from '@/components/ui'
 import { createApiWrapper } from '@/test/api'
+import { pickChoice } from '@/test/choices'
 import { type RouterOutput } from '@/types/trpc'
 import { CustomFieldType, Role } from '@orm'
 import CustomFieldTemplatesClientPage from './CustomFieldTemplatesClientPage'
@@ -225,10 +226,10 @@ describe('template form', () => {
       ]),
     ])
     await openSetting(/^Accuracy/)
-    expect(screen.getByLabelText('Default')).toHaveValue('quality')
+    expect(screen.getByLabelText('Default')).toHaveTextContent('Quality')
     if (operation === 'change') type('Value 1', 'balanced')
     else await user.click(screen.getByRole('button', { name: 'Remove Quality' }))
-    expect(screen.getByLabelText('Default')).toHaveValue('')
+    expect(screen.getByLabelText('Default')).not.toHaveTextContent('Quality')
   })
 
   it('adds a template with a range that ends at zero', async () => {
@@ -238,7 +239,7 @@ describe('template form', () => {
     type('Name', 'Cycles')
     await user.click(within(form).getByRole('button', { name: 'Add setting' }))
     type('Label', 'CPU cycles')
-    fireEvent.change(screen.getByLabelText('Type'), { target: { value: CustomFieldType.RANGE } })
+    pickChoice(screen.getByLabelText('Type'), 'Range')
     type('Lowest', '-3')
     type('Highest', '0')
     await user.click(within(form).getByRole('button', { name: 'Add template' }))

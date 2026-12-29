@@ -1,7 +1,8 @@
-import { render, screen, waitFor } from '@testing-library/react'
+import { fireEvent, render, screen, waitFor } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
 import { expect, it, vi } from 'vitest'
 import { createApiWrapper } from '@/test/api'
+import { pickChoice } from '@/test/choices'
 import { UserFlagReason } from '@orm'
 import { FlagUserButton } from './FlagUserButton'
 
@@ -27,9 +28,10 @@ async function openDialog() {
 
 it('submits one of the five reasons and trimmed details, then closes', async () => {
   const { user, flag, reason, details, submit } = await openDialog()
+  fireEvent.click(reason)
   expect(screen.getAllByRole('option')).toHaveLength(5)
   expect(details).toHaveAttribute('maxlength', '1000')
-  await user.selectOptions(reason, 'Inappropriate profile')
+  fireEvent.click(screen.getByRole('option', { name: 'Inappropriate profile' }))
   await user.type(details, '  Profile text  ')
   await user.click(submit)
   await waitFor(() => expect(submit).not.toBeInTheDocument())
@@ -42,7 +44,7 @@ it('submits one of the five reasons and trimmed details, then closes', async () 
 
 it('requires nonblank details for Other', async () => {
   const { user, flag, reason, details, submit } = await openDialog()
-  await user.selectOptions(reason, UserFlagReason.OTHER)
+  pickChoice(reason, 'Other')
   expect(details).toBeRequired()
   await user.type(details, '   ')
   await user.click(submit)

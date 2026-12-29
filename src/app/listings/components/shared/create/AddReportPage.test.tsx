@@ -274,7 +274,7 @@ describe.each(['handheld', 'pc'] as const)('%s last emulator settings', (kind) =
     await prepareForm(kind)
     expect(getFeature('Not set')).toBeChecked()
     expect(screen.getByRole('spinbutton', { name: 'Scale' })).toHaveValue(null)
-    expect(screen.getByRole('combobox', { name: 'Backend' })).toHaveDisplayValue('Not set')
+    expect(screen.getByRole('combobox', { name: 'Backend' })).toHaveTextContent('Not set')
     fireEvent.click(getFeature('Off'))
     fireEvent.click(screen.getByRole('button', { name: 'Submit report' }))
     const mutation = kind === 'handheld' ? mocks.handheld : mocks.pc

@@ -10,6 +10,7 @@ import {
   FIELD_ID,
 } from '@/features/emulators/custom-field-definitions/tests/fixtures'
 import { createApiWrapper } from '@/test/api'
+import { pickChoice } from '@/test/choices'
 import { PERMISSIONS } from '@/utils/permission-system'
 import { CustomFieldType, Role } from '@orm'
 import EmulatorCustomFieldsClientPage from './EmulatorCustomFieldsClientPage'
@@ -110,11 +111,11 @@ describe('setting form', () => {
     const form = await screen.findByRole('form', { name: 'Add setting' })
     await user.type(screen.getByLabelText('Label'), 'GPU Driver (Turnip)')
     expect(screen.getByLabelText('Internal name')).toHaveValue('gpu_driver_turnip')
-    await user.selectOptions(screen.getByLabelText('Type'), 'List')
+    pickChoice(screen.getByLabelText('Type'), 'List')
     await user.click(screen.getByRole('button', { name: 'Add value' }))
     await user.type(screen.getByLabelText('Value 1'), 'turnip')
     await user.type(screen.getByLabelText('Label 1'), 'Turnip')
-    await user.selectOptions(screen.getByLabelText('Default'), 'Turnip')
+    pickChoice(screen.getByLabelText('Default'), 'Turnip')
     await user.click(within(form).getByRole('button', { name: 'Add setting' }))
 
     await waitFor(() =>
@@ -140,7 +141,7 @@ describe('setting form', () => {
     const user = mount()
     await user.click(await screen.findByRole('button', { name: 'Add setting' }))
     const form = await screen.findByRole('form', { name: 'Add setting' })
-    await user.selectOptions(screen.getByLabelText('Type'), 'List')
+    pickChoice(screen.getByLabelText('Type'), 'List')
     await user.click(within(form).getByRole('button', { name: 'Add setting' }))
     expect(screen.getByLabelText('Label')).toHaveAccessibleDescription('Enter a label.')
     expect(screen.getByRole('alert')).toHaveTextContent('Add at least one option.')

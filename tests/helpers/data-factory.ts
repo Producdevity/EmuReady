@@ -4,7 +4,7 @@ import { createPrismaClient } from '@/server/prisma-client'
 import { ApprovalStatus, PcOs, type PrismaClient } from '@orm/client'
 import { registerCookieConsent } from './cookie-consent'
 import { registerExternalServiceMocks } from './external-services'
-import { chooseOption, openPicker } from './pickers'
+import { chooseOption, openPicker, pickChoice } from './pickers'
 import type { Browser, Locator, Page } from '@playwright/test'
 
 const VALID_CUSTOM_FIELD_TEXT_VALUE = 'https://example.com'
@@ -26,31 +26,6 @@ interface PcListingCandidate {
 interface ListingFixture {
   id: string
   path: string
-}
-
-async function fillEmptySelects(page: Page) {
-  const selects = page.locator('main form select')
-  const selectCount = await selects.count()
-
-  for (let i = 0; i < selectCount; i++) {
-    const sel = selects.nth(i)
-    if (!(await sel.isVisible())) continue
-
-    const currentValue = await sel.inputValue()
-    if (currentValue && currentValue.length > 0) continue
-
-    const options = sel.locator('option')
-    const optionCount = await options.count()
-    if (optionCount < 2) continue
-
-    for (let j = 0; j < optionCount; j++) {
-      const value = await options.nth(j).getAttribute('value')
-      if (value && value.length > 0) {
-        await sel.selectOption(value)
-        break
-      }
-    }
-  }
 }
 
 async function fillRequiredPickers(page: Page) {
@@ -105,7 +80,6 @@ export async function chooseBestRating(page: Page) {
 }
 
 export async function fillAllRequiredCustomFields(page: Page) {
-  await fillEmptySelects(page)
   await fillRequiredPickers(page)
   await fillEmptyTextInputs(page)
   await answerRequiredBooleanFields(page)
@@ -161,9 +135,7 @@ async function fillPcListingForm(page: Page, candidate: PcListingCandidate): Pro
   await expect(memoryInput).toBeVisible()
   await memoryInput.fill('16')
 
-  const osSelect = page.getByRole('combobox', { name: 'Operating system' })
-  await expect(osSelect).toBeVisible()
-  await osSelect.selectOption({ label: 'Windows' })
+  await pickChoice(page, 'Operating system', 'Windows')
 
   const osVersionInput = page.getByLabel('Version of the operating system')
   await expect(osVersionInput).toBeVisible()
@@ -521,9 +493,8 @@ async function submitFlagDialog(page: Page, description: string): Promise<Locato
   const dialog = page.getByRole('dialog', { name: /^Flag this/ })
   await expect(dialog).toBeVisible()
 
-  const reasonSelect = dialog.locator('select')
-  await expect(reasonSelect).toBeVisible()
-  await reasonSelect.selectOption({ index: 1 })
+  const reasons = await openPicker(page, /^Reason/)
+  await reasons.getByRole('option').nth(1).click()
 
   const textarea = dialog.locator('textarea')
   await expect(textarea).toBeVisible()

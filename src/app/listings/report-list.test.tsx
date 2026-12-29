@@ -5,6 +5,7 @@ import { beforeEach, describe, expect, it, vi } from 'vitest'
 import storageKeys from '@/data/storageKeys'
 import { BrowseReportsInputSchema } from '@/features/reports/browse/shared/report-browse.schemas'
 import { createApiWrapper } from '@/test/api'
+import { pickChoice } from '@/test/choices'
 import { UrlProvider } from '@/test/navigation'
 import { PERMISSIONS } from '@/utils/permission-system'
 import { PcOs } from '@orm'
@@ -249,7 +250,6 @@ describe.each(kinds)('$type report list', (kind) => {
   })
 
   it('shows the votes, the author and every order on a phone', async () => {
-    const user = userEvent.setup()
     mockScreen(false)
     openPage()
     const card = (await screen.findByRole('link', { name: 'Test Game' })).closest('li')
@@ -259,7 +259,7 @@ describe.each(kinds)('$type report list', (kind) => {
     expect(within(card).getByRole('link', { name: 'Report Author' })).toBeVisible()
     expect(within(card).getByText('You voted helpful')).toBeInTheDocument()
 
-    await user.selectOptions(screen.getByRole('combobox', { name: /^Sort/ }), 'Game, Z to A')
+    pickChoice(screen.getByRole('combobox', { name: /^Sort/ }), 'Game, Z to A')
     await waitFor(() => expect(lastInput()).toMatchObject({ sort: 'game', sortDirection: 'desc' }))
   })
 

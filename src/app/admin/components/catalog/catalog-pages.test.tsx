@@ -11,6 +11,7 @@ import AdminSystemsClientPage from '@/app/admin/systems/AdminSystemsClientPage'
 import { ConfirmDialogProvider } from '@/components/ui'
 import { LOOKUP_PAGINATION } from '@/data/constants'
 import { type ApiAnswers, createApiWrapper } from '@/test/api'
+import { pickChoice } from '@/test/choices'
 import { PERMISSIONS } from '@/utils/permission-system'
 
 vi.mock('next/navigation', () => ({
@@ -338,7 +339,7 @@ describe('ratings', () => {
     expect(dialog).toHaveTextContent('2 Handheld Reports and 1 PC Report have this rating.')
     const submit = within(dialog).getByRole('button', { name: 'Move reports and delete' })
     expect(submit).toBeDisabled()
-    await user.selectOptions(within(dialog).getByLabelText('Move the reports to'), 'Great')
+    pickChoice(within(dialog).getByLabelText('Move the reports to'), 'Great')
     await user.click(submit)
 
     await waitFor(() => expect(remove).toHaveBeenCalledExactlyOnceWith({ id: 1, replacementId: 2 }))

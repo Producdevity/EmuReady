@@ -33,6 +33,13 @@ export async function searchPicker(surface: Locator, search: string): Promise<Lo
   return option
 }
 
+/** Picks from a short list, which has no search. */
+export async function pickChoice(page: Page, name: Name, choice: Name) {
+  const surface = await openPicker(page, name)
+  await surface.getByRole('option', byName(choice)).click()
+  await expect(surface).toBeHidden()
+}
+
 export async function chooseOption(page: Page, name: Name, search: string) {
   const surface = await openPicker(page, name)
   await (await searchPicker(surface, search)).click()
