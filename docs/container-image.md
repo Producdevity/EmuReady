@@ -46,6 +46,10 @@ GITHUB_SHA="$(git rev-parse HEAD)" node scripts/container-deploy.ts --schema-dig
 
 The approval covers only those exact migrations.
 
+Release a migration that drops a column only after the version that no longer uses the column runs
+in production. The running version keeps serving during the migration, and a rollback past that
+version fails.
+
 ## Failed releases
 
 Coolify keeps the previous container when the new one fails readiness. Coolify can still point at

@@ -25,7 +25,6 @@ describe('reading preferences', () => {
       defaultToUserDevices: false,
       defaultToUserSocs: false,
       showNsfw: false,
-      lastUsedDeviceId: null,
       profilePublic: true,
       showActivityInFeed: true,
       showVotingActivity: true,
