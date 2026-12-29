@@ -554,6 +554,7 @@ model Comment {
 
   @@index([listingId])
   @@index([userId])
+  @@index([parentId])
 }
 
 model CommentVote {
@@ -567,6 +568,7 @@ model CommentVote {
   comment     Comment   @relation(fields: [commentId], references: [id], onDelete: Cascade)
 
   @@unique([userId, commentId])
+  @@index([commentId])
   @@index([userId])
   @@index([userId, nullifiedAt])
 }
