@@ -34,6 +34,7 @@ function Harness(props: Partial<AutocompleteProps>) {
   return (
     <Autocomplete
       label="Fruit"
+      searchPlaceholder="Search fruits"
       options={fruits}
       {...props}
       value={value}
@@ -61,7 +62,7 @@ function getField() {
   return screen.getByRole('combobox', { name: 'Fruit', hidden: true })
 }
 function getSearch() {
-  return screen.getByPlaceholderText('Search...')
+  return screen.getByPlaceholderText('Search fruits')
 }
 function getOptionNames() {
   return screen.queryAllByRole('option').map((option) => option.textContent)
@@ -107,7 +108,13 @@ describe('Autocomplete field', () => {
 
   it('follows a value that the parent changes', () => {
     const view = (value: string | null) => (
-      <Autocomplete label="Fruit" options={fruits} value={value} onChange={vi.fn()} />
+      <Autocomplete
+        label="Fruit"
+        searchPlaceholder="Search fruits"
+        options={fruits}
+        value={value}
+        onChange={vi.fn()}
+      />
     )
     const { rerender } = render(view('1'))
     expect(getField()).toHaveTextContent('Apple')
@@ -137,7 +144,13 @@ describe('Autocomplete field', () => {
 
   it('does not put a choice back that the parent clears while the list is open', async () => {
     const view = (value: string | null) => (
-      <Autocomplete label="Fruit" options={fruits} value={value} onChange={vi.fn()} />
+      <Autocomplete
+        label="Fruit"
+        searchPlaceholder="Search fruits"
+        options={fruits}
+        value={value}
+        onChange={vi.fn()}
+      />
     )
     const { rerender } = render(view('3'))
     await openWithMouse(userEvent.setup())
@@ -186,7 +199,13 @@ describe('Autocomplete with a fixed list', () => {
 
   it('updates an open list when the data changes but its length does not', async () => {
     const view = (options: SelectOption[]) => (
-      <Autocomplete label="Fruit" options={options} value={null} onChange={vi.fn()} />
+      <Autocomplete
+        label="Fruit"
+        searchPlaceholder="Search fruits"
+        options={options}
+        value={null}
+        onChange={vi.fn()}
+      />
     )
     const { rerender } = render(view([{ id: '1', name: 'Old' }]))
     fireEvent.click(getField())

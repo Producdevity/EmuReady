@@ -27,7 +27,6 @@ function withoutVersion(name: string): string {
   return name.replaceAll(/\([^)]*\)/g, '')
 }
 
-/** Without what only one of the two lists adds: "(SD)", "5G", "series". */
 function withoutAdditions(name: string): string {
   return withoutVersion(name).replaceAll(/\b[45]g\b|\bseries\b/gi, '')
 }
@@ -101,7 +100,6 @@ function matchOf(devices: CatalogDevice[], isCertain: boolean): DeviceMatch {
   return { isCertain: isCertain && devices.length === 1, ids: devices.map((device) => device.id) }
 }
 
-/** Finds the devices of our list that a device can be, by the manufacturer and model it reports. */
 export function matchDevice(
   { manufacturer, model }: RecognizeDeviceInput,
   catalog: CatalogDevice[],

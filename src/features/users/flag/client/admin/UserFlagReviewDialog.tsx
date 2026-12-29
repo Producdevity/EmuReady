@@ -20,7 +20,8 @@ const choices = [
   { value: ReportStatus.DISMISSED, label: 'Dismissed' },
 ]
 
-export function UserFlagReviewDialog({ flag, onClose }: Props) {
+export function UserFlagReviewDialog(props: Props) {
+  const { flag, onClose } = props
   const id = useId()
   const [status, setStatus] = useState<(typeof choices)[number]['value']>(ReportStatus.UNDER_REVIEW)
   const [reviewNotes, setReviewNotes] = useState(flag.reviewNotes ?? '')
@@ -71,7 +72,7 @@ export function UserFlagReviewDialog({ flag, onClose }: Props) {
           </p>
         )}
         <div className="flex justify-end gap-3">
-          <Button variant="outline" onClick={onClose} disabled={update.isPending}>
+          <Button variant="secondary" onClick={onClose} disabled={update.isPending}>
             Cancel
           </Button>
           <Button type="submit" isLoading={update.isPending}>

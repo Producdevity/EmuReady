@@ -75,7 +75,6 @@ const db = vi.hoisted(() => {
     )
   }
 
-  // Evaluates the subset of Prisma filters that reportDetailWhere produces.
   function reportMatches(report: Row, where: Where): boolean {
     return Object.entries(where).every(([key, condition]) => {
       if (key === 'AND') return (condition as Where[]).every((part) => reportMatches(report, part))

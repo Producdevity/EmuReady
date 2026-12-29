@@ -1,19 +1,31 @@
 import { type Metadata } from 'next'
-import { Suspense } from 'react'
-import { LoadingSpinner } from '@/components/ui'
+import { ReportsPage } from '@/app/listings/ReportsPage'
+import { BrowseSkeleton } from '@/features/reports/browse/client/BrowseSkeleton'
+import { BrowsePage } from '@/features/reports/browse/client/first-page/BrowsePage'
+import { ReportSkeletons } from '@/features/reports/browse/client/reports/ReportSkeletons'
 import { generatePageMetadata } from '@/lib/seo/metadata'
-import { PcListingsPage } from './PcListingsPage'
+import { getFirstReports } from '@/server/api/first-pages'
 
 export const metadata: Metadata = generatePageMetadata(
   'PC Compatibility Reports',
-  'Browse PC emulator compatibility reports. Find optimal settings for running games on Windows, Mac, and Linux systems.',
+  'See how games run in emulators on Windows, Linux and macOS: rating, hardware and settings from players.',
   '/pc-listings',
 )
 
-export default function Page() {
+interface Props {
+  searchParams: Promise<Record<string, string | string[] | undefined>>
+}
+
+export default function Page(props: Props) {
   return (
-    <Suspense fallback={<LoadingSpinner size="lg" />}>
-      <PcListingsPage />
-    </Suspense>
+    <BrowsePage
+      skeleton={
+        <BrowseSkeleton title="PC Reports">
+          <ReportSkeletons />
+        </BrowseSkeleton>
+      }
+    >
+      <ReportsPage type="pc" firstPage={getFirstReports('pc', props.searchParams)} />
+    </BrowsePage>
   )
 }

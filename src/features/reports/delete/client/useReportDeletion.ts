@@ -1,12 +1,10 @@
 import { type z } from 'zod'
 import { type DeleteReportSchema } from '@/features/reports/delete/shared/report-delete.schemas'
+import { useRefreshReportLists } from '@/hooks/useRefreshReportLists'
 import { api } from '@/lib/api'
 import toast from '@/lib/toast'
 import { type ListingType } from '@/schemas/common'
 import getErrorMessage from '@/utils/getErrorMessage'
-import { ms } from '@/utils/time'
-
-const UNDO_DURATION_MS = ms.seconds(10)
 
 interface DeleteOptions {
   canUndo: boolean
@@ -15,6 +13,7 @@ interface DeleteOptions {
 /** Every action reports its own outcome and resolves to whether it worked. */
 export function useReportDeletion(reportType: ListingType) {
   const utils = api.useUtils()
+  const refreshLists = useRefreshReportLists()
   const router = reportType === 'handheld' ? api.listings : api.pcListings
   const cache = reportType === 'handheld' ? utils.listings : utils.pcListings
   // A mutation stays pending until its onSuccess settles, so its buttons wait for fresh lists.
@@ -27,15 +26,6 @@ export function useReportDeletion(reportType: ListingType) {
   const eraseMutation = router.erase.useMutation({
     onSuccess: (_result, input) => refresh(input.id, 'none'),
   })
-
-  function refreshLists() {
-    return Promise.all([
-      cache.get.invalidate(),
-      cache.getAll.invalidate(),
-      cache.stats.invalidate(),
-      utils.gameReports.invalidate(),
-    ])
-  }
 
   function refreshReport(id: string, refetchType: 'active' | 'none') {
     return cache.byId.invalidate({ id }, { refetchType })
@@ -75,7 +65,6 @@ export function useReportDeletion(reportType: ListingType) {
     if (!isDeleted) return false
     if (options.canUndo) {
       toast.success('Compatibility Report deleted', {
-        duration: UNDO_DURATION_MS,
         action: { label: 'Undo', onClick: () => void restore(input.id) },
       })
     } else {

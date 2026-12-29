@@ -94,7 +94,7 @@ function editRecord(reportType: ReportType) {
       boxartUrl: null,
       system: { id, name: 'System' },
     },
-    emulator: { id, name: 'Emulator' },
+    emulator: { id, name: 'Emulator', logo: null },
     customFieldValues: [],
   }
   return reportType === 'handheld'

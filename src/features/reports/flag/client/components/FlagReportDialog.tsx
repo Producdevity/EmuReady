@@ -1,7 +1,7 @@
 'use client'
 
-import { type SubmitEvent, useId, useState } from 'react'
-import { Button, Modal, Select, TextArea } from '@/components/ui'
+import { type SubmitEvent, useId, useRef, useState } from 'react'
+import { Button, Field, getFieldControlProps, Modal, Select, TextArea } from '@/components/ui'
 import { REPORT_KINDS } from '@/data/report-kinds'
 import { FLAG_REASON_OPTIONS, type FlagReason } from '@/features/reports/flag/shared/flag-reasons'
 import { trackEvent } from '@/lib/analytics'
@@ -25,11 +25,18 @@ export function FlagReportDialog(props: Props) {
   const [reason, setReason] = useState<FlagReason>(ReportReason.SPAM)
   const [description, setDescription] = useState('')
   const [error, setError] = useState('')
+  const [isDescriptionMissing, setIsDescriptionMissing] = useState(false)
+  const descriptionRef = useRef<HTMLTextAreaElement>(null)
   const router = props.reportType === 'handheld' ? api.listingReports : api.pcListingReports
   const flagMutation = router.create.useMutation()
 
   const isPending = flagMutation.isPending
   const isDescriptionRequired = reason === ReportReason.OTHER
+  const descriptionError =
+    isDescriptionMissing && isDescriptionRequired && !description.trim()
+      ? 'Please describe the problem when you choose "Other".'
+      : undefined
+  const hint = `${description.length}/${MAX_DESCRIPTION_LENGTH} characters`
 
   async function handleSubmit(event: SubmitEvent) {
     event.preventDefault()
@@ -37,7 +44,8 @@ export function FlagReportDialog(props: Props) {
 
     const details = description.trim() || undefined
     if (isDescriptionRequired && !details) {
-      setError('Please describe the problem when you choose "Other".')
+      setIsDescriptionMissing(true)
+      descriptionRef.current?.focus()
       return
     }
 
@@ -48,7 +56,7 @@ export function FlagReportDialog(props: Props) {
         description: details,
       })
       trackEvent('report_flag', { report_type: props.reportType, flag_reason: reason })
-      toast.success('Report submitted successfully. Thank you for helping keep our community safe!')
+      toast.success('Report flagged. The moderators will look at it.')
       props.onSuccess()
     } catch (error) {
       setError(getErrorMessage(error))
@@ -60,58 +68,47 @@ export function FlagReportDialog(props: Props) {
   }
 
   return (
-    <Modal isOpen onClose={handleClose} title={`Report a ${REPORT_KINDS[props.reportType].label}`}>
+    <Modal isOpen onClose={handleClose} title={`Flag this ${REPORT_KINDS[props.reportType].label}`}>
       <form onSubmit={handleSubmit} className="space-y-4">
-        <p className="text-sm text-gray-600 dark:text-gray-400">
-          Help us maintain a safe and accurate community by reporting inappropriate content. All
-          reports are reviewed by our moderation team.
-        </p>
+        <p className="text-soft">The moderators will look at it.</p>
 
-        <Select
-          label="Reason for reporting *"
-          options={FLAG_REASON_OPTIONS}
-          value={reason}
-          onChange={setReason}
-          aria-required
-        />
+        <Select label="Reason" options={FLAG_REASON_OPTIONS} value={reason} onChange={setReason} />
 
-        <div>
-          <label htmlFor={descriptionId} className="mb-1 block text-sm font-medium">
-            {isDescriptionRequired ? 'Additional details *' : 'Additional details'}
-          </label>
+        <Field
+          id={descriptionId}
+          label="Additional details"
+          note={isDescriptionRequired ? 'required' : 'optional'}
+          hint={hint}
+          error={descriptionError}
+        >
           <TextArea
-            id={descriptionId}
+            ref={descriptionRef}
+            {...getFieldControlProps({
+              id: descriptionId,
+              isRequired: isDescriptionRequired,
+              hint,
+              error: descriptionError,
+            })}
             value={description}
             onChange={(event) => setDescription(event.target.value)}
             placeholder="What should the moderators know about this report?"
             rows={4}
             maxLength={MAX_DESCRIPTION_LENGTH}
-            required={isDescriptionRequired}
-            aria-describedby={`${descriptionId}-count`}
           />
-          <p
-            id={`${descriptionId}-count`}
-            className="mt-1 text-xs text-gray-500 dark:text-gray-400"
-          >
-            {description.length}/{MAX_DESCRIPTION_LENGTH} characters
-          </p>
-        </div>
+        </Field>
 
         {error && (
-          <p
-            role="alert"
-            className="rounded-md border border-red-200 bg-red-50 p-3 text-sm text-red-700 dark:border-red-800 dark:bg-red-900/20 dark:text-red-400"
-          >
+          <p role="alert" className="font-medium text-danger">
             {error}
           </p>
         )}
 
         <div className="flex justify-end gap-3 pt-4">
-          <Button variant="outline" onClick={handleClose} disabled={isPending}>
+          <Button variant="secondary" onClick={handleClose} disabled={isPending}>
             Cancel
           </Button>
-          <Button type="submit" variant="danger" isLoading={isPending}>
-            Submit Report
+          <Button type="submit" isLoading={isPending}>
+            Flag report
           </Button>
         </div>
       </form>

@@ -1,15 +1,8 @@
 import { randomUUID } from 'node:crypto'
 import { afterAll, beforeAll, describe, expect, it } from 'vitest'
-import {
-  GetGameHandheldReportsSchema,
-  GetGamePcReportsSchema,
-} from '@/features/reports/game-reports/shared/game-report-list.schemas'
 import { updateReportVoteCounts } from '@/features/reports/votes/server/vote-counts'
 import { canUserAutoApprove } from '@/lib/trust/service'
-import {
-  gameReportLists,
-  reportDetails as createReportDetails,
-} from '@/server/api/reports-composition'
+import { reportLists, reportDetails as createReportDetails } from '@/server/api/reports-composition'
 import { createAccountDeletionRepository } from '@/server/api/users-composition'
 import { createPrismaClient } from '@/server/prisma-client'
 import { ActivityService } from '@/server/services/activity.service'
@@ -21,20 +14,17 @@ const db = createPrismaClient()
 const accounts = createAccountDeletionRepository(db)
 const reportDetails = createReportDetails(db)
 const signedOut = { id: null, role: null, permissions: null }
-const gameReports = gameReportLists(db)
+const lists = reportLists(db)
 const anonymousViewer = { ...signedOut, showNsfw: false }
 
 async function gameReportIds(gameId: string) {
   const [handheld, pc] = await Promise.all([
-    gameReports.handheld(
-      GetGameHandheldReportsSchema.parse({ gameId, limit: 50 }),
-      anonymousViewer,
-    ),
-    gameReports.pc(GetGamePcReportsSchema.parse({ gameId, limit: 50 }), anonymousViewer),
+    lists.handheldPage({ gameId, page: 1, limit: 50 }, anonymousViewer),
+    lists.pcPage({ gameId, page: 1, limit: 50 }, anonymousViewer),
   ])
   return {
-    handheld: handheld.items.map((report) => report.id),
-    pc: pc.items.map((report) => report.id),
+    handheld: handheld.listings.map((report) => report.id),
+    pc: pc.pcListings.map((report) => report.id),
   }
 }
 const activity = new ActivityService(db)

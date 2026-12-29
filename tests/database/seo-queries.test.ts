@@ -113,9 +113,16 @@ describe('game SEO queries', () => {
     const game = await fixtures.createGame({
       isErotic: true,
       imageUrl: 'https://example.invalid/box.png',
+      boxartUrl: 'https://example.invalid/box.png',
+      bannerUrl: 'https://example.invalid/banner.png',
     })
 
-    expect(await getGameForSEO(game.id)).toMatchObject({ title: 'Adult game', imageUrl: null })
+    expect(await getGameForSEO(game.id)).toMatchObject({
+      title: 'Adult game',
+      imageUrl: null,
+      boxartUrl: null,
+      bannerUrl: null,
+    })
     expect((await getApprovedGamesForSitemap(100_000)).map((entry) => entry.id)).not.toContain(
       game.id,
     )

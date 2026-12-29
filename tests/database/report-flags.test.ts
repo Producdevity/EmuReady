@@ -489,6 +489,13 @@ describe.each(kinds)('$kind report flags', (kind) => {
       name: reporter.name,
       email: reporter.email,
     })
+    expect(page.reports[0]).toMatchObject({
+      [kind.kind === 'pc' ? 'pcListing' : 'listing']: {
+        status: ApprovalStatus.APPROVED,
+        performance: { label: catalog.performance.label, rank: catalog.performance.rank },
+        _count: { reports: 1 },
+      },
+    })
     expect(single.reportedBy).toEqual({ id: reporter.id, name: reporter.name })
     expect(JSON.stringify(single)).not.toContain('@example.invalid')
     expect(await kind.flaggedReport(moderator, flagId)).toMatchObject({
@@ -496,6 +503,17 @@ describe.each(kinds)('$kind report flags', (kind) => {
       game: { title: expect.any(String) },
       emulator: { name: catalog.emulator.name },
     })
+  })
+
+  it('leaves out closed flags when only open ones are asked for', async () => {
+    const { reporter, flagId } = await flaggedReport()
+    const moderate = kind.moderate(moderator)
+    const query = { search: reporter.name ?? undefined, isOpen: true }
+
+    await moderate.updateStatus({ id: flagId, status: ReportStatus.UNDER_REVIEW })
+    expect((await moderate.get(query)).reports.map((flag) => flag.id)).toEqual([flagId])
+    await moderate.updateStatus({ id: flagId, status: ReportStatus.DISMISSED })
+    expect((await moderate.get(query)).reports).toEqual([])
   })
 
   it('requires moderation permissions', async () => {

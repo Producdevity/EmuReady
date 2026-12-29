@@ -2,7 +2,11 @@ import { type MetadataRoute } from 'next'
 import { connection } from 'next/server'
 import { reportHref } from '@/data/report-kinds'
 import { ListingType } from '@/schemas/common'
-import { getApprovedGamesForSitemap, getApprovedReportsForSitemap } from '@/server/db/seo-queries'
+import {
+  getApprovedGamesForSitemap,
+  getApprovedReportsForSitemap,
+  getHardwareForSitemap,
+} from '@/server/db/seo-queries'
 
 const appUrl = process.env.NEXT_PUBLIC_APP_URL || 'https://www.emuready.com'
 
@@ -65,6 +69,12 @@ export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
         }))
       : []
 
+    const hardware = await getHardwareForSitemap()
+    const hardwarePages: MetadataRoute.Sitemap = [
+      ...hardware.emulators.map((address) => `/emulators/${address}`),
+      ...hardware.devices.map((address) => `/devices/${address}`),
+    ].map((path) => ({ url: `${appUrl}${path}`, changeFrequency: 'weekly', priority: 0.7 }))
+
     const reportPages: MetadataRoute.Sitemap = []
     for (const reportType of ListingType.options) {
       const reports = await getApprovedReportsForSitemap(reportType, 500)
@@ -78,7 +88,7 @@ export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
       }
     }
 
-    return [...staticPages, ...gamePages, ...reportPages]
+    return [...staticPages, ...hardwarePages, ...gamePages, ...reportPages]
   } catch (error) {
     console.error('Error generating sitemap:', error)
     return staticPages

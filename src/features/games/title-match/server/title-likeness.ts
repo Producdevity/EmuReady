@@ -12,7 +12,6 @@ const RELATIONS = [
 
 export interface TitleLikeness {
   relation: (typeof RELATIONS)[number]
-  /** Words only one of the titles has. */
   otherWords: number
 }
 
@@ -69,7 +68,6 @@ export function compareLikeness(a: TitleLikeness, b: TitleLikeness): number {
   )
 }
 
-/** How a game's title relates to the words of the title asked for, in its most similar reading. */
 export function titleLikeness(asked: readonly string[], title: string): TitleLikeness {
   return titleReadings(title)
     .map((known) => ({

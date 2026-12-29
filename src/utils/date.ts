@@ -1,65 +1,110 @@
-import { format, formatDistanceToNow } from 'date-fns'
-import { de, enUS, es, fr, nl, type Locale } from 'date-fns/locale'
+import {
+  differenceInMinutes,
+  format,
+  formatDistanceToNow,
+  isToday,
+  isYesterday,
+  isThisYear,
+  type Locale,
+} from 'date-fns'
+import { minutesInHour } from 'date-fns/constants'
+import { enUS } from 'date-fns/locale/en-US'
 import { useSyncExternalStore } from 'react'
-import { first } from 'remeda'
+import { capitalize } from 'remeda'
 
-export const localeMap: Record<string, Locale> = {
-  de: de,
-  en: enUS,
-  es: es,
-  fr: fr,
-  nl: nl,
+const locales: Record<string, Locale> = { en: enUS }
+
+const localeLoaders: Record<string, () => Promise<Locale>> = {
+  de: async () => (await import('date-fns/locale/de')).de,
+  es: async () => (await import('date-fns/locale/es')).es,
+  fr: async () => (await import('date-fns/locale/fr')).fr,
+  nl: async () => (await import('date-fns/locale/nl')).nl,
 }
 
-export function getLocale(): Locale {
-  if (typeof window !== 'undefined' && navigator?.language) {
-    const lang = first(navigator.language.split('-')) ?? 'en'
-    return localeMap[lang] ?? localeMap.en
-  }
-  return localeMap.en
+function getLanguage() {
+  return navigator.language.split('-')[0]
 }
 
-function subscribeToLocale(onChange: () => void) {
-  window.addEventListener('languagechange', onChange)
-  return () => window.removeEventListener('languagechange', onChange)
+function getLocale(): Locale {
+  return locales[getLanguage()] ?? enUS
 }
 
 function getServerLocale(): Locale {
-  return localeMap.en
+  return enUS
 }
 
-export type DateFormat = 'date' | 'monthYear' | 'dateTime' | 'timeAgo' | 'year'
+function subscribeToLocale(onChange: () => void) {
+  async function loadLocale() {
+    const language = getLanguage()
+    const load = localeLoaders[language]
+    if (load) locales[language] ??= await load()
+    onChange()
+  }
+  void loadLocale()
+  window.addEventListener('languagechange', loadLocale)
+  return () => window.removeEventListener('languagechange', loadLocale)
+}
+
+/** English during server rendering, hydration and loading, then the browser locale. */
+export function useDateLocale() {
+  return useSyncExternalStore(subscribeToLocale, getLocale, getServerLocale)
+}
+
+export type DateFormat =
+  | 'date'
+  | 'day'
+  | 'shortDate'
+  | 'shortMonthYear'
+  | 'monthYear'
+  | 'dateTime'
+  | 'timeAgo'
+  | 'timeOfDay'
+  | 'year'
 
 export const formatters: Record<DateFormat, (date: Date, locale: Locale) => string> = {
   date: (date, locale) => format(date, 'MMM d, yyyy', { locale }),
+  day: formatDay,
+  shortDate: (date, locale) => format(date, isThisYear(date) ? 'MMM d' : 'MMM d, yyyy', { locale }),
+  shortMonthYear: (date, locale) => format(date, 'MMM yyyy', { locale }),
   monthYear: (date, locale) => format(date, 'MMMM yyyy', { locale }),
-  dateTime: (date, locale) => format(date, 'Pp', { locale }),
+  dateTime: (date, locale) => format(date, 'PPp', { locale }),
   timeAgo: (date, locale) => formatDistanceToNow(date, { addSuffix: true, locale }),
+  timeOfDay: formatTimeOfDay,
   year: (date, locale) => format(date, 'yyyy', { locale }),
 }
 
-/** English during server rendering and hydration, then the browser locale. */
+function formatDay(date: Date, locale: Locale) {
+  if (!isToday(date) && !isYesterday(date)) return format(date, 'PPP', { locale })
+  const label = new Intl.RelativeTimeFormat(locale.code, { numeric: 'auto' }).format(
+    isToday(date) ? 0 : -1,
+    'day',
+  )
+  return capitalize(label)
+}
+
+function formatTimeOfDay(date: Date, locale: Locale) {
+  if (!isToday(date)) return format(date, 'p', { locale })
+  const minutes = Math.max(1, differenceInMinutes(new Date(), date))
+  const isUnderAnHour = minutes < minutesInHour
+  return new Intl.NumberFormat(locale.code, {
+    style: 'unit',
+    unit: isUnderAnHour ? 'minute' : 'hour',
+    unitDisplay: 'short',
+  }).format(isUnderAnHour ? minutes : Math.floor(minutes / minutesInHour))
+}
+
 export function useLocalizedDate() {
-  const locale = useSyncExternalStore(subscribeToLocale, getLocale, getServerLocale)
+  const locale = useDateLocale()
 
   return {
     formatDate: (dateString: Date | string) => formatters.date(new Date(dateString), locale),
+    formatDay: (date: Date | string) => formatters.day(new Date(date), locale),
+    formatShortDate: (date: Date | string) => formatters.shortDate(new Date(date), locale),
+    formatShortMonthYear: (date: Date | string) =>
+      formatters.shortMonthYear(new Date(date), locale),
     formatMonthYear: (date: Date | string) => formatters.monthYear(new Date(date), locale),
     formatDateTime: (date: Date | string) => formatters.dateTime(new Date(date), locale),
     formatTimeAgo: (date: Date | string) => formatters.timeAgo(new Date(date), locale),
     formatYear: (date: Date | string) => formatters.year(new Date(date), locale),
-  }
-}
-
-export function formatReleaseYear(date: Date | string | null | undefined): string {
-  if (!date) return 'Unknown'
-  try {
-    const d = typeof date === 'string' ? new Date(date) : date
-    if (isNaN(d.getTime())) return 'Unknown'
-    const year = d.getFullYear()
-    if (year < 1970 || year > 2100) return 'Unknown'
-    return formatters.year(d, getLocale())
-  } catch {
-    return 'Unknown'
   }
 }

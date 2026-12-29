@@ -1,5 +1,5 @@
 import { z } from 'zod'
-import { RatingCountsSchema } from '@/features/reports/shared/rating-counts'
+import { RatingCountsSchema } from '@/features/reports/shared/rating-counts.schemas'
 import { PcOs } from '@orm'
 
 const CountsById = z.record(z.uuid(), RatingCountsSchema.describe('Reports per rating, best first'))

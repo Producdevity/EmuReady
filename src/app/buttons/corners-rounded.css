@@ -1,0 +1,6 @@
+:root {
+  --button-corner-sm: 0.875rem;
+  --button-corner: 1.0625rem;
+  --button-corner-lg: 1.25rem;
+  --input-corner: 1.125rem;
+}

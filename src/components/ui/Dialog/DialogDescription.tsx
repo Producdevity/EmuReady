@@ -10,7 +10,7 @@ export function DialogDescription(props: ComponentProps<typeof DialogPrimitive.D
   return (
     <DialogPrimitive.Description
       data-slot="dialog-description"
-      className={cn('text-muted-foreground text-sm', className)}
+      className={cn('text-soft', className)}
       {...rest}
     />
   )

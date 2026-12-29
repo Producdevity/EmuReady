@@ -1,4 +1,4 @@
-import { z } from 'zod'
+import * as z from 'zod'
 import { PaginationResultSchema } from '@/schemas/pagination'
 import { ApprovalStatus } from '@orm'
 
@@ -9,6 +9,7 @@ const ReportSchema = z.object({
   createdAt: z.date(),
   status: z.enum(ApprovalStatus),
   successRate: z.number(),
+  upvoteCount: z.number(),
   voteCount: z.number(),
   _count: z.object({ comments: z.number() }),
   author: z
@@ -21,6 +22,9 @@ const ReportSchema = z.object({
   game: z.object({
     id: z.string(),
     title: z.string(),
+    imageUrl: z.string().nullable(),
+    boxartUrl: z.string().nullable(),
+    bannerUrl: z.string().nullable(),
     system: NamedEntitySchema.extend({ key: z.string().nullable() }),
   }),
   emulator: NamedEntitySchema.extend({ logo: z.string().nullable() }),

@@ -18,7 +18,6 @@ export interface RenderedNotification {
 export interface RenderInput {
   type: NotificationType
   params: unknown
-  // The most recent actor who still has an account; null when none is left.
   actorName: string | null
   actorCount: number
   eventCount: number

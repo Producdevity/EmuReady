@@ -1,4 +1,4 @@
-import { z } from 'zod'
+import * as z from 'zod'
 import { ReportCursorPageFields } from '@/features/reports/shared/report-cursor.schemas'
 import {
   PcHardwareSchema,
@@ -8,9 +8,9 @@ import {
   ReportPerformanceSchema,
   ReportVoteStatsFields,
 } from '@/features/reports/shared/report-parts.schemas'
-import { ListingType, SortDirectionSchema } from '@/schemas/common'
+import { JsonValueSchema, ListingType, SortDirectionSchema } from '@/schemas/common'
 import { PaginationResultSchema, refinePaginationOffset } from '@/schemas/pagination'
-import { ApprovalStatus, PcOs, Prisma } from '@orm'
+import { ApprovalStatus, CustomFieldType, PcOs, Prisma } from '@orm'
 
 export const GetReportHistorySchema = z
   .object({
@@ -26,15 +26,50 @@ export const ReportHistoryOutputSchema = z.object({
   items: z.array(
     z.object({
       id: z.uuid(),
-      title: z.string(),
-      systemName: z.string(),
-      emulatorName: z.string(),
-      hardwareLabel: z.string(),
       status: z.enum(ApprovalStatus),
       createdAt: z.date(),
+      game: ReportGameSchema,
+      emulatorName: z.string(),
+      hardwareLabel: z.string(),
+      performance: ReportPerformanceSchema,
+      rejectionReason: z.string().nullable(),
     }),
   ),
   pagination: PaginationResultSchema,
+})
+
+export const ReportHistoryCountsOutputSchema = z.record(
+  ListingType,
+  z.object({
+    total: z.number().int(),
+    byStatus: z.record(z.enum(ApprovalStatus), z.number().int()),
+  }),
+)
+
+const LastReportFields = {
+  createdAt: z.date(),
+  emulator: ReportEmulatorSchema.extend({
+    systems: z.array(z.object({ id: z.uuid(), name: z.string() })),
+  }),
+  customFieldValues: z.array(
+    z.object({
+      value: JsonValueSchema,
+      customFieldDefinition: z.object({ id: z.uuid(), type: z.enum(CustomFieldType) }),
+    }),
+  ),
+}
+
+const PcSpecsFields = {
+  cpu: PcHardwareSchema,
+  gpu: PcHardwareSchema.nullable(),
+  os: z.enum(PcOs),
+  osVersion: z.string(),
+  memorySize: z.number().int(),
+}
+
+export const LastReportsOutputSchema = z.object({
+  handheld: z.object({ ...LastReportFields, device: ReportDeviceSchema }).nullable(),
+  pc: z.object({ ...LastReportFields, ...PcSpecsFields }).nullable(),
 })
 
 export const GetOwnReportsSchema = z
@@ -73,11 +108,7 @@ export const OwnPcReportsPageSchema = z.object({
   items: z.array(
     z.object({
       ...OwnReportFields,
-      cpu: PcHardwareSchema,
-      gpu: PcHardwareSchema.nullable(),
-      os: z.enum(PcOs),
-      osVersion: z.string(),
-      memorySize: z.number().int(),
+      ...PcSpecsFields,
     }),
   ),
 })

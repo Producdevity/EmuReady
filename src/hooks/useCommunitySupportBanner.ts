@@ -15,12 +15,12 @@ export function useCommunitySupportBanner(variant: BannerVariant) {
     BooleanPreferenceSchema,
   )
 
-  const isVisible = isHydrated && !localDismissed
+  const isVisible = !localDismissed
 
   useEffect(() => {
-    if (!isVisible) return
+    if (!isHydrated || !isVisible) return
     trackEvent('support_banner_view', { variant })
-  }, [isVisible, variant])
+  }, [isHydrated, isVisible, variant])
 
   const dismiss = useCallback(() => {
     setLocalDismissed(true)

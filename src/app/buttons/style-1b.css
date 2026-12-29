@@ -1,0 +1,17 @@
+:root {
+  --button-face: none;
+  --main-face: linear-gradient(var(--main-top), var(--main-top));
+  --delete-face: linear-gradient(var(--delete-top), var(--delete-top));
+
+  --button-rim:
+    -1px -1px 1.5px var(--side-light), -3px -3px 5px var(--side-light-soft),
+    1px 1px 1.5px var(--side-shade), 3px 3px 5px var(--side-shade-soft);
+  --button-around: 5px 6px 10px var(--side-shade-far);
+  --button-around-hover: 8px 10px 18px var(--side-shade-far);
+  --main-rim:
+    -1px -1px 1px var(--main-light), 1px 1px 1px var(--main-shade),
+    2px 2px 3px color-mix(in srgb, var(--main-shade) 55%, transparent), var(--button-rim);
+  --delete-rim:
+    -1px -1px 1px var(--delete-light), 1px 1px 1px var(--delete-shade),
+    2px 2px 3px color-mix(in srgb, var(--delete-shade) 55%, transparent), var(--button-rim);
+}

@@ -1,171 +1,134 @@
-'use client'
-
-import { Eye, Activity, Users } from 'lucide-react'
-import { trackEvent } from '@/lib/analytics'
+import { ChevronRight, Eye } from 'lucide-react'
+import Link from 'next/link'
+import { type Settings, usePreferences } from '@/app/profile/usePreferences'
+import { Button, List, ListRow, ListSkeleton, LoadError, Section, SwitchRow } from '@/components/ui'
 import { api } from '@/lib/api'
-import toast from '@/lib/toast'
-import { type RouterOutput } from '@/types/trpc'
-import getErrorMessage from '@/utils/getErrorMessage'
-import SettingsSection from './SettingsSection'
-import ToggleRow from './ToggleRow'
 
-type UserPreferencesData = RouterOutput['userPreferences']['get']
-
-interface Props {
-  preferencesQuery: {
-    data?: UserPreferencesData
-    isPending: boolean
-    error?: unknown
-  }
+interface Switch {
+  setting: keyof Settings
+  label: string
+  detail?: string
 }
 
-type PrivacyField =
-  | 'profilePublic'
-  | 'showActivityInFeed'
-  | 'showVotingActivity'
-  | 'allowFollows'
-  | 'allowFriendRequests'
-  | 'followersVisible'
-  | 'followingVisible'
-  | 'bookmarksVisible'
-  | 'followedGamesVisible'
+const SHOWN_ON_PAGE: Switch[] = [
+  {
+    setting: 'followersVisible',
+    label: 'My followers',
+    detail: 'When off, only you and moderators can see the list. The number stays visible.',
+  },
+  {
+    setting: 'followingVisible',
+    label: 'Who I follow',
+    detail: 'When off, only you and moderators can see the list. The number stays visible.',
+  },
+  {
+    setting: 'followedGamesVisible',
+    label: 'Games I follow',
+    detail: 'When off, only you and moderators can see them.',
+  },
+  {
+    setting: 'showVotingActivity',
+    label: 'Votes',
+    detail: 'When off, only you and moderators can see your votes.',
+  },
+  {
+    setting: 'bookmarksVisible',
+    label: 'Saved reports',
+    detail: 'When off, only you and moderators can see them.',
+  },
+]
 
-function PrivacySettings(props: Props) {
-  const utils = api.useUtils()
+const ACTIVITY: Switch = {
+  setting: 'showActivityInFeed',
+  label: 'My new reports appear in the activity of others',
+  detail: 'When off, your reports stay in the report lists and on your page.',
+}
 
-  const updatePreferences = api.userPreferences.update.useMutation({
-    onSuccess: () => {
-      utils.userPreferences.get.invalidate().catch(console.error)
-      toast.success('Privacy settings updated')
+const CONTACT: Switch[] = [
+  {
+    setting: 'allowFollows',
+    label: 'Others can follow me',
+    detail: 'When off, your current followers stay.',
+  },
+  { setting: 'allowFriendRequests', label: 'Others can send friend requests' },
+]
 
-      trackEvent('preference_update', { preference_type: 'privacy' })
-    },
-    onError: (error) => {
-      toast.error(`Failed to update privacy settings: ${getErrorMessage(error)}`)
-    },
-  })
+interface Props {
+  userId: string
+}
 
-  function handleToggle(field: PrivacyField, value: boolean) {
-    updatePreferences.mutate({ [field]: value })
-  }
+export function PrivacySettings(props: Props) {
+  const { query, preferences, change } = usePreferences('privacy')
+  const blocked = api.social.getBlockedUsers.useQuery({ limit: 1 }).data
 
-  if (props.preferencesQuery.isPending) {
+  if (query.isPending) return <ListSkeleton rows={6} />
+  if (!preferences) {
     return (
-      <div className="space-y-6">
-        {[1, 2, 3].map((i) => (
-          <div key={i} className="bg-white dark:bg-gray-800 rounded-xl shadow-sm p-6">
-            <div className="animate-pulse">
-              <div className="h-6 bg-gray-200 dark:bg-gray-700 rounded w-48 mb-4" />
-              <div className="h-4 bg-gray-200 dark:bg-gray-700 rounded w-full mb-2" />
-              <div className="h-4 bg-gray-200 dark:bg-gray-700 rounded w-3/4" />
-            </div>
-          </div>
-        ))}
-      </div>
+      <LoadError
+        title="The privacy settings could not be loaded"
+        error={query.error}
+        onRetry={() => query.refetch()}
+        isRetrying={query.isRefetching}
+      />
     )
   }
 
-  if (!props.preferencesQuery.data) {
+  function renderSwitch({ setting, label, detail }: Switch) {
     return (
-      <div className="text-center py-8">
-        <p className="text-gray-600 dark:text-gray-400">
-          Unable to load privacy settings. Please try again.
-        </p>
-      </div>
+      <SwitchRow
+        key={setting}
+        label={label}
+        detail={detail}
+        checked={preferences?.[setting] ?? false}
+        onChange={(isOn) => change({ [setting]: isOn })}
+      />
     )
   }
-
-  const preferences = props.preferencesQuery.data
 
   return (
-    <div className="space-y-6">
-      <SettingsSection
-        title="Profile Visibility"
-        description="Control who can see your profile information"
-        icon={<Eye className="w-6 h-6" />}
-      >
-        <ToggleRow
-          label="Make my profile public"
-          description="When off, only your name and avatar are visible to others"
+    <div className="space-y-7">
+      <List>
+        <SwitchRow
+          label="Public profile"
+          detail="When off, other users only see your name, picture and join date. Moderators still see your page."
           checked={preferences.profilePublic}
-          onChange={(value) => handleToggle('profilePublic', value)}
-          disabled={updatePreferences.isPending}
+          onChange={(profilePublic) => change({ profilePublic })}
         />
-      </SettingsSection>
-
-      <SettingsSection
-        title="Activity"
-        description="Control how your activity appears to others"
-        icon={<Activity className="w-6 h-6" />}
-        delay={0.1}
-      >
-        <ToggleRow
-          label="Show my reports in others' activity feeds"
-          description="When off, your compatibility reports won't appear in your followers' feeds"
-          checked={preferences.showActivityInFeed}
-          onChange={(value) => handleToggle('showActivityInFeed', value)}
-          disabled={updatePreferences.isPending}
+        <ListRow
+          title="My page"
+          trailing={
+            <Button asChild variant="secondary" size="sm" icon={Eye}>
+              <Link href={`/users/${props.userId}`}>View page</Link>
+            </Button>
+          }
         />
-        <ToggleRow
-          label="Show my voting activity on my profile"
-          description="When off, the votes tab on your profile is hidden from others"
-          checked={preferences.showVotingActivity}
-          onChange={(value) => handleToggle('showVotingActivity', value)}
-          disabled={updatePreferences.isPending}
-        />
-        <ToggleRow
-          label="Show my bookmarks on my profile"
-          description="When off, your bookmarked compatibility reports are only visible to you"
-          checked={preferences.bookmarksVisible}
-          onChange={(value) => handleToggle('bookmarksVisible', value)}
-          disabled={updatePreferences.isPending}
-        />
-      </SettingsSection>
-
-      <SettingsSection
-        title="Social"
-        description="Control how others can interact with you"
-        icon={<Users className="w-6 h-6" />}
-        delay={0.2}
-      >
-        <ToggleRow
-          label="Allow others to follow me"
-          description="When off, nobody can follow your profile"
-          checked={preferences.allowFollows}
-          onChange={(value) => handleToggle('allowFollows', value)}
-          disabled={updatePreferences.isPending}
-        />
-        <ToggleRow
-          label="Allow friend requests"
-          description="When off, nobody can send you friend requests"
-          checked={preferences.allowFriendRequests}
-          onChange={(value) => handleToggle('allowFriendRequests', value)}
-          disabled={updatePreferences.isPending}
-        />
-        <ToggleRow
-          label="Show my followers list publicly"
-          description="When off, only you and moderators can see who follows you"
-          checked={preferences.followersVisible}
-          onChange={(value) => handleToggle('followersVisible', value)}
-          disabled={updatePreferences.isPending}
-        />
-        <ToggleRow
-          label="Show who I'm following publicly"
-          description="When off, only you and moderators can see who you follow"
-          checked={preferences.followingVisible}
-          onChange={(value) => handleToggle('followingVisible', value)}
-          disabled={updatePreferences.isPending}
-        />
-        <ToggleRow
-          label="Show games I follow on my profile"
-          description="When off, only you and moderators can see which games you follow"
-          checked={preferences.followedGamesVisible}
-          onChange={(value) => handleToggle('followedGamesVisible', value)}
-          disabled={updatePreferences.isPending}
-        />
-      </SettingsSection>
+      </List>
+      <Section title="Shown on my page">
+        <List>{SHOWN_ON_PAGE.map(renderSwitch)}</List>
+      </Section>
+      <Section title="Activity">
+        <List>{renderSwitch(ACTIVITY)}</List>
+      </Section>
+      <Section title="Contact">
+        <List>
+          {CONTACT.map(renderSwitch)}
+          <ListRow
+            href="/profile?tab=connections&list=blocked"
+            title="Blocked users"
+            trailing={
+              <>
+                <span className="text-soft tabular-nums">
+                  {blocked?.pagination.total.toLocaleString('en')}
+                </span>
+                <ChevronRight aria-hidden className="size-5 shrink-0" />
+              </>
+            }
+          />
+        </List>
+        <p className="mt-3 px-1 text-sm text-soft">
+          Your reports, comments and trust are always public.
+        </p>
+      </Section>
     </div>
   )
 }
-
-export default PrivacySettings

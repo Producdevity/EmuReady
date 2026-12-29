@@ -58,7 +58,10 @@ export class EntitlementsRepository extends BaseRepository {
       this.prisma.entitlement.findMany({
         where,
         include: ENTITLEMENT_WITH_USER_INCLUDE,
-        orderBy: entitlementAdminListOrderBy(query.sortField, query.sortDirection),
+        orderBy: [
+          entitlementAdminListOrderBy(query.sortField, query.sortDirection),
+          { id: Prisma.SortOrder.asc },
+        ],
         skip: pagination.skip,
         take: pagination.take,
       }),

@@ -1,11 +1,29 @@
 import { type PrismaRepositoryClient } from '@/server/persistence/prisma.repository'
 import { DiscoveryRepository } from './discovery.repository'
 
-export class DiscoveryService {
-  constructor(private readonly repository: DiscoveryRepository) {}
+interface CatalogCounts {
+  listings: number
+  pcListings: number
+  games: number
+  devices: number
+  emulators: number
+}
 
-  async stats() {
-    const counts = await this.repository.counts()
+interface Catalog {
+  catalogCounts: (showNsfw?: boolean) => Promise<CatalogCounts>
+}
+
+export class DiscoveryService {
+  constructor(
+    private readonly repository: DiscoveryRepository,
+    private readonly catalog: Catalog,
+  ) {}
+
+  async stats(showNsfw?: boolean) {
+    const [counts, users] = await Promise.all([
+      this.catalog.catalogCounts(showNsfw),
+      this.repository.userCount(),
+    ])
 
     return {
       totalListings: counts.listings,
@@ -14,7 +32,7 @@ export class DiscoveryService {
       totalGames: counts.games,
       totalDevices: counts.devices,
       totalEmulators: counts.emulators,
-      totalUsers: counts.users,
+      totalUsers: users,
     }
   }
 
@@ -57,6 +75,9 @@ export class DiscoveryService {
   }
 }
 
-export function createDiscoveryService(prisma: PrismaRepositoryClient): DiscoveryService {
-  return new DiscoveryService(new DiscoveryRepository(prisma))
+export function createDiscoveryService(
+  prisma: PrismaRepositoryClient,
+  catalog: Catalog,
+): DiscoveryService {
+  return new DiscoveryService(new DiscoveryRepository(prisma), catalog)
 }

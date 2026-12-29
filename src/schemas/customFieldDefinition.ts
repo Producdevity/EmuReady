@@ -1,4 +1,4 @@
-import { z } from 'zod'
+import * as z from 'zod'
 import { JsonValueSchema } from '@/schemas/common'
 import { CustomFieldType } from '@orm'
 

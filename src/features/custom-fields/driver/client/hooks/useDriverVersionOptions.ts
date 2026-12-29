@@ -4,7 +4,7 @@ import { SYSTEM_DRIVER_VALUE } from '@/features/custom-fields/driver/shared/driv
 import { api } from '@/lib/api'
 
 const FIXED_OPTIONS: SelectOption[] = [
-  { id: 'N/A', name: 'Select for Non-Android Device' },
+  { id: 'N/A', name: 'Not an Android device' },
   { id: SYSTEM_DRIVER_VALUE, name: SYSTEM_DRIVER_VALUE },
 ]
 
@@ -21,7 +21,7 @@ export function useDriverVersionOptions(): RemoteOptions<SelectOption> {
         hasMore: page.hasMore,
         notice:
           page.rateLimited || page.errorMessage
-            ? 'Some drivers failed to load from GitHub. If yours is missing, type its name.'
+            ? 'Some drivers could not be loaded from GitHub. If yours is missing, type its name.'
             : undefined,
       }
     },

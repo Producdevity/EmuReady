@@ -60,7 +60,7 @@ it('closes from its button, with Escape and on its backdrop', async () => {
     </Modal>,
   )
 
-  fireEvent.click(screen.getByRole('button', { name: 'Close modal' }))
+  fireEvent.click(screen.getByRole('button', { name: 'Close dialog' }))
   expect(onClose).toHaveBeenCalledTimes(1)
   fireEvent.keyDown(document.activeElement ?? document.body, { key: 'Escape' })
   expect(onClose).toHaveBeenCalledTimes(2)
@@ -91,7 +91,7 @@ it('cannot be closed while it is busy', async () => {
     </Modal>,
   )
 
-  expect(screen.queryByRole('button', { name: 'Close modal' })).not.toBeInTheDocument()
+  expect(screen.queryByRole('button', { name: 'Close dialog' })).not.toBeInTheDocument()
   fireEvent.keyDown(document.activeElement ?? document.body, { key: 'Escape' })
   await press(getBackdrop())
   expect(onClose).not.toHaveBeenCalled()
@@ -114,7 +114,7 @@ it('can ignore Escape and the backdrop to protect typed input', async () => {
   fireEvent.keyDown(document.activeElement ?? document.body, { key: 'Escape' })
   await press(getBackdrop())
   expect(onClose).not.toHaveBeenCalled()
-  fireEvent.click(screen.getByRole('button', { name: 'Close modal' }))
+  fireEvent.click(screen.getByRole('button', { name: 'Close dialog' }))
   expect(onClose).toHaveBeenCalledTimes(1)
 })
 

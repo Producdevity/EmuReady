@@ -28,66 +28,29 @@ test.describe('Success Rate Sorting', () => {
     await dismissCommunitySupportBanner(page)
   })
 
-  test('should sort by success rate ascending on first click', async ({ page }) => {
-    const verifiedHeader = page.locator('th').filter({ hasText: /verified/i })
-    await verifiedHeader.click()
+  test('shows the most helpful reports first and turns the order around', async ({ page }) => {
+    const header = page.getByRole('columnheader', { name: 'Helpful' })
+    const rows = page.locator('tbody tr')
 
-    await expect(page).toHaveURL(/sortField=successRate/)
+    await header.getByRole('button').click()
+    await expect(page).toHaveURL(/[?&]sort=helpful/)
+    await expect(header).toHaveAttribute('aria-sort', 'descending')
+    await expect(rows.first()).toBeVisible()
+
+    await header.getByRole('button').click()
     await expect(page).toHaveURL(/sortDirection=asc/)
-    await expect(verifiedHeader.locator('.text-blue-500')).toBeVisible()
-
-    await page.waitForLoadState('domcontentloaded')
-
-    expect(await page.locator('tbody tr').count()).toBeGreaterThan(0)
+    await expect(header).toHaveAttribute('aria-sort', 'ascending')
+    await expect(rows.first()).toBeVisible()
   })
 
-  test('should sort by success rate descending on second click', async ({ page }) => {
-    const verifiedHeader = page.locator('th').filter({ hasText: /verified/i })
+  test('keeps the order on the next page', async ({ page }) => {
+    await page.getByRole('columnheader', { name: 'Helpful' }).getByRole('button').click()
+    await expect(page).toHaveURL(/[?&]sort=helpful/)
 
-    await verifiedHeader.click()
-    await expect(page).toHaveURL(/sortDirection=asc/)
-    await verifiedHeader.click()
+    await page.getByRole('button', { name: 'Go to next page' }).click()
 
-    await expect(page).toHaveURL(/sortField=successRate/)
-    await expect(page).toHaveURL(/sortDirection=desc/)
-    await expect(verifiedHeader.locator('.text-blue-500')).toBeVisible()
-
-    await page.waitForLoadState('domcontentloaded')
-
-    expect(await page.locator('tbody tr').count()).toBeGreaterThan(0)
-  })
-
-  test('should clear sorting on third click (return to default)', async ({ page }) => {
-    const verifiedHeader = page.locator('th').filter({ hasText: /verified/i })
-
-    await verifiedHeader.click()
-    await page.waitForURL(/sortDirection=asc/)
-    await verifiedHeader.click()
-    await page.waitForURL(/sortDirection=desc/)
-    await verifiedHeader.click()
-
-    await expect(page).not.toHaveURL(/sortField=successRate/)
-    await expect(page).not.toHaveURL(/sortDirection/)
-    await expect(verifiedHeader.locator('.text-blue-500')).not.toBeVisible()
-  })
-
-  test('should maintain sort across pagination', async ({ page }) => {
-    const verifiedHeader = page.locator('th').filter({ hasText: /verified/i })
-    await verifiedHeader.click()
-    await page.waitForURL(/sortDirection=asc/)
-    await verifiedHeader.click()
-    await page.waitForURL(/sortDirection=desc/)
-    await page.waitForLoadState('domcontentloaded')
-
-    const nextButton = page.getByRole('button', { name: /go to next page/i })
-    await expect(nextButton).toBeVisible()
-    await expect(nextButton).toBeEnabled()
-
-    await nextButton.click()
-    await page.waitForLoadState('domcontentloaded')
-
-    await expect(page).toHaveURL(/sortField=successRate/)
-    await expect(page).toHaveURL(/sortDirection=desc/)
-    expect(await page.locator('tbody tr').count()).toBeGreaterThan(0)
+    await expect(page).toHaveURL(/page=2/)
+    await expect(page).toHaveURL(/[?&]sort=helpful/)
+    await expect(page.locator('tbody tr').first()).toBeVisible()
   })
 })

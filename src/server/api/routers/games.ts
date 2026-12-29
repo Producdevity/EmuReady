@@ -11,6 +11,11 @@ import {
   GameSearchResultsSchema,
   SearchGamesInputSchema,
 } from '@/features/games/search/shared/game-search.schemas'
+import { createTitleMatchService } from '@/features/games/title-match/server/title-match.service'
+import {
+  MatchTitlesSchema,
+  TitleMatchesSchema,
+} from '@/features/games/title-match/shared/title-match.schemas'
 import { AppError, ResourceError } from '@/lib/errors'
 import { EntityIdOutputSchema, MutationSuccessSchema } from '@/schemas/common'
 import {
@@ -94,6 +99,11 @@ export const gamesRouter = createTRPCRouter({
     .query(({ ctx, input }) =>
       createGameSearchService(ctx.prisma).search(input.query, canSeeAdultGames(ctx.session?.user)),
     ),
+
+  matchTitles: approveGamesProcedure
+    .input(MatchTitlesSchema)
+    .output(TitleMatchesSchema)
+    .query(({ ctx, input }) => createTitleMatchService(ctx.prisma).match(input.entries, true)),
 
   stats: viewStatisticsProcedure
     .output(GameStatsOutputSchema)

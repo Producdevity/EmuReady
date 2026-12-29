@@ -40,11 +40,8 @@ describe('server startup', () => {
     expect(mocks.notification).toHaveBeenCalledTimes(1)
     expect(mocks.switchGame).toHaveBeenCalledTimes(1)
     expect(mocks.threeDsGame).toHaveBeenCalledTimes(1)
-    expect(server.getServiceStatus()).toMatchObject({
-      notificationWorker: { running: true },
-      switchGame: { initialized: false },
-      threeDsGame: { initialized: false },
-    })
+    expect(mocks.logger.info).toHaveBeenCalledWith('[init] Notification worker started')
+    expect(mocks.logger.info).not.toHaveBeenCalledWith('[init] All server services initialized')
   })
 
   it('reports the notification worker as off when it did not start', async () => {
@@ -59,7 +56,6 @@ describe('server startup', () => {
       '[init] Notification worker is off (NOTIFICATIONS_WORKER=off)',
     )
     expect(mocks.logger.info).not.toHaveBeenCalledWith('[init] Notification worker started')
-    expect(server.getServiceStatus()).toMatchObject({ notificationWorker: { running: false } })
   })
 
   it('records an initializer rejection without rejecting server startup', async () => {
@@ -77,9 +73,7 @@ describe('server startup', () => {
     })
     expect(mocks.notification).toHaveBeenCalledTimes(1)
     expect(mocks.logger.error).toHaveBeenCalledWith(expect.any(String), upstreamError)
-    expect(server.getServiceStatus()).toMatchObject({
-      switchGame: { initialized: false, failureCount: 1 },
-      threeDsGame: { initialized: true },
-    })
+    expect(mocks.logger.info).toHaveBeenCalledWith('[init] 3DS game service initialized')
+    expect(mocks.logger.info).not.toHaveBeenCalledWith('[init] Switch game service initialized')
   })
 })

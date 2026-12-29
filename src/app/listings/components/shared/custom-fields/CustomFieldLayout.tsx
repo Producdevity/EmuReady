@@ -6,6 +6,9 @@ import {
   type FieldValues,
 } from 'react-hook-form'
 import { type RenderedCustomField } from '@/app/listings/components/shared/CustomFieldRenderer'
+import { Field, getFieldControlProps } from '@/components/ui'
+import { needsAnswer } from '@/utils/custom-fields'
+import { formatDefaultValue } from '@/utils/format-custom-field-value'
 
 export interface CustomFieldTypeProps<TFieldValues extends FieldValues> {
   fieldDef: RenderedCustomField
@@ -13,49 +16,58 @@ export interface CustomFieldTypeProps<TFieldValues extends FieldValues> {
   rules: NonNullable<ControllerProps<TFieldValues, FieldPath<TFieldValues>>['rules']>
   control: Control<TFieldValues, unknown, unknown>
   errorMessage?: string
-  icon: ReactNode
+  isRow?: boolean
 }
 
 interface Props extends Pick<
   CustomFieldTypeProps<FieldValues>,
-  'fieldDef' | 'fieldName' | 'errorMessage'
+  'fieldDef' | 'fieldName' | 'errorMessage' | 'isRow'
 > {
-  hideLabel?: boolean
+  hint?: string
+  isGroup?: boolean
   children: ReactNode
 }
 
 export function CustomFieldLayout(props: Props) {
   return (
-    <div className="mb-4">
-      {!props.hideLabel && (
-        <label
-          htmlFor={props.fieldName}
-          className="mb-1 block text-sm font-medium text-gray-700 dark:text-gray-300"
-        >
-          {getCustomFieldLabel(props.fieldDef)}
-        </label>
-      )}
+    <Field
+      id={props.fieldName}
+      label={props.fieldDef.label}
+      note={needsAnswer(props.fieldDef) ? 'required' : undefined}
+      hint={getFieldHint(props)}
+      isRow={props.isRow}
+      error={props.errorMessage}
+      isGroup={props.isGroup}
+    >
       {props.children}
-      {props.errorMessage && (
-        <p id={`${props.fieldName}-error`} className="mt-1 text-xs text-red-500">
-          {props.errorMessage}
-        </p>
-      )}
-    </div>
+    </Field>
   )
 }
 
-export function getCustomFieldLabel(fieldDef: Pick<RenderedCustomField, 'label' | 'isRequired'>) {
-  return fieldDef.isRequired ? `${fieldDef.label} *` : fieldDef.label
+export function getCustomFieldControlProps(
+  props: Pick<
+    CustomFieldTypeProps<FieldValues>,
+    'fieldDef' | 'fieldName' | 'errorMessage' | 'isRow'
+  > & { hint?: string },
+) {
+  return getFieldControlProps({
+    id: props.fieldName,
+    hint: getFieldHint(props),
+    error: props.errorMessage,
+    isRequired: props.fieldDef.isRequired,
+  })
 }
 
-export function getCustomFieldControlProps(
-  props: Pick<CustomFieldTypeProps<FieldValues>, 'fieldDef' | 'fieldName' | 'errorMessage'>,
-) {
-  return {
-    id: props.fieldName,
-    'aria-required': props.fieldDef.isRequired,
-    'aria-invalid': props.errorMessage ? true : undefined,
-    'aria-describedby': props.errorMessage ? `${props.fieldName}-error` : undefined,
-  }
+function getFieldHint(
+  props: Pick<CustomFieldTypeProps<FieldValues>, 'fieldDef' | 'isRow'> & { hint?: string },
+): string | undefined {
+  const { fieldDef } = props
+  const defaultValue = props.isRow
+    ? formatDefaultValue({ ...fieldDef, options: fieldDef.parsedOptions })
+    : null
+  return (
+    [defaultValue === null ? null : `Default: ${defaultValue}`, props.hint]
+      .filter(Boolean)
+      .join(', ') || undefined
+  )
 }

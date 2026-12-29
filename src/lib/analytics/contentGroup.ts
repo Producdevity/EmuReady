@@ -20,6 +20,8 @@ const PREFIX_GROUPS: [prefix: string, group: string][] = [
   ['/games/', 'game_detail'],
   ['/listings/', 'handheld_report_detail'],
   ['/pc-listings/', 'pc_report_detail'],
+  ['/emulators/', 'emulator_detail'],
+  ['/devices/', 'device_detail'],
   ['/users/', 'user_profile'],
   ['/admin', 'admin'],
   ['/account', 'account'],

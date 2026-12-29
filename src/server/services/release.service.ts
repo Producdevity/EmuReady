@@ -1,4 +1,4 @@
-import { z } from 'zod'
+import * as z from 'zod'
 import { env } from '@/lib/env'
 import { AppError } from '@/lib/errors'
 import { logger } from '@/lib/logger'
@@ -89,6 +89,7 @@ class ReleaseService {
         apkUrl: publicApkUrl(release.fileKey),
         sha256: release.fileSha256,
         sizeBytes: Number(release.sizeBytes),
+        createdAt: release.createdAt,
       }
     }
     return null
@@ -124,8 +125,8 @@ class ReleaseService {
 
   async uploadUrl(input: z.output<typeof AdminGetUploadUrlSchema>) {
     const { bucket } = getReleaseStorage()
-    const fileName = input.fileName || `emuready_${input.versionName}.apk`
-    const key = `android/${input.channel}/${fileName}`
+    await new ReleasesRepository(this.prisma).assertIsNew(input)
+    const key = `android/${input.channel}/emuready_${input.versionName}_${input.versionCode}.apk`
     const { url } = await presignPutObject({
       bucket,
       key,

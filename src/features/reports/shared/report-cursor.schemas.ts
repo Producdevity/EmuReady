@@ -1,4 +1,4 @@
-import { z } from 'zod'
+import * as z from 'zod'
 
 const REPORTS_PAGE_SIZE = { default: 20, max: 50 } as const
 

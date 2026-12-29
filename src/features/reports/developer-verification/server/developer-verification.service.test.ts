@@ -1,5 +1,5 @@
 import { beforeEach, describe, expect, it, vi } from 'vitest'
-import { z } from 'zod'
+import * as z from 'zod'
 import { type ListingType } from '@/schemas/common'
 import { prisma } from '@/server/db'
 import { Role, TrustAction, type Prisma } from '@orm'

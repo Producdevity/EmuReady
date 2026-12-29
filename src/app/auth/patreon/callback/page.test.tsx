@@ -71,11 +71,9 @@ describe('Patreon callback attempts', () => {
           )
         })
         expect(link).toHaveBeenCalledExactlyOnceWith({ code: 'code-one', state: 'state-one' })
-        expect(
-          screen.getByText('Patreon linked. You now have lifetime downloads!'),
-        ).toBeInTheDocument()
+        expect(screen.getByText('Patreon is connected')).toBeInTheDocument()
         advance(2000)
-        expect(navigation.replace).toHaveBeenCalledExactlyOnceWith('/profile?tab=downloads')
+        expect(navigation.replace).toHaveBeenCalledExactlyOnceWith('/downloads')
       } finally {
         if (descriptor) Object.defineProperty(window, 'sessionStorage', descriptor)
       }
@@ -121,9 +119,9 @@ describe('Patreon callback attempts', () => {
     })
     expect(link).toHaveBeenCalledOnce()
     expect(link).toHaveBeenCalledWith({ code: 'code-one', state: 'state-one' })
-    expect(screen.getByText('Patreon linked. You now have lifetime downloads!')).toBeInTheDocument()
+    expect(screen.getByText('Patreon is connected')).toBeInTheDocument()
     advance(2000)
-    expect(navigation.replace).toHaveBeenCalledWith('/profile?tab=downloads')
+    expect(navigation.replace).toHaveBeenCalledWith('/downloads')
   })
 
   it('cancels the delayed redirect when the callback page unmounts', async () => {
@@ -131,7 +129,7 @@ describe('Patreon callback attempts', () => {
     await act(async () => {
       await Promise.resolve()
     })
-    expect(screen.getByText('Patreon linked. You now have lifetime downloads!')).toBeInTheDocument()
+    expect(screen.getByText('Patreon is connected')).toBeInTheDocument()
     view.unmount()
     advance(2000)
     expect(navigation.replace).not.toHaveBeenCalled()

@@ -1,4 +1,4 @@
-import { z } from 'zod'
+import * as z from 'zod'
 import { AuthorRiskProfileSchema } from '@/schemas/authorRisk'
 import { JsonValueSchema, PublicAuthorSchema } from '@/schemas/common'
 import { SubmissionRiskProfileSchema } from '@/schemas/submissionRisk'

@@ -1,4 +1,4 @@
-import { z } from 'zod'
+import * as z from 'zod'
 import { ListingType } from '@/schemas/common'
 
 export const MAX_VERDICT_GAMES = 50

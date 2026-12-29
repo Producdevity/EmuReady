@@ -1,11 +1,7 @@
 import { render, waitFor } from '@testing-library/react'
-import { act, type PropsWithChildren } from 'react'
+import { act } from 'react'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import { TranslatableMarkdown } from './TranslatableMarkdown'
-
-interface MotionProps extends PropsWithChildren {
-  className?: string
-}
 
 interface UseTranslationOptions {
   enabled?: boolean
@@ -22,13 +18,6 @@ const useTranslationMock = vi.hoisted(() =>
     getTranslationInfo: () => 'Translation available',
   })),
 )
-
-vi.mock('framer-motion', () => ({
-  motion: {
-    div: (props: MotionProps) => <div className={props.className}>{props.children}</div>,
-  },
-  AnimatePresence: (props: PropsWithChildren) => props.children,
-}))
 
 vi.mock('@/hooks/useTranslation', () => ({
   useTranslation: useTranslationMock,

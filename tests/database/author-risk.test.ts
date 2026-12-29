@@ -99,7 +99,6 @@ async function profileOf(user: User, bans: { reason: string }[] = []) {
   return profile
 }
 
-// An approved report keeps the author from counting as new.
 async function createEstablishedUser() {
   const user = await fixtures.createUser()
   await createHandheldReports(user.id, 1, ApprovalStatus.APPROVED)

@@ -5,7 +5,6 @@ export interface DeviceCorrection {
   devices: string[]
 }
 
-/** Devices that Google's list does not have, or names differently than our device list. */
 export const DEVICE_CORRECTIONS: DeviceCorrection[] = [
   // Handhelds that report the same model for every memory size or chip.
   { reported: ['AYN Thor'], devices: ['AYN Thor Base', 'AYN Thor Pro', 'AYN Thor Max'] },

@@ -1,14 +1,15 @@
+import { siteConfig } from '@/lib/seo/metadata'
 import type { MetadataRoute } from 'next'
 
 export default function manifest(): MetadataRoute.Manifest {
   return {
     name: 'EmuReady - Emulator Compatibility Database',
     short_name: 'EmuReady',
-    description: 'Find the perfect emulator settings for your games and devices',
+    description: siteConfig.description,
     start_url: '/',
     display: 'standalone',
-    background_color: '#101827',
-    theme_color: '#fe247d',
+    background_color: '#e9edf3',
+    theme_color: '#e9edf3',
     icons: [
       {
         src: '/favicon/android-chrome-192x192.png',
@@ -21,6 +22,12 @@ export default function manifest(): MetadataRoute.Manifest {
         sizes: '512x512',
         type: 'image/png',
         purpose: 'any',
+      },
+      {
+        src: '/favicon/maskable-512x512.png',
+        sizes: '512x512',
+        type: 'image/png',
+        purpose: 'maskable',
       },
       {
         src: '/favicon/apple-touch-icon.png',

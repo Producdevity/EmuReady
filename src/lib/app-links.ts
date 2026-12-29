@@ -14,7 +14,6 @@ export const APP_SECTIONS = ['listings', 'pc-listings', 'games', 'users'] as con
 const ID = '[0-9a-f]{8}(-[0-9a-f]{4}){3}-[0-9a-f]{12}'
 const APP_PATH = new RegExp(`^/(${APP_SECTIONS.join('|')})/${ID}$`, 'i')
 
-/** Whether the app has a screen for this page. */
 export function isAppPath(pathname: string): boolean {
   return APP_PATH.test(pathname)
 }

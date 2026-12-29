@@ -6,7 +6,7 @@ function bellButton(page: Page) {
 }
 
 function notificationDropdown(page: Page) {
-  return page.getByRole('region', { name: /^Notifications$/i })
+  return page.getByRole('dialog', { name: 'Notifications' })
 }
 
 test.describe('Notification System', () => {
@@ -61,15 +61,12 @@ test.describe('Notification System', () => {
       await expect(page.getByPlaceholder(/search notifications/i)).toBeVisible()
     })
 
-    test('should show category filter cards', async ({ page }) => {
+    test('should filter by kind', async ({ page }) => {
       await page.goto('/notifications')
-      await page.waitForLoadState('domcontentloaded')
 
-      const allCategoryFilter = page.getByText(/^all$/i).first()
-
-      await expect(allCategoryFilter).toBeVisible()
-      await expect(page.getByText(/engagement/i).first()).toBeVisible()
-      await expect(page.getByText(/moderation/i).first()).toBeVisible()
+      const kinds = page.getByRole('region', { name: 'Kinds of notifications' })
+      await expect(kinds.getByText('Votes and comments')).toBeVisible()
+      await expect(kinds.getByText('Moderation')).toBeVisible()
     })
   })
 

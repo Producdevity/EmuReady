@@ -4,83 +4,73 @@ import {
   PendingReportsAdminPage,
   usePendingReportsState,
 } from '@/app/admin/components/pending-reports'
-import { type ReportHardwareColumn } from '@/app/admin/components/report-table.types'
+import { useDecisionQueues } from '@/app/admin/components/queue'
 import { POLLING_INTERVALS } from '@/data/constants'
-import { reportHref } from '@/data/report-kinds'
-import storageKeys from '@/data/storageKeys'
+import { useRefreshReportLists } from '@/hooks/useRefreshReportLists'
 import { api } from '@/lib/api'
-import { type RouterOutput } from '@/types/trpc'
+import { SENT_WHEN_PAGE_CLOSES } from '@/lib/request-context'
+import { REVIEW_RISK_FILTERS } from '@/schemas/submissionRisk'
+import { brandedName } from '@/utils/hardware-label'
+import { hasPermission, PERMISSIONS } from '@/utils/permission-system'
+import { ChipRatings } from './ChipRatings'
 
-type PendingHandheldReport = RouterOutput['listings']['getPending']['listings'][number]
-
-const HANDHELD_COLUMNS: ReportHardwareColumn<PendingHandheldReport, 'device'>[] = [
-  {
-    key: 'device',
-    label: 'Device',
-    sortField: 'device',
-    defaultVisible: true,
-    render: (report) => `${report.device.brand.name} ${report.device.modelName}`,
-  },
-]
-
-function AdminApprovalsClientPage() {
+export default function AdminApprovalsClientPage() {
   const state = usePendingReportsState(['device'])
   const utils = api.useUtils()
-  const pendingQuery = api.listings.getPending.useQuery(state.queueInput)
+  const refreshLists = useRefreshReportLists()
+  const pendingQuery = api.listings.getPending.useQuery(state.queueInput, {
+    placeholderData: (previous) => previous,
+  })
+  const riskyQuery = api.listings.getPending.useQuery({
+    page: 1,
+    limit: 1,
+    riskFilter: REVIEW_RISK_FILTERS.RISKY,
+  })
   const statsQuery = api.listings.stats.useQuery(undefined, {
+    enabled: hasPermission(state.currentUser?.permissions, PERMISSIONS.VIEW_STATISTICS),
     refetchInterval: POLLING_INTERVALS.SHORT,
   })
   const previewQuery = api.listings.autoRejectRiskyPreview.useQuery(undefined, {
-    enabled: state.canAutoReject && state.reviewRiskFilter.isRiskOnly,
+    enabled: state.canAutoReject && state.isRiskOnly,
   })
-  const approve = api.listings.approve.useMutation()
-  const reject = api.listings.reject.useMutation()
-  const bulkApprove = api.listings.bulkApprove.useMutation()
-  const bulkReject = api.listings.bulkReject.useMutation()
+  const decisions = useDecisionQueues().handheld
+  const server = utils.client.listings
   const autoReject = api.listings.autoRejectRisky.useMutation()
 
   return (
     <PendingReportsAdminPage
       reportType="handheld"
+      decisions={decisions}
       state={state}
-      storageKey={storageKeys.columnVisibility.adminApprovals}
-      hardwareColumns={HANDHELD_COLUMNS}
-      reportHref={(reportId) => reportHref('handheld', reportId)}
+      hardwareSorts={[{ field: 'device', label: 'Device' }]}
+      getHardware={(report) => [{ label: 'Device', value: brandedName(report.device) }]}
+      renderContext={(report) => <ChipRatings device={report.device} />}
       queue={{
-        reports: pendingQuery.data?.listings ?? [],
+        reports: pendingQuery.data?.listings,
         pagination: pendingQuery.data?.pagination,
-        isPending: pendingQuery.isPending,
-        errorMessage: pendingQuery.error
-          ? `Error loading pending handheld reports: ${pendingQuery.error.message}`
-          : null,
-        onRetry: () => void pendingQuery.refetch(),
+        query: pendingQuery,
       }}
-      stats={{ data: statsQuery.data, isPending: statsQuery.isPending }}
+      stats={statsQuery}
+      risky={{
+        count: riskyQuery.data?.pagination.total,
+        dataUpdatedAt: riskyQuery.dataUpdatedAt,
+      }}
       autoRejectPreview={{
         eligibleCount: previewQuery.data?.eligibleCount,
         reviewRiskQueueCount: previewQuery.data?.reviewRiskQueueCount,
         isPending: previewQuery.isPending,
         isError: previewQuery.isError,
       }}
-      approve={(reportId) => approve.mutateAsync({ reportId })}
-      reject={(reportId, notes) => reject.mutateAsync({ reportId, notes })}
-      bulkApprove={(reportIds) => bulkApprove.mutateAsync({ reportIds })}
-      bulkReject={(reportIds, notes) => bulkReject.mutateAsync({ reportIds, notes })}
-      autoReject={() => autoReject.mutateAsync()}
-      isDeciding={approve.isPending || reject.isPending}
-      isAutoRejecting={autoReject.isPending}
-      refresh={() =>
-        Promise.all([
-          utils.listings.getPending.invalidate(),
-          utils.listings.getProcessed.invalidate(),
-          utils.listings.get.invalidate(),
-          utils.listings.stats.invalidate(),
-          utils.listings.autoRejectRiskyPreview.invalidate(),
-          utils.games.stats.invalidate(),
-        ])
+      approve={(reportId) => server.approve.mutate({ reportId }, SENT_WHEN_PAGE_CLOSES)}
+      reject={(reportId, notes) => server.reject.mutate({ reportId, notes }, SENT_WHEN_PAGE_CLOSES)}
+      bulkApprove={(reportIds) => server.bulkApprove.mutate({ reportIds }, SENT_WHEN_PAGE_CLOSES)}
+      bulkReject={(reportIds, notes) =>
+        server.bulkReject.mutate({ reportIds, notes }, SENT_WHEN_PAGE_CLOSES)
       }
+      getStatus={async (id) => (await server.byId.query({ id })).status}
+      autoReject={() => autoReject.mutateAsync()}
+      isAutoRejecting={autoReject.isPending}
+      refresh={refreshLists}
     />
   )
 }
-
-export default AdminApprovalsClientPage

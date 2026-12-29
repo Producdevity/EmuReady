@@ -31,8 +31,6 @@ export const APP_ERROR_CODES = {
   BLOCKED_CONTENT: BLOCKED_CONTENT_ERROR_CODE,
 } as const
 
-export type AppErrorCode = (typeof APP_ERROR_CODES)[keyof typeof APP_ERROR_CODES]
-
 export type ErrorCode = keyof typeof ERROR_CODES
 
 export const ERROR_HTTP_STATUS: Record<ErrorCode, number> = {

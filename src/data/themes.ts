@@ -1,34 +1,9 @@
-import { Sun, Moon, SunMoon } from 'lucide-react'
-import type { ComponentType } from 'react'
-
-export type ThemeValue = 'system' | 'light' | 'dark'
-
-export type ThemeOption = {
-  value: ThemeValue
-  icon: ComponentType<{ className?: string }>
-  label: string
-  colorClass: string
-}
-
-const themes: ThemeOption[] = [
-  {
-    value: 'system',
-    icon: SunMoon,
-    label: 'System',
-    colorClass: 'text-gray-500 dark:text-gray-400',
-  },
-  {
-    value: 'light',
-    icon: Sun,
-    label: 'Light',
-    colorClass: 'text-yellow-500',
-  },
-  {
-    value: 'dark',
-    icon: Moon,
-    label: 'Dark',
-    colorClass: 'text-blue-400',
-  },
+/** `light` and `dark` are also what "System" follows. The other values are classes of `src/app/themes`. */
+export const COLOR_SETS = [
+  { value: 'light', label: 'Porcelain' },
+  { value: 'dark', label: 'Graphite' },
+  { value: 'sky', label: 'Sky' },
+  { value: 'blush', label: 'Blush' },
 ] as const
 
-export default themes
+export const COLOR_CHOICES = [{ value: 'system', label: 'System' }, ...COLOR_SETS] as const

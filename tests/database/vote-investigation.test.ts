@@ -124,6 +124,40 @@ describe('listing a user’s votes', () => {
     expect(result.pagination.total).toBe(3)
   })
 
+  it('names the hardware and emulator of both kinds', async () => {
+    const voter = await fixtures.createUser()
+    const handheld = await castTitled(voter.id, null, 'Mario', { value: true })
+    const pc = await castPcTitled(voter.id, null, 'Doom', { value: true })
+    const [listing, pcListing] = await Promise.all([
+      db.listing.findUniqueOrThrow({
+        where: { id: handheld.listingId },
+        select: { emulator: true, device: { include: { brand: true } } },
+      }),
+      db.pcListing.findUniqueOrThrow({
+        where: { id: pc.pcListingId },
+        select: { emulator: true, cpu: { include: { brand: true } } },
+      }),
+    ])
+
+    const byDevice = await listVotes(voter.id, { search: listing.device.modelName })
+    const byCpu = await listVotes(voter.id, { search: pcListing.cpu.modelName })
+    const byEmulator = await listVotes(voter.id, { search: listing.emulator.name })
+    expect(byDevice.items.map((item) => item.id)).toEqual([handheld.id])
+    expect(byCpu.items.map((item) => item.id)).toEqual([pc.id])
+    expect(byEmulator.items.map((item) => item.id).sort()).toEqual([handheld.id, pc.id].sort())
+    const { items } = await listVotes(voter.id)
+    const vote = (id: string) => items.find((item) => item.id === id)
+
+    expect(vote(handheld.id)).toMatchObject({
+      hardware: `${listing.device.brand.name} ${listing.device.modelName}`,
+      emulator: listing.emulator.name,
+    })
+    expect(vote(pc.id)).toMatchObject({
+      hardware: `${pcListing.cpu.brand.name} ${pcListing.cpu.modelName} / Integrated Graphics`,
+      emulator: pcListing.emulator.name,
+    })
+  })
+
   it('filters by vote direction', async () => {
     const voter = await fixtures.createUser()
     await castTitled(voter.id, null, 'Mario', { value: true })
@@ -163,6 +197,22 @@ describe('listing a user’s votes', () => {
     )
   })
 
+  it('finds both kinds of vote by game title', async () => {
+    const voter = await fixtures.createUser()
+    await castTitled(voter.id, null, 'Zelda', { value: true })
+    await castPcTitled(voter.id, null, 'Zelda PC', { value: true })
+    await castTitled(voter.id, null, 'Mario', { value: true })
+
+    const byGame = await listVotes(voter.id, { search: title('Zelda') })
+    const other = await listVotes(voter.id, { search: title('Metroid') })
+
+    expect(
+      byGame.items.map((item) => item.game.title).toSorted((a, b) => a.localeCompare(b)),
+    ).toEqual([title('Zelda'), title('Zelda PC')])
+    expect(byGame.pagination.total).toBe(2)
+    expect(other.items).toEqual([])
+  })
+
   it('sorts both kinds together by title', async () => {
     const voter = await fixtures.createUser()
     await castTitled(voter.id, null, 'Zelda', { value: true })
@@ -171,7 +221,7 @@ describe('listing a user’s votes', () => {
 
     const result = await listVotes(voter.id, { sortField: 'listingTitle', sortDirection: 'asc' })
 
-    expect(result.items.map((item) => item.listingTitle)).toEqual([
+    expect(result.items.map((item) => item.game.title)).toEqual([
       title('Doom'),
       title('Mario'),
       title('Zelda'),
@@ -216,7 +266,9 @@ describe('listing a user’s votes', () => {
           nullifiedAt: null,
           type: kind,
           listingId: 'listingId' in vote ? vote.listingId : vote.pcListingId,
-          listingTitle: title('Mario'),
+          game: { title: title('Mario'), boxartUrl: null, imageUrl: null, bannerUrl: null },
+          hardware: expect.any(String),
+          emulator: expect.any(String),
           authorId: author.id,
           authorName: 'Alice',
         },
@@ -253,9 +305,9 @@ describe('listing a user’s votes', () => {
     const first = await listVotes(voter.id, { limit: 2 })
     const third = await listVotes(voter.id, { limit: 2, page: 3 })
 
-    expect(first.items.map((item) => item.listingTitle)).toEqual([title('Echo'), title('Bravo')])
+    expect(first.items.map((item) => item.game.title)).toEqual([title('Echo'), title('Bravo')])
     expect(first.pagination).toMatchObject({ total: 5, pages: 3 })
-    expect(third.items.map((item) => item.listingTitle)).toEqual([title('Delta')])
+    expect(third.items.map((item) => item.game.title)).toEqual([title('Delta')])
     expect(third.pagination).toMatchObject({ hasNextPage: false, hasPreviousPage: true })
   })
 
@@ -267,7 +319,7 @@ describe('listing a user’s votes', () => {
 
     const up = await listVotes(voter.id, { voteType: 'up' })
 
-    expect(up.items.map((item) => item.listingTitle)).toEqual([title('Echo'), title('Delta')])
+    expect(up.items.map((item) => item.game.title)).toEqual([title('Echo'), title('Delta')])
     expect(up.pagination.total).toBe(2)
   })
 
@@ -300,8 +352,8 @@ describe('listing a user’s votes', () => {
       const first = await listVotes(voter.id, options)
       const second = await listVotes(voter.id, { ...options, page: 2 })
 
-      expect(first.items.map((item) => item.listingTitle)).toEqual([title('Alpha'), title('Bravo')])
-      expect(second.items.map((item) => item.listingTitle)).toEqual([
+      expect(first.items.map((item) => item.game.title)).toEqual([title('Alpha'), title('Bravo')])
+      expect(second.items.map((item) => item.game.title)).toEqual([
         title('Charlie'),
         title('Delta'),
       ])
@@ -365,7 +417,7 @@ describe('listing votes on an author’s reports', () => {
     expect(voter).toMatchObject({ totalVotes: 2, upvotes: 1, downvotes: 1 })
     expect(voter?.votes.map((vote) => vote.id)).toEqual([handheld.id, pc.id])
     expect(voter?.votes.map((vote) => vote.type).toSorted()).toEqual(['handheld', 'pc'])
-    expect(voter?.votes.map((vote) => vote.listingTitle).toSorted()).toEqual([
+    expect(voter?.votes.map((vote) => vote.game.title).toSorted()).toEqual([
       title('Doom'),
       title('Mario'),
     ])
@@ -401,6 +453,21 @@ describe('listing votes on an author’s reports', () => {
       const result = await listOnAuthor(author.id)
 
       expect(result.items.map((item) => item.voterId)).toEqual([voterB.id, voterA.id])
+    })
+
+    it('counts the votes of all voters, not only of the page', async () => {
+      const { author, voterA, voterB } = await setup()
+      await castVotes(voterA.id, author.id, [{ value: true }])
+      await castVotes(voterB.id, author.id, [{ value: false }, { value: false }])
+
+      const result = await listOnAuthor(author.id, { limit: 1 })
+
+      expect(result.summary).toEqual({
+        totalVotes: 3,
+        upvotes: 1,
+        downvotes: 2,
+        largestVoterVotes: 2,
+      })
     })
 
     it('pages the voters', async () => {
@@ -466,6 +533,7 @@ describe('analysing voting patterns', () => {
         totalVotes: 0,
         upvotes: 0,
         downvotes: 0,
+        nullifiedVotes: 0,
         downvotePercentage: 0,
         votesLast24h: 0,
         votesLast7d: 0,
@@ -552,7 +620,9 @@ describe.each(kinds)('analysing $kind voting patterns', ({ castVotes, markNullif
     await castVotes(voter.id, null, [{ value: true }, { value: true }])
     await markNullified({ userId: voter.id })
 
-    expect((await analyzeVotePatterns(db, voter.id)).summary.totalVotes).toBe(0)
+    const { summary } = await analyzeVotePatterns(db, voter.id)
+    expect(summary.totalVotes).toBe(0)
+    expect(summary.nullifiedVotes).toBe(2)
   })
 
   it('averages votes over the days since the first vote', async () => {

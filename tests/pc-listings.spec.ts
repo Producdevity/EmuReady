@@ -6,58 +6,33 @@ const currentDir = path.dirname(fileURLToPath(import.meta.url))
 
 test.describe('PC Listings', () => {
   test.describe('PC Listings Page', () => {
-    test('should display PC Reports heading and table structure', async ({ page }) => {
+    test('shows the reports in a table with the PC hardware', async ({ page }) => {
       await page.goto('/pc-listings')
-      await page.waitForLoadState('domcontentloaded')
 
-      await expect(page.getByRole('heading', { name: /pc reports/i }).first()).toBeVisible()
-
-      const table = page.locator('table')
-      await expect(table).toBeVisible()
-
-      await expect(page.locator('th').filter({ hasText: /^cpu$/i })).toBeVisible()
-      await expect(page.locator('th').filter({ hasText: /^gpu$/i })).toBeVisible()
-      await expect(page.locator('th').filter({ hasText: /memory/i })).toBeVisible()
-
-      await expect(page.locator('th').filter({ hasText: /game/i })).toBeVisible()
-      await expect(page.locator('th').filter({ hasText: /emulator/i })).toBeVisible()
+      await expect(page.getByRole('heading', { level: 1, name: /PC Reports?$/ })).toBeVisible()
+      const table = page.getByRole('table', { name: 'PC Reports' })
+      for (const name of ['Game', 'Graphics card', 'Emulator', 'Rating', 'Date']) {
+        await expect(table.getByRole('columnheader', { name, exact: true })).toBeVisible()
+      }
     })
 
-    test('should sort by CPU column', async ({ page }) => {
-      await page.goto('/pc-listings')
-      await page.waitForLoadState('domcontentloaded')
+    for (const { column, field } of [
+      { column: 'Emulator', field: 'emulator' },
+      { column: 'Graphics card', field: 'gpu' },
+    ]) {
+      test(`sorts by ${column} in both directions`, async ({ page }) => {
+        await page.goto('/pc-listings')
+        const header = page.getByRole('columnheader', { name: column, exact: true })
+        await expect(page.locator('tbody tr').first()).toBeVisible()
 
-      const cpuHeader = page.locator('th').filter({ hasText: /^cpu$/i })
-      await cpuHeader.click()
+        await header.getByRole('button').click()
+        await expect(page).toHaveURL(new RegExp(`[?&]sort=${field}`))
+        await expect(header).toHaveAttribute('aria-sort', 'ascending')
 
-      await expect(page).toHaveURL(/sortField=cpu/)
-      await expect(page).toHaveURL(/sortDirection=asc/)
-
-      await cpuHeader.click()
-      await expect(page).toHaveURL(/sortDirection=desc/)
-    })
-
-    test('should sort by GPU column', async ({ page }) => {
-      await page.goto('/pc-listings')
-      await page.waitForLoadState('domcontentloaded')
-
-      const gpuHeader = page.locator('th').filter({ hasText: /^gpu$/i })
-      await gpuHeader.click()
-
-      await expect(page).toHaveURL(/sortField=gpu/)
-      await expect(page).toHaveURL(/sortDirection=asc/)
-    })
-
-    test('should sort by Verified (success rate) column', async ({ page }) => {
-      await page.goto('/pc-listings')
-      await page.waitForLoadState('domcontentloaded')
-
-      const verifiedHeader = page.locator('th').filter({ hasText: /verified/i })
-      await verifiedHeader.click()
-
-      await expect(page).toHaveURL(/sortField=successRate/)
-      await expect(page).toHaveURL(/sortDirection=asc/)
-    })
+        await header.getByRole('button').click()
+        await expect(header).toHaveAttribute('aria-sort', 'descending')
+      })
+    }
   })
 
   test.describe('PC Listings Navigation', () => {
@@ -77,7 +52,7 @@ test.describe('PC Listings', () => {
       await page.goto('/pc-listings')
       await page.waitForLoadState('domcontentloaded')
 
-      const addButton = page.getByRole('link', { name: /add pc report/i })
+      const addButton = page.getByRole('link', { name: 'Add a PC Report' })
       await expect(addButton).toBeVisible()
       await expect(addButton).toHaveAttribute('href', '/pc-listings/new')
     })
@@ -86,29 +61,11 @@ test.describe('PC Listings', () => {
   test.describe('PC Listings with Authentication', () => {
     test.use({ storageState: path.join(currentDir, '.auth/user.json') })
 
-    test('should toggle My Reports filter', async ({ page }) => {
+    test('shows only my own reports', async ({ page }) => {
       await page.goto('/pc-listings')
-      await page.waitForLoadState('domcontentloaded')
 
-      const myReportsButton = page.getByRole('button', { name: /my reports/i })
-      await expect(myReportsButton).toBeVisible()
-
-      await myReportsButton.click()
+      await page.getByRole('switch', { name: 'Only my reports' }).click()
       await expect(page).toHaveURL(/myListings=true/)
-    })
-
-    test('should switch between system icons and names', async ({ page }) => {
-      await page.goto('/pc-listings')
-      await page.waitForLoadState('domcontentloaded')
-
-      const systemToggle = page.getByRole('button', { name: /^system (icons|names)$/i })
-      await expect(systemToggle).toBeVisible()
-      const labelBefore = await systemToggle.innerText()
-
-      await systemToggle.click()
-      await expect(systemToggle).toHaveText(
-        labelBefore === 'System Icons' ? 'System Names' : 'System Icons',
-      )
     })
   })
 })

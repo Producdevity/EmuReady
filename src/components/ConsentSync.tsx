@@ -14,10 +14,7 @@ function applyStoredConsent() {
   updatePerformanceMonitoringConsent(preferences?.performance === true)
 }
 
-/**
- * Applies the saved cookie choice on load and whenever it changes, in this tab or another one.
- * `pageshow` covers pages restored from the back/forward cache, which miss storage events.
- */
+/** `pageshow` covers pages restored from the back/forward cache, which miss storage events. */
 function ConsentSync() {
   useEffect(() => {
     function onStorage(event: StorageEvent) {

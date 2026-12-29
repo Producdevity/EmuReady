@@ -1,4 +1,4 @@
-import { z } from 'zod'
+import * as z from 'zod'
 import { PaginationResultSchema } from '@/schemas/pagination'
 import { Role } from '@orm'
 

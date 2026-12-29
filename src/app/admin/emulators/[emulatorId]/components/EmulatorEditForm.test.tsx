@@ -5,7 +5,7 @@ import { type ComponentProps } from 'react'
 import { beforeEach, describe, expect, it, vi } from 'vitest'
 import toast from '@/lib/toast'
 import { createApiWrapper } from '@/test/api'
-import EmulatorEditForm from './EmulatorEditForm'
+import { EmulatorEditForm } from './EmulatorEditForm'
 
 vi.mock('@/lib/toast', () => ({ default: { success: vi.fn(), error: vi.fn() } }))
 
@@ -47,7 +47,7 @@ function openForm(overrides: Partial<typeof emulator> = {}) {
 }
 
 function saveButton() {
-  return screen.getByRole('button', { name: 'Save Changes' })
+  return screen.getByRole('button', { name: 'Save details' })
 }
 
 function enter(label: string, value: string) {
@@ -70,14 +70,14 @@ describe('EmulatorEditForm', () => {
     openForm({ logo: 'retroarch.png' })
 
     expect(screen.getByTitle('retroarch')).toHaveAttribute('aria-pressed', 'true')
-    expect(screen.getByText('Using: retroarch.png')).toBeInTheDocument()
+    expect(screen.getByText('retroarch.png')).toBeInTheDocument()
   })
 
   it('saves the changed values together with the untouched ones', async () => {
     openForm()
     expect(saveButton()).toBeDisabled()
 
-    enter('Emulator Name', 'Eden Nightly')
+    enter('Name', 'Eden Nightly')
     fireEvent.click(screen.getByTitle('retroarch'))
     fireEvent.click(saveButton())
 
@@ -94,8 +94,8 @@ describe('EmulatorEditForm', () => {
 
   it('saves emptied fields as empty', async () => {
     openForm()
-    fireEvent.click(screen.getByRole('button', { name: 'Clear logo' }))
-    enter('Repository URL', '')
+    fireEvent.click(screen.getByRole('button', { name: 'Remove logo' }))
+    enter('Source code', '')
     fireEvent.click(saveButton())
 
     await waitFor(() =>
@@ -109,7 +109,7 @@ describe('EmulatorEditForm', () => {
 
   it('refuses an empty name', async () => {
     openForm()
-    enter('Emulator Name', '')
+    enter('Name', '')
     fireEvent.click(saveButton())
 
     expect(await screen.findByText('Emulator name is required')).toBeInTheDocument()
@@ -122,15 +122,15 @@ describe('EmulatorEditForm', () => {
       throw new Error('Eden Nightly already exists')
     })
     openForm()
-    enter('Emulator Name', 'Eden Nightly')
+    enter('Name', 'Eden Nightly')
     fireEvent.click(saveButton())
 
     await waitFor(() =>
       expect(toast.error).toHaveBeenCalledWith(
-        'Failed to update emulator: Eden Nightly already exists',
+        'Failed to save the emulator: Eden Nightly already exists',
       ),
     )
-    expect(screen.getByLabelText('Emulator Name')).toHaveValue('Eden Nightly')
+    expect(screen.getByLabelText('Name')).toHaveValue('Eden Nightly')
     expect(saveButton()).toBeEnabled()
   })
 })

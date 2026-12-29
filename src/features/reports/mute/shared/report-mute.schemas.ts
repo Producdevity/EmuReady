@@ -1,4 +1,4 @@
-import { z } from 'zod'
+import * as z from 'zod'
 import { ListingType } from '@/schemas/common'
 
 export const GetReportMuteSchema = z.object({ kind: ListingType, reportId: z.uuid() })

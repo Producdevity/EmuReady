@@ -68,13 +68,13 @@ function renderPage(answers: Record<string, (input: unknown) => unknown> = {}) {
 it('saves corrected PC hardware without answering settings for the author', async () => {
   const user = userEvent.setup()
   renderPage()
-  await screen.findByText('Custom Fields for Selected Emulator')
-  expect(screen.getByRole('heading', { name: 'Edit PC Report' })).toBeInTheDocument()
+  await screen.findByText('Test Emulator settings')
+  expect(screen.getByRole('heading', { name: 'Edit report' })).toBeInTheDocument()
 
-  const memory = screen.getByLabelText('RAM (GB) *')
+  const memory = screen.getByLabelText('Memory in GB')
   await user.clear(memory)
   await user.type(memory, '32')
-  await user.click(screen.getByRole('button', { name: 'Save Changes' }))
+  await user.click(screen.getByRole('button', { name: 'Save changes' }))
 
   await waitFor(() =>
     expect(update).toHaveBeenCalledExactlyOnceWith(
@@ -101,5 +101,5 @@ it('says when the PC Report cannot be loaded', async () => {
     },
   })
 
-  expect(await screen.findByText('Unable to load PC report')).toBeInTheDocument()
+  expect(await screen.findByText('PC Report could not be loaded')).toBeInTheDocument()
 })

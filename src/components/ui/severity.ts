@@ -1,15 +1,15 @@
 import { AlertTriangle, Info, ShieldAlert, type LucideIcon } from 'lucide-react'
 import { type Severity } from '@/schemas/common'
-import { type BadgeVariant } from './Badge'
+import { type BadgeState } from './Badge'
 
 export const severityIconConfig: Record<Severity, { icon: LucideIcon; className: string }> = {
-  high: { icon: ShieldAlert, className: 'text-red-500 dark:text-red-400' },
-  medium: { icon: AlertTriangle, className: 'text-orange-500 dark:text-orange-400' },
-  low: { icon: Info, className: 'text-yellow-500 dark:text-yellow-400' },
+  high: { icon: ShieldAlert, className: 'text-danger' },
+  medium: { icon: AlertTriangle, className: 'text-warning' },
+  low: { icon: Info, className: 'text-soft' },
 }
 
-export const severityBadgeVariant: Record<Severity, BadgeVariant> = {
-  low: 'default',
-  medium: 'warning',
-  high: 'danger',
+export const severityStates: Record<Severity, BadgeState> = {
+  low: 'off',
+  medium: 'waiting',
+  high: 'bad',
 }

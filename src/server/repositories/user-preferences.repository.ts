@@ -76,7 +76,6 @@ export class UserPreferencesRepository extends BaseRepository {
     } satisfies Prisma.UserSocPreferenceInclude,
   } as const
 
-  /** Merges User fields (bio) with UserSettings fields. */
   async get(userId: string) {
     return this.handleDatabaseOperation(async () => {
       const user = await this.prisma.user.findUnique({
@@ -96,10 +95,6 @@ export class UserPreferencesRepository extends BaseRepository {
     }, 'UserPreferences')
   }
 
-  /**
-   * Update user preference fields.
-   * Bio is written to User, all other settings to UserSettings.
-   */
   async update(userId: string, input: UpdatePreferencesInput) {
     return this.handleDatabaseOperation(async () => {
       const user = await this.prisma.user.findUnique({

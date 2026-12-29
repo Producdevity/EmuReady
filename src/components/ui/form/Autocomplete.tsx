@@ -5,6 +5,7 @@ import { needsSearch } from './combobox/option-helpers'
 import { PickerClearButton } from './combobox/PickerClearButton'
 import { type PickerFieldProps, PickerTrigger } from './combobox/PickerField'
 import { PickerPanel } from './combobox/PickerPanel'
+import { PickerPicture } from './combobox/PickerPicture'
 import { PickerSurface } from './combobox/PickerSurface'
 import { type OptionSource, type SelectOption } from './combobox/types'
 import { usePickerState } from './combobox/usePickerState'
@@ -14,11 +15,11 @@ interface Props<TOption extends SelectOption> extends PickerFieldProps {
   /** The option is null when the value was cleared or typed. */
   onChange: (value: string | null, option: TOption | null) => void
   options: OptionSource<TOption>
-  /** The current choice, for a server list that was not loaded yet. */
   selectedOption?: SelectOption | null
-  searchPlaceholder?: string
+  searchPlaceholder: string
   emptyMessage?: ReactElement
   allowText?: boolean
+  triggerClassName?: string
 }
 
 export function Autocomplete<TOption extends SelectOption>(props: Props<TOption>) {
@@ -28,7 +29,7 @@ export function Autocomplete<TOption extends SelectOption>(props: Props<TOption>
   const name = props.label ?? props['aria-label'] ?? props.placeholder ?? 'Select an option'
   const knownOption = findKnownOption()
   const typedText = props.allowText && props.value && !knownOption ? props.value : null
-  const selected = typedText ? { id: typedText, name: typedText } : knownOption
+  const selected: SelectOption | null = typedText ? { id: typedText, name: typedText } : knownOption
   const picker = usePickerState({ defaultSearch: typedText ?? undefined, onClose: props.onBlur })
 
   function findKnownOption(): SelectOption | null {
@@ -51,19 +52,16 @@ export function Autocomplete<TOption extends SelectOption>(props: Props<TOption>
     if (text !== props.value) props.onChange(text, null)
   }
 
-  const canClear = Boolean(props.value) && !props.disabled
+  const canClear = Boolean(props.value) && !props.disabled && !props['aria-required']
 
   return (
     <div className={props.className}>
       {props.label && (
-        <label
-          htmlFor={id}
-          className="mb-1 block text-sm font-medium text-gray-700 dark:text-gray-300"
-        >
+        <label htmlFor={id} className="mb-2 block font-medium">
           {props.label}
         </label>
       )}
-      <div className="relative">
+      <div className="relative h-full">
         <PickerSurface
           open={picker.isOpen}
           onOpenChange={picker.onOpenChange}
@@ -75,11 +73,18 @@ export function Autocomplete<TOption extends SelectOption>(props: Props<TOption>
               id={id}
               text={selected?.name ?? null}
               placeholder={props.placeholder ?? 'Select an option'}
-              leftIcon={props.leftIcon}
+              leftIcon={
+                selected?.picture ? (
+                  <PickerPicture name={selected.name} picture={selected.picture} />
+                ) : (
+                  props.leftIcon
+                )
+              }
               canClear={canClear}
+              className={props.triggerClassName}
               disabled={props.disabled}
               onBlur={picker.isOpen ? undefined : props.onBlur}
-              onOpenWithKey={picker.openWithKey}
+              {...picker.triggerProps}
               aria-label={props['aria-label']}
               aria-required={props['aria-required']}
               aria-invalid={props['aria-invalid']}
@@ -90,7 +95,7 @@ export function Autocomplete<TOption extends SelectOption>(props: Props<TOption>
           <PickerPanel
             source={props.options}
             label={name}
-            searchPlaceholder={props.searchPlaceholder ?? 'Search...'}
+            searchPlaceholder={props.searchPlaceholder}
             initialSearch={picker.initialSearch}
             selectedIds={new Set(props.value ? [props.value] : [])}
             knownOptions={new Map(knownOption ? [[knownOption.id, knownOption]] : [])}

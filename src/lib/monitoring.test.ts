@@ -14,11 +14,18 @@ const sentry = vi.hoisted(() => ({
 vi.mock('@sentry/nextjs', () => sentry)
 vi.mock('@/lib/consent', () => ({ readStoredCookiePreferences: vi.fn() }))
 
+function storePerformanceChoice(performance: boolean) {
+  vi.mocked(readStoredCookiePreferences).mockReturnValue({
+    necessary: true,
+    analytics: false,
+    performance,
+  })
+}
+
 describe('monitoringIntegrations', () => {
   const defaults = [{ name: 'BrowserSession' }, { name: 'Breadcrumbs' }]
 
-  it('never includes the session pings and adds no replay without performance consent', () => {
-    vi.mocked(readStoredCookiePreferences).mockReturnValue(null)
+  it('never includes the session pings', () => {
     expect(monitoringIntegrations(defaults)).toEqual([
       { name: 'Breadcrumbs' },
       { name: 'ThirdPartyErrorsFilter' },
@@ -29,31 +36,35 @@ describe('monitoringIntegrations', () => {
       ignoreSentryInternalFrames: true,
     })
   })
-
-  it('adds replay after performance cookies are accepted', () => {
-    vi.mocked(readStoredCookiePreferences).mockReturnValue({
-      necessary: true,
-      analytics: false,
-      performance: true,
-    })
-    expect(monitoringIntegrations(defaults)).toEqual([
-      { name: 'Breadcrumbs' },
-      { name: 'ThirdPartyErrorsFilter' },
-      { name: 'Replay' },
-    ])
-  })
 })
 
 describe('updatePerformanceMonitoringConsent', () => {
-  beforeEach(() => sentry.getClient.mockReturnValue({}))
+  beforeEach(() => {
+    sentry.getClient.mockReturnValue({ getIntegrationByName: sentry.getReplay })
+    storePerformanceChoice(true)
+  })
   afterEach(() => vi.clearAllMocks())
 
-  it('adds replay when performance cookies are accepted', () => {
+  it('adds replay once when performance cookies are accepted', async () => {
+    sentry.getReplay.mockReturnValue(undefined)
+    sentry.addIntegration.mockImplementation((replay) => sentry.getReplay.mockReturnValue(replay))
+
+    updatePerformanceMonitoringConsent(true)
+    updatePerformanceMonitoringConsent(true)
+
+    await vi.waitFor(() => expect(sentry.addIntegration).toHaveBeenCalledWith({ name: 'Replay' }))
+    await vi.dynamicImportSettled()
+    expect(sentry.addIntegration).toHaveBeenCalledOnce()
+  })
+
+  it('adds no replay when performance cookies are declined while it loads', async () => {
     sentry.getReplay.mockReturnValue(undefined)
 
     updatePerformanceMonitoringConsent(true)
+    storePerformanceChoice(false)
 
-    expect(sentry.addIntegration).toHaveBeenCalledWith({ name: 'Replay' })
+    await vi.dynamicImportSettled()
+    expect(sentry.addIntegration).not.toHaveBeenCalled()
   })
 
   it('stops a running replay when performance cookies are declined', () => {

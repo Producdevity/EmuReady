@@ -51,9 +51,8 @@ function users(...userIds: (string | null)[]): NotificationAudience {
   return { kind: 'users', userIds: userIds.filter((id): id is string => id !== null) }
 }
 
-// Resolves the notifications an event produces. Drafts come in precedence order: a recipient
-// reached by an earlier draft of the same event is skipped by later ones. Drafts for explicit
-// users come before drafts for query-defined audiences.
+// Drafts are in precedence order: a recipient of an earlier draft is skipped by later ones. Drafts
+// for explicit users come before those for query-defined audiences.
 export class NotificationRecipientsService {
   private readonly subjects: NotificationSubjectRepository
   private readonly fanouts: NotificationFanoutRepository
@@ -314,11 +313,8 @@ export class NotificationRecipientsService {
     // Each approval publishes the report again, but only the first event to claim it notifies.
     if (!(await this.fanouts.claim(event.subjectType, event.subjectId, eventId))) return []
 
-    // New-report notices are grouped per game, device or SoC and report kind, so a burst of
-    // approvals reads "3 new Handheld Reports for ...". The report author is the actor: they are
-    // never told about their own report, people who blocked them are skipped and a banned
-    // author's report reaches nobody. Audiences run in this order and each person gets at most
-    // one notice per report.
+    // The report author is the actor, so they, people who blocked them, and everyone when they are
+    // banned get nothing. Audiences run in this order, at most one notice per person.
     const reportType = report.snapshot.reportType
     const drafts: NotificationDraft[] = []
     const groups: {

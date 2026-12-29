@@ -3,12 +3,6 @@ import { DeviceCompatibilityResponseSchema, GetDeviceCompatibilitySchema } from 
 import { createMobileTRPCRouter, mobilePublicProcedure } from '@/server/api/mobileContext'
 import { getDeviceCompatibility } from '@/server/services/catalog.service'
 
-/**
- * Catalog Router for RetroCatalog Integration
- *
- * Provides device compatibility scores aggregated by system.
- * Used by RetroCatalog (retrocatalog.com) to display EmuReady compatibility data.
- */
 export const mobileCatalogRouter = createMobileTRPCRouter({
   /**
    * Get device compatibility scores by system

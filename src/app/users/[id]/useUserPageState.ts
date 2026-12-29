@@ -1,0 +1,57 @@
+import { isIncludedIn } from 'remeda'
+import * as z from 'zod'
+import { useUrlParams } from '@/hooks/useUrlParams'
+import { useUrlSearch } from '@/hooks/useUrlSearch'
+import { getPageParam, setPageParam, setUrlParam } from '@/utils/url-params'
+
+const USER_PAGE_TABS = ['listings', 'pcListings', 'votes', 'bookmarks'] as const
+export type UserPageTab = (typeof USER_PAGE_TABS)[number]
+
+const PAGE_PARAMS = {
+  listings: 'listingsPage',
+  pcListings: 'pcListingsPage',
+  votes: 'votesPage',
+} as const
+export type ReportTab = keyof typeof PAGE_PARAMS
+
+const FILTERS = ['rating', 'system', 'emulator', 'pcEmulator', 'device'] as const
+export type UserReportFilter = (typeof FILTERS)[number]
+
+export function useUserPageState() {
+  const { params, changeParams } = useUrlParams()
+  const [searchText, setSearchText, search] = useUrlSearch({ params, changeParams: changeResults })
+
+  function changeResults(change: (params: URLSearchParams) => void) {
+    changeParams((next) => {
+      change(next)
+      Object.values(PAGE_PARAMS).forEach((name) => next.delete(name))
+    })
+  }
+
+  const tab = params.get('tab')
+
+  return {
+    tab: isIncludedIn(tab, USER_PAGE_TABS) ? tab : null,
+    setTab: (next: UserPageTab) => changeResults((params) => params.set('tab', next)),
+
+    searchText,
+    setSearchText,
+    search,
+
+    filters: {
+      rating: z.coerce.number().int().positive().safeParse(params.get('rating')).data,
+      system: z.uuid().safeParse(params.get('system')).data,
+      pcEmulator: params.get('pcEmulator') || undefined,
+      emulator: params.get('emulator') || undefined,
+      device: params.get('device') || undefined,
+    },
+    setFilter: (filter: UserReportFilter, value: string) =>
+      changeResults((params) => setUrlParam(params, filter, value)),
+    clearResults: () =>
+      changeResults((params) => ['search', ...FILTERS].forEach((name) => params.delete(name))),
+
+    getPage: (reports: ReportTab) => getPageParam(params, PAGE_PARAMS[reports]),
+    setPage: (reports: ReportTab, page: number) =>
+      changeParams((params) => setPageParam(params, page, PAGE_PARAMS[reports])),
+  }
+}

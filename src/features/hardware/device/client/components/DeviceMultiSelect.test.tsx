@@ -1,4 +1,4 @@
-import { render, screen } from '@testing-library/react'
+import { render, screen, waitFor } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
 import { useState } from 'react'
 import { expect, it, vi } from 'vitest'
@@ -20,7 +20,14 @@ const other = {
 
 function Filter() {
   const [value, setValue] = useState([selected.id])
-  return <DeviceMultiSelect label="Devices" value={value} onChange={setValue} />
+  return (
+    <DeviceMultiSelect
+      label="Devices"
+      searchPlaceholder="Search devices"
+      value={value}
+      onChange={setValue}
+    />
+  )
 }
 
 it('names a selection from the URL and loads the list when it is opened', async () => {
@@ -37,8 +44,7 @@ it('names a selection from the URL and loads the list when it is opened', async 
   const user = userEvent.setup()
   const field = screen.getByRole('combobox', { name: 'Devices' })
 
-  expect(await screen.findByText('Deck OLED')).toBeInTheDocument()
-  expect(field).toHaveTextContent('Steam Deck OLED')
+  await waitFor(() => expect(field).toHaveTextContent('Steam Deck OLED'))
   expect(loadOptions).not.toHaveBeenCalled()
 
   await user.click(field)

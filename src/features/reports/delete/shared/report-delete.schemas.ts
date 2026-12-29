@@ -1,4 +1,4 @@
-import { z } from 'zod'
+import * as z from 'zod'
 import { AuthorDeletionNoticeSchema } from '@/features/reports/shared/report-deletion.schemas'
 import { ReportIdSchema } from '@/features/reports/shared/report.schemas'
 import { ReportDeletionReason } from '@orm'

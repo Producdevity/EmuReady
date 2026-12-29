@@ -1,9 +1,12 @@
 import { expect } from '@playwright/test'
 import { BasePage } from './BasePage'
-import { getPicker } from '../helpers/pickers'
 import type { Page } from '@playwright/test'
 
-type Column = 'Device' | 'Emulator' | 'Performance'
+type Column = 'Device' | 'Emulator' | 'Rating'
+
+function firstLine(text: string) {
+  return text.trim().split('\n')[0]
+}
 
 export class ListingsPage extends BasePage {
   constructor(page: Page) {
@@ -11,15 +14,15 @@ export class ListingsPage extends BasePage {
   }
 
   get pageHeading() {
-    return this.page.getByRole('heading', { name: /handheld reports/i }).first()
+    return this.page.getByRole('heading', { name: /handheld reports?/i }).first()
   }
 
-  get filtersHeading() {
-    return this.page.locator('h2').filter({ hasText: /filters/i })
+  get filters() {
+    return this.page.getByRole('region', { name: 'Filters', exact: true })
   }
 
   get searchInput() {
-    return this.page.getByRole('searchbox', { name: /search/i })
+    return this.page.getByRole('searchbox', { name: 'Search in these reports' })
   }
 
   get addReportButton() {
@@ -33,27 +36,11 @@ export class ListingsPage extends BasePage {
   }
 
   get noListingsMessage() {
-    return this.page.getByText(/no reports found/i)
-  }
-
-  get deviceFilter() {
-    return getPicker(this.page, 'Devices')
-  }
-
-  get emulatorFilter() {
-    return getPicker(this.page, 'Emulators')
-  }
-
-  get performanceFilter() {
-    return getPicker(this.page, 'Performance')
-  }
-
-  get systemFilter() {
-    return getPicker(this.page, 'Systems')
+    return this.page.getByText(/^No title or note contains/)
   }
 
   get clearFiltersButton() {
-    return this.page.getByRole('button', { name: /^clear all$/i })
+    return this.page.getByRole('button', { name: 'Clear all', exact: true })
   }
 
   async goto() {
@@ -63,8 +50,7 @@ export class ListingsPage extends BasePage {
 
   async searchListings(query: string) {
     await this.searchInput.fill(query)
-    await this.page.keyboard.press('Enter')
-    await expect(this.page).toHaveURL(/[?&]search=/)
+    await expect(this.page).toHaveURL((url) => url.searchParams.get('search') === query)
   }
 
   async clickFirstListing() {
@@ -85,17 +71,18 @@ export class ListingsPage extends BasePage {
       .locator('td')
       .nth(await this.columnIndex(column))
     await expect(cell).toBeVisible()
-    return (await cell.innerText()).trim()
+    return firstLine(await cell.innerText())
   }
 
   async expectColumn(column: Column, value: string) {
     const cells = this.listingItems.locator(`td:nth-child(${(await this.columnIndex(column)) + 1})`)
     await expect
-      .poll(async () => [...new Set((await cells.allInnerTexts()).map((text) => text.trim()))])
+      .poll(async () => [...new Set((await cells.allInnerTexts()).map(firstLine))])
       .toEqual([value])
   }
 
   private async columnIndex(column: Column) {
+    await expect(this.listingItems.first()).toBeVisible()
     const headers = await this.page.locator('table thead th').allInnerTexts()
     const index = headers.findIndex(
       (header) => header.trim().toLowerCase() === column.toLowerCase(),

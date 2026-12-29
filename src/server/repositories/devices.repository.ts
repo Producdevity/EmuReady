@@ -1,13 +1,14 @@
 import { startOfMonth, subDays } from 'date-fns'
 import { LRUCache } from 'lru-cache'
 import { CACHE_DURATIONS, HOME_PAGE_LIMITS } from '@/data/constants'
+import { publicHandheldReportsWhere } from '@/features/reports/server/report-list-where'
 import { ResourceError } from '@/lib/errors'
 import { NOT_DELETED } from '@/server/persistence/soft-delete.prisma'
 import { paginationResult, resolvePagination } from '@/server/utils/pagination'
-import { Prisma, ApprovalStatus } from '@orm/client'
-import { getTrendingDevices } from '@orm/sql'
+import { idsByReportCount } from '@/server/utils/report-count-order'
+import { inIdOrder } from '@/server/utils/report-ranking'
+import { Prisma } from '@orm/client'
 import { BaseRepository } from './base.repository'
-import type { TimeRangeId } from '@/app/home/components/TimeRangeTabs'
 import type {
   TrendingDevice,
   TrendingDevicesSummary,
@@ -42,17 +43,39 @@ const SOC_SELECTION = {
   },
 } satisfies Prisma.DeviceInclude['soc']
 
-const SUMMARY_SELECTION = {
-  id: true,
-  modelName: true,
-  brand: { select: { name: true } },
-  soc: { select: { name: true } },
-  _count: {
-    select: { listings: { where: { status: ApprovalStatus.APPROVED, ...NOT_DELETED } } },
-  },
-} satisfies Prisma.DeviceSelect
+function publicReportCount(showNsfw?: boolean) {
+  return {
+    select: { listings: { where: publicHandheldReportsWhere(showNsfw) } },
+  } satisfies Prisma.DeviceInclude['_count']
+}
 
-type SummaryRecord = Prisma.DeviceGetPayload<{ select: typeof SUMMARY_SELECTION }>
+function withPublicReportCount(showNsfw?: boolean) {
+  return {
+    ...DevicesRepository.includes.default,
+    _count: publicReportCount(showNsfw),
+  } satisfies Prisma.DeviceInclude
+}
+
+function forMobile(showNsfw?: boolean) {
+  return {
+    ...DevicesRepository.includes.limited,
+    _count: publicReportCount(showNsfw),
+  } satisfies Prisma.DeviceInclude
+}
+
+function summarySelection(showNsfw?: boolean) {
+  return {
+    id: true,
+    modelName: true,
+    brand: { select: { name: true } },
+    soc: { select: { name: true } },
+    _count: publicReportCount(showNsfw),
+  } satisfies Prisma.DeviceSelect
+}
+
+type SummaryRecord = Prisma.DeviceGetPayload<{
+  select: ReturnType<typeof summarySelection>
+}>
 
 function toSummary(device: SummaryRecord): MobileDeviceSummary {
   return {
@@ -74,18 +97,6 @@ export class DevicesRepository extends BaseRepository {
     limited: {
       brand: { select: { id: true, name: true } },
       soc: { select: { id: true, name: true, manufacturer: true } },
-    } satisfies Prisma.DeviceInclude,
-
-    withCounts: {
-      brand: BRAND_SELECTION,
-      soc: SOC_SELECTION,
-      _count: { select: { listings: { where: NOT_DELETED } } },
-    } satisfies Prisma.DeviceInclude,
-
-    forMobile: {
-      brand: { select: { id: true, name: true } },
-      soc: { select: { id: true, name: true, manufacturer: true } },
-      _count: { select: { listings: { where: NOT_DELETED } } },
     } satisfies Prisma.DeviceInclude,
   } as const
 
@@ -221,35 +232,67 @@ export class DevicesRepository extends BaseRepository {
         return [{ modelName: direction }]
       case 'soc':
         return [{ soc: { name: direction } }, { brand: { name: this.sortOrder } }]
-      case 'listings':
-        return [{ listings: { _count: direction } }, { brand: { name: this.sortOrder } }]
       case 'brand':
       default:
         return [{ brand: { name: direction } }, { modelName: this.sortOrder }]
     }
   }
 
-  async list(input: GetDevicesInput): Promise<{
-    devices: Prisma.DeviceGetPayload<{ include: typeof DevicesRepository.includes.withCounts }>[]
-    pagination: PaginationResult
-  }> {
+  async list(input: GetDevicesInput, showNsfw?: boolean) {
     const pagination = resolvePagination(input)
-
     const where = this.buildWhere(input)
-    const orderBy = this.buildOrderBy(input)
+    const include = withPublicReportCount(showNsfw)
+
+    if (input.sortField === 'listings') {
+      const ids = await this.idsByReportCount(where, input.sortDirection, showNsfw)
+      const pageIds = ids.slice(pagination.skip, pagination.skip + pagination.take)
+      const devices = await this.prisma.device.findMany({ where: { id: { in: pageIds } }, include })
+      return {
+        devices: inIdOrder(pageIds, devices),
+        pagination: paginationResult(ids.length, pagination),
+      }
+    }
 
     const [total, devices] = await Promise.all([
       this.prisma.device.count({ where }),
       this.prisma.device.findMany({
         where,
-        include: DevicesRepository.includes.withCounts,
-        orderBy,
+        include,
+        orderBy: this.buildOrderBy(input),
         skip: pagination.skip,
         take: pagination.take,
       }),
     ])
 
     return { devices, pagination: paginationResult(total, pagination) }
+  }
+
+  private async idsByReportCount(
+    where: Prisma.DeviceWhereInput,
+    direction: Prisma.SortOrder | null | undefined,
+    showNsfw?: boolean,
+  ) {
+    const [devices, counts] = await Promise.all([
+      this.prisma.device.findMany({
+        where,
+        select: { id: true },
+        orderBy: [{ brand: { name: this.sortOrder } }, { modelName: this.sortOrder }],
+      }),
+      this.reportCounts(publicHandheldReportsWhere(showNsfw)),
+    ])
+    return idsByReportCount(
+      devices.map(({ id }) => ({ id, count: counts.get(id) ?? 0 })),
+      direction ?? this.sortOrder,
+    )
+  }
+
+  private async reportCounts(where: Prisma.ListingWhereInput) {
+    const reports = await this.prisma.listing.groupBy({
+      by: ['deviceId'],
+      where,
+      _count: { _all: true },
+    })
+    return new Map(reports.map((group) => [group.deviceId, group._count._all]))
   }
 
   async options(input: GetDeviceOptionsInput): Promise<{
@@ -279,12 +322,10 @@ export class DevicesRepository extends BaseRepository {
     return device ? device.id : false
   }
 
-  async byIdWithCounts(id: string): Promise<Prisma.DeviceGetPayload<{
-    include: typeof DevicesRepository.includes.withCounts
-  }> | null> {
+  async byIdWithCounts(id: string, showNsfw?: boolean) {
     return this.prisma.device.findUnique({
       where: { id },
-      include: DevicesRepository.includes.withCounts,
+      include: withPublicReportCount(showNsfw),
     })
   }
 
@@ -317,6 +358,7 @@ export class DevicesRepository extends BaseRepository {
 
   async listMobile(
     filters: Pick<GetDevicesInput, 'brandId' | 'search' | 'page' | 'limit'>,
+    showNsfw?: boolean,
   ): Promise<{
     devices: MobileDeviceSummary[]
     pagination: PaginationResult
@@ -328,7 +370,7 @@ export class DevicesRepository extends BaseRepository {
     const [devices, total] = await Promise.all([
       this.prisma.device.findMany({
         where,
-        select: SUMMARY_SELECTION,
+        select: summarySelection(showNsfw),
         orderBy: [
           { listings: { _count: Prisma.SortOrder.desc } },
           { brand: { name: this.sortOrder } },
@@ -354,20 +396,21 @@ export class DevicesRepository extends BaseRepository {
     return devices.map(({ id, modelName, brand }) => ({ id, modelName, brandName: brand.name }))
   }
 
-  async listSummaries(ids: string[]): Promise<MobileDeviceSummary[]> {
+  async listSummaries(ids: string[], showNsfw?: boolean): Promise<MobileDeviceSummary[]> {
     const devices = await this.prisma.device.findMany({
       where: { id: { in: ids } },
-      select: SUMMARY_SELECTION,
+      select: summarySelection(showNsfw),
     })
     return devices.map(toSummary).sort((a, b) => b.listingsCount - a.listingsCount)
   }
 
-  async byIdMobile(id: string): Promise<Prisma.DeviceGetPayload<{
-    include: typeof DevicesRepository.includes.forMobile
-  }> | null> {
+  async byIdMobile(
+    id: string,
+    showNsfw?: boolean,
+  ): Promise<Prisma.DeviceGetPayload<{ include: ReturnType<typeof forMobile> }> | null> {
     return this.prisma.device.findUnique({
       where: { id },
-      include: DevicesRepository.includes.forMobile,
+      include: forMobile(showNsfw),
     })
   }
 
@@ -388,7 +431,7 @@ export class DevicesRepository extends BaseRepository {
     }
   }
 
-  private resolveTimeRange(timeRange: TimeRangeId): Date | undefined {
+  private resolveTimeRange(timeRange: keyof TrendingDevicesSummary): Date | undefined {
     if (timeRange === 'allTime') return undefined
 
     const now = new Date()
@@ -400,34 +443,41 @@ export class DevicesRepository extends BaseRepository {
 
   async getTrendingDevices(
     limit: number = HOME_PAGE_LIMITS.TRENDING_DEVICES,
-    sinceDate?: Date,
+    options: { since?: Date; showNsfw?: boolean } = {},
   ): Promise<TrendingDevice[]> {
-    const results = await this.prisma.$queryRawTyped(getTrendingDevices(sinceDate ?? null, limit))
-
-    return results.map((row) => ({
-      id: row.id,
-      modelName: row.modelName,
-      brandName: row.brandName,
-      brandId: row.brandId,
-      // socManufacturer/socName can be null from LEFT JOIN (TypedSQL infers non-null from column type)
-      socName: row.socManufacturer && row.socName ? `${row.socManufacturer} ${row.socName}` : null,
-      recentListingCount: row.listingCount ?? 0,
+    const counts = await this.reportCounts({
+      ...publicHandheldReportsWhere(options.showNsfw),
+      createdAt: { gte: options.since },
+    })
+    const devices = await this.prisma.device.findMany({
+      where: { id: { in: [...counts.keys()] } },
+      select: DevicesRepository.selects.trending,
+      orderBy: [{ brand: { name: this.sortOrder } }, { modelName: this.sortOrder }],
+    })
+    const trending = devices.map(({ id, modelName, brand, soc }) => ({
+      id,
+      modelName,
+      brandName: brand.name,
+      brandId: brand.id,
+      socName: soc?.name ?? null,
+      recentListingCount: counts.get(id) ?? 0,
     }))
+    return trending.toSorted((a, b) => b.recentListingCount - a.recentListingCount).slice(0, limit)
   }
 
   async getTrendingDevicesSummary(
     limit: number = HOME_PAGE_LIMITS.TRENDING_DEVICES,
+    showNsfw = false,
   ): Promise<TrendingDevicesSummary> {
-    const cacheKey = `limit:${limit}`
+    const cacheKey = `limit:${limit}:adult:${showNsfw}`
     const cached = trendingDevicesSummaryCache.get(cacheKey)
     if (cached) return cached
 
-    const timeRanges: TimeRangeId[] = ['allTime', 'thisMonth', 'thisWeek']
-
-    const results = await Promise.all(
-      timeRanges.map((range) => this.getTrendingDevices(limit, this.resolveTimeRange(range))),
+    const [allTime, thisMonth, thisWeek] = await Promise.all(
+      (['allTime', 'thisMonth', 'thisWeek'] as const).map((range) =>
+        this.getTrendingDevices(limit, { since: this.resolveTimeRange(range), showNsfw }),
+      ),
     )
-    const [allTime, thisMonth, thisWeek] = results
 
     const summary = { allTime, thisMonth, thisWeek }
     trendingDevicesSummaryCache.set(cacheKey, summary)

@@ -167,7 +167,6 @@ describe('calculateListingScore', () => {
 
     it('should score Perfect listing with 0 votes at 100', () => {
       const listing = createMockListing(1, 0, false, 0, 0, 0)
-      // Perfect (100) + no trust (0) + no verification (0) = 100
       expect(calculateListingScore(listing)).toBe(100)
     })
 
@@ -179,7 +178,6 @@ describe('calculateListingScore', () => {
 
     it('should add trust boost to zero-vote Great listings', () => {
       const listing = createMockListing(2, 0, false, 0, 0, 50)
-      // Great (85) + trust (5) + no verification (0) = 90
       expect(calculateListingScore(listing)).toBe(90)
     })
 
@@ -191,19 +189,16 @@ describe('calculateListingScore', () => {
 
     it('should add verification boost to zero-vote listings', () => {
       const listing = createMockListing(2, 0, true, 0, 0, 0)
-      // Great (85) + no trust (0) + verification (10) = 95
       expect(calculateListingScore(listing)).toBe(95)
     })
 
     it('should combine trust and verification for zero-vote listings', () => {
       const listing = createMockListing(2, 0, true, 0, 0, 50)
-      // Great (85) + trust (5) + verification (10) = 100
       expect(calculateListingScore(listing)).toBe(100)
     })
 
     it('should work for Poor performance with zero votes', () => {
       const listing = createMockListing(4, 0, false, 0, 0, 20)
-      // Poor (40) + trust (2) + no verification (0) = 42
       expect(calculateListingScore(listing)).toBe(42)
     })
 
@@ -230,7 +225,6 @@ describe('calculateListingScore', () => {
   })
 
   it('should add the trust and verification boosts with votes too', () => {
-    // Playable (70) + trust (5) + verification (10) = 85
     expect(calculateListingScore(createMockListing(3, 0.9, true, 0, 10, 50))).toBe(85)
   })
 })

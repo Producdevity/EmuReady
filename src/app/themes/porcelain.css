@@ -1,0 +1,79 @@
+:root {
+  color-scheme: light;
+
+  --ground: #e9edf3;
+  --surface: #f1f5f9;
+  --well: #e6eaf1;
+  --ink: #121826;
+  --soft: #535e72;
+  --line: rgb(110 126 156 / 0.24);
+  --control-edge: #707a92;
+  --accent: #2747ff;
+  --accent-soft: rgb(39 71 255 / 0.08);
+  --fill: #2747ff;
+  --on-fill: #ffffff;
+  --dot: #c9d1dd;
+  --success: #07703b;
+  --warning: #8f4c00;
+  --danger: #bb211b;
+  --overlay: rgb(18 24 38 / 0.34);
+  --toast: #121826;
+  --on-toast: #e9edf3;
+  --skeleton: rgb(83 94 114 / 0.14);
+
+  --card-face: linear-gradient(150deg, #f0f4f9, #ebeff4);
+  --knob-face: linear-gradient(145deg, #fafbfd, #f5f8fc 45%, #e4e9f0);
+  --dish: var(--well);
+  --fill-face: linear-gradient(145deg, #3958ff, #2747ff 50%, #1d3ceb);
+
+  --rim-light: rgb(255 255 255 / 0.95);
+  --rim-shade: rgb(135 150 178 / 0.19);
+  /* Safari can draw a fully opaque light shadow in black. */
+  --glow: rgb(255 255 255 / 0.99);
+  --shade: rgb(118 134 164 / 0.34);
+  --far-shade: rgb(118 134 164 / 0.16);
+  --sunken-light: var(--rim-light);
+  --sunken-shade: var(--shade);
+  --float-near: rgb(18 24 38 / 0.12);
+  --float-far: rgb(18 24 38 / 0.26);
+  --fill-rim-light: rgb(255 255 255 / 0.24);
+  --fill-rim-shade: rgb(6 14 80 / 0.2);
+
+  --pad: #eef1f6;
+  --side-light: rgb(255 255 255 / 0.99);
+  --side-light-soft: rgb(255 255 255 / 0.85);
+  --side-shade: rgb(135 150 178 / 0.27);
+  --side-shade-soft: rgb(135 150 178 / 0.18);
+  --side-shade-far: rgb(135 150 178 / 0.14);
+  --button-from: rgb(215 219 230 / 0.82);
+  --button-to: #fcfdfe;
+  --main-from: #203bd4;
+  --main-to: #3d59ff;
+  --delete-from: #9b1b16;
+  --delete-to: #c23732;
+  --main-top: var(--fill);
+  --main-light: #8294ff;
+  --main-shade: #182c9e;
+  --delete-top: #bb211b;
+  --delete-light: #e0716c;
+  --delete-shade: #741410;
+
+  --rating-perfect: #0fc56a;
+  --rating-great: #79cc1c;
+  --rating-playable: #f0bd00;
+  --rating-poor: #ff9200;
+  --rating-ingame: #ff6b2c;
+  --rating-intro: #f2433c;
+  --rating-loadable: #e23a7c;
+  --rating-nothing: #9b56d6;
+  --rating-perfect-text: #07703b;
+  --rating-great-text: #406c00;
+  --rating-playable-text: #775d00;
+  --rating-poor-text: #8f4c00;
+  --rating-ingame-text: #a83a0c;
+  --rating-intro-text: #bb211b;
+  --rating-loadable-text: #b01b59;
+  --rating-nothing-text: #7337ae;
+
+  --brand-retrocatalog: #0c8876;
+}

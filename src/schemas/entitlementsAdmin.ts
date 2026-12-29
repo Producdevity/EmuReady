@@ -1,7 +1,7 @@
-import { z } from 'zod'
+import * as z from 'zod'
 import { SortDirectionSchema } from '@/schemas/common'
 import { refinePaginationOffset } from '@/schemas/pagination'
-import { EntitlementSource, EntitlementStatus, Prisma } from '@orm'
+import { EntitlementSource, EntitlementStatus } from '@orm'
 
 export const EntitlementSortField = z.enum([
   'grantedAt',
@@ -28,7 +28,7 @@ export const ListEntitlementsSchema = z
     page: z.number().int().min(1).default(1),
     limit: z.number().int().min(1).max(100).default(20),
     sortField: EntitlementSortField.optional().default('grantedAt'),
-    sortDirection: SortDirectionSchema.optional().default(Prisma.SortOrder.desc),
+    sortDirection: SortDirectionSchema.optional().default('desc'),
   })
   .superRefine(refinePaginationOffset)
 

@@ -27,6 +27,7 @@ import {
   publicProcedure,
   viewStatisticsProcedure,
 } from '@/server/api/trpc'
+import { refreshHardwareCatalog } from '@/server/cache/invalidation'
 import { DevicesRepository } from '@/server/repositories/devices.repository'
 
 export const devicesRouter = createTRPCRouter({
@@ -35,7 +36,7 @@ export const devicesRouter = createTRPCRouter({
     .output(DevicesOutputSchema)
     .query(async ({ ctx, input }) => {
       const repository = new DevicesRepository(ctx.prisma)
-      return repository.list(input)
+      return repository.list(input, ctx.session?.user?.showNsfw)
     }),
 
   options: publicProcedure
@@ -51,7 +52,7 @@ export const devicesRouter = createTRPCRouter({
     .output(DeviceWithCountsOutputSchema)
     .query(async ({ ctx, input }) => {
       const repository = new DevicesRepository(ctx.prisma)
-      const device = await repository.byIdWithCounts(input.id)
+      const device = await repository.byIdWithCounts(input.id, ctx.session?.user?.showNsfw)
       return device ?? ResourceError.device.notFound()
     }),
 
@@ -68,7 +69,9 @@ export const devicesRouter = createTRPCRouter({
     .output(EntityIdOutputSchema)
     .mutation(async ({ ctx, input }) => {
       const repository = new DevicesRepository(ctx.prisma)
-      return repository.create(input)
+      const created = await repository.create(input)
+      refreshHardwareCatalog()
+      return created
     }),
 
   update: manageDevicesProcedure
@@ -78,6 +81,7 @@ export const devicesRouter = createTRPCRouter({
       const repository = new DevicesRepository(ctx.prisma)
       const { id, ...data } = input
       await repository.update(id, data)
+      refreshHardwareCatalog()
       return createMutationSuccess()
     }),
 
@@ -87,6 +91,7 @@ export const devicesRouter = createTRPCRouter({
     .mutation(async ({ ctx, input }) => {
       const repository = new DevicesRepository(ctx.prisma)
       await repository.delete(input.id)
+      refreshHardwareCatalog()
       return createMutationSuccess()
     }),
 
@@ -97,7 +102,7 @@ export const devicesRouter = createTRPCRouter({
 
   trending: publicProcedure.output(TrendingDevicesOutputSchema).query(async ({ ctx }) => {
     const repository = new DevicesRepository(ctx.prisma)
-    return repository.getTrendingDevices()
+    return repository.getTrendingDevices(undefined, { showNsfw: ctx.session?.user?.showNsfw })
   }),
 
   trendingSummary: publicProcedure
@@ -105,6 +110,6 @@ export const devicesRouter = createTRPCRouter({
     .output(TrendingDevicesSummaryOutputSchema)
     .query(async ({ ctx, input }) => {
       const repository = new DevicesRepository(ctx.prisma)
-      return repository.getTrendingDevicesSummary(input.limit)
+      return repository.getTrendingDevicesSummary(input.limit, ctx.session?.user?.showNsfw)
     }),
 })

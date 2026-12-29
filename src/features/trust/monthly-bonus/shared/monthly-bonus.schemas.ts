@@ -1,4 +1,4 @@
-import { z } from 'zod'
+import * as z from 'zod'
 
 export const MonthlyBonusResultSchema = z.object({
   processedUsers: z.number().int().nonnegative(),

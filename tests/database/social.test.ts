@@ -52,7 +52,6 @@ function visible<T extends { visibility: string }>(list: T) {
   return list
 }
 
-// Users are created with a stable alphabetical name so search and order are predictable.
 async function createUsers(count: number, name = 'user') {
   const users: User[] = []
   for (let index = 0; index < count; index += 1) {
@@ -500,6 +499,46 @@ describe('answering friend requests', () => {
   })
 })
 
+describe('removing friends', () => {
+  it('ends the friendship for both users, whoever asked first, and nothing else', async () => {
+    const [me, friend, other] = await createUsers(3)
+    await relate(friend, me, RelationshipStatus.ACCEPTED)
+    await relate(me, other, RelationshipStatus.ACCEPTED)
+    await repository.follow(me.id, friend.id)
+
+    await social(me).removeFriend({ userId: friend.id })
+
+    for (const [viewer, target] of [
+      [me, friend],
+      [friend, me],
+    ]) {
+      expect(await repository.getRelationshipStatus(viewer.id, target.id)).toEqual({
+        isFriend: false,
+        pendingRequest: null,
+      })
+    }
+    expect(
+      (await social(me).getFriends({ userId: me.id, page: 1, limit: 10 })).pagination.total,
+    ).toBe(1)
+    expect(
+      visible(await social(me).getFollowing({ userId: me.id, page: 1, limit: 10 })).pagination
+        .total,
+    ).toBe(1)
+  })
+
+  it('leaves a request that is still waiting', async () => {
+    const [sender, receiver] = await createUsers(2)
+    await repository.sendFriendRequest(sender.id, receiver.id)
+
+    await social(receiver).removeFriend({ userId: sender.id })
+
+    expect(
+      (await social(receiver).getFriendRequests({ direction: 'received', page: 1, limit: 10 }))
+        .items,
+    ).toHaveLength(1)
+  })
+})
+
 describe('listing friends', () => {
   it('lists accepted friends from both directions, newest first, with the other user', async () => {
     const [me, sentTo, receivedFrom, pending] = await createUsers(4)
@@ -691,6 +730,44 @@ describe('activity feed', () => {
     expect(handheldOnly.pagination.total).toBe(1)
     expect(ids(pcOnly)).toEqual([pc.id])
     expect(pcOnly.pagination.total).toBe(1)
+  })
+
+  it('can be limited to the devices and chips the viewer saved', async () => {
+    const [viewer, author] = await createUsers(2)
+    await followAt(viewer, author)
+    const soc = await fixtures.createSoc()
+    const [ownDevice, sameChip] = [
+      await fixtures.createDevice(),
+      await fixtures.createDevice({ socId: soc.id }),
+    ]
+    await db.userDevicePreference.create({
+      data: { userId: viewer.id, deviceId: ownDevice.id },
+    })
+    await db.userSocPreference.create({ data: { userId: viewer.id, socId: soc.id } })
+    const game = await fixtures.createGame()
+    const reports = []
+    for (const [index, { id: deviceId }] of [ownDevice, sameChip].entries()) {
+      reports.push(
+        await fixtures.createListing(
+          catalog,
+          { gameId: game.id, deviceId },
+          { authorId: author.id, createdAt: minutesAgo(index + 1) },
+        ),
+      )
+    }
+    await handheldReport(author, minutesAgo(3))
+    await pcReport(author, minutesAgo(4))
+
+    const feed = await social(viewer).getActivityFeed({ page: 1, limit: 10, isOwnHardware: true })
+
+    expect(ids(feed)).toEqual(reports.map((report) => report.id))
+    expect(feed.items[0]?.data.game).toMatchObject({
+      boxartUrl: game.boxartUrl,
+      imageUrl: game.imageUrl,
+      bannerUrl: game.bannerUrl,
+    })
+    expect(feed.items[1]?.data).toMatchObject({ device: { id: sameChip.id, socId: soc.id } })
+    expect(feed.pagination.total).toBe(2)
   })
 
   it('leaves out reports of authors who opted out of the feed but keeps those without a settings row', async () => {

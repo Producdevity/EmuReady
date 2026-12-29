@@ -1,4 +1,4 @@
-import { z } from 'zod'
+import * as z from 'zod'
 import { PAGINATION } from '@/data/constants'
 import {
   MobileNotificationPreferenceTypeSchema,
@@ -264,8 +264,6 @@ export const BatchBySteamAppIdsResponseSchema = z
   })
   .loose()
 
-export type BatchGameResult = z.output<typeof BatchSteamFullResultSchema>
-export type MinimalGameResult = z.output<typeof BatchSteamMinimalResultSchema>
 export type BatchBySteamAppIdsResponse = z.output<typeof BatchBySteamAppIdsResponseSchema>
 
 export const GetUserProfileSchema = z.object({

@@ -1,4 +1,4 @@
-import { z } from 'zod'
+import * as z from 'zod'
 import { SignedInt32Schema } from '@/schemas/common'
 
 export const CreateCustomFieldCategorySchema = z.object({

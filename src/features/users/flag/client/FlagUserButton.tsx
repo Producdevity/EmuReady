@@ -14,7 +14,7 @@ export function FlagUserButton(props: Props) {
   const [open, setOpen] = useState(false)
   return (
     <>
-      <Button variant="ghost" size="sm" rounded icon={Flag} onClick={() => setOpen(true)}>
+      <Button variant="ghost" size="sm" icon={Flag} onClick={() => setOpen(true)}>
         Flag user
       </Button>
       {open && <FlagUserDialog {...props} onClose={() => setOpen(false)} />}

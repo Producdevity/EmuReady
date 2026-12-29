@@ -1,4 +1,4 @@
-import { z } from 'zod'
+import * as z from 'zod'
 import { getGameImageUrlValidationError } from '@/utils/imageUrls'
 
 const imageUrlSchema = z

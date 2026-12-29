@@ -2,6 +2,7 @@
 
 ## Development
 
+- [Architecture](ARCHITECTURE.md)
 - [Development setup](DEVELOPMENT_SETUP.md)
 - [Docker development](DOCKER.md)
 - [Authentication and webhook setup](AUTHENTICATION_SETUP.md)

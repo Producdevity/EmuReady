@@ -11,7 +11,7 @@ const ADMIN_REPORT_KIND = {
   USERS: 'users',
 } as const
 
-export const REPORT_TYPES = [
+const REPORT_TYPES = [
   { value: ADMIN_REPORT_KIND.HANDHELD, label: `${REPORT_KINDS.handheld.label}s` },
   { value: ADMIN_REPORT_KIND.PC, label: `${REPORT_KINDS.pc.label}s` },
   { value: ADMIN_REPORT_KIND.USERS, label: 'Users' },
@@ -39,8 +39,11 @@ export function toHandheldAdminReport(report: ListingReportWithDetails) {
       id: report.listing.id,
       href: reportHref('handheld', report.listing.id),
       reportLabel: REPORT_KINDS.handheld.label,
-      gameTitle: report.listing.game.title,
-      hardwareFieldLabel: 'Device',
+      game: report.listing.game,
+      status: report.listing.status,
+      performance: report.listing.performance,
+      notes: report.listing.notes,
+      flagCount: report.listing._count.reports,
       hardwareLabel: brandedName(report.listing.device),
       emulatorName: report.listing.emulator.name,
       author: report.listing.author,
@@ -64,8 +67,11 @@ export function toPcAdminReport(report: PcListingReportWithDetails) {
       id: report.pcListing.id,
       href: reportHref('pc', report.pcListing.id),
       reportLabel: REPORT_KINDS.pc.label,
-      gameTitle: report.pcListing.game.title,
-      hardwareFieldLabel: 'Hardware',
+      game: report.pcListing.game,
+      status: report.pcListing.status,
+      performance: report.pcListing.performance,
+      notes: report.pcListing.notes,
+      flagCount: report.pcListing._count.reports,
       hardwareLabel: `${brandedName(report.pcListing.cpu)} / ${graphicsLabel(report.pcListing.gpu)}`,
       emulatorName: report.pcListing.emulator.name,
       author: report.pcListing.author,

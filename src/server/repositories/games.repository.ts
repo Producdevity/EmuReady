@@ -1,5 +1,6 @@
+import { publicReportsWhere } from '@/features/reports/server/report-visibility.policy'
 import { type MobileGame, mobileGameSelect } from '@/server/persistence/mobile-game.prisma'
-import { ADMIN_REPORT_COUNTS } from '@/server/persistence/report-counts.prisma'
+import { ADMIN_REPORT_COUNTS, reportCounts } from '@/server/persistence/report-counts.prisma'
 import { NOT_DELETED } from '@/server/persistence/soft-delete.prisma'
 import { adultGamesWhere } from '@/server/policies/game-visibility.policy'
 import { paginationResult, resolvePagination } from '@/server/utils/pagination'
@@ -103,20 +104,22 @@ export class GamesRepository extends BaseRepository {
   }> {
     const { sortField, sortDirection, userRole } = filters
 
-    const where = this.buildWhereClause(filters)
+    const reports = roleIncludesRole(userRole, Role.ADMIN) ? NOT_DELETED : publicReportsWhere()
+    const counts = reportCounts(reports)
+    const where = this.buildWhereClause(filters, reports)
     const orderBy = this.buildOrderBy(sortField, sortDirection)
     const pagination = resolvePagination(filters)
     const includeSubmitter = roleIncludesRole(userRole, Role.ADMIN)
 
     const select = includeSubmitter
       ? GamesRepository.selects.withSubmitter
-      : GamesRepository.selects.withCounts
+      : { ...GamesRepository.selects.withCounts, _count: { select: counts } }
     if (sortField === 'listingsCount') {
-      const counts = await this.prisma.game.findMany({
+      const rows = await this.prisma.game.findMany({
         where,
-        select: { id: true, _count: { select: ADMIN_REPORT_COUNTS } },
+        select: { id: true, _count: { select: counts } },
       })
-      const page = await pageByReports(counts, sortDirection ?? this.sortOrder, pagination, (ids) =>
+      const page = await pageByReports(rows, sortDirection ?? this.sortOrder, pagination, (ids) =>
         this.prisma.game.findMany({ where: { AND: [where, { id: { in: ids } }] }, select }),
       )
       return { games: page.items, pagination: page.pagination }
@@ -189,7 +192,10 @@ export class GamesRepository extends BaseRepository {
     await this.handleDatabaseOperation(() => this.prisma.game.delete({ where: { id } }), 'Game')
   }
 
-  private buildWhereClause(filters: GameFilters): Prisma.GameWhereInput {
+  private buildWhereClause(
+    filters: GameFilters,
+    reports: ReturnType<typeof publicReportsWhere>,
+  ): Prisma.GameWhereInput {
     const { systemId, search, status, submittedBy, listingFilter, userRole, userId, showNsfw } =
       filters
     const conditions: Prisma.GameWhereInput[] = [adultGamesWhere(showNsfw)]
@@ -198,10 +204,10 @@ export class GamesRepository extends BaseRepository {
 
     if (listingFilter === 'withListings') {
       conditions.push({
-        OR: [{ listings: { some: NOT_DELETED } }, { pcListings: { some: NOT_DELETED } }],
+        OR: [{ listings: { some: reports } }, { pcListings: { some: reports } }],
       })
     } else if (listingFilter === 'noListings') {
-      conditions.push({ listings: { none: NOT_DELETED } }, { pcListings: { none: NOT_DELETED } })
+      conditions.push({ listings: { none: reports } }, { pcListings: { none: reports } })
     }
 
     if (roleIncludesRole(userRole, Role.ADMIN)) {
@@ -251,7 +257,6 @@ export class GamesRepository extends BaseRepository {
     }
   }
 
-  /** Matches by Steam app id in metadata first, then exact title, then punctuation-insensitive title. */
   async batchBySteamAppIds(
     steamAppIdToName: Map<string, string>,
     options: {

@@ -13,25 +13,25 @@ export function VotesSection(props: Props) {
 
   return (
     <div className="space-y-2">
-      <h4 className="text-sm font-semibold text-gray-700 dark:text-gray-300">
+      <h3 className="font-semibold">
         {nullified > 0
           ? `Votes (${up} up, ${down} down, ${nullified} nullified)`
           : `Votes (${up} up, ${down} down)`}
-      </h4>
+      </h3>
       {props.votes.length === 0 ? (
-        <p className="text-sm text-gray-500 dark:text-gray-400">No votes yet</p>
+        <p className="text-soft">No votes yet</p>
       ) : (
         <div className="overflow-x-auto">
-          <table className="w-full text-sm">
+          <table className="w-full">
             <thead>
-              <tr className="text-left text-xs text-gray-500 dark:text-gray-400 border-b border-gray-200 dark:border-gray-700">
-                <th className="pb-2 pr-3 w-8">
+              <tr className="border-b text-left text-sm text-soft">
+                <th className="w-8 pr-3 pb-2">
                   <span className="sr-only">Vote</span>
                 </th>
-                <th className="pb-2 pr-3">User</th>
-                <th className="pb-2 pr-3">Trust</th>
-                <th className="pb-2 pr-3">When</th>
-                <th className="relative pb-2">
+                <th className="pr-3 pb-2 font-medium">User</th>
+                <th className="pr-3 pb-2 font-medium">Trust</th>
+                <th className="pr-3 pb-2 font-medium">When</th>
+                <th className="pb-2">
                   <span className="sr-only">Status</span>
                 </th>
               </tr>

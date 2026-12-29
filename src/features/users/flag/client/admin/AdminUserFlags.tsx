@@ -2,8 +2,15 @@
 
 import Link from 'next/link'
 import { useState } from 'react'
-import { AdminTableContainer, AdminTableNoResults } from '@/components/admin'
-import { Badge, Button, LoadingSpinner, LocalizedDate, Pagination } from '@/components/ui'
+import {
+  Card,
+  EmptyState,
+  Badge,
+  Button,
+  LoadingSpinner,
+  LocalizedDate,
+  Pagination,
+} from '@/components/ui'
 import { USER_FLAG_REASONS } from '@/features/users/flag/client/flag-reasons'
 import { type UserFlagQuery } from '@/features/users/flag/shared/user-flag.schemas'
 import { api } from '@/lib/api'
@@ -36,21 +43,17 @@ export function AdminUserFlags(props: Props) {
 
   return (
     <>
-      <AdminTableContainer>
+      <Card>
         {flags.data.flags.length === 0 && (
-          <AdminTableNoResults
-            hasQuery={Boolean(props.query.search || props.query.status)}
-            title="No user flags."
-            action={
-              pagination.page > 1 && (
-                <Button variant="outline" onClick={() => props.onPageChange(1)}>
-                  Back to first page
-                </Button>
-              )
-            }
-          />
+          <EmptyState title="No user flags.">
+            {pagination.page > 1 && (
+              <Button variant="secondary" onClick={() => props.onPageChange(1)}>
+                Back to first page
+              </Button>
+            )}
+          </EmptyState>
         )}
-        <ul className="divide-y divide-gray-200 dark:divide-gray-700">
+        <ul className="divide-y divide-line">
           {flags.data.flags.map((flag) => {
             const open =
               flag.status === ReportStatus.PENDING || flag.status === ReportStatus.UNDER_REVIEW
@@ -60,11 +63,11 @@ export function AdminUserFlags(props: Props) {
                   <Link className="font-semibold hover:underline" href={`/users/${flag.user.id}`}>
                     {flag.user.name || flag.user.id}
                   </Link>
-                  <Badge variant="danger">{USER_FLAG_REASONS[flag.reason]}</Badge>
-                  <Badge variant={open ? 'warning' : 'default'}>{statuses[flag.status]}</Badge>
+                  <Badge>{USER_FLAG_REASONS[flag.reason]}</Badge>
+                  <Badge>{statuses[flag.status]}</Badge>
                   {props.canManage && open && (
                     <Button
-                      variant="outline"
+                      variant="secondary"
                       size="sm"
                       className="ml-auto"
                       onClick={() => setSelected(flag)}
@@ -73,7 +76,7 @@ export function AdminUserFlags(props: Props) {
                     </Button>
                   )}
                 </div>
-                <p className="text-gray-600 dark:text-gray-400">
+                <p className="text-soft">
                   Flagged by{' '}
                   <Link className="hover:underline" href={`/users/${flag.reportedBy.id}`}>
                     {flag.reportedBy.name || flag.reportedBy.id}
@@ -85,7 +88,7 @@ export function AdminUserFlags(props: Props) {
                   <p className="whitespace-pre-wrap wrap-anywhere">{flag.description}</p>
                 )}
                 {flag.reviewedAt && (
-                  <p className="text-gray-600 dark:text-gray-400">
+                  <p className="text-soft">
                     Reviewed by {flag.reviewedBy?.name || flag.reviewedBy?.id || 'Deleted user'} on{' '}
                     <LocalizedDate date={flag.reviewedAt} format="date" />
                   </p>
@@ -99,7 +102,7 @@ export function AdminUserFlags(props: Props) {
             )
           })}
         </ul>
-      </AdminTableContainer>
+      </Card>
       {pagination.pages > 1 && (
         <Pagination
           page={pagination.page}

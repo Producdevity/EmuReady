@@ -5,6 +5,8 @@ import { type ComponentProps, useRef } from 'react'
 import { DialogArea } from '@/components/ui/DialogArea'
 import { useReturnFocus } from '@/components/ui/useReturnFocus'
 import { cn } from '@/lib/utils'
+import { ClosedReporter } from './ClosedReporter'
+import { dialogOverlayClassName } from './dialog-classes'
 import { InsideDialogContext } from './insideDialog'
 
 export interface DialogSurfaceProps extends ComponentProps<typeof DialogPrimitive.Content> {
@@ -41,10 +43,7 @@ export function DialogSurface(props: DialogSurfaceProps) {
       <DialogPrimitive.Overlay
         ref={backdropRef}
         data-slot="dialog-overlay"
-        className={cn(
-          'data-[state=open]:animate-in data-[state=open]:fade-in-0 fixed inset-0 z-50 bg-black/60 motion-reduce:animate-none',
-          overlayClassName,
-        )}
+        className={cn(dialogOverlayClassName, overlayClassName)}
       >
         <DialogArea ref={areaRef} className={areaClassName}>
           <DialogPrimitive.Content
@@ -57,6 +56,7 @@ export function DialogSurface(props: DialogSurfaceProps) {
             {...returnFocus}
             {...rest}
           >
+            <ClosedReporter />
             <InsideDialogContext value={true}>{children}</InsideDialogContext>
           </DialogPrimitive.Content>
         </DialogArea>

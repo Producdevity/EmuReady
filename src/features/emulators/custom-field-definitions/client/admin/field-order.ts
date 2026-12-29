@@ -12,7 +12,6 @@ export function getCategoryFields<T extends OrderedField>(fields: T[], categoryI
     .sort((a, b) => a.categoryOrder - b.categoryOrder)
 }
 
-/** The new order of the category the field lands in, or null when nothing moves. */
 export function moveField(
   fields: OrderedField[],
   fieldId: string,

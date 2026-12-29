@@ -1,4 +1,4 @@
-import { z } from 'zod'
+import * as z from 'zod'
 import { ReportReason } from '@orm'
 
 const reportType = z.enum(['handheld', 'pc'])
@@ -14,7 +14,14 @@ const RETRO_CATALOG_LINK_LOCATIONS = [
 export const analyticsEvents = {
   search: z.object({
     search_term: z.string().min(1),
-    search_location: z.enum(['navbar', 'home', 'games', 'handheld_reports', 'pc_reports']),
+    search_location: z.enum([
+      'navbar',
+      'home',
+      'not_found',
+      'games',
+      'handheld_reports',
+      'pc_reports',
+    ]),
   }),
   filter_change: z.object({
     report_type: reportType,
@@ -28,6 +35,10 @@ export const analyticsEvents = {
       'emulator',
       'performance',
       'my_reports',
+      'my_device',
+      'same_chip',
+      'memory',
+      'emulator_settings',
       'all',
     ]),
     filter_action: z.enum(['set', 'clear', 'clear_all']),
@@ -76,7 +87,7 @@ export const analyticsEvents = {
   support_banner_dismiss: z.object({ variant: z.enum(['home', 'list', 'detail']) }),
   app_download_click: z.object({
     platform: z.enum(['android', 'ios']),
-    app_name: z.enum(['emuready_lite', 'emuready_beta']),
+    app_name: z.enum(['emuready', 'emuready_lite', 'emuready_beta']),
     link_location: z.enum(['home', 'footer', 'downloads']),
   }),
   partner_link_click: z.object({

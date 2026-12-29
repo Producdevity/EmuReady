@@ -25,7 +25,6 @@ interface RecordedRequest {
 
 type FakeRoute = (query: Query) => { status: number; body: unknown }
 
-// The fake stands in for the RAWG HTTP API; axios is the boundary.
 const routes = new Map<string, FakeRoute>()
 const requests: RecordedRequest[] = []
 

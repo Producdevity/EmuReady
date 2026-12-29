@@ -15,9 +15,7 @@ export function VoteRow(props: Props) {
   const isNullified = props.vote.nullifiedAt !== null
 
   return (
-    <tr
-      className={cn('border-b border-gray-100 dark:border-gray-800', isNullified && 'opacity-60')}
-    >
+    <tr className={cn('border-b last:border-b-0', isNullified && 'opacity-60')}>
       <td className="py-2 pr-3">
         <VoteDirectionIcon value={props.vote.value} />
       </td>
@@ -25,18 +23,12 @@ export function VoteRow(props: Props) {
         <AdminUserLink userId={props.vote.user.id} name={props.vote.user.name} />
       </td>
       <td className="py-2 pr-3">
-        <TrustLevelBadge trustScore={props.vote.user.trustScore} size="sm" />
+        <TrustLevelBadge trustScore={props.vote.user.trustScore} />
       </td>
-      <td className="py-2 pr-3 text-sm text-gray-500 dark:text-gray-400">
+      <td className="py-2 pr-3 text-soft">
         <LocalizedDate date={props.vote.createdAt} format="timeAgo" />
       </td>
-      <td className="py-2">
-        {isNullified && (
-          <Badge variant="warning" size="sm">
-            Nullified
-          </Badge>
-        )}
-      </td>
+      <td className="py-2">{isNullified && <Badge state="waiting">Nullified</Badge>}</td>
     </tr>
   )
 }

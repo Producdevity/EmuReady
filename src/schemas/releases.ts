@@ -1,4 +1,4 @@
-import { z } from 'zod'
+import * as z from 'zod'
 
 export const GetLatestReleaseSchema = z.object({
   channel: z.enum(['stable', 'beta']).optional(),
@@ -17,5 +17,6 @@ export const LatestReleaseOutputSchema = z
     apkUrl: z.string(),
     sha256: z.string(),
     sizeBytes: z.number().int().nonnegative(),
+    createdAt: z.date(),
   })
   .nullable()

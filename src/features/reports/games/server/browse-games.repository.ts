@@ -91,11 +91,14 @@ export class BrowseGamesRepository extends PrismaRepository {
     })
   }
 
-  async deviceRatings(deviceId: string): Promise<DeviceRatings> {
+  async deviceRatings(deviceId?: string): Promise<DeviceRatings> {
     const [groups, scales] = await Promise.all([
       this.prisma.listing.groupBy({
         by: ['gameId', 'performanceId'],
-        where: handheldReportListWhere({ ...PUBLIC_REPORTS, deviceIds: [deviceId] }),
+        where: handheldReportListWhere({
+          ...PUBLIC_REPORTS,
+          deviceIds: deviceId ? [deviceId] : undefined,
+        }),
         _count: { _all: true },
         _max: { createdAt: true },
       }),

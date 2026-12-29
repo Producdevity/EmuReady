@@ -1,6 +1,6 @@
 import { type FieldErrors, type ResolverOptions } from 'react-hook-form'
 import { describe, expect, it } from 'vitest'
-import { z } from 'zod'
+import * as z from 'zod'
 import { REQUIRED_MESSAGE, reportFormResolver } from './reportFormResolver'
 
 const schema = z.object({

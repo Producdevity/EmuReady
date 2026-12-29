@@ -18,7 +18,6 @@ function byDate(direction: Direction): SharedOrder[] {
   return [{ createdAt: direction }, { id: direction }]
 }
 
-/** The reports that follow `position` when ordered by date. */
 export function reportsAfterWhere(
   position: ReportPosition,
   direction: Direction = Prisma.SortOrder.desc,
@@ -64,6 +63,20 @@ function sharedOrder(sortField: string | null | undefined, direction: Direction)
   }
 }
 
+function handheldOrder(
+  sortField: string | null | undefined,
+  direction: Direction,
+): Prisma.ListingOrderByWithRelationInput[] {
+  switch (sortField) {
+    case 'device':
+      return hardwareOrder(direction).device
+    case 'soc':
+      return [{ device: { soc: { name: direction } } }]
+    default:
+      return sharedOrder(sortField, direction)
+  }
+}
+
 // Every order ends on id, so a page boundary never repeats or skips a report.
 export function handheldReportOrderBy({
   sortField,
@@ -71,9 +84,7 @@ export function handheldReportOrderBy({
 }: ReportSort = {}): Prisma.ListingOrderByWithRelationInput[] {
   const direction = sortDirection ?? Prisma.SortOrder.desc
   if (sortField === 'createdAt') return byDate(direction)
-  const order: Prisma.ListingOrderByWithRelationInput[] =
-    sortField === 'device' ? hardwareOrder(direction)[sortField] : sharedOrder(sortField, direction)
-  return [...order, ...byDate(Prisma.SortOrder.desc)]
+  return [...handheldOrder(sortField, direction), ...byDate(Prisma.SortOrder.desc)]
 }
 
 export function hardwareOrder(direction: Direction) {
@@ -96,6 +107,8 @@ function pcOrder(
       return hardwareOrder(direction)[sortField]
     case 'memorySize':
       return [{ memorySize: direction }]
+    case 'os':
+      return [{ os: direction }]
     default:
       return sharedOrder(sortField, direction)
   }

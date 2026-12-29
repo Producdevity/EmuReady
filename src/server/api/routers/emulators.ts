@@ -8,6 +8,7 @@ import {
   CreateEmulatorSchema,
   DeleteEmulatorSchema,
   EmulatorOutputSchema,
+  EmulatorReportCountsOutputSchema,
   EmulatorsOutputSchema,
   EmulatorStatsOutputSchema,
   GetEmulatorByIdSchema,
@@ -27,6 +28,7 @@ import {
   superAdminProcedure,
   viewStatisticsProcedure,
 } from '@/server/api/trpc'
+import { refreshHardwareCatalog } from '@/server/cache/invalidation'
 import { EmulatorsRepository } from '@/server/repositories/emulators.repository'
 import { VerifiedDeveloperRepository } from '@/server/repositories/verified-developers.repository'
 import { createEmulatorService } from '@/server/services/emulator.service'
@@ -44,13 +46,20 @@ export const emulatorsRouter = createTRPCRouter({
   get: publicProcedure
     .input(GetEmulatorsSchema)
     .output(EmulatorsOutputSchema)
-    .query(({ ctx, input }) => new EmulatorsRepository(ctx.prisma).list(input)),
+    .query(({ ctx, input }) =>
+      new EmulatorsRepository(ctx.prisma).list({
+        ...input,
+        showNsfw: ctx.session?.user?.showNsfw,
+      }),
+    ),
 
   byId: publicProcedure
     .input(GetEmulatorByIdSchema)
     .output(EmulatorOutputSchema)
     .query(async ({ ctx, input }) => {
-      const emulator = await new EmulatorsRepository(ctx.prisma).byId(input.id)
+      const emulator = await new EmulatorsRepository(ctx.prisma).byId(input.id, {
+        showNsfw: ctx.session?.user?.showNsfw,
+      })
 
       return emulator ?? ResourceError.emulator.notFound()
     }),
@@ -85,21 +94,32 @@ export const emulatorsRouter = createTRPCRouter({
   create: manageEmulatorsProcedure
     .input(CreateEmulatorSchema)
     .output(EntityIdOutputSchema)
-    .mutation(({ ctx, input }) => new EmulatorsRepository(ctx.prisma).create(input)),
+    .mutation(async ({ ctx, input }) => {
+      const created = await new EmulatorsRepository(ctx.prisma).create(input)
+      refreshHardwareCatalog()
+      return created
+    }),
 
   update: manageEmulatorsProcedure
     .input(UpdateEmulatorSchema)
     .output(MutationSuccessSchema)
     .mutation(async ({ ctx, input }) => {
       await createEmulatorService(ctx.prisma).update(ctx.session.user, input)
+      refreshHardwareCatalog()
       return createMutationSuccess()
     }),
+
+  reportCounts: manageEmulatorsProcedure
+    .input(GetEmulatorByIdSchema)
+    .output(EmulatorReportCountsOutputSchema)
+    .query(({ ctx, input }) => new EmulatorsRepository(ctx.prisma).reportCounts(input.id)),
 
   delete: manageEmulatorsProcedure
     .input(DeleteEmulatorSchema)
     .output(MutationSuccessSchema)
     .mutation(async ({ ctx, input }) => {
       await createEmulatorService(ctx.prisma).delete(ctx.session.user, input.id)
+      refreshHardwareCatalog()
       return createMutationSuccess()
     }),
 
@@ -108,6 +128,7 @@ export const emulatorsRouter = createTRPCRouter({
     .output(MutationSuccessSchema)
     .mutation(async ({ ctx, input }) => {
       await createEmulatorService(ctx.prisma).updateSupportedSystems(input)
+      refreshHardwareCatalog()
       return createMutationSuccess()
     }),
 })

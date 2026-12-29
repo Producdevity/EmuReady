@@ -1,4 +1,4 @@
-import { z } from 'zod'
+import * as z from 'zod'
 import { PcHardwareFields } from '@/features/reports/shared/report-input.schemas'
 import { PcHardwareSchema } from '@/features/reports/shared/report-parts.schemas'
 import { PcOs } from '@orm'

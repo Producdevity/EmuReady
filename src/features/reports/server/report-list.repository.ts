@@ -2,7 +2,7 @@ import {
   PrismaRepository,
   type PrismaRepositoryClient,
 } from '@/server/persistence/prisma.repository'
-import { NOT_DELETED } from '@/server/persistence/soft-delete.prisma'
+import { adultGamesWhere } from '@/server/policies/game-visibility.policy'
 import { ApprovalStatus, type Prisma } from '@orm/client'
 import {
   FEATURED_HANDHELD_SELECT,
@@ -16,6 +16,7 @@ import {
   PC_REPORT_SUMMARY_SELECT,
   PC_REPORT_WITH_NOTES_SELECT,
 } from './persistence/report-list.prisma'
+import { publicHandheldReportsWhere, publicPcReportsWhere } from './report-list-where'
 
 interface PageQuery<Where, OrderBy> {
   where: Where
@@ -94,20 +95,16 @@ export class ReportListRepository extends PrismaRepository {
     return this.prisma.pcListing.findMany({ ...query, select: PC_REPORT_CARD_SELECT })
   }
 
-  handheldCombinations(where: Prisma.ListingWhereInput) {
+  handheldCountsByDevice(where: Prisma.ListingWhereInput) {
     return this.prisma.listing.groupBy({
-      by: ['deviceId', 'emulatorId', 'performanceId'],
+      by: ['deviceId'],
       where,
       _count: { _all: true },
     })
   }
 
-  pcCombinations(where: Prisma.PcListingWhereInput) {
-    return this.prisma.pcListing.groupBy({
-      by: ['cpuId', 'gpuId', 'os', 'emulatorId', 'performanceId'],
-      where,
-      _count: { _all: true },
-    })
+  pcCount(where: Prisma.PcListingWhereInput) {
+    return this.prisma.pcListing.count({ where })
   }
 
   bestRatedHandheld(query: Omit<HandheldPageQuery, 'skip'>) {
@@ -122,13 +119,12 @@ export class ReportListRepository extends PrismaRepository {
     return this.prisma.pcListing.findMany({ ...query, select: FEATURED_PC_SELECT })
   }
 
-  async catalogCounts() {
-    const approved = { status: ApprovalStatus.APPROVED }
-    const approvedReports = { ...approved, ...NOT_DELETED }
+  async catalogCounts(showNsfw?: boolean) {
+    const publicGames = { status: ApprovalStatus.APPROVED, ...adultGamesWhere(showNsfw) }
     const [listings, pcListings, games, emulators, devices] = await Promise.all([
-      this.prisma.listing.count({ where: approvedReports }),
-      this.prisma.pcListing.count({ where: approvedReports }),
-      this.prisma.game.count({ where: approved }),
+      this.prisma.listing.count({ where: publicHandheldReportsWhere(showNsfw) }),
+      this.prisma.pcListing.count({ where: publicPcReportsWhere({ showNsfw }) }),
+      this.prisma.game.count({ where: publicGames }),
       this.prisma.emulator.count(),
       this.prisma.device.count(),
     ])

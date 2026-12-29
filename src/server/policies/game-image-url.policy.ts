@@ -1,8 +1,8 @@
 import { keys } from 'remeda'
 import { AppError } from '@/lib/errors'
+import { canUseAnyGameImageUrl } from '@/utils/game-image-access'
 import { getGameImageUrlValidationError, isKnownGameImageProviderUrl } from '@/utils/imageUrls'
-import { hasPermission, PERMISSIONS, roleIncludesRole } from '@/utils/permission-system'
-import { Role } from '@orm'
+import { type Role } from '@orm'
 
 type GameImageField = 'imageUrl' | 'boxartUrl' | 'bannerUrl'
 
@@ -19,16 +19,8 @@ const GAME_IMAGE_FIELD_LABELS: Record<GameImageField, string> = {
   bannerUrl: 'banner image URL',
 }
 
-export function canUseArbitraryGameImageUrls(actor: Actor): boolean {
-  return (
-    roleIncludesRole(actor.role, Role.MODERATOR) ||
-    hasPermission(actor.permissions, PERMISSIONS.EDIT_GAMES) ||
-    hasPermission(actor.permissions, PERMISSIONS.MANAGE_GAMES)
-  )
-}
-
 export function assertGameImageUrlsAllowed(input: GameImageInput, actor: Actor): void {
-  const canUseArbitraryUrls = canUseArbitraryGameImageUrls(actor)
+  const canUseArbitraryUrls = canUseAnyGameImageUrl(actor)
 
   for (const field of keys(GAME_IMAGE_FIELD_LABELS)) {
     const value = input[field]

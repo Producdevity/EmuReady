@@ -12,19 +12,14 @@ test.describe('Game Management', () => {
 
       await expect(gameForm.pageHeading).toBeVisible()
 
-      await expect(page.getByRole('heading', { name: /igdb search/i, level: 3 })).toBeVisible()
-      await expect(page.getByRole('heading', { name: /thegamesdb/i, level: 3 })).toBeVisible()
-      await expect(page.getByRole('heading', { name: /^manual entry$/i, level: 3 })).toBeVisible()
-
-      await expect(page.getByText(/recommended/i)).toBeVisible()
+      await expect(page.getByRole('tab')).toHaveText(['IGDB', 'TheGamesDB', 'Fill in yourself'])
     })
 
-    test('should navigate to IGDB search from method card', async ({ page }) => {
+    test('should open the IGDB search', async ({ page }) => {
       const gameForm = new GameFormPage(page)
       await gameForm.goto()
 
-      const igdbLink = page.getByRole('link', { name: /use this method/i }).first()
-      await igdbLink.click()
+      await page.getByRole('tab', { name: 'IGDB' }).click()
 
       await expect(page).toHaveURL(/\/games\/new\/search\/v2/)
     })
@@ -33,27 +28,24 @@ test.describe('Game Management', () => {
   test.describe('Admin Games Management', () => {
     test.use({ storageState: 'tests/.auth/admin.json' })
 
-    test('should access admin games management page', async ({ page }) => {
-      await page.goto('/admin/games')
-      await page.waitForLoadState('domcontentloaded')
-
-      await expect(page.getByRole('heading', { name: /games management/i })).toBeVisible()
-
-      const stats = page.locator('text=/total games|used in reports|rejected/i')
-      await expect(stats.first()).toBeVisible()
-
-      await expect(page.getByPlaceholder(/search games by title/i)).toBeVisible()
-      await expect(page.locator('table')).toBeVisible()
+    test.beforeEach(async ({ page }) => {
+      await page.goto('/admin/games', { waitUntil: 'domcontentloaded' })
+      await expect(page.getByRole('heading', { level: 1, name: 'Games' })).toBeVisible()
     })
 
-    test('should search games in admin panel', async ({ page }) => {
-      await page.goto('/admin/games')
-      await page.waitForLoadState('domcontentloaded')
+    test('lists the games with their status', async ({ page }) => {
+      await expect(page.getByRole('table', { name: 'Games' })).toBeVisible()
+      for (const label of ['games?', 'approved', 'waiting', 'rejected']) {
+        await expect(
+          page.getByRole('listitem').filter({ hasText: new RegExp(`^[\\d,]+ ${label}$`) }),
+        ).toBeVisible()
+      }
+    })
 
-      const searchInput = page.getByPlaceholder(/search games by title/i)
-      await searchInput.fill('mario')
+    test('finds games by title', async ({ page }) => {
+      await page.getByRole('main').getByRole('searchbox', { name: 'Search games' }).fill('mario')
 
-      const rows = page.locator('table tbody tr')
+      const rows = page.getByRole('table', { name: 'Games' }).locator('tbody').getByRole('row')
       await expectEveryRowToMatch(rows, /mario/i)
     })
   })

@@ -12,6 +12,7 @@ const BOOKMARKED_REPORT_SELECT = {
   createdAt: true,
   status: true,
   successRate: true,
+  upvoteCount: true,
   voteCount: true,
   _count: { select: { comments: { where: { deletedAt: null } } } },
   author: { select: USER_PUBLIC_IDENTITY_SELECT },
@@ -19,6 +20,9 @@ const BOOKMARKED_REPORT_SELECT = {
     select: {
       id: true,
       title: true,
+      imageUrl: true,
+      boxartUrl: true,
+      bannerUrl: true,
       system: { select: { id: true, name: true, key: true } },
     },
   },

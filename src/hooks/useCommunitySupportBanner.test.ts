@@ -52,12 +52,13 @@ describe('useCommunitySupportBanner', () => {
     expect(result.current.isVisible).toBe(false)
   })
 
-  it('should not be visible before hydration', () => {
+  it('is part of the page from the server, and counts as seen after hydration', () => {
     mockIsHydrated = false
 
     const { result } = renderHook(() => useCommunitySupportBanner('home'))
 
-    expect(result.current.isVisible).toBe(false)
+    expect(result.current.isVisible).toBe(true)
+    expect(trackEvent).not.toHaveBeenCalled()
   })
 
   it('sends support_banner_view on mount when visible', () => {

@@ -1,11 +1,9 @@
 import { fetchRequestHandler } from '@trpc/server/adapters/fetch'
 import { beforeEach, describe, expect, it, vi } from 'vitest'
-import { ActivityQuerySchema } from '@/schemas/activity'
 import { GetPendingGamesSchema } from '@/schemas/game'
 import { prisma } from '@/server/db'
 import { PERMISSIONS } from '@/utils/permission-system'
 import { Role } from '@orm'
-import { activityRouter } from './admin/activity'
 import { adminEntitlementsRouter } from './admin/entitlements'
 import { apiKeysRouter } from './apiKeys'
 import { auditLogsRouter } from './auditLogs'
@@ -81,7 +79,6 @@ const developers = verifiedDevelopersRouter.createCaller(context)
 const games = gamesRouter.createCaller(context)
 const handheld = handheldRouter.createCaller(context)
 const pc = pcRouter.createCaller(context)
-const activity = activityRouter.createCaller(context)
 const audits = auditLogsRouter.createCaller(context)
 const permissions = permissionsRouter.createCaller(context)
 const permissionLogs = permissionLogsRouter.createCaller(context)
@@ -109,23 +106,6 @@ const fractionalLimits = [
   { name: 'pending PC reports', run: (limit: number) => pc.getPending({ limit }) },
   { name: 'processed handheld reports', run: (limit: number) => handheld.getProcessed({ limit }) },
   { name: 'processed PC reports', run: (limit: number) => pc.getProcessed({ limit }) },
-  {
-    name: 'recent users',
-    run: (limit: number) => activity.recentUsers({ timeRange: '24h', limit }),
-  },
-  {
-    name: 'recent compatibility reports',
-    run: (limit: number) => activity.recentListings({ timeRange: '24h', limit }),
-  },
-  {
-    name: 'recent comments',
-    run: (limit: number) => activity.recentComments({ timeRange: '24h', limit }),
-  },
-  {
-    name: 'recent reports',
-    run: (limit: number) => activity.recentReports({ timeRange: '24h', limit }),
-  },
-  { name: 'recent bans', run: (limit: number) => activity.recentBans({ timeRange: '24h', limit }) },
 ]
 const pages = [
   { name: 'emulators', run: (page: number, limit: number) => emulators.get({ page, limit }) },
@@ -355,13 +335,5 @@ describe('legacy pagination forwarding', () => {
     expect(models.pcListingReport.findMany).toHaveBeenLastCalledWith(
       expect.objectContaining({ skip: 5, take: 5 }),
     )
-  })
-
-  it('keeps activity schema composition and the existing limit default', async () => {
-    expect(ActivityQuerySchema.pick({ timeRange: true }).parse({ timeRange: '24h' })).toEqual({
-      timeRange: '24h',
-    })
-    await activity.recentUsers({ timeRange: '24h' })
-    expect(models.user.findMany).toHaveBeenLastCalledWith(expect.objectContaining({ take: 10 }))
   })
 })

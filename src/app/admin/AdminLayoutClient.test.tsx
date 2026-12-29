@@ -1,4 +1,4 @@
-import { render, screen } from '@testing-library/react'
+import { render, screen, waitFor, within } from '@testing-library/react'
 import { type ReactNode } from 'react'
 import { expect, it, vi } from 'vitest'
 import { createApiWrapper } from '@/test/api'
@@ -28,7 +28,7 @@ it.each([Role.MODERATOR, Role.ADMIN, Role.SUPER_ADMIN])(
     const stats = () => ({ pending: 0 })
     render(<AdminLayoutClient />, {
       wrapper: createApiWrapper({
-        'users.me': () => ({ role, permissions }),
+        'users.me': () => ({ id: 'staff', role, permissions }),
         'games.stats': stats,
         'listings.stats': stats,
         'pcListings.stats': stats,
@@ -37,9 +37,9 @@ it.each([Role.MODERATOR, Role.ADMIN, Role.SUPER_ADMIN])(
         'userFlags.countOpen': () => 4,
       }),
     })
-    expect(await screen.findByRole('link', { name: /^Reports\s*12$/ })).toHaveAttribute(
-      'href',
-      '/admin/reports',
-    )
+    const menu = within(await screen.findByTestId('admin-nav'))
+    const link = menu.getByRole('link', { name: /^Flagged reports/ })
+    expect(link).toHaveAttribute('href', '/admin/reports')
+    await waitFor(() => expect(link).toHaveTextContent(/Flagged reports12 waiting$/))
   },
 )

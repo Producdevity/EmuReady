@@ -1,4 +1,5 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
+import { releasesRouter } from '@/server/api/routers/releases'
 import { prisma } from '@/server/db'
 import { createReleaseService } from './release.service'
 
@@ -8,6 +9,8 @@ const mocks = vi.hoisted(() => ({
   latest: vi.fn(),
   recordDownload: vi.fn(),
   presignGetObject: vi.fn(),
+  presignPutObject: vi.fn(),
+  assertIsNew: vi.fn(),
 }))
 
 vi.mock('@/lib/env', () => ({
@@ -17,7 +20,10 @@ vi.mock('@/server/db', () => ({ prisma: {} }))
 vi.mock('@/server/notifications/events/broadcast-events', () => ({
   recordReleasePublished: vi.fn(),
 }))
-vi.mock('@/server/services/r2.service', () => ({ presignGetObject: mocks.presignGetObject }))
+vi.mock('@/server/services/r2.service', () => ({
+  presignGetObject: mocks.presignGetObject,
+  presignPutObject: mocks.presignPutObject,
+}))
 vi.mock('@/server/repositories/entitlements.repository', () => ({
   EntitlementsRepository: class MockEntitlementsRepository {
     eligible = mocks.eligible
@@ -25,6 +31,7 @@ vi.mock('@/server/repositories/entitlements.repository', () => ({
 }))
 vi.mock('@/server/repositories/releases.repository', () => ({
   ReleasesRepository: class MockReleasesRepository {
+    assertIsNew = mocks.assertIsNew
     findById = mocks.findById
     latest = mocks.latest
     recordDownload = mocks.recordDownload
@@ -39,6 +46,8 @@ const RELEASE = {
   fileKey: 'android/beta/app.apk',
   fileSha256: 'sha',
   sizeBytes: BigInt(42),
+  createdAt: new Date('2026-12-01T00:00:00Z'),
+  notes: 'Key rotated, see the wiki before the next upload.',
 }
 const service = createReleaseService(prisma)
 
@@ -101,7 +110,37 @@ describe('release downloads', () => {
       apkUrl: 'https://cdn.test/android/beta/app.apk',
       sha256: 'sha',
       sizeBytes: 42,
+      createdAt: RELEASE.createdAt,
     })
     await expect(service.latest('stable')).resolves.toBeNull()
+  })
+
+  it('keeps the internal notes of a release out of the public answer', async () => {
+    mocks.latest.mockResolvedValue(RELEASE)
+
+    await expect(service.latest()).resolves.not.toHaveProperty('notes')
+    await expect(
+      releasesRouter.createCaller({ prisma, headers: new Headers(), session: null }).latest({}),
+    ).resolves.not.toHaveProperty('notes')
+  })
+})
+
+describe('release uploads', () => {
+  const build = { channel: 'stable', versionName: '1.15.0', versionCode: 11500 } as const
+
+  it('gives every build a file of its own', async () => {
+    mocks.presignPutObject.mockResolvedValue({ url: 'https://signed.test/upload' })
+
+    await expect(service.uploadUrl(build)).resolves.toEqual({
+      key: 'android/stable/emuready_1.15.0_11500.apk',
+      url: 'https://signed.test/upload',
+    })
+  })
+
+  it('does not let the file of an existing release be replaced', async () => {
+    mocks.assertIsNew.mockRejectedValue(new Error('exists'))
+
+    await expect(service.uploadUrl(build)).rejects.toThrow('exists')
+    expect(mocks.presignPutObject).not.toHaveBeenCalled()
   })
 })

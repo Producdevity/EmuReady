@@ -2,11 +2,11 @@ import { CustomFieldType } from '@orm'
 
 export const CUSTOM_FIELD_TYPE_LABELS: Record<CustomFieldType, string> = {
   [CustomFieldType.TEXT]: 'Text',
-  [CustomFieldType.TEXTAREA]: 'Long Text',
-  [CustomFieldType.URL]: 'URL',
-  [CustomFieldType.BOOLEAN]: 'Yes/No',
-  [CustomFieldType.SELECT]: 'Dropdown',
-  [CustomFieldType.RANGE]: 'Range (Slider)',
+  [CustomFieldType.TEXTAREA]: 'Long text',
+  [CustomFieldType.URL]: 'Link',
+  [CustomFieldType.BOOLEAN]: 'On or off',
+  [CustomFieldType.SELECT]: 'List',
+  [CustomFieldType.RANGE]: 'Range',
 }
 
 export const CUSTOM_FIELD_TYPE_OPTIONS = Object.values(CustomFieldType).map((value) => ({

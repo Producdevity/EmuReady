@@ -1,4 +1,4 @@
-import { z } from 'zod'
+import * as z from 'zod'
 import { LOOKUP_PAGINATION } from '@/data/constants'
 import { SortDirectionSchema } from '@/schemas/common'
 

@@ -45,7 +45,7 @@ export function OptimizedImage(props: Props) {
   return (
     <div className={cn('relative', props.className)}>
       {isLoading && (
-        <div className="absolute inset-0 flex items-center justify-center bg-gray-100 dark:bg-gray-800 animate-pulse">
+        <div className="absolute inset-0 flex animate-pulse items-center justify-center bg-skeleton">
           <LoadingSpinner size="sm" />
         </div>
       )}
@@ -56,7 +56,7 @@ export function OptimizedImage(props: Props) {
         width={props.width ?? 300}
         height={props.height ?? 300}
         className={cn(
-          'transition-opacity duration-300',
+          'transition-opacity duration-250',
           isLoading ? 'opacity-0' : 'opacity-100',
           objectFitMap[props.objectFit ?? 'contain'],
           props.imageClassName,

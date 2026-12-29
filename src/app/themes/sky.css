@@ -1,0 +1,51 @@
+.sky {
+  --ground: #cddff4;
+  --surface: #d8e8f9;
+  --well: #c9dcf2;
+  --ink: #0d1d38;
+  --soft: #3d5273;
+  --line: rgb(70 100 150 / 0.24);
+  --control-edge: #626c86;
+  --accent: #1c3ee6;
+  --accent-soft: rgb(28 62 230 / 0.08);
+  --fill: #1c3ee6;
+  --dot: #a9c0dc;
+  --success: #066636;
+  --warning: #874800;
+  --danger: #ad1e19;
+  --overlay: rgb(13 29 56 / 0.34);
+  --toast: #0d1d38;
+  --on-toast: #cddff4;
+  --skeleton: rgb(61 82 115 / 0.14);
+
+  --card-face: linear-gradient(150deg, #d6e6f8, #cfe1f5);
+  --knob-face: linear-gradient(145deg, #ecf4fd, #dcebfb 45%, #c7daf0);
+  --fill-face: linear-gradient(145deg, #2f4ff5, #1c3ee6 50%, #1635cf);
+
+  --rim-shade: rgb(92 126 176 / 0.19);
+  --glow: rgb(244 250 255 / 0.99);
+  --shade: rgb(82 114 164 / 0.34);
+  --far-shade: rgb(82 114 164 / 0.16);
+
+  --pad: #d3e4f7;
+  --side-shade: rgb(92 126 176 / 0.27);
+  --side-shade-soft: rgb(92 126 176 / 0.18);
+  --side-shade-far: rgb(92 126 176 / 0.14);
+  --button-from: rgb(183 204 230 / 0.82);
+  --button-to: #f9fbfe;
+  --main-from: #1733bf;
+  --main-to: #3351e9;
+  --main-top: var(--fill);
+  --main-light: #7b8ff0;
+  --main-shade: #11268f;
+
+  --rating-perfect-text: #066636;
+  --rating-great-text: #3a6200;
+  --rating-playable-text: #6d5500;
+  --rating-poor-text: #874800;
+  --rating-ingame-text: #9d360b;
+  --rating-intro-text: #ad1e19;
+  --rating-loadable-text: #a91a55;
+
+  --brand-retrocatalog: #076254;
+}

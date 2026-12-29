@@ -1,4 +1,4 @@
-import { z } from 'zod'
+import * as z from 'zod'
 import { ApprovalStatus, ReportDeletionReason, ReportStatus, Role } from '@orm'
 import { InternalPathSchema } from './notifications.schemas'
 
@@ -15,7 +15,6 @@ const reportSnapshotSchema = z.object({
   emulator: z.string(),
 })
 
-// What a grouped new-report notice is about: a followed game, or a device or SoC the user owns.
 const newReportTargetSchema = z.object({
   kind: z.enum(['game', 'device', 'soc']),
   id: z.string(),

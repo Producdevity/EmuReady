@@ -70,7 +70,6 @@ function updatedEvent(role?: string) {
   }
 }
 
-// The stored row read under the user's row lock when the webhook reconciles Clerk.
 function storedRole(role: string) {
   mocks.publishStoredRole.mockImplementationOnce(
     async (

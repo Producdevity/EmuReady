@@ -70,13 +70,17 @@ class CustomFieldCategoryService {
   }
 
   async reorder(manager: RoleHolder, input: z.output<typeof UpdateCustomFieldCategoryOrderSchema>) {
-    const first = input[0]
-    if (!first) return AppError.badRequest('No categories provided for reordering')
+    if (input.length === 0) return AppError.badRequest('No categories provided for reordering')
 
-    const category = await this.repository.findIdentity(first.id)
-    if (!category) return AppError.notFound('Category')
+    const ids = new Set(input.map((order) => order.id))
+    const categories = await this.repository.findIdentities([...ids])
+    if (categories.length < ids.size) return AppError.notFound('Category')
 
-    await this.assertCanManage(manager, category.emulatorId)
+    const [{ emulatorId }] = categories
+    if (categories.some((category) => category.emulatorId !== emulatorId)) {
+      return AppError.badRequest('All categories must belong to the same emulator')
+    }
+    await this.assertCanManage(manager, emulatorId)
 
     await this.repository.reorder(input)
     return { success: true }

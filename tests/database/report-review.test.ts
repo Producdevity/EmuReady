@@ -1,5 +1,5 @@
 import { afterAll, beforeAll, describe, expect, it, vi } from 'vitest'
-import { EMULATOR_VERSION_FIELD_NAME } from '@/schemas/submissionRisk'
+import { EMULATOR_VERSION_FIELD_NAME } from '@/constants/customFields'
 import { adminRouter as handheldAdmin } from '@/server/api/routers/listings/admin'
 import { coreRouter as handheldCore } from '@/server/api/routers/listings/core'
 import { adminRouter as pcAdmin } from '@/server/api/routers/pcListings/admin'
@@ -21,9 +21,7 @@ interface QueueReports {
   placeholder: string
   /** Author with a trust score far below zero: risky and auto-rejectable. */
   distrusted: string
-  /** Established author: not risky. */
   clean: string
-  /** On an emulator the developer is not verified for. */
   otherEmulator: string
   approved: string
   rejected: string

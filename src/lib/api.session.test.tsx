@@ -2,7 +2,6 @@ import { act, fireEvent, render, screen, waitFor } from '@testing-library/react'
 import { useState } from 'react'
 import superjson from 'superjson'
 import { afterEach, beforeEach, expect, it, vi } from 'vitest'
-import { ListingFormAuthGuard } from '@/app/listings/components/shared/ListingFormAuthGuard'
 import { Role } from '@orm'
 import { api, TRPCProvider } from './api'
 
@@ -49,24 +48,6 @@ function Draft() {
   )
 }
 
-function ReportDraft() {
-  const query = api.users.me.useQuery()
-  return (
-    <ListingFormAuthGuard isLoading={query.isLoading} isAuthenticated={Boolean(query.data)}>
-      <Draft />
-    </ListingFormAuthGuard>
-  )
-}
-
-function ReportApp() {
-  return (
-    <TRPCProvider>
-      <Profile />
-      <ReportDraft />
-    </TRPCProvider>
-  )
-}
-
 beforeEach(() => {
   sessionId = 'session-a'
   ownerId = firstOwner
@@ -74,7 +55,16 @@ beforeEach(() => {
   vi.stubGlobal('fetch', fetchQuery)
 })
 
-afterEach(() => vi.unstubAllGlobals())
+afterEach(() => {
+  vi.unstubAllGlobals()
+  document.cookie = '__session=; Max-Age=0'
+  document.cookie = '__client_uat=; Max-Age=0'
+})
+
+function setSessionCookie(sid: string, secondsLeft: number) {
+  const payload = btoa(JSON.stringify({ sid, exp: Date.now() / 1000 + secondsLeft }))
+  document.cookie = `__session=header.${payload}.signature`
+}
 
 it.each(['account switch', 'sign out', 'sign in'] as const)(
   'isolates cached profile data on %s',
@@ -111,50 +101,65 @@ it('preserves the cache while the active session stays the same', async () => {
   expect(fetchQuery).toHaveBeenCalledOnce()
 })
 
-it('waits for auth initialization before allowing report input', async () => {
-  sessionId = undefined
-  const refreshed = Promise.withResolvers<Response>()
-  fetchQuery.mockImplementationOnce(async () => responseFor(firstOwner))
-  fetchQuery.mockImplementationOnce(() => refreshed.promise)
-  const view = render(<ReportApp />)
-  try {
-    await screen.findByText(firstOwner)
-    expect(screen.queryByLabelText('Search draft')).not.toBeInTheDocument()
-    sessionId = 'session-a'
-    view.rerender(<ReportApp />)
-    await waitFor(() => expect(fetchQuery).toHaveBeenCalledTimes(2))
-    expect(screen.queryByLabelText('Search draft')).not.toBeInTheDocument()
-    await act(async () => refreshed.resolve(responseFor(firstOwner)))
-    const input = await screen.findByLabelText('Search draft')
-    fireEvent.change(input, { target: { value: 'Rog' } })
-    expect(input).toHaveValue('Rog')
-  } finally {
-    refreshed.resolve(responseFor(firstOwner))
-  }
-})
-
 it.each(['session-a', null])(
-  'preserves input while the initial session resolves to %s',
+  'asks once when the cookies already tell the session %s',
   async (id) => {
+    if (id) setSessionCookie(id, 60)
     sessionId = undefined
-    ownerId = null
+    ownerId = id ? firstOwner : null
     const view = render(<App />)
-    await screen.findByText('Signed out')
+    await screen.findByText(ownerId ?? 'Signed out')
     fireEvent.change(screen.getByLabelText('Search draft'), { target: { value: 'Mario' } })
 
     sessionId = id
-    ownerId = id ? firstOwner : null
     view.rerender(<App />)
 
     expect(screen.getByLabelText('Search draft')).toHaveValue('Mario')
-    await waitFor(() =>
-      expect(screen.getByLabelText('Profile owner')).toHaveTextContent(ownerId ?? 'Signed out'),
-    )
-    await waitFor(() => expect(fetchQuery).toHaveBeenCalledTimes(2))
+    expect(screen.getByLabelText('Profile owner')).toHaveTextContent(ownerId ?? 'Signed out')
+    expect(fetchQuery).toHaveBeenCalledOnce()
   },
 )
 
-it('discards a late initial-loading response after the session resolves', async () => {
+it.each(['an expired token', 'no token of a signed-in browser'] as const)(
+  'waits for Clerk with %s',
+  async (cookie) => {
+    if (cookie === 'an expired token') setSessionCookie('session-a', -60)
+    else document.cookie = '__client_uat=1766600000'
+    sessionId = undefined
+    const view = render(<App />)
+    await act(async () => {})
+    expect(fetchQuery).not.toHaveBeenCalled()
+
+    sessionId = 'session-a'
+    view.rerender(<App />)
+
+    await screen.findByText(firstOwner)
+    expect(fetchQuery).toHaveBeenCalledOnce()
+  },
+)
+
+it('asks without Clerk after a while, and again when Clerk does load', async () => {
+  vi.useFakeTimers({ shouldAdvanceTime: true })
+  try {
+    setSessionCookie('session-a', -60)
+    sessionId = undefined
+    ownerId = null
+    const view = render(<App />)
+    await act(() => vi.advanceTimersByTimeAsync(3000))
+    await screen.findByText('Signed out')
+
+    sessionId = 'session-a'
+    ownerId = firstOwner
+    view.rerender(<App />)
+
+    await screen.findByText(firstOwner)
+    expect(fetchQuery).toHaveBeenCalledTimes(2)
+  } finally {
+    vi.useRealTimers()
+  }
+})
+
+it('discards a late initial-loading response after another session resolves', async () => {
   sessionId = undefined
   ownerId = null
   const older = Promise.withResolvers<Response>()
@@ -162,11 +167,9 @@ it('discards a late initial-loading response after the session resolves', async 
   const view = render(<App />)
   try {
     await waitFor(() => expect(fetchQuery).toHaveBeenCalledOnce())
-    fireEvent.change(screen.getByLabelText('Search draft'), { target: { value: 'Mario' } })
     sessionId = 'session-a'
     ownerId = firstOwner
     view.rerender(<App />)
-    expect(screen.getByLabelText('Search draft')).toHaveValue('Mario')
     await screen.findByText(firstOwner)
     await act(async () => older.resolve(responseFor(null)))
     expect(screen.getByLabelText('Profile owner')).toHaveTextContent(firstOwner)
@@ -178,7 +181,10 @@ it('discards a late initial-loading response after the session resolves', async 
 it.each(['initial loading', 'later account switch'] as const)(
   'discards completed loading-period data on %s',
   async (transition) => {
-    if (transition === 'initial loading') sessionId = undefined
+    if (transition === 'initial loading') {
+      sessionId = undefined
+      setSessionCookie('session-a', 60)
+    }
     const view = render(<App />)
     await screen.findByText(firstOwner)
     if (transition === 'later account switch') {

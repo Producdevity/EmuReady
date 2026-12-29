@@ -10,12 +10,12 @@ describe('BannedUserBadge', () => {
 
   it('renders the default label for a banned author', () => {
     render(<BannedUserBadge isBanned />)
-    expect(screen.getByText('BANNED USER')).toBeInTheDocument()
+    expect(screen.getByText('Banned user')).toBeInTheDocument()
   })
 
   it('renders a custom label', () => {
     render(<BannedUserBadge isBanned label="BANNED" />)
     expect(screen.getByText('BANNED')).toBeInTheDocument()
-    expect(screen.queryByText('BANNED USER')).not.toBeInTheDocument()
+    expect(screen.queryByText('Banned user')).not.toBeInTheDocument()
   })
 })

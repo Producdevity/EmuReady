@@ -1,11 +1,18 @@
-import { type NotificationInboxRecord } from '@/features/notifications/server/persistence/notification-inbox.prisma'
+import {
+  type InboxFilter,
+  type NotificationInboxRecord,
+} from '@/features/notifications/server/persistence/notification-inbox.prisma'
 import { canonicalNotificationType } from '@/features/notifications/shared/notification-types'
 import { type NotificationInboxItem } from '@/features/notifications/shared/notifications.schemas'
 import { renderNotification } from '@/features/notifications/shared/render'
 import { ResourceError } from '@/lib/errors'
 import { type PrismaRepositoryClient } from '@/server/persistence/prisma.repository'
 import { paginationResult, resolvePagination } from '@/server/utils/pagination'
-import { type InboxFilter, NotificationInboxRepository } from './notification-inbox.repository'
+import { readNotificationDetails } from './notification-details'
+import { NotificationInboxRepository } from './notification-inbox.repository'
+
+// Pages only: an arbitrary offset could not be reported as a page position.
+type InboxPageInput = InboxFilter & { limit: number; page?: number }
 
 function toInboxItem(record: NotificationInboxRecord): NotificationInboxItem {
   const rendered =
@@ -14,7 +21,7 @@ function toInboxItem(record: NotificationInboxRecord): NotificationInboxItem {
       : renderNotification({
           type: record.type,
           params: record.params,
-          actorName: record.latestActorName,
+          actorName: record.latestActor?.name ?? null,
           actorCount: record.actorCount,
           eventCount: record.eventCount,
         })
@@ -39,9 +46,25 @@ export class NotificationInboxService {
     this.repository = new NotificationInboxRepository(prisma)
   }
 
-  // Pages only: an arbitrary offset could not be reported as a page position.
-  async list(userId: string, input: InboxFilter & { limit: number; page?: number }) {
-    const filter = { isRead: input.isRead, category: input.category }
+  async list(userId: string, input: InboxPageInput) {
+    const { records, pagination } = await this.readPage(userId, input)
+    return { notifications: records.map(toInboxItem), pagination }
+  }
+
+  async listWithDetails(userId: string, input: InboxPageInput) {
+    const { records, pagination } = await this.readPage(userId, input)
+    const details = await readNotificationDetails(this.repository, userId, records)
+    return {
+      notifications: records.flatMap((record, index) => {
+        const detail = details[index]
+        return detail ? [{ ...toInboxItem(record), details: detail }] : []
+      }),
+      pagination,
+    }
+  }
+
+  private async readPage(userId: string, input: InboxPageInput) {
+    const filter = { isRead: input.isRead, category: input.category, search: input.search }
     const pagination = resolvePagination({ page: input.page, limit: input.limit })
     const [records, total] = await Promise.all([
       this.repository.list(userId, filter, {
@@ -50,10 +73,7 @@ export class NotificationInboxService {
       }),
       this.repository.count(userId, filter),
     ])
-    return {
-      notifications: records.map(toInboxItem),
-      pagination: paginationResult(total, pagination),
-    }
+    return { records, pagination: paginationResult(total, pagination) }
   }
 
   async unreadCount(userId: string): Promise<number> {

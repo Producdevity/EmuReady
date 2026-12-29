@@ -18,13 +18,12 @@ test.describe('Error Handling Tests', () => {
 
   test('should keep the games page shell usable when API requests fail', async ({ page }) => {
     await page.route('**/api/trpc/**', (route) => route.abort('failed'))
-    const failedGamesRequest = page.waitForEvent(
-      'requestfailed',
-      (request) => request.url().includes('/api/trpc/') && request.url().includes('games.get'),
+    const failedRequest = page.waitForEvent('requestfailed', (request) =>
+      request.url().includes('reportBrowse.summary'),
     )
 
     await page.goto('/games', { waitUntil: 'domcontentloaded' })
-    await failedGamesRequest
+    await failedRequest
 
     const gamesPage = new GamesPage(page)
     await expect(gamesPage.pageHeading).toBeVisible()
@@ -37,10 +36,12 @@ test.describe('Error Handling Tests', () => {
       await releaseRequests.promise
       await route.continue()
     })
-    const pendingReports = page.waitForRequest((request) => request.url().includes('listings.get'))
+    const pendingRequest = page.waitForRequest((request) =>
+      request.url().includes('reportBrowse.summary'),
+    )
     try {
       await page.goto('/listings', { waitUntil: 'domcontentloaded' })
-      await pendingReports
+      await pendingRequest
       const listingsPage = new ListingsPage(page)
       await expect(listingsPage.pageHeading).toBeVisible()
       await expect(listingsPage.searchInput).toBeEnabled()
@@ -56,7 +57,7 @@ test.describe('Error Handling Tests', () => {
 
     await page.route('**/api/trpc/**', (route) => route.abort('failed'))
     const failedSearch = page.waitForEvent('requestfailed', (request) =>
-      request.url().includes('games.get'),
+      request.url().includes('reportBrowse.games'),
     )
     await gamesPage.searchGames('Zelda')
     await failedSearch

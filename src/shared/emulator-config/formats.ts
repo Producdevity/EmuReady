@@ -22,7 +22,6 @@ function isEmulatorConfigType(value: string): value is EmulatorConfigType {
   return Object.hasOwn(EMULATOR_CONFIG_FORMATS, value)
 }
 
-/** Returns null for emulators without a supported settings file. */
 export function findEmulatorConfigType(emulatorName: string): EmulatorConfigType | null {
   const type = emulatorName.trim().toLowerCase()
   return isEmulatorConfigType(type) ? type : null

@@ -34,7 +34,6 @@ function requestUrl(query: GitHubReleaseQuery): string {
 }
 
 export interface Snapshot {
-  /** Null when GitHub has no such project. */
   result: GitHubReleaseResult | null
   etag: string | undefined
 }

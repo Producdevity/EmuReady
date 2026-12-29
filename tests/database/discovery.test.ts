@@ -1,16 +1,16 @@
 import { afterAll, describe, expect, it } from 'vitest'
-import { createDiscoveryService } from '@/features/discovery/server/discovery.service'
+import { discovery } from '@/server/api/reports-composition'
 import { ApprovalStatus } from '@orm/client'
 import { createRepositoryFixtures } from './repository.fixtures'
 
 const fixtures = createRepositoryFixtures('discovery')
 const { db, prefix } = fixtures
-const service = createDiscoveryService(db)
+const service = discovery(db)
 
 afterAll(fixtures.cleanup)
 
 describe('stats', () => {
-  it('counts approved reports and games, every device, emulator and user', async () => {
+  it('counts public reports and games, every device, emulator and user', async () => {
     const before = await service.stats()
     const author = await fixtures.createUser()
     const system = await fixtures.createSystem()
@@ -19,6 +19,7 @@ describe('stats', () => {
       systemId: system.id,
       status: ApprovalStatus.PENDING,
     })
+    const adultGame = await fixtures.createGame({ systemId: system.id, isErotic: true })
     const device = await fixtures.createDevice()
     const cpu = await fixtures.createCpu()
     const catalog = await fixtures.createReportCatalog()
@@ -28,9 +29,13 @@ describe('stats', () => {
       authorId: author.id,
       status: ApprovalStatus.PENDING,
     })
+    for (const gameId of [pendingGame.id, adultGame.id]) {
+      await fixtures.createListing(catalog, { gameId, deviceId: device.id })
+      await fixtures.createPcListing(catalog, { gameId, cpuId: cpu.id })
+    }
     await fixtures.createPcListing(
       catalog,
-      { gameId: pendingGame.id, cpuId: cpu.id },
+      { gameId: approvedGame.id, cpuId: cpu.id },
       { authorId: author.id, status: ApprovalStatus.REJECTED },
     )
     await fixtures.createPcListing(

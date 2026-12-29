@@ -4,6 +4,7 @@ const config: KnipConfig = {
   entry: [
     'prisma/seed-permissions.ts', // run through the db:seed:permissions wrapper script
     'prisma/seeders/hardware/export.ts', // run by hand against production, see its header
+    'src/app/buttons/*.css', // globals.css imports one style and one corner file
   ],
   ignore: [
     'public/sw.js', // registered by URL

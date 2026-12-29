@@ -13,6 +13,8 @@ export const EXPORT_PROFILE_SELECT = {
 } satisfies Prisma.UserSelect
 
 export const EXPORT_REPORT_OMIT = {
+  processedByUserId: true,
+  pinnedByUserId: true,
   deletedById: true,
   deletionNote: true,
 } satisfies Prisma.ListingOmit & Prisma.PcListingOmit

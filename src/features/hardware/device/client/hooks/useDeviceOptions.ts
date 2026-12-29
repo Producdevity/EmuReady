@@ -8,7 +8,10 @@ type DeviceSummary = RouterOutput['devices']['options']['devices'][number]
 
 export interface DeviceChoice extends Pick<DeviceSummary, 'id' | 'modelName'> {
   brand: Pick<DeviceSummary['brand'], 'id' | 'name'>
-  soc: Pick<NonNullable<DeviceSummary['soc']>, 'id' | 'name' | 'manufacturer'> | null
+  soc:
+    | (Pick<NonNullable<DeviceSummary['soc']>, 'id' | 'name'> &
+        Partial<Pick<NonNullable<DeviceSummary['soc']>, 'manufacturer'>>)
+    | null
 }
 
 export interface DeviceOption extends SelectOption {

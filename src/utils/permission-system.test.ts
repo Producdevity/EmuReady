@@ -2,7 +2,6 @@ import { describe, it, expect } from 'vitest'
 import { Role } from '@orm'
 import {
   hasPermission,
-  hasAllPermissions,
   roleIncludesRole,
   PERMISSIONS,
   type PermissionKey,
@@ -51,56 +50,6 @@ describe('Permission System', () => {
       it('should handle case sensitivity correctly', () => {
         expect(hasPermission(mockPermissions, 'CREATE_LISTING')).toBe(false)
         expect(hasPermission(mockPermissions, 'create_listing')).toBe(true)
-      })
-    })
-  })
-
-  describe('hasAllPermissions', () => {
-    describe('happy paths', () => {
-      it('should return true when user has all required permissions', () => {
-        expect(
-          hasAllPermissions(mockPermissions, [
-            PERMISSIONS.CREATE_LISTING,
-            PERMISSIONS.EDIT_OWN_COMMENT,
-          ]),
-        ).toBe(true)
-      })
-
-      it('should return true when checking single permission that exists', () => {
-        expect(hasAllPermissions(mockPermissions, [PERMISSIONS.CREATE_LISTING])).toBe(true)
-      })
-
-      it('should return true when checking empty required permissions', () => {
-        expect(hasAllPermissions(mockPermissions, [])).toBe(true)
-      })
-    })
-
-    describe('edge cases', () => {
-      it('should return false when user lacks any required permission', () => {
-        expect(
-          hasAllPermissions(mockPermissions, [
-            PERMISSIONS.CREATE_LISTING,
-            PERMISSIONS.MANAGE_USERS,
-          ]),
-        ).toBe(false)
-      })
-
-      it('should return false when user lacks all required permissions', () => {
-        expect(
-          hasAllPermissions(mockPermissions, [PERMISSIONS.MANAGE_USERS, PERMISSIONS.APPROVE_GAMES]),
-        ).toBe(false)
-      })
-
-      it('should return false for null permissions', () => {
-        expect(hasAllPermissions(null, [PERMISSIONS.CREATE_LISTING])).toBe(false)
-      })
-
-      it('should return false for undefined permissions', () => {
-        expect(hasAllPermissions(undefined, [PERMISSIONS.CREATE_LISTING])).toBe(false)
-      })
-
-      it('should return false for empty permissions array', () => {
-        expect(hasAllPermissions([], [PERMISSIONS.CREATE_LISTING])).toBe(false)
       })
     })
   })

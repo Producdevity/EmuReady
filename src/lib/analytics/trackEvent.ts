@@ -1,4 +1,4 @@
-import { z } from 'zod'
+import * as z from 'zod'
 import { env } from '@/lib/env'
 import { logger } from '@/lib/logger'
 import { analyticsEvents, type AnalyticsEventName, type AnalyticsEventParams } from './events'

@@ -15,8 +15,8 @@ interface GameImage {
 
 export function getGameImages(game: GameWithImages): GameImage[] {
   return [
-    { type: 'boxart' as const, label: 'Box Art', url: game.boxartUrl },
+    { type: 'boxart' as const, label: 'Box art', url: game.boxartUrl },
     { type: 'banner' as const, label: 'Banner', url: game.bannerUrl },
-    { type: 'main' as const, label: 'Main Image', url: game.imageUrl },
+    { type: 'main' as const, label: 'Cover', url: game.imageUrl },
   ].flatMap((image) => (image.url ? [{ ...image, url: image.url }] : []))
 }

@@ -97,7 +97,6 @@ function reportClient(transport: Transport, reportType: ReportType, user: User |
   }
 }
 
-/** Every key anywhere in the value, so a nested leak is found too. */
 function keysOf(value: unknown, keys = new Set<string>()): Set<string> {
   if (Array.isArray(value)) {
     for (const item of value) keysOf(item, keys)

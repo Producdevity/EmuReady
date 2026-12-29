@@ -1,18 +1,18 @@
 import { type Metadata } from 'next'
 import { Suspense } from 'react'
-import { ListingDetailSkeleton } from '@/app/listings/shared/components'
 import { reportHref } from '@/data/report-kinds'
-import { generatePageMetadata } from '@/lib/seo/metadata'
+import { generatePageMetadata, siteConfig } from '@/lib/seo/metadata'
 import { type ListingType } from '@/schemas/common'
 import { getReportForSEO } from '@/server/db/seo-queries'
 import { ReportDetailContent } from './ReportDetailContent'
+import { ReportDetailSkeleton } from './ReportDetailSkeleton'
 
 interface Props {
   reportType: ListingType
   params: Promise<{ id: string }>
 }
 
-const MISSING_REPORT_TITLES: Record<ListingType, string> = {
+const COMPATIBILITY_REPORT: Record<ListingType, string> = {
   handheld: 'Handheld Compatibility Report',
   pc: 'PC Compatibility Report',
 }
@@ -24,22 +24,22 @@ export async function getReportDetailMetadata(props: Props): Promise<Metadata> {
 
   if (!report) {
     return {
-      ...generatePageMetadata(MISSING_REPORT_TITLES[props.reportType], undefined, path),
+      ...generatePageMetadata(COMPATIBILITY_REPORT[props.reportType], siteConfig.description, path),
       robots: { index: false },
     }
   }
 
   return generatePageMetadata(
-    `${report.game.title} on ${report.emulator.name}`,
-    `${report.game.title} running on ${report.emulator.name} using ${report.hardware.description}. Performance: ${report.performance.label}`,
+    `${report.game.title} on ${report.hardware.name}, ${report.emulator.name}`,
+    `Rating: ${report.performance.label}. ${COMPATIBILITY_REPORT[props.reportType]} for ${report.game.title} in ${report.emulator.name} on ${report.hardware.description}.`,
     path,
-    report.game.imageUrl || undefined,
+    report.game.imageUrl,
   )
 }
 
 export function ReportDetailPage(props: Props) {
   return (
-    <Suspense fallback={<ListingDetailSkeleton variant={props.reportType} />}>
+    <Suspense fallback={<ReportDetailSkeleton />}>
       <ReportDetailContent {...props} />
     </Suspense>
   )

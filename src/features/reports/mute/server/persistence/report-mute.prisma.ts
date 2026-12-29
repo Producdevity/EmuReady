@@ -1,6 +1,5 @@
 import { type Prisma, ReportStatus } from '@orm/client'
 
-/** The viewer's own ties to a report: each one can bring them notifications about it. */
 export function reportMuteSelect(userId: string) {
   return {
     authorId: true,

@@ -18,6 +18,7 @@ export function CustomFieldTypeSelect<TFieldValues extends FieldValues>(
       fieldDef={props.fieldDef}
       fieldName={props.fieldName}
       errorMessage={props.errorMessage}
+      isRow={props.isRow}
     >
       <Controller
         name={props.fieldName}
@@ -29,10 +30,9 @@ export function CustomFieldTypeSelect<TFieldValues extends FieldValues>(
             ref={field.ref}
             label={props.fieldDef.label}
             hideLabel
-            leftIcon={props.icon}
             options={props.fieldDef.isRequired ? choices : [notSet, ...choices]}
             placeholder={props.fieldDef.isRequired ? 'Choose an option' : undefined}
-            value={field.value}
+            value={field.value ?? ''}
             onChange={field.onChange}
             onBlur={field.onBlur}
           />

@@ -114,10 +114,7 @@ export class NotificationWorker {
     return claimed
   }
 
-  // Deletes the fan-out claims of deleted reports and FAILED events, then processed events and
-  // read notifications past their retention, one batch per transaction. Each batch takes the
-  // retention lock first and the pass ends when another worker holds it, so a FAILED event is
-  // deleted only after its claim. Returns the number of rows deleted.
+  // Each batch takes the retention lock first, so a FAILED event is deleted only after its claim.
   async deleteExpired(): Promise<number> {
     const batches: { size: number; run: (tx: Prisma.TransactionClient) => Promise<number> }[] = [
       {
@@ -287,11 +284,9 @@ export class NotificationWorker {
     }
   }
 
-  // Writes the event's notifications and completes it. Returns whether this claim completed it.
-  // Explicit users are written in one transaction, which also completes the event when they are
-  // the whole audience. Query-defined audiences follow in separately committed chunks, with the
-  // lease renewed before each. Every write is fenced by the claim and recorded per recipient, so
-  // a retry, or a worker that reclaimed the event, skips the recipients already written.
+  // Explicit users are written in one transaction, query-defined audiences in separate chunks.
+  // Every write is fenced by the claim and recorded per recipient, so a retry skips those already
+  // written. Returns whether this claim completed the event.
   private async deliver(
     claimed: ClaimedNotificationEvent,
     event: NotificationEvent,

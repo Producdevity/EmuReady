@@ -1,4 +1,4 @@
-import { z } from 'zod'
+import * as z from 'zod'
 import { type EmulatorConfigType } from '@/shared/emulator-config/formats'
 
 const CONFIG_TYPES = [

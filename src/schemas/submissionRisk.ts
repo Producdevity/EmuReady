@@ -1,11 +1,9 @@
-import { z } from 'zod'
+import * as z from 'zod'
 import { Severity } from './common'
 
 export const SUBMISSION_RISK_SIGNAL_TYPES = {
   PLACEHOLDER_EMULATOR_VERSION: 'PLACEHOLDER_EMULATOR_VERSION',
 } as const
-
-export const EMULATOR_VERSION_FIELD_NAME = 'emulator_version'
 
 export const REVIEW_RISK_FILTERS = {
   ALL: 'all',

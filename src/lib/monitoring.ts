@@ -1,5 +1,6 @@
 import * as Sentry from '@sentry/nextjs'
 import { readStoredCookiePreferences } from '@/lib/consent'
+import { logger } from '@/lib/logger'
 import { TRACES_SAMPLE_RATE } from '@/lib/sentry-options'
 import { SENTRY_APPLICATION_KEY } from '@config/sentry'
 
@@ -23,7 +24,7 @@ export function sampleTraces(): number {
  * consent is withdrawn, and errors raised only by browser extensions, proxies and injected scripts.
  */
 export function monitoringIntegrations(defaults: Integration[]): Integration[] {
-  const integrations = [
+  return [
     ...defaults.filter((integration) => integration.name !== 'BrowserSession'),
     Sentry.thirdPartyErrorFilterIntegration({
       filterKeys: [SENTRY_APPLICATION_KEY],
@@ -31,18 +32,32 @@ export function monitoringIntegrations(defaults: Integration[]): Integration[] {
       ignoreSentryInternalFrames: true,
     }),
   ]
-  return hasPerformanceConsent() ? [...integrations, Sentry.replayIntegration()] : integrations
+}
+
+function getReplay() {
+  return Sentry.getClient()?.getIntegrationByName<ReturnType<typeof Sentry.replayIntegration>>(
+    'Replay',
+  )
+}
+
+async function addReplay() {
+  try {
+    const { replayIntegration } = await import('./session-replay')
+    if (hasPerformanceConsent() && !getReplay()) Sentry.addIntegration(replayIntegration())
+  } catch (error) {
+    logger.warn('[Monitoring] session replay did not load', { error })
+  }
 }
 
 export function updatePerformanceMonitoringConsent(granted: boolean): void {
   if (!Sentry.getClient()) return
-  const replay = Sentry.getReplay()
+  const replay = getReplay()
   if (!granted) {
     void replay?.stop()
     return
   }
   if (!replay) {
-    Sentry.addIntegration(Sentry.replayIntegration())
+    void addReplay()
     return
   }
   // A replay stopped by an earlier opt-out resumes in on-error mode rather than full recording.

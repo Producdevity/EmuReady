@@ -28,7 +28,7 @@ it('ignores zooming in, so a zoomed dialog keeps its size', () => {
   const { result } = renderHook(() => useVisibleViewport())
 
   change({ height: 400, offsetTop: 120, scale: 2 })
-  expect(result.current).toEqual({ height: window.innerHeight, top: 0 })
+  expect(result.current).toEqual({ height: 800, top: 0 })
 })
 
 it('uses the window where the visual viewport is not supported', () => {

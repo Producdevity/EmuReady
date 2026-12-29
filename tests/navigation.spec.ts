@@ -81,47 +81,37 @@ test.describe('Page Content Tests', () => {
     const homePage = new HomePage(page)
     await homePage.goto()
 
-    const navigation = page.getByRole('navigation')
-    const homeLink = navigation.getByRole('link', { name: 'Home', exact: true })
-
-    await expect(homeLink).toBeVisible()
-    await homeLink.focus()
-    await expect(homeLink).toBeFocused()
+    await homePage.reportsLink.focus()
+    await expect(homePage.reportsLink).toBeFocused()
 
     await page.keyboard.press('Tab')
-    await expect(navigation.getByRole('link', { name: 'Handheld', exact: true })).toBeFocused()
-
-    await page.keyboard.press('Tab')
-    await expect(navigation.getByRole('link', { name: 'PC', exact: true })).toBeFocused()
+    await expect(homePage.devicesLink).toBeFocused()
   })
 })
 
 test.describe('Mobile Navigation', () => {
   test.use({ viewport: { width: 375, height: 667 } })
 
-  test('should toggle mobile menu open and closed', async ({ page }) => {
-    const homePage = new HomePage(page)
-    await homePage.goto()
-
-    await expect(homePage.mobileMenuButton).toBeVisible()
-
-    await homePage.mobileMenuButton.click()
-
-    const mobileMenuDiv = page.locator('.md\\:hidden').filter({ hasText: 'Handheld' }).last()
-    await expect(mobileMenuDiv).toHaveClass(/opacity-100/)
-
-    await homePage.mobileMenuButton.click()
-    await expect(mobileMenuDiv).toHaveClass(/opacity-0/)
-  })
-
-  test('should show Home, Handheld, and PC links in mobile menu', async ({ page }) => {
+  test('should open and close the menu', async ({ page }) => {
     const homePage = new HomePage(page)
     await homePage.goto()
 
     await homePage.openMobileMenu()
+    await homePage.mobileMenu.getByRole('button', { name: 'Close' }).click()
 
-    await expect(homePage.mobileMenu.getByRole('link', { name: /^home$/i })).toBeVisible()
-    await expect(homePage.mobileMenu.getByRole('link', { name: /handheld/i })).toBeVisible()
-    await expect(homePage.mobileMenu.getByRole('link', { name: /^pc$/i })).toBeVisible()
+    await expect(homePage.mobileMenu).toBeHidden()
+    await expect(homePage.mobileMenuButton).toBeFocused()
+  })
+
+  test('should go to a page from the menu', async ({ page }) => {
+    const homePage = new HomePage(page)
+    await homePage.goto()
+
+    await homePage.openMobileMenu()
+    await expect(homePage.devicesLink).toBeVisible()
+    await homePage.reportsLink.click()
+
+    await expect(page).toHaveURL('/listings')
+    await expect(homePage.mobileMenu).toBeHidden()
   })
 })

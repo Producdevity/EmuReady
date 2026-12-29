@@ -5,9 +5,7 @@ export type IniSections = ReadonlyMap<string, ReadonlyMap<string, string>>
 export interface IniMapping<Section extends string> {
   section: Section
   key: string
-  /** Returns undefined for an answer the emulator has no value for. */
   toConfig: (answer: unknown) => ConfigValue | undefined
-  /** Returns undefined for a value the form has no answer for. */
   fromConfig: (value: string) => ConfigValue | undefined
 }
 

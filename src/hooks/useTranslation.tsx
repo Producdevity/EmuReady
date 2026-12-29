@@ -95,3 +95,5 @@ export function useTranslation(content: string, options: Options = {}) {
     getTranslationInfo,
   }
 }
+
+export type Translation = ReturnType<typeof useTranslation>

@@ -1,3 +1,5 @@
+import { type z } from 'zod'
+import { type GetVerifiedDevelopersSchema } from '@/schemas/verifiedDeveloper'
 import { Prisma } from '@orm/client'
 
 const VERIFIED_DEVELOPER_USER_SELECT = {
@@ -80,6 +82,26 @@ export function verifiedDeveloperWhere(
       ],
     }),
   }
+}
+
+export type VerifiedDeveloperSort = Pick<
+  z.output<typeof GetVerifiedDevelopersSchema>,
+  'sortField' | 'sortDirection'
+>
+
+export function verifiedDeveloperOrderBy(
+  sort: VerifiedDeveloperSort,
+): Prisma.VerifiedDeveloperOrderByWithRelationInput[] {
+  const { sortDirection } = sort
+  const orderBy: Record<
+    VerifiedDeveloperSort['sortField'],
+    Prisma.VerifiedDeveloperOrderByWithRelationInput
+  > = {
+    verifiedAt: { verifiedAt: sortDirection },
+    'user.name': { user: { name: sortDirection } },
+    'emulator.name': { emulator: { name: sortDirection } },
+  }
+  return [orderBy[sort.sortField], { id: Prisma.SortOrder.desc }]
 }
 
 export const VERIFIED_DEVELOPER_ORDER = [

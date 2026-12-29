@@ -42,6 +42,12 @@ export class ConnectionsRepository extends PrismaRepository {
     super(prisma)
   }
 
+  removeFriend(userId: string, friendId: string) {
+    return this.prisma.userRelationship.deleteMany({
+      where: friendshipsWhere(userId, { id: friendId }),
+    })
+  }
+
   async canInteract(viewer: RoleHolder, userId: string) {
     const [banned, blocked] = await Promise.all([
       isUserBanned(this.prisma, viewer.id),

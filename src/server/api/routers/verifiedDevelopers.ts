@@ -3,6 +3,7 @@ import {
   IsVerifiedDeveloperSchema,
   RemoveVerifiedDeveloperSchema,
   UpdateVerifiedDeveloperSchema,
+  VerifiedDeveloperTotalsSchema,
   VerifyDeveloperSchema,
 } from '@/schemas/verifiedDeveloper'
 import {
@@ -17,6 +18,10 @@ export const verifiedDevelopersRouter = createTRPCRouter({
   getVerifiedDevelopers: manageEmulatorVerifiedDevelopersProcedure
     .input(GetVerifiedDevelopersSchema)
     .query(({ ctx, input }) => createVerifiedDeveloperService(ctx.prisma).list(input)),
+
+  totals: manageEmulatorVerifiedDevelopersProcedure
+    .output(VerifiedDeveloperTotalsSchema)
+    .query(({ ctx }) => new VerifiedDeveloperRepository(ctx.prisma).totals()),
 
   verifyDeveloper: manageEmulatorVerifiedDevelopersProcedure
     .input(VerifyDeveloperSchema)

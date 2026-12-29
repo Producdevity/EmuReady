@@ -21,17 +21,14 @@ export function PageSizeSelector(props: Props) {
 
   return (
     <div
-      className={cn(
-        'flex items-center gap-2 text-sm whitespace-nowrap text-gray-600 dark:text-gray-400',
-        props.className,
-      )}
+      className={cn('flex items-center gap-2 text-sm whitespace-nowrap text-soft', props.className)}
     >
       <span aria-hidden="true">Show</span>
       <Select
         label="Items per page"
         hideLabel
         size="sm"
-        className="w-20"
+        className="w-25"
         options={choices}
         value={`${props.value}`}
         onChange={handleChange}

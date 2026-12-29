@@ -161,7 +161,6 @@ function deployedSchemaDigest(version: unknown): string {
   }
 }
 
-/** Returns the image tag that Coolify currently runs. */
 export async function preflight(release: Release): Promise<string> {
   const { ref, revision, applicationUuid, api, site, approvedSchema } = release
   const siteUrl = TARGETS.get(ref)

@@ -1,11 +1,6 @@
 /**
- * Updates the names under which Google lists Android model codes. The app reports such a code
- * ("SM-S938B") and the server looks its name up ("Galaxy S25 Ultra").
- *
- *   pnpm devices:google
- *
- * Devices that Google does not list, or names differently than our device list, belong in
- * src/features/hardware/device/recognition/server/device-corrections.ts.
+ * `pnpm devices:google`. Devices that Google does not list, or names differently than our device
+ * list, belong in src/features/hardware/device/recognition/server/device-corrections.ts.
  */
 import { writeFileSync } from 'node:fs'
 import { join } from 'node:path'
@@ -24,7 +19,6 @@ const MIN_ROWS = 40_000
 
 const RowSchema = z.tuple([z.string(), z.string(), z.string(), z.string()])
 
-/** Reads one line, where quotes inside a quoted value are doubled. */
 function readCells(line: string): string[] {
   return [...line.matchAll(/("(?:[^"]|"")*"|[^,]*)(?:,|$)/g)]
     .slice(0, HEADER.length)

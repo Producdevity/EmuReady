@@ -60,13 +60,7 @@ export function FlagUserDialog(props: Props) {
     >
       <form className="space-y-4" onSubmit={submit}>
         <p className="text-sm">Why are you flagging {props.userName || 'this user'}?</p>
-        <Select
-          label="Reason"
-          options={USER_FLAG_OPTIONS}
-          value={reason}
-          onChange={setReason}
-          required
-        />
+        <Select label="Reason" options={USER_FLAG_OPTIONS} value={reason} onChange={setReason} />
         <div>
           <label htmlFor={id} className="mb-1 block text-sm font-medium">
             {required ? 'Additional details (required)' : 'Additional details'}
@@ -91,7 +85,7 @@ export function FlagUserDialog(props: Props) {
           </p>
         )}
         <div className="flex justify-end gap-3">
-          <Button variant="outline" onClick={props.onClose} disabled={flag.isPending}>
+          <Button variant="secondary" onClick={props.onClose} disabled={flag.isPending}>
             Cancel
           </Button>
           <Button type="submit" variant="danger" isLoading={flag.isPending}>

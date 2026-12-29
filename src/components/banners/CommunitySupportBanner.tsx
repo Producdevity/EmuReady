@@ -1,117 +1,63 @@
 'use client'
 
-import { AnimatePresence, motion } from 'framer-motion'
 import { Heart, X } from 'lucide-react'
+import { Button } from '@/components/ui'
 import { useCommunitySupportBanner } from '@/hooks/useCommunitySupportBanner'
-import { useMediaQuery } from '@/hooks/useMediaQuery'
 import { env } from '@/lib/env'
 import { cn } from '@/lib/utils'
+import { DismissedBannerCheck } from './DismissedBannerCheck'
+import { DotHeart } from './DotHeart'
 
 interface Props {
   variant: Parameters<typeof useCommunitySupportBanner>[0]
 }
 
+const BANNER_MARGINS = { home: '', list: 'mt-8', detail: '' } satisfies Record<
+  Props['variant'],
+  string
+>
+
 function CommunitySupportBanner(props: Props) {
   const { isVisible, dismiss, handleCTAClick } = useCommunitySupportBanner(props.variant)
 
-  const prefersReducedMotion = useMediaQuery('(prefers-reduced-motion: reduce)')
-
-  const isHome = props.variant === 'home'
-
-  const motionProps = prefersReducedMotion
-    ? {
-        initial: { opacity: 0 },
-        animate: { opacity: 1 },
-        exit: { opacity: 0 },
-        transition: { duration: 0.2 },
-      }
-    : {
-        initial: { opacity: 0, y: 12 },
-        animate: { opacity: 1, y: 0 },
-        exit: { opacity: 0, y: -8 },
-        transition: { type: 'spring' as const, damping: 25, stiffness: 300 },
-      }
+  if (!isVisible) return null
 
   return (
-    <AnimatePresence>
-      {isVisible && (
-        <motion.aside
-          {...motionProps}
-          aria-label="Community support"
-          className={cn(
-            'relative overflow-hidden rounded-xl border shadow-sm backdrop-blur-xl',
-            'bg-gradient-to-r from-white/80 via-blue-50/60 to-purple-50/60',
-            'border-blue-200/50',
-            'dark:[background-image:none] dark:bg-gray-800/50',
-            'dark:border-gray-700/40',
-            isHome ? 'mb-12 p-5 md:p-6' : 'mb-4 p-3 md:p-4',
-          )}
-        >
-          <div
-            className={cn(
-              'flex flex-wrap items-start gap-x-3 gap-y-2.5',
-              'sm:flex-nowrap sm:items-center',
-              isHome ? 'md:gap-x-4' : '',
-            )}
-          >
-            <div
-              className={cn(
-                'flex-shrink-0 rounded-lg bg-gradient-to-br from-pink-100 to-rose-100 dark:from-pink-950/30 dark:to-rose-950/30',
-                isHome ? 'p-2.5' : 'p-2',
-              )}
-            >
-              <Heart
-                className={cn('text-pink-600 dark:text-pink-400', isHome ? 'h-5 w-5' : 'h-4 w-4')}
-              />
-            </div>
-
-            <p
-              className={cn(
-                'flex-1 text-gray-700 dark:text-gray-200 leading-snug',
-                'min-w-[calc(100%-7rem)] sm:min-w-0',
-                isHome ? 'text-sm md:text-base' : 'text-xs md:text-sm',
-              )}
-            >
-              <span className="font-semibold">EmuReady is open source, free, and ad-free,</span> but
-              keeping it online isn&apos;t. Patreon supporters help with hosting and bandwidth.
-            </p>
-
-            <a
-              href={env.PATREON_URL}
-              target="_blank"
-              rel="noopener noreferrer"
-              onClick={handleCTAClick}
-              className={cn(
-                'inline-flex items-center justify-center gap-1.5 rounded-lg font-medium transition-colors',
-                'bg-gradient-to-r from-blue-600 to-purple-600 hover:from-blue-700 hover:to-purple-700',
-                'text-white shadow-sm',
-                'focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-blue-500 focus-visible:ring-offset-2',
-                'dark:focus-visible:ring-offset-gray-900',
-                'order-1 w-full sm:order-none sm:w-auto sm:flex-shrink-0',
-                isHome ? 'px-4 py-2 text-sm' : 'px-3 py-1.5 text-xs',
-              )}
-            >
-              <Heart className={cn(isHome ? 'h-4 w-4' : 'h-3.5 w-3.5')} />
-              Support Us
-            </a>
-
-            <button
-              type="button"
-              onClick={dismiss}
-              aria-label="Dismiss community support banner"
-              className={cn(
-                'flex-shrink-0 rounded-md p-1.5 text-gray-400 transition-colors',
-                'hover:text-gray-600 hover:bg-gray-100',
-                'dark:hover:text-gray-300 dark:hover:bg-gray-800',
-                'focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-blue-500',
-              )}
-            >
-              <X className={cn(isHome ? 'h-4 w-4' : 'h-3.5 w-3.5')} />
-            </button>
-          </div>
-        </motion.aside>
+    <aside
+      aria-label="Community support"
+      className={cn(
+        'relative flex flex-wrap items-center gap-4 rounded-card bg-card-face p-4 pt-4.5 shadow-raised transition-[opacity,translate] duration-220 ease-out starting:translate-y-3 starting:opacity-0 sm:gap-5.5 sm:py-4.5 sm:pr-18.5 sm:pl-6 in-data-support-dismissed:hidden print:hidden',
+        BANNER_MARGINS[props.variant],
       )}
-    </AnimatePresence>
+    >
+      <DismissedBannerCheck />
+      <DotHeart className="w-13 shrink-0 max-sm:mt-1 max-sm:self-start sm:w-15.5" />
+      <p className="max-w-180 min-w-0 flex-[1_1_9rem] pr-6.5 text-pretty sm:pr-0 sm:text-balance">
+        <strong className="font-semibold">
+          EmuReady is open source, free, and <span className="whitespace-nowrap">ad-free,</span>
+        </strong>{' '}
+        but keeping it online isn&apos;t. Patreon supporters help with hosting and bandwidth.
+      </p>
+      <Button asChild variant="secondary" icon={Heart} className="max-sm:w-full sm:ml-auto">
+        <a
+          href={env.PATREON_URL}
+          target="_blank"
+          rel="noopener noreferrer"
+          onClick={handleCTAClick}
+        >
+          Support Us
+        </a>
+      </Button>
+      <Button
+        variant="ghost"
+        size="icon"
+        className="absolute top-1 right-1 text-soft"
+        onClick={dismiss}
+        aria-label="Dismiss community support banner"
+      >
+        <X aria-hidden />
+      </Button>
+    </aside>
   )
 }
 

@@ -17,13 +17,13 @@ import { type ReportBlockGuard } from '@/features/reports/shared/report-blocks'
 import { type ListingType } from '@/schemas/common'
 import { type PrismaRepositoryClient } from '@/server/persistence/prisma.repository'
 import { VerifiedDeveloperRepository } from '@/server/repositories/verified-developers.repository'
-import { newest } from '@/server/utils/newest'
 import {
   paginationResult,
   resolvePagination,
   type ResolvedPagination,
 } from '@/server/utils/pagination'
 import { andWhere } from '@/server/utils/user-block-filters'
+import { newest } from '@/utils/newest'
 import { ApprovalStatus } from '@orm/client'
 import {
   type HandheldPageQuery,
@@ -128,12 +128,12 @@ export class ReportListService {
     return cursorPage(records, limit)
   }
 
-  async handheldCombinations(filters: HandheldListFilters, viewer: ListViewer) {
-    return this.repository.handheldCombinations((await this.filtersFor(viewer)).handheld(filters))
+  async handheldCountsByDevice(filters: HandheldListFilters, viewer: ListViewer) {
+    return this.repository.handheldCountsByDevice((await this.filtersFor(viewer)).handheld(filters))
   }
 
-  async pcCombinations(filters: PcListFilters, viewer: ListViewer) {
-    return this.repository.pcCombinations((await this.filtersFor(viewer)).pc(filters))
+  async pcCount(filters: PcListFilters, viewer: ListViewer) {
+    return this.repository.pcCount((await this.filtersFor(viewer)).pc(filters))
   }
 
   async featured(viewer: ListViewer) {
@@ -173,8 +173,8 @@ export class ReportListService {
     return presentReports(this.viewerState, 'handheld', records, member)
   }
 
-  catalogCounts() {
-    return this.repository.catalogCounts()
+  catalogCounts(showNsfw?: boolean) {
+    return this.repository.catalogCounts(showNsfw)
   }
 
   async filtersFor(viewer: ListViewer) {

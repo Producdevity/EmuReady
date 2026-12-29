@@ -2,16 +2,14 @@ import { ResourceError } from '@/lib/errors'
 import { type ListingType } from '@/schemas/common'
 import {
   emulatorListInclude,
-  EMULATOR_DETAIL_INCLUDE,
-  MOBILE_EMULATOR_INCLUDE,
+  emulatorReportsWhere,
+  publicEmulatorCounts,
+  emulatorDetailInclude,
+  mobileEmulatorInclude,
   EMULATOR_DELETION_COUNTS,
   TRENDING_EMULATOR_SELECT,
 } from '@/server/persistence/emulator.prisma'
-import {
-  ADMIN_REPORT_COUNTS,
-  APPROVED_REPORT,
-  APPROVED_REPORT_COUNTS,
-} from '@/server/persistence/report-counts.prisma'
+import { ADMIN_REPORT_COUNTS } from '@/server/persistence/report-counts.prisma'
 import { NOT_DELETED } from '@/server/persistence/soft-delete.prisma'
 import { paginationResult, resolvePagination } from '@/server/utils/pagination'
 import { buildSearchFilter } from '@/server/utils/query-builders'
@@ -30,6 +28,7 @@ interface EmulatorFilters {
   sortDirection?: Prisma.SortOrder | null
   systemId?: string | null
   verifiedDeveloperId?: string
+  showNsfw?: boolean
   reportType?: ListingType
 }
 
@@ -38,7 +37,7 @@ type DetailedEmulatorListItem = Prisma.EmulatorGetPayload<{
 }>
 
 type MinimalEmulatorListItem = Prisma.EmulatorGetPayload<{
-  include: typeof MOBILE_EMULATOR_INCLUDE
+  include: ReturnType<typeof mobileEmulatorInclude>
 }>
 
 type EmulatorListResponse<TEmulator> = Promise<{
@@ -47,7 +46,7 @@ type EmulatorListResponse<TEmulator> = Promise<{
 }>
 
 type DetailedEmulatorDetail = Prisma.EmulatorGetPayload<{
-  include: typeof EMULATOR_DETAIL_INCLUDE
+  include: ReturnType<typeof emulatorDetailInclude>
 }>
 
 export class EmulatorsRepository extends BaseRepository {
@@ -72,16 +71,18 @@ export class EmulatorsRepository extends BaseRepository {
     if (filters.verifiedDeveloperId) {
       where.verifiedDevelopers = { some: { userId: filters.verifiedDeveloperId } }
     }
-    if (filters.reportType === 'pc') where.pcListings = { some: APPROVED_REPORT }
-    if (filters.reportType === 'handheld') where.listings = { some: APPROVED_REPORT }
+    const counts = options?.admin ? ADMIN_REPORT_COUNTS : publicEmulatorCounts(filters.showNsfw)
+    Object.assign(where, emulatorReportsWhere(filters.reportType, counts))
     const resolved = resolvePagination(filters)
-    const counts = options?.admin ? ADMIN_REPORT_COUNTS : APPROVED_REPORT_COUNTS
     const include = emulatorListInclude(counts)
     const load = (
       page: Pick<Prisma.EmulatorFindManyArgs, 'where' | 'orderBy' | 'take' | 'skip'>,
     ) =>
       options?.minimal
-        ? this.prisma.emulator.findMany({ ...page, include: MOBILE_EMULATOR_INCLUDE })
+        ? this.prisma.emulator.findMany({
+            ...page,
+            include: mobileEmulatorInclude(filters.showNsfw),
+          })
         : this.prisma.emulator.findMany({ ...page, include })
     if (sortField === 'listingCount') {
       const rows = await this.prisma.emulator.findMany({
@@ -106,19 +107,22 @@ export class EmulatorsRepository extends BaseRepository {
     return { emulators, pagination: paginationResult(total, resolved) }
   }
 
-  byId(id: string): Promise<DetailedEmulatorDetail | null>
-  byId(id: string, options: { minimal: true }): Promise<MinimalEmulatorListItem | null>
-  async byId(id: string, options?: { minimal?: boolean }) {
+  byId(id: string, options?: { showNsfw?: boolean }): Promise<DetailedEmulatorDetail | null>
+  byId(
+    id: string,
+    options: { minimal: true; showNsfw?: boolean },
+  ): Promise<MinimalEmulatorListItem | null>
+  async byId(id: string, options?: { minimal?: boolean; showNsfw?: boolean }) {
     if (options?.minimal) {
       return this.prisma.emulator.findUnique({
         where: { id },
-        include: MOBILE_EMULATOR_INCLUDE,
+        include: mobileEmulatorInclude(options.showNsfw),
       })
     }
 
     return this.prisma.emulator.findUnique({
       where: { id },
-      include: EMULATOR_DETAIL_INCLUDE,
+      include: emulatorDetailInclude(options?.showNsfw),
     })
   }
 
@@ -156,7 +160,7 @@ export class EmulatorsRepository extends BaseRepository {
     )
   }
 
-  async delete(id: string): Promise<void> {
+  async reportCounts(id: string) {
     const emulator = await this.prisma.emulator.findUnique({
       where: { id },
       include: EMULATOR_DELETION_COUNTS,
@@ -164,7 +168,10 @@ export class EmulatorsRepository extends BaseRepository {
 
     if (!emulator) throw ResourceError.emulator.notFound()
 
-    const totalListings = reportCount(emulator._count)
+    return emulator._count
+  }
+  async delete(id: string): Promise<void> {
+    const totalListings = reportCount(await this.reportCounts(id))
     if (totalListings > 0) {
       throw ResourceError.emulator.inUse(totalListings)
     }

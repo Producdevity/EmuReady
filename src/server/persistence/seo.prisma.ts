@@ -2,7 +2,13 @@ import { publicReportsWhere } from '@/features/reports/server/report-visibility.
 import { adultGamesWhere } from '@/server/policies/game-visibility.policy'
 import { ApprovalStatus, Prisma } from '@orm/client'
 
-const SEO_GAME_SELECT = { title: true, imageUrl: true, isErotic: true } as const
+const SEO_GAME_SELECT = {
+  title: true,
+  imageUrl: true,
+  boxartUrl: true,
+  bannerUrl: true,
+  isErotic: true,
+} as const
 
 export const SEO_GAME_RECORD_SELECT = {
   id: true,
@@ -18,7 +24,7 @@ const SEO_REPORT_SELECT = {
   createdAt: true,
   game: { select: SEO_GAME_SELECT },
   emulator: { select: { name: true } },
-  performance: { select: { label: true, rank: true } },
+  performance: { select: { label: true, rank: true, description: true } },
   author: { select: { name: true } },
 } as const
 
@@ -45,6 +51,20 @@ export const SEO_USER_SELECT = {
   name: true,
   profileImage: true,
 } satisfies Prisma.UserSelect
+
+export const SEO_EMULATOR_SELECT = {
+  id: true,
+  name: true,
+  logo: true,
+  description: true,
+  officialUrl: true,
+  repositoryUrl: true,
+  androidGithubRepoUrl: true,
+  systems: {
+    select: { id: true, name: true },
+    orderBy: [{ games: { _count: Prisma.SortOrder.desc } }, { name: Prisma.SortOrder.asc }],
+  },
+} satisfies Prisma.EmulatorSelect
 
 export const SITEMAP_ENTRY_SELECT = { id: true, createdAt: true } as const
 

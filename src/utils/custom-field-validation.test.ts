@@ -93,6 +93,7 @@ describe('createCustomFieldValuesSchema', () => {
     const schema = createCustomFieldValuesSchema([createField(CustomFieldType.URL)])
 
     expect(schema.safeParse(createFieldValue('not-a-url')).success).toBe(false)
+    expect(schema.safeParse(createFieldValue('javascript:alert(1)')).success).toBe(false)
     expect(schema.safeParse(createFieldValue('https://example.com')).success).toBe(true)
   })
 

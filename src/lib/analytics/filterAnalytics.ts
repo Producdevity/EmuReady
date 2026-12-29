@@ -1,7 +1,7 @@
 import { type AnalyticsEventParams, type ReportType } from './events'
 import { trackEvent } from './trackEvent'
 
-type SelectableFilter = Exclude<AnalyticsEventParams<'filter_change'>['filter_name'], 'all'>
+export type SelectableFilter = Exclude<AnalyticsEventParams<'filter_change'>['filter_name'], 'all'>
 
 export const filterAnalytics = {
   select(reportType: ReportType, filterName: SelectableFilter, selectedLabels: string[]) {

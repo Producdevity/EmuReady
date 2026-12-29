@@ -29,7 +29,7 @@ export function Code(props: Props) {
     >
       <code
         className={cn(
-          'text-xs text-gray-900 dark:text-gray-100 bg-gray-200 dark:bg-gray-700 px-2 py-1 rounded cursor-pointer',
+          'cursor-pointer rounded-tag bg-well px-2 py-1 text-xs text-ink',
           props.className,
         )}
       >

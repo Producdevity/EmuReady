@@ -3,25 +3,32 @@ import {
   type GetUserVotesInput,
   type GetVotesOnAuthorListingsInput,
 } from '@/schemas/voteInvestigation'
+import { buildSearchFilter } from '@/server/utils/query-builders'
 import { Prisma } from '@orm/client'
 
 const VOTE_FIELDS = { value: true, createdAt: true } satisfies Prisma.VoteSelect
-const REPORT_TITLE = { game: { select: { title: true } } } satisfies Prisma.ListingSelect
+const hardware = { select: { modelName: true, brand: { select: { name: true } } } } as const
+const report = {
+  id: true,
+  game: { select: { title: true, boxartUrl: true, imageUrl: true, bannerUrl: true } },
+  emulator: { select: { name: true } },
+} satisfies Prisma.ListingSelect
+const handheldReport = { ...report, device: hardware } satisfies Prisma.ListingSelect
+const pcReport = { ...report, cpu: hardware, gpu: hardware } satisfies Prisma.PcListingSelect
 const REPORT_AUTHOR = {
   authorId: true,
   author: { select: { name: true } },
 } satisfies Prisma.ListingSelect
 
 const USER_VOTE = { ...VOTE_FIELDS, id: true, nullifiedAt: true } satisfies Prisma.VoteSelect
-const USER_REPORT = { id: true, ...REPORT_TITLE, ...REPORT_AUTHOR } satisfies Prisma.ListingSelect
 
 export const HANDHELD_USER_VOTE_SELECT = {
   ...USER_VOTE,
-  listing: { select: USER_REPORT },
+  listing: { select: { ...handheldReport, ...REPORT_AUTHOR } },
 } satisfies Prisma.VoteSelect
 export const PC_USER_VOTE_SELECT = {
   ...USER_VOTE,
-  pcListing: { select: USER_REPORT },
+  pcListing: { select: { ...pcReport, ...REPORT_AUTHOR } },
 } satisfies Prisma.PcListingVoteSelect
 
 const AUTHOR_VOTE = {
@@ -33,11 +40,11 @@ const AUTHOR_VOTE = {
 
 export const HANDHELD_AUTHOR_VOTE_SELECT = {
   ...AUTHOR_VOTE,
-  listing: { select: REPORT_TITLE },
+  listing: { select: handheldReport },
 } satisfies Prisma.VoteSelect
 export const PC_AUTHOR_VOTE_SELECT = {
   ...AUTHOR_VOTE,
-  pcListing: { select: REPORT_TITLE },
+  pcListing: { select: pcReport },
 } satisfies Prisma.PcListingVoteSelect
 
 export const HANDHELD_PATTERN_SELECT = {
@@ -51,8 +58,15 @@ export const PC_PATTERN_SELECT = {
 
 export function userVoteQuery(kind: ListingType, params: GetUserVotesInput) {
   const { userId, voteType, includeNullified, sortField, sortDirection } = params
+  const hardwareFields =
+    kind === 'handheld' ? ['device.modelName'] : ['cpu.modelName', 'gpu.modelName']
+  const relation = kind === 'handheld' ? 'listing' : 'pcListing'
   const where = {
     userId,
+    OR: buildSearchFilter(
+      params.search,
+      ['game.title', ...hardwareFields, 'emulator.name'].map((field) => `${relation}.${field}`),
+    ),
     ...(voteType === 'all' ? {} : { value: voteType === 'up' }),
     ...(includeNullified ? {} : { nullifiedAt: null }),
   }

@@ -9,7 +9,6 @@ export type ImportField = Pick<
 
 export interface ImportedSetting {
   raw: string
-  /** Undefined when the form has no answer for the value in the file. */
   answer: ConfigValue | undefined
 }
 
@@ -20,7 +19,6 @@ export interface EmulatorConfigImportResult {
 
 interface FieldReader {
   isSupported: (fieldName: string) => boolean
-  /** Returns undefined when the file does not contain the setting. */
   read: (field: ImportField) => ImportedSetting | undefined
 }
 

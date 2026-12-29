@@ -11,7 +11,6 @@ export function getPicker(page: Page, name: Name): Locator {
   return page.getByRole('combobox', byName(name)).and(page.locator('button'))
 }
 
-/** Opens a picker and returns its surface: a popover, or a full screen on phones. */
 export async function openPicker(page: Page, name: Name): Promise<Locator> {
   const field = getPicker(page, name)
   const surface = page.getByRole('dialog').filter({ has: page.getByRole('listbox', byName(name)) })
@@ -33,13 +32,14 @@ export async function searchPicker(surface: Locator, search: string): Promise<Lo
   return option
 }
 
-export async function chooseOption(page: Page, name: Name, search: string) {
+export async function pickChoice(page: Page, name: Name, choice: Name) {
   const surface = await openPicker(page, name)
-  await (await searchPicker(surface, search)).click()
+  await surface.getByRole('option', byName(choice)).click()
   await expect(surface).toBeHidden()
 }
 
-export async function closePicker(surface: Locator) {
-  await surface.page().keyboard.press('Escape')
+export async function chooseOption(page: Page, name: Name, search: string) {
+  const surface = await openPicker(page, name)
+  await (await searchPicker(surface, search)).click()
   await expect(surface).toBeHidden()
 }

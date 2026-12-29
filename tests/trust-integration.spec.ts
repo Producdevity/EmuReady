@@ -7,40 +7,34 @@ import {
   resetUserTrustScore,
   withContext,
 } from './helpers/data-factory'
+import { openReportToVoteOn, sendVote } from './helpers/votes'
 import type { Locator, Page } from '@playwright/test'
 
 const ACTOR_EMAIL = 'user@emuready.com'
 
-async function expectLatestTrustActions(page: Page, actions: string[]) {
-  await page.goto('/admin/trust-logs', { waitUntil: 'domcontentloaded' })
-  await page.getByPlaceholder(/search users/i).fill(ACTOR_EMAIL)
-
-  const rows = page.locator('table tbody tr')
-  await expect
-    .poll(async () => {
-      const latest = (await rows.allInnerTexts()).slice(0, actions.length)
-      return actions.every((action) =>
-        latest.some((row) => row.includes(ACTOR_EMAIL) && row.includes(action)),
-      )
-    })
-    .toBe(true)
+async function openTrustLog(page: Page, search?: string) {
+  const query = search ? `?search=${encodeURIComponent(search)}` : ''
+  await page.goto(`/admin/trust-logs${query}`, { waitUntil: 'domcontentloaded' })
+  await expect(page.getByRole('heading', { level: 1, name: 'Trust log' })).toBeVisible()
+  return page.getByRole('list', { name: 'Trust log' }).getByRole('listitem')
 }
 
-async function openFirstHandheldListing(page: Page) {
-  await page.goto('/listings')
-  const rows = page.locator('table tbody tr')
-  await expect(rows.first()).toBeVisible()
+async function expectLatestTrustActions(page: Page, actions: string[]) {
+  const entries = await openTrustLog(page, ACTOR_EMAIL)
 
-  const link = rows.first().locator('a[href*="/listings/"]').first()
-  await link.click()
-  await page.waitForLoadState('domcontentloaded')
+  await expect
+    .poll(async () => {
+      const latest = (await entries.allInnerTexts()).slice(0, actions.length)
+      return actions.every((action) => latest.some((entry) => entry.includes(action)))
+    })
+    .toBe(true)
 }
 
 async function ensureVoteButtonPressed(button: Locator) {
   await expect(button).toBeEnabled()
   if ((await button.getAttribute('aria-pressed')) === 'true') return
 
-  await button.click()
+  await sendVote(button)
   await expect(button).toHaveAttribute('aria-pressed', 'true')
 }
 
@@ -48,7 +42,7 @@ async function ensureVoteButtonReleased(button: Locator) {
   await expect(button).toBeEnabled()
   if ((await button.getAttribute('aria-pressed')) !== 'true') return
 
-  await button.click()
+  await sendVote(button)
   await expect(button).toHaveAttribute('aria-pressed', 'false')
 }
 
@@ -87,7 +81,7 @@ test.describe('Trust Effects E2E — Self-Contained', () => {
     let pcListingUrl = ''
 
     await withContext(browser, 'tests/.auth/super_admin.json', async (page) => {
-      await resetUserTrustScore(page, 'user@emuready')
+      await resetUserTrustScore(page, ACTOR_EMAIL)
     })
 
     await withContext(browser, 'tests/.auth/user.json', async (page) => {
@@ -126,11 +120,11 @@ test.describe('Trust Effects E2E — Self-Contained', () => {
       await page.goto(pcListingUrl)
       await page.waitForLoadState('domcontentloaded')
 
-      const confirmButton = page.getByRole('button', { name: /confirm/i })
-      await expect(confirmButton).toBeVisible()
+      const yesButton = page.getByRole('button', { name: 'Yes', exact: true })
+      await expect(yesButton).toBeVisible()
 
-      await ensureVoteButtonReleased(confirmButton)
-      await ensureVoteButtonPressed(confirmButton)
+      await ensureVoteButtonReleased(yesButton)
+      await ensureVoteButtonPressed(yesButton)
     })
 
     await withContext(browser, 'tests/.auth/super_admin.json', async (page) => {
@@ -140,13 +134,13 @@ test.describe('Trust Effects E2E — Self-Contained', () => {
 
   test('voting on a handheld listing records UPVOTE trust action', async ({ browser }) => {
     await withContext(browser, 'tests/.auth/user.json', async (page) => {
-      await openFirstHandheldListing(page)
+      await openReportToVoteOn(page, '/listings')
 
-      const confirmButton = page.getByRole('button', { name: /confirm/i })
-      await expect(confirmButton).toBeVisible()
+      const yesButton = page.getByRole('button', { name: 'Yes', exact: true })
+      await expect(yesButton).toBeVisible()
 
-      await ensureVoteButtonReleased(confirmButton)
-      await ensureVoteButtonPressed(confirmButton)
+      await ensureVoteButtonReleased(yesButton)
+      await ensureVoteButtonPressed(yesButton)
     })
 
     await withContext(browser, 'tests/.auth/super_admin.json', async (page) => {
@@ -158,18 +152,18 @@ test.describe('Trust Effects E2E — Self-Contained', () => {
     browser,
   }) => {
     await withContext(browser, 'tests/.auth/user.json', async (page) => {
-      await openFirstHandheldListing(page)
+      await openReportToVoteOn(page, '/listings')
 
-      const confirmButton = page.getByRole('button', { name: /confirm/i })
-      const inaccurateButton = page.getByRole('button', { name: /inaccurate/i })
-      await expect(confirmButton).toBeVisible()
-      await expect(inaccurateButton).toBeVisible()
+      const yesButton = page.getByRole('button', { name: 'Yes', exact: true })
+      const noButton = page.getByRole('button', { name: 'No', exact: true })
+      await expect(yesButton).toBeVisible()
+      await expect(noButton).toBeVisible()
 
-      await ensureVoteButtonPressed(confirmButton)
+      await ensureVoteButtonPressed(yesButton)
 
-      await inaccurateButton.click()
-      await expect(inaccurateButton).toHaveAttribute('aria-pressed', 'true')
-      await expect(confirmButton).toHaveAttribute('aria-pressed', 'false')
+      await sendVote(noButton)
+      await expect(noButton).toHaveAttribute('aria-pressed', 'true')
+      await expect(yesButton).toHaveAttribute('aria-pressed', 'false')
     })
 
     await withContext(browser, 'tests/.auth/super_admin.json', async (page) => {
@@ -182,15 +176,15 @@ test.describe('Trust Effects E2E — Self-Contained', () => {
 
   test('toggling off an upvote reverses the trust award', async ({ browser }) => {
     await withContext(browser, 'tests/.auth/user.json', async (page) => {
-      await openFirstHandheldListing(page)
+      await openReportToVoteOn(page, '/listings')
 
-      const confirmButton = page.getByRole('button', { name: /confirm/i })
-      await expect(confirmButton).toBeVisible()
+      const yesButton = page.getByRole('button', { name: 'Yes', exact: true })
+      await expect(yesButton).toBeVisible()
 
-      await ensureVoteButtonPressed(confirmButton)
+      await ensureVoteButtonPressed(yesButton)
 
-      await confirmButton.click()
-      await expect(confirmButton).toHaveAttribute('aria-pressed', 'false')
+      await sendVote(yesButton)
+      await expect(yesButton).toHaveAttribute('aria-pressed', 'false')
     })
 
     await withContext(browser, 'tests/.auth/super_admin.json', async (page) => {
@@ -198,22 +192,13 @@ test.describe('Trust Effects E2E — Self-Contained', () => {
     })
   })
 
-  test('trust logs table shows action data with weights', async ({ browser }) => {
+  test('the trust log shows the points and the user of an entry', async ({ browser }) => {
     await withContext(browser, 'tests/.auth/super_admin.json', async (page) => {
-      await page.goto('/admin/trust-logs', { waitUntil: 'domcontentloaded' })
-      await expect(page.getByText(/loading/i)).toBeHidden()
+      const entry = (await openTrustLog(page)).first()
+      await expect(entry).toContainText(/[+-]\d+/)
 
-      const table = page.locator('table')
-      await expect(table).toBeVisible()
-
-      const headerText = await page.locator('thead').textContent()
-      expect(headerText?.toLowerCase()).toContain('action')
-      expect(headerText?.toLowerCase()).toContain('weight')
-
-      const rows = page.locator('table tbody tr')
-      expect(await rows.count()).toBeGreaterThan(0)
-
-      await expect(rows.first()).toContainText(/[+-]?\d+/)
+      await entry.getByRole('button').click()
+      await expect(entry.getByRole('term').filter({ hasText: 'Trust now' })).toBeVisible()
     })
   })
 })

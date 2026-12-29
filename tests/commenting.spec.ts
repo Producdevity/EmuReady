@@ -12,7 +12,7 @@ test.describe('Commenting System Tests', () => {
     await listingsPage.clickFirstListing()
     await page.waitForLoadState('domcontentloaded')
 
-    const commentsHeading = page.getByRole('heading', { name: /comments\s*\(\d+\)/i })
+    const commentsHeading = page.getByRole('heading', { name: /^(\d+ comments?|Comments)$/ })
     await expect(commentsHeading).toBeVisible()
   })
 
@@ -22,7 +22,7 @@ test.describe('Commenting System Tests', () => {
 
     await expect(page.getByText(comment.content)).toBeVisible()
     await expect(page.getByRole('button', { name: /reply/i })).toHaveCount(0)
-    await expect(page.getByPlaceholder(/write your comment/i)).toHaveCount(0)
+    await expect(page.getByRole('button', { name: 'Write a comment' })).toHaveCount(0)
 
     const signInPrompt = page
       .locator('p, div')

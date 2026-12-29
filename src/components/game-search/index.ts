@@ -1,5 +1,0 @@
-export * from './GameSearchForm'
-export * from './GameSearchHeader'
-export * from './GameSearchResults'
-export * from './GameSearchResultImage'
-export * from './types'

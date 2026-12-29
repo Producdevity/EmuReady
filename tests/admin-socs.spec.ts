@@ -5,10 +5,10 @@ function serializedRequest(request: Request) {
   return decodeURIComponent(`${request.url()} ${request.postData() ?? ''}`)
 }
 
-test.describe('Admin SoCs', () => {
+test.describe('Admin chips', () => {
   test.use({ storageState: 'tests/.auth/super_admin.json' })
 
-  test('requests paginated SoCs and renders the table', async ({ page }) => {
+  test('asks for one page of chips and opens one', async ({ page }) => {
     const socsRequestPromise = page.waitForRequest((request) =>
       request.url().includes('/api/trpc/socs.get'),
     )
@@ -21,12 +21,14 @@ test.describe('Admin SoCs', () => {
     expect(requestPayload).toContain('"page":1')
     expect(requestPayload).toContain('"limit":20')
 
-    await expect(page.getByRole('heading', { name: 'System on Chips (SoCs)' })).toBeVisible()
+    await expect(page.getByRole('heading', { level: 1, name: 'Chips' })).toBeVisible()
 
-    const socsTable = page.locator('table').first()
-    await expect(socsTable).toBeVisible()
-    await expect(socsTable.locator('thead')).toContainText('SoC Name')
-    await expect(socsTable.locator('thead')).toContainText('Manufacturer')
-    await expect(socsTable.locator('tbody tr').first()).toBeVisible()
+    const chips = page.getByRole('list', { name: 'Chips' }).getByRole('listitem')
+    await expect(chips.first()).toContainText(/\d+ devices?$/)
+
+    await chips.first().getByRole('button').click()
+    const form = page.getByRole('form', { name: 'Edit chip' })
+    await expect(form.getByRole('textbox', { name: 'Name' })).not.toHaveValue('')
+    await expect(form.getByRole('textbox', { name: 'Maker' })).not.toHaveValue('')
   })
 })

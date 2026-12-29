@@ -160,7 +160,7 @@ const kinds = [
           scene.reportId,
         ),
       'the game page': async (scene) =>
-        (await api(null).gameReports.handheld({ gameId: scene.gameId })).pagination.total,
+        (await api(null).gameReports.facets({ gameId: scene.gameId })).handheld.total,
       'the comments': async (scene) =>
         found(
           await api(scene.reader).listings.getComments({ reportId: scene.reportId }).catch(refused),
@@ -258,7 +258,7 @@ const kinds = [
           scene.reportId,
         ),
       'the game page': async (scene) =>
-        (await api(null).gameReports.pc({ gameId: scene.gameId })).pagination.total,
+        (await api(null).gameReports.facets({ gameId: scene.gameId })).pc.total,
       'the comments': async (scene) =>
         found(
           await api(scene.reader)

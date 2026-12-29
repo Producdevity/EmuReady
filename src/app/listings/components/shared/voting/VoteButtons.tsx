@@ -1,16 +1,21 @@
 'use client'
 
-import { useUser, SignInButton } from '@clerk/nextjs'
-import { motion } from 'framer-motion'
-import { CheckCircle, XCircle, HelpCircle } from 'lucide-react'
+import { SignInButton, useUser } from '@clerk/nextjs'
+import { Info, ThumbsDown, ThumbsUp } from 'lucide-react'
+import Link from 'next/link'
 import { startTransition, useOptimistic, useState } from 'react'
+import { Button, Card, TickingNumber } from '@/components/ui'
+import { REPORT_KINDS } from '@/data/report-kinds'
+import { useIsVisitor } from '@/hooks/useIsVisitor'
+import useMounted from '@/hooks/useMounted'
 import { type ReportType, trackEvent } from '@/lib/analytics'
-import { getSuccessRateBarColor } from '@/utils/badge-colors'
-import { getBarWidth, toggleVote, type VoteState } from '@/utils/vote'
-import { wilsonPercent } from '@/utils/wilson-score'
+import { cn } from '@/lib/utils'
+import { toggleVote, type VoteState } from '@/utils/vote'
 import VotingHelpModal from './VotingHelpModal'
 
 interface Props {
+  gameId: string
+  isOwnReport: boolean
   currentVote: boolean | null
   upVoteCount: number
   totalVotes: number
@@ -18,11 +23,16 @@ interface Props {
   onVote: (value: boolean) => Promise<unknown>
   isLoading: boolean
   reportType: ReportType
+  className?: string
 }
 
 export function VoteButtons(props: Props) {
-  const isAuthenticated = !!useUser().user
-  const [showHelpModal, setShowHelpModal] = useState(false)
+  const { user, isLoaded } = useUser()
+  const isMounted = useMounted()
+  const isVisitor = useIsVisitor()
+  // Only a visitor gets a report from the server.
+  const isSignedOut = isLoaded ? !user : isVisitor || !isMounted
+  const [isHelpOpen, setIsHelpOpen] = useState(false)
   const [votes, showVotes] = useOptimistic<VoteState>({
     vote: props.currentVote,
     upVotes: props.upVoteCount,
@@ -43,104 +53,91 @@ export function VoteButtons(props: Props) {
     })
   }
 
-  const successRate = wilsonPercent(votes.upVotes, Math.max(0, votes.totalVotes - votes.upVotes))
-
-  const barColor = getSuccessRateBarColor(successRate)
-  const barWidth = getBarWidth(successRate, votes.totalVotes)
-
   return (
-    <>
-      <div className="flex flex-col items-center gap-2">
-        <div className="flex items-center gap-2 mb-1">
-          <h3 className="text-sm font-medium text-gray-700 dark:text-gray-300">
-            Community Verification
-          </h3>
-          <button
-            type="button"
-            onClick={() => setShowHelpModal(true)}
-            className="text-gray-400 hover:text-gray-600 dark:hover:text-gray-300 transition-colors"
-            title="How does verification work?"
+    <Card className={cn('flex flex-wrap items-center gap-x-5 gap-y-3.5', props.className)}>
+      <div className="min-w-0 flex-1 max-desk:basis-full">
+        <div className="flex items-center gap-1">
+          <h2 className="font-semibold">
+            {props.isOwnReport ? 'Votes' : 'Was this report helpful?'}
+          </h2>
+          <Button
+            variant="ghost"
+            size="icon"
+            aria-label="How votes work"
+            title="How votes work"
+            onClick={() => setIsHelpOpen(true)}
+            className="-my-2 size-10 text-soft"
           >
-            <HelpCircle className="w-4 h-4" />
-          </button>
+            <Info aria-hidden className="size-4.5" />
+          </Button>
         </div>
-
-        <div className="flex items-center gap-4 mt-2">
-          <button
-            type="button"
-            onClick={() => handleVote(true)}
-            disabled={!isAuthenticated || props.isLoading}
-            aria-pressed={votes.vote === true}
-            className={`flex flex-col items-center p-3 rounded-lg transition-colors border-2 ${
-              votes.vote === true
-                ? 'bg-green-50 border-green-200 text-green-700 dark:bg-green-900/20 dark:border-green-700 dark:text-green-400'
-                : 'border-gray-200 hover:bg-gray-50 dark:border-gray-700 dark:hover:bg-gray-800 text-gray-500 dark:text-gray-400 hover:border-green-300 dark:hover:border-green-600'
-            }`}
-            title={isAuthenticated ? 'Confirm - This matches my experience' : 'Login to verify'}
-          >
-            <CheckCircle className="w-6 h-6 mb-1" />
-            <span className="text-xs font-medium">Confirm</span>
-          </button>
-
-          <div className="text-center px-4">
-            <div className="text-3xl font-bold text-gray-700 dark:text-gray-200">
-              {successRate}%
-            </div>
-            <div className="text-xs text-gray-500 dark:text-gray-400">
-              verified by {votes.totalVotes} users
-            </div>
-          </div>
-
-          <button
-            type="button"
-            onClick={() => handleVote(false)}
-            disabled={!isAuthenticated || props.isLoading}
-            aria-pressed={votes.vote === false}
-            className={`flex flex-col items-center p-3 rounded-lg transition-colors border-2 ${
-              votes.vote === false
-                ? 'bg-red-50 border-red-200 text-red-700 dark:bg-red-900/20 dark:border-red-700 dark:text-red-400'
-                : 'border-gray-200 hover:bg-gray-50 dark:border-gray-700 dark:hover:bg-gray-800 text-gray-500 dark:text-gray-400 hover:border-red-300 dark:hover:border-red-600'
-            }`}
-            title={
-              isAuthenticated ? "Inaccurate - This doesn't match my experience" : 'Login to verify'
-            }
-          >
-            <XCircle className="w-6 h-6 mb-1" />
-            <span className="text-xs font-medium">Inaccurate</span>
-          </button>
-        </div>
-
-        <progress
-          className="sr-only"
-          aria-label="Community Verification success rate"
-          value={successRate}
-          max={100}
-        />
-        <div
-          aria-hidden="true"
-          className="w-full mt-4 h-2 bg-gray-200 dark:bg-gray-700 rounded-full overflow-hidden"
-        >
-          <motion.div
-            className={`h-full ${barColor}`}
-            initial={{ width: 0 }}
-            animate={{ width: `${barWidth}%` }}
-            transition={{ duration: 0.5 }}
-          />
-        </div>
-
-        {!isAuthenticated && (
-          <div className="text-xs text-center text-gray-500 dark:text-gray-400 mt-2">
-            <SignInButton mode="modal">
-              <button className="text-blue-500 hover:underline" data-clerk-sign-in-trigger>
-                Sign in
-              </button>
-            </SignInButton>{' '}
-            to verify
-          </div>
+        <p className="text-soft">
+          {votes.totalVotes === 0 ? (
+            'No votes.'
+          ) : (
+            <>
+              <TickingNumber value={votes.upVotes}>
+                {`${votes.upVotes} of ${votes.totalVotes}`}
+              </TickingNumber>{' '}
+              <span>{`${votes.totalVotes === 1 ? 'user' : 'users'} found it helpful.`}</span>
+            </>
+          )}
+        </p>
+        {!props.isOwnReport && (
+          <p className="text-soft">
+            {votes.vote === null
+              ? 'You have not voted.'
+              : `You voted ${votes.vote ? 'Yes' : 'No'}.`}
+            {votes.vote === false && (
+              <>
+                {' '}
+                <Link
+                  href={`${REPORT_KINDS[props.reportType].path}/new?gameId=${props.gameId}`}
+                  className="font-semibold text-accent hover:underline"
+                >
+                  Add your report
+                </Link>
+              </>
+            )}
+          </p>
         )}
       </div>
 
-      <VotingHelpModal isOpen={showHelpModal} onClose={() => setShowHelpModal(false)} />
-    </>
+      {!props.isOwnReport &&
+        (isSignedOut ? (
+          <SignInButton mode="modal">
+            <Button variant="secondary" className="max-desk:flex-1">
+              Sign in to vote
+            </Button>
+          </SignInButton>
+        ) : (
+          <div className="flex gap-3 max-desk:flex-1">
+            <Button
+              variant="secondary"
+              icon={ThumbsUp}
+              onClick={() => handleVote(true)}
+              disabled={!user}
+              isBusy={props.isLoading}
+              aria-pressed={votes.vote === true}
+              className="max-desk:flex-1"
+            >
+              Yes
+            </Button>
+            <Button
+              variant="secondary"
+              icon={ThumbsDown}
+              onClick={() => handleVote(false)}
+              disabled={!user}
+              isBusy={props.isLoading}
+              aria-pressed={votes.vote === false}
+              className="max-desk:flex-1"
+            >
+              No
+            </Button>
+          </div>
+        ))}
+
+      <VotingHelpModal isOpen={isHelpOpen} onClose={() => setIsHelpOpen(false)} />
+    </Card>
   )
 }

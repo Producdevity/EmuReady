@@ -1,19 +1,19 @@
 import { type Metadata } from 'next'
 import { Suspense } from 'react'
-import { LoadingSpinner } from '@/components/ui'
+import { AddReportPage } from '@/app/listings/components/shared/create/AddReportPage'
+import { AddReportSkeleton } from '@/app/listings/components/shared/create/AddReportSkeleton'
 import { generatePageMetadata } from '@/lib/seo/metadata'
-import NewPcListingPage from './NewPcListingPage'
 
 export const metadata: Metadata = generatePageMetadata(
-  'Create PC Compatibility Report',
-  'Share your PC gaming experience. Report game performance on your Windows, Mac, or Linux system.',
+  'Add PC Report',
+  'Report how a game runs in an emulator on your PC, with the hardware and the settings.',
   '/pc-listings/new',
 )
 
 export default function Page() {
   return (
-    <Suspense fallback={<LoadingSpinner size="lg" />}>
-      <NewPcListingPage />
+    <Suspense fallback={<AddReportSkeleton />}>
+      <AddReportPage />
     </Suspense>
   )
 }

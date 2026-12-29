@@ -1,11 +1,18 @@
 import { describe, it, expect } from 'vitest'
-import { formatCountLabel, normalizeString, normalizeWhitespace, bytesToHuman } from './text'
+import {
+  formatCountLabel,
+  joinNames,
+  normalizeString,
+  normalizeWhitespace,
+  bytesToHuman,
+} from './text'
 
 describe('formatCountLabel', () => {
   it('should format count label correctly', () => {
     expect(formatCountLabel('field', 0)).toBe('0 fields')
     expect(formatCountLabel('Pokémon', 69)).toBe('69 Pokémons')
     expect(formatCountLabel('Report', 1)).toBe('1 Report')
+    expect(formatCountLabel('report', 19571)).toBe('19,571 reports')
   })
 })
 
@@ -96,4 +103,12 @@ describe('bytesToHuman', () => {
     expect(bytesToHuman(1073741824)).toBe('1.0 GB')
     expect(bytesToHuman(1610612736)).toBe('1.5 GB')
   })
+})
+
+it.each([
+  { names: ['A'], text: 'A' },
+  { names: ['A', 'B'], text: 'A or B' },
+  { names: ['A', 'B', 'C', 'D'], text: 'A, B or 2 more' },
+])('joins $names', ({ names, text }) => {
+  expect(joinNames(names)).toBe(text)
 })

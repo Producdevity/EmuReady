@@ -1,9 +1,22 @@
 import { LRUCache } from 'lru-cache'
 import { CACHE_DURATIONS } from '@/data/constants'
+import type { GameAnswer } from '@/features/reports/game-reports/shared/game-answer.schemas'
 import type {
   BrowsedGame,
   DeviceRatings,
 } from '@/features/reports/games/server/browse-games.repository'
+import type { DeviceCatalog } from '@/features/reports/hardware-results/server/device-catalog.types'
+import type {
+  DeviceResults,
+  EmulatorList,
+  EmulatorResults,
+} from '@/features/reports/hardware-results/shared/hardware-results.schemas'
+import type {
+  DeviceSystems,
+  EmulatorSettings,
+  ReportRatings,
+  WellRatedGames,
+} from '@/features/reports/ratings/shared/report-ratings.schemas'
 import type { ReportVerdict } from '@/features/reports/verdicts/shared/report-verdict.schemas'
 import type { ListingType } from '@/schemas/common'
 import type { BatchBySteamAppIdsResponse, DeviceCompatibilityResponse } from '@/schemas/mobile'
@@ -86,6 +99,68 @@ export function invalidateCatalogCompatibilityCacheForDevice(deviceId: string): 
   }
 
   return deleted
+}
+
+export const reportRatingsCache = new LRUCache<string, ReportRatings>({
+  ttl: CACHE_DURATIONS.MEDIUM,
+  max: 1_000,
+})
+
+export const wellRatedGamesCache = new LRUCache<string, WellRatedGames>({
+  ttl: CACHE_DURATIONS.MEDIUM,
+  max: 1_000,
+})
+
+export const deviceSystemsCache = new LRUCache<string, DeviceSystems>({
+  ttl: CACHE_DURATIONS.MEDIUM,
+  max: 1_000,
+})
+
+export const emulatorSettingsCache = new LRUCache<string, EmulatorSettings>({
+  ttl: CACHE_DURATIONS.MEDIUM,
+  max: 200,
+})
+
+export const emulatorListCache = new LRUCache<string, EmulatorList>({
+  ttl: CACHE_DURATIONS.MEDIUM,
+  max: 200,
+})
+
+export const emulatorResultsCache = new LRUCache<string, EmulatorResults>({
+  ttl: CACHE_DURATIONS.MEDIUM,
+  max: 500,
+})
+
+/** One entry with adult games and one without them. */
+export const deviceCatalogCache = new LRUCache<string, DeviceCatalog>({
+  ttl: CACHE_DURATIONS.MEDIUM,
+  max: 2,
+})
+
+export const deviceResultsCache = new LRUCache<string, DeviceResults>({
+  ttl: CACHE_DURATIONS.MEDIUM,
+  max: 500,
+})
+
+export function clearHardwareResultCaches(): void {
+  emulatorListCache.clear()
+  emulatorResultsCache.clear()
+  deviceCatalogCache.clear()
+  deviceResultsCache.clear()
+}
+
+export const gameAnswerCache = new LRUCache<string, { answer: GameAnswer | null }>({
+  ttl: CACHE_DURATIONS.MEDIUM,
+  max: 5_000,
+})
+
+export function clearRatingCaches(): void {
+  reportRatingsCache.clear()
+  wellRatedGamesCache.clear()
+  deviceSystemsCache.clear()
+  emulatorSettingsCache.clear()
+  gameAnswerCache.clear()
+  clearHardwareResultCaches()
 }
 
 export const reportVerdictCache = new LRUCache<string, ReportVerdict>({

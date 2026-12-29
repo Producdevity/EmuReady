@@ -26,12 +26,24 @@ export function feedWhere(viewer: FeedViewer, scope: FeedInput['scope'], hidden:
   } satisfies Prisma.ListingWhereInput & Prisma.PcListingWhereInput
 }
 
+export function ownHardwareWhere(userId: string) {
+  const saved = { userPreferences: { some: { userId } } }
+  return { device: { OR: [saved, { soc: saved }] } } satisfies Prisma.ListingWhereInput
+}
+
 export const feedKey = { id: true, createdAt: true } satisfies Prisma.ListingSelect
 const report = {
   ...feedKey,
   author: { select: USER_PUBLIC_IDENTITY_SELECT },
   game: {
-    select: { id: true, title: true, system: { select: { id: true, name: true, key: true } } },
+    select: {
+      id: true,
+      title: true,
+      imageUrl: true,
+      boxartUrl: true,
+      bannerUrl: true,
+      system: { select: { id: true, name: true, key: true } },
+    },
   },
   emulator: { select: { name: true } },
   performance: { select: { label: true, rank: true, description: true } },
@@ -39,5 +51,8 @@ const report = {
 
 const hardware = { select: { modelName: true, brand: { select: { name: true } } } } as const
 
-export const handheldSelect = { ...report, device: hardware } satisfies Prisma.ListingSelect
+export const handheldSelect = {
+  ...report,
+  device: { select: { ...hardware.select, id: true, socId: true } },
+} satisfies Prisma.ListingSelect
 export const pcSelect = { ...report, cpu: hardware, gpu: hardware } satisfies Prisma.PcListingSelect

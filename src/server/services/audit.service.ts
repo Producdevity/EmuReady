@@ -1,4 +1,4 @@
-import { z } from 'zod'
+import * as z from 'zod'
 import { logger } from '@/lib/logger'
 import { AuditLogsRepository } from '@/server/repositories/audit-logs.repository'
 import { type AuditAction, type AuditEntityType, type Prisma, type PrismaClient } from '@orm/client'

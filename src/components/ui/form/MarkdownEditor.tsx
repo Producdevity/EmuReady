@@ -18,7 +18,7 @@ import {
 } from 'lucide-react'
 import { type ComponentProps, type Ref, useId, useImperativeHandle, useRef, useState } from 'react'
 import { flushSync } from 'react-dom'
-import { MarkdownRenderer } from '@/components/ui'
+import { MarkdownRenderer, StableLabel } from '@/components/ui'
 import { cn } from '@/lib/utils'
 import { FieldShell, type FieldSize, getFieldControlClassName } from './FieldShell'
 import { FormattingHelp } from './FormattingHelp'
@@ -81,7 +81,7 @@ const EXPANDED_HEIGHT = '37.5rem'
 
 interface Props extends Pick<
   ComponentProps<'textarea'>,
-  'name' | 'placeholder' | 'maxLength' | 'disabled' | 'onBlur' | 'onKeyDown'
+  'name' | 'placeholder' | 'maxLength' | 'readOnly' | 'onBlur' | 'onKeyDown'
 > {
   ref?: Ref<{ focus: () => void }>
   id?: string
@@ -89,7 +89,10 @@ interface Props extends Pick<
   onChange: (value: string) => void
   rows?: number
   size?: FieldSize
+  isGrowing?: boolean
+  isToolbarHidden?: boolean
   label?: string
+  'aria-label'?: string
   error?: string
 }
 
@@ -134,13 +137,16 @@ export function MarkdownEditor(props: Props) {
   return (
     <div className="space-y-2">
       {props.label && (
-        <label htmlFor={id} className="block text-sm font-medium text-gray-700 dark:text-gray-300">
+        <label htmlFor={id} className="block font-medium">
           {props.label}
         </label>
       )}
 
-      <FieldShell className="flex-col items-stretch overflow-hidden">
-        <div className="flex items-center gap-1 border-b border-gray-200 bg-gray-50 px-2 py-1 dark:border-gray-700 dark:bg-gray-900">
+      <FieldShell className="flex-col items-stretch overflow-hidden rounded-field">
+        <div
+          hidden={props.isToolbarHidden}
+          className="flex items-center gap-1 border-b px-2 py-1 transition-[opacity,translate] duration-220 ease-spring starting:translate-y-2.5 starting:opacity-0"
+        >
           <div
             role="toolbar"
             aria-label="Formatting"
@@ -152,24 +158,26 @@ export function MarkdownEditor(props: Props) {
                 key={format.title}
                 title={format.title}
                 icon={format.icon}
-                disabled={props.disabled || isPreview}
+                disabled={props.readOnly || isPreview}
                 onClick={() => applyFormat(format)}
                 className={cn(format.startsGroup && 'ml-2')}
               />
             ))}
           </div>
-          <MarkdownToolbarButton
-            title={isExpanded ? 'Collapse editor' : 'Expand editor'}
-            icon={isExpanded ? Minimize2 : Maximize2}
-            onClick={() => setIsExpanded(!isExpanded)}
-          />
+          {!props.isGrowing && (
+            <MarkdownToolbarButton
+              title={isExpanded ? 'Collapse editor' : 'Expand editor'}
+              icon={isExpanded ? Minimize2 : Maximize2}
+              onClick={() => setIsExpanded(!isExpanded)}
+            />
+          )}
           <MarkdownToolbarButton
             title={isPreview ? 'Edit the text' : 'Preview the text'}
             icon={isPreview ? EyeOff : Eye}
             onClick={() => setIsPreview(!isPreview)}
             className="px-2"
           >
-            {isPreview ? 'Edit' : 'Preview'}
+            <StableLabel label={isPreview ? 'Edit' : 'Preview'} labels={['Edit', 'Preview']} />
           </MarkdownToolbarButton>
           <MarkdownToolbarButton
             title="Markdown Help"
@@ -181,15 +189,19 @@ export function MarkdownEditor(props: Props) {
         </div>
 
         <div
-          className="resize-y overflow-hidden"
-          style={{ height: isExpanded ? EXPANDED_HEIGHT : height, minHeight: height }}
+          className={cn(!props.isGrowing && 'resize-y overflow-hidden')}
+          style={
+            props.isGrowing
+              ? { minHeight: height }
+              : { height: isExpanded ? EXPANDED_HEIGHT : height, minHeight: height }
+          }
         >
           {isPreview && (
             <div className="h-full overflow-y-auto p-3">
               {text.trim() ? (
                 <MarkdownRenderer content={text} />
               ) : (
-                <p className="text-gray-500 italic dark:text-gray-400">Nothing to preview</p>
+                <p className="text-soft italic">Nothing to preview</p>
               )}
             </div>
           )}
@@ -198,18 +210,22 @@ export function MarkdownEditor(props: Props) {
             ref={textAreaRef}
             id={id}
             name={props.name}
+            rows={props.rows}
             value={text}
             onChange={(event) => props.onChange(event.target.value)}
             onBlur={props.onBlur}
             onKeyDown={props.onKeyDown}
             placeholder={props.placeholder ?? 'Write your comment...'}
             maxLength={props.maxLength}
-            disabled={props.disabled}
+            readOnly={props.readOnly}
+            aria-label={props['aria-label']}
             aria-invalid={props.error ? true : undefined}
             aria-describedby={props.error ? errorId : undefined}
+            style={props.isGrowing ? { minHeight: height } : undefined}
             className={cn(
               getFieldControlClassName({ size: props.size }),
-              'h-full resize-none',
+              'resize-none',
+              props.isGrowing ? 'field-sizing-content max-h-80' : 'h-full',
               isPreview ? 'hidden' : 'block',
             )}
           />
@@ -220,7 +236,7 @@ export function MarkdownEditor(props: Props) {
 
       <div className="flex justify-between gap-4 text-xs">
         {props.error && (
-          <p id={errorId} className="text-red-600 dark:text-red-400">
+          <p id={errorId} className="text-danger">
             {props.error}
           </p>
         )}
@@ -261,7 +277,7 @@ function formatLines(format: LineFormat, text: string, start: number, end: numbe
 }
 
 function getCountColor(usage: number) {
-  if (usage > 1) return 'font-medium text-red-600 dark:text-red-400'
-  if (usage > 0.9) return 'text-orange-600 dark:text-orange-400'
-  return 'text-gray-500 dark:text-gray-400'
+  if (usage > 1) return 'font-medium text-danger'
+  if (usage > 0.9) return 'text-warning'
+  return 'text-soft'
 }

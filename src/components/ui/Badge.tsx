@@ -1,54 +1,32 @@
-'use client'
-
 import { type PropsWithChildren } from 'react'
 import { cn } from '@/lib/utils'
 
-export type BadgeSize = 'sm' | 'md' | 'lg'
-export type BadgeVariant = 'default' | 'success' | 'warning' | 'danger' | 'info' | 'primary'
+export type BadgeState = 'good' | 'waiting' | 'bad' | 'off'
 
-const variantClasses: Record<BadgeVariant, string> = {
-  default: 'bg-gray-100 text-gray-800 dark:bg-gray-700 dark:text-gray-300',
-  primary: 'bg-blue-100 text-blue-800 dark:bg-blue-900 dark:text-blue-300',
-  success: 'bg-green-100 text-green-800 dark:bg-green-900 dark:text-green-300',
-  warning: 'bg-yellow-100 text-yellow-800 dark:bg-yellow-900 dark:text-yellow-300',
-  danger: 'bg-red-100 text-red-800 dark:bg-red-900 dark:text-red-300',
-  info: 'bg-indigo-100 text-indigo-800 dark:bg-indigo-900 dark:text-indigo-300',
-}
-
-const sizeClasses: Record<BadgeSize, string> = {
-  sm: 'text-xs px-1.5 py-0.5',
-  md: 'text-xs px-2 py-1',
-  lg: 'text-sm px-2.5 py-1.5',
+const DOTS: Record<BadgeState, string> = {
+  good: 'before:bg-rating-perfect',
+  waiting: 'before:bg-rating-poor',
+  bad: 'before:bg-rating-intro',
+  off: 'before:bg-control-edge',
 }
 
 interface Props extends PropsWithChildren {
-  variant?: BadgeVariant
-  size?: BadgeSize
+  state?: BadgeState
   className?: string
-  pill?: boolean
-  onClick?: () => void
 }
 
 export function Badge(props: Props) {
-  const variant = props.variant ?? 'default'
-  const size = props.size ?? 'md'
-
-  const className = cn(
-    'inline-flex items-center justify-center font-medium text-center',
-    props.onClick ? 'cursor-pointer' : 'cursor-default',
-    props.pill ? 'rounded-full' : 'rounded',
-    variantClasses[variant],
-    sizeClasses[size],
-    props.className,
+  return (
+    <span
+      className={cn(
+        'inline-flex min-h-7 items-center gap-1.75 rounded-full bg-well px-3 py-0.5 align-middle text-[0.84375rem] font-semibold text-ink shadow-sunken contrast-line in-[.shadow-sunken]:bg-ink/7 in-[.shadow-sunken]:shadow-none [&_svg]:size-4 [&_svg]:shrink-0',
+        props.state &&
+          'pl-2.25 before:size-2.75 before:shrink-0 before:rounded-full before:content-[""]',
+        props.state && DOTS[props.state],
+        props.className,
+      )}
+    >
+      {props.children}
+    </span>
   )
-
-  if (props.onClick) {
-    return (
-      <button type="button" onClick={props.onClick} className={className}>
-        {props.children}
-      </button>
-    )
-  }
-
-  return <span className={className}>{props.children}</span>
 }

@@ -14,6 +14,7 @@ export function CustomFieldTypeTextArea<TFieldValues extends FieldValues>(
       fieldDef={props.fieldDef}
       fieldName={props.fieldName}
       errorMessage={props.errorMessage}
+      isRow={props.isRow}
     >
       <Controller
         name={props.fieldName}
@@ -27,9 +28,7 @@ export function CustomFieldTypeTextArea<TFieldValues extends FieldValues>(
             value={String(field.value ?? '')}
             onChange={field.onChange}
             onBlur={field.onBlur}
-            placeholder={
-              props.fieldDef.placeholder || `Enter ${props.fieldDef.label.toLowerCase()}`
-            }
+            placeholder={props.fieldDef.placeholder ?? undefined}
           />
         )}
       />

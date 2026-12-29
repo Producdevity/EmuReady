@@ -1,4 +1,4 @@
-import { z } from 'zod'
+import * as z from 'zod'
 import { ApprovalStatus } from '@orm'
 
 export const ReportIdSchema = z.object({ id: z.uuid() })

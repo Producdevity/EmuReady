@@ -1,12 +1,31 @@
+import {
+  publicHandheldReportsWhere,
+  publicPcReportsWhere,
+} from '@/features/reports/server/report-list-where'
+import { type ListingType } from '@/schemas/common'
 import { Prisma } from '@orm'
-import { type ADMIN_REPORT_COUNTS, APPROVED_REPORT_COUNTS } from './report-counts.prisma'
 import { USER_PUBLIC_IDENTITY_SELECT } from './user.prisma'
 
 const systems = {
   select: { id: true, name: true, key: true },
 } satisfies Prisma.EmulatorInclude['systems']
 
-export function emulatorListInclude(counts: typeof ADMIN_REPORT_COUNTS) {
+export function publicEmulatorCounts(showNsfw?: boolean) {
+  return {
+    listings: { where: publicHandheldReportsWhere(showNsfw) },
+    pcListings: { where: publicPcReportsWhere({ showNsfw }) },
+  }
+}
+export function emulatorReportsWhere(
+  type: ListingType | undefined,
+  counts: ReturnType<typeof publicEmulatorCounts>,
+): Prisma.EmulatorWhereInput {
+  if (type === 'pc') return { pcListings: { some: counts.pcListings.where } }
+  if (type === 'handheld') return { listings: { some: counts.listings.where } }
+  return {}
+}
+
+export function emulatorListInclude(counts: ReturnType<typeof publicEmulatorCounts>) {
   return {
     systems,
     verifiedDevelopers: {
@@ -22,19 +41,20 @@ export function emulatorListInclude(counts: typeof ADMIN_REPORT_COUNTS) {
   } satisfies Prisma.EmulatorInclude
 }
 
-const publicList = emulatorListInclude(APPROVED_REPORT_COUNTS)
-
-export const EMULATOR_DETAIL_INCLUDE = {
-  ...publicList,
-  customFieldDefinitions: { orderBy: { displayOrder: Prisma.SortOrder.asc } },
-  _count: { select: { ...publicList._count.select, customFieldDefinitions: true } },
-} satisfies Prisma.EmulatorInclude
-
-export const MOBILE_EMULATOR_INCLUDE = {
-  systems,
-  _count: { select: APPROVED_REPORT_COUNTS },
-} satisfies Prisma.EmulatorInclude
-
+export function emulatorDetailInclude(showNsfw?: boolean) {
+  const publicList = emulatorListInclude(publicEmulatorCounts(showNsfw))
+  return {
+    ...publicList,
+    customFieldDefinitions: { orderBy: { displayOrder: Prisma.SortOrder.asc } },
+    _count: { select: { ...publicList._count.select, customFieldDefinitions: true } },
+  } satisfies Prisma.EmulatorInclude
+}
+export function mobileEmulatorInclude(showNsfw?: boolean) {
+  return {
+    systems,
+    _count: { select: publicEmulatorCounts(showNsfw) },
+  } satisfies Prisma.EmulatorInclude
+}
 export const EMULATOR_DELETION_COUNTS = {
   _count: { select: { listings: true, pcListings: true } },
 } satisfies Prisma.EmulatorInclude
@@ -45,5 +65,5 @@ export const TRENDING_EMULATOR_SELECT = {
   logo: true,
   description: true,
   systems: { select: { name: true } },
-  _count: { select: APPROVED_REPORT_COUNTS },
+  _count: { select: publicEmulatorCounts() },
 } satisfies Prisma.EmulatorSelect

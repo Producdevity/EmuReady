@@ -122,6 +122,10 @@ describe('emulators', () => {
     const cpu = await fixtures.createCpu()
     await fixtures.createPcListing(catalog, { gameId: game.id, cpuId: cpu.id })
 
+    expect(await repository.reportCounts(catalog.emulator.id)).toEqual({
+      listings: 0,
+      pcListings: 1,
+    })
     await expect(repository.delete(catalog.emulator.id)).rejects.toMatchObject({
       kind: 'BAD_REQUEST',
     })

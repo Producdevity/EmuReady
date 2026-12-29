@@ -16,6 +16,7 @@ import {
   feedKey,
   feedWhere,
   handheldSelect,
+  ownHardwareWhere,
   pcSelect,
 } from './persistence/feed.prisma'
 
@@ -43,6 +44,14 @@ export class FeedRepository extends PrismaRepository {
     const hidden = await new UserBlockRepository(this.prisma).hiddenUserIds(viewer.id)
     const where = feedWhere(viewer, input.scope, hidden)
     const page = resolvePagination(input)
+    if (input.isOwnHardware) {
+      const own = { ...where, ...ownHardwareWhere(viewer.id) }
+      const [items, total] = await Promise.all([
+        this.reports(own, 'listing', page),
+        this.prisma.listing.count({ where: own }),
+      ])
+      return { items, pagination: paginationResult(total, page) }
+    }
     const [items, handheld, pc] = await Promise.all([
       this.reports(where, input.type, page),
       input.type === 'pcListing' ? 0 : this.prisma.listing.count({ where }),

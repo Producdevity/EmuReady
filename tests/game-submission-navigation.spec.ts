@@ -7,10 +7,10 @@ test.describe('Game submission entry point', () => {
     { name: 'mobile', width: 375, height: 812 },
     { name: 'desktop', width: 1280, height: 800 },
   ]) {
-    test(`shows the Add Game link on ${viewport.name}`, async ({ page }) => {
+    test(`shows the link to add a game on ${viewport.name}`, async ({ page }) => {
       await page.setViewportSize({ width: viewport.width, height: viewport.height })
       await page.goto('/games', { waitUntil: 'domcontentloaded' })
-      const addGame = page.getByRole('link', { name: 'Add Game', exact: true })
+      const addGame = page.getByRole('link', { name: 'Add a game', exact: true })
       await expect(addGame).toBeVisible()
       await expect(addGame).toHaveAttribute('href', '/games/new/search/v2')
       await addGame.click()

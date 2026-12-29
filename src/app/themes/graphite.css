@@ -1,0 +1,73 @@
+.dark {
+  color-scheme: dark;
+
+  --ground: #1b1f27;
+  --surface: #282d39;
+  --well: #13161c;
+  --ink: #f2f5fa;
+  --soft: #aeb7c7;
+  --line: rgb(255 255 255 / 0.09);
+  --control-edge: #7b8499;
+  --accent: #9db0ff;
+  --accent-soft: rgb(157 176 255 / 0.07);
+  --fill: #4a62f0;
+  --on-fill: #ffffff;
+  --dot: #3f4757;
+  --success: #35e08a;
+  --warning: #ffab3d;
+  --danger: #ff847d;
+  --overlay: rgb(6 8 12 / 0.62);
+  --toast: #f2f5fa;
+  --on-toast: #1b1f27;
+  --skeleton: rgb(174 183 199 / 0.12);
+
+  --card-face: linear-gradient(150deg, #262b36, #20252e);
+  --knob-face: linear-gradient(145deg, #3d4555, #2f3642 50%, #272d37);
+  --dish: var(--surface);
+  --fill-face: linear-gradient(145deg, #5269f2, #4a62f0 50%, #4058e0);
+
+  --rim-light: rgb(255 255 255 / 0.075);
+  --rim-shade: rgb(0 0 0 / 0.2);
+  --glow: rgb(255 255 255 / 0.05);
+  --shade: rgb(0 0 0 / 0.42);
+  --far-shade: rgb(0 0 0 / 0.24);
+  --sunken-light: rgb(255 255 255 / 0.055);
+  --sunken-shade: rgb(0 0 0 / 0.5);
+  --float-near: rgb(0 0 0 / 0.4);
+  --float-far: rgb(0 0 0 / 0.6);
+  --fill-rim-light: rgb(255 255 255 / 0.17);
+  --fill-rim-shade: rgb(0 0 34 / 0.26);
+
+  --pad: #282d38;
+  --side-light: rgb(255 255 255 / 0.085);
+  --side-light-soft: rgb(255 255 255 / 0.05);
+  --side-shade: rgb(0 0 0 / 0.42);
+  --side-shade-soft: rgb(0 0 0 / 0.36);
+  --side-shade-far: rgb(0 0 0 / 0.26);
+  --button-from: #1f242d;
+  --button-to: #363e4d;
+  --main-from: #3549bd;
+  --main-to: #5369e7;
+  --main-top: #465ee9;
+  --main-light: #7d90f8;
+  --main-shade: #2436a8;
+
+  --rating-perfect: #35e08a;
+  --rating-great: #a6e34a;
+  --rating-playable: #ffd43a;
+  --rating-poor: #ffab3d;
+  --rating-ingame: #ff8a55;
+  --rating-intro: #ff6b64;
+  --rating-loadable: #f368a0;
+  --rating-nothing: #bd8bf0;
+  --rating-perfect-text: #35e08a;
+  --rating-great-text: #a6e34a;
+  --rating-playable-text: #ffd43a;
+  --rating-poor-text: #ffab3d;
+  --rating-ingame-text: #ff8a55;
+  --rating-intro-text: #ff8079;
+  --rating-loadable-text: #f57cad;
+  --rating-nothing-text: #c69af2;
+
+  --brand-retrocatalog: #53d095;
+}

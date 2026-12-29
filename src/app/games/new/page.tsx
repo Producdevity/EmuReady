@@ -1,13 +1,19 @@
 import { type Metadata } from 'next'
+import { Suspense } from 'react'
 import { generatePageMetadata } from '@/lib/seo/metadata'
-import NewGamePage from './NewGamePage'
+import { AddGamePage } from './AddGamePage'
+import { AddGamePageSkeleton } from './components/AddGamePageSkeleton'
 
 export const metadata: Metadata = generatePageMetadata(
-  'Add New Game',
-  'Add a new game to the EmuReady database. Help build the most comprehensive emulation compatibility resource.',
+  'Add game',
+  'Add a game to EmuReady by title, system and images.',
   '/games/new',
 )
 
 export default function Page() {
-  return <NewGamePage />
+  return (
+    <Suspense fallback={<AddGamePageSkeleton />}>
+      <AddGamePage method="manual" />
+    </Suspense>
+  )
 }

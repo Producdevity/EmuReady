@@ -7,7 +7,7 @@ import {
   type GameTitles,
   type GameTitlesInput,
 } from '@/features/reports/games/shared/browse-games.schemas'
-import { emptyRatingCounts } from '@/features/reports/shared/rating-counts'
+import { noRatings, addRating } from '@/features/reports/server/rating-counts'
 import { type PageRequest } from '@/schemas/pagination'
 import { type PrismaRepositoryClient } from '@/server/persistence/prisma.repository'
 import { browsedGamesCache, deviceRatingsCache } from '@/server/utils/cache/instances'
@@ -73,7 +73,12 @@ export class BrowseGamesService {
     const { worstRank } = input
     const systemIds = input.systemIds?.length ? new Set(input.systemIds) : null
     const words = wordsOf(input.search)
-    const games = (await this.ratedGames(input.deviceId, showAdultGames)).filter(
+    const games = (
+      await this.ratedGames(
+        showAdultGames,
+        input.deviceId ? this.ratings(input.deviceId) : NO_DEVICE,
+      )
+    ).filter(
       (game) =>
         (systemIds === null || systemIds.has(game.systemId)) &&
         (worstRank === undefined || (game.rank !== null && game.rank <= worstRank)) &&
@@ -103,15 +108,17 @@ export class BrowseGamesService {
   ): Promise<GameFilterCounts> {
     const words = wordsOf(input.search)
     const systems: GameFilterCounts['systems'] = {}
-    for (const game of await this.ratedGames(input.deviceId, showAdultGames)) {
+    for (const game of await this.ratedGames(
+      showAdultGames,
+      input.deviceId ? this.ratings(input.deviceId) : this.repository.deviceRatings(),
+    )) {
       if (!hasWords(game, words)) continue
       const system = (systems[game.systemId] ??= {
         total: 0,
-        ratings: emptyRatingCounts(),
+        ratings: noRatings(),
       })
       system.total += 1
-      const count = game.rank === null ? undefined : system.ratings[game.rank - 1]
-      if (game.rank !== null && count !== undefined) system.ratings[game.rank - 1] = count + 1
+      addRating(system.ratings, game.rank ?? undefined, 1)
     }
     return { systems }
   }
@@ -137,13 +144,10 @@ export class BrowseGamesService {
   }
 
   private async ratedGames(
-    deviceId: string | undefined,
     showAdultGames: boolean,
+    reportRatings: DeviceRatings | Promise<DeviceRatings>,
   ): Promise<RatedGame[]> {
-    const [games, ratings] = await Promise.all([
-      this.visibleGames(showAdultGames),
-      deviceId === undefined ? NO_DEVICE : this.ratings(deviceId),
-    ])
+    const [games, ratings] = await Promise.all([this.visibleGames(showAdultGames), reportRatings])
     return games.map((game) => {
       const rating = ratings.get(game.id)
       return {
@@ -217,7 +221,6 @@ function ratedFirst(sort: GameSort): Order {
   }
 }
 
-/** The whole title, its start, the start of a word, then anywhere. */
 function likeness(game: BrowsedGame, search: string): number {
   const title = searchedTitle(game)
   if (title === search) return 3

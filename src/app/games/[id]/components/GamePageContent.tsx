@@ -1,13 +1,17 @@
 import { notFound } from 'next/navigation'
-import { Suspense } from 'react'
-import GameDetailsPage from '@/app/games/[id]/GameDetailsPage'
+import { getGameDescription } from '@/app/games/[id]/game-description'
+import { GameDetailsPage } from '@/app/games/[id]/GameDetailsPage'
 import { PageWithMetadata } from '@/components/seo/PageWithMetadata'
-import { generateStructuredData, generateBreadcrumbStructuredData } from '@/lib/seo/metadata'
+import { BrowsePage } from '@/features/reports/browse/client/first-page/BrowsePage'
+import { breadcrumbData, gamePageData } from '@/lib/seo/structured-data'
+import { getFirstGame } from '@/server/api/first-pages'
 import { getGameForSEO } from '@/server/db/seo-queries'
+import { getGamePreview } from './game-preview'
 import { GameDetailsPageSkeleton } from './GameDetailsPageSkeleton'
 
 interface Props {
   params: Promise<{ id: string }>
+  searchParams: Promise<Record<string, string | string[] | undefined>>
 }
 
 export async function GamePageContent(props: Props) {
@@ -16,23 +20,27 @@ export async function GamePageContent(props: Props) {
 
   if (!game) notFound()
 
-  const pageStructuredData = generateStructuredData('WebPage', {
-    name: game.title,
-    description: `Compatibility reports for ${game.title}`,
-    url: `/games/${game.id}`,
+  const preview = getGamePreview(game)
+  const path = `/games/${game.id}`
+  const pageData = gamePageData({
+    path,
+    description: getGameDescription(game),
+    game: { ...game, systemName: game.system.name },
   })
-
-  const breadcrumbData = generateBreadcrumbStructuredData([
-    { name: 'Home', url: '/' },
-    { name: 'Games', url: '/games' },
-    { name: game.title, url: `/games/${game.id}` },
+  const breadcrumbs = breadcrumbData([
+    { name: 'Games', path: '/games' },
+    { name: game.title, path },
   ])
 
   return (
-    <PageWithMetadata structuredData={[pageStructuredData, breadcrumbData]}>
-      <Suspense fallback={<GameDetailsPageSkeleton />}>
-        <GameDetailsPage gameId={game.id} />
-      </Suspense>
+    <PageWithMetadata structuredData={[pageData, breadcrumbs]}>
+      <BrowsePage skeleton={<GameDetailsPageSkeleton preview={preview} />}>
+        <GameDetailsPage
+          gameId={game.id}
+          preview={preview}
+          firstPage={getFirstGame(game.id, props.searchParams)}
+        />
+      </BrowsePage>
     </PageWithMetadata>
   )
 }

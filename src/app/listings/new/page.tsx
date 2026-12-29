@@ -1,19 +1,19 @@
 import { type Metadata } from 'next'
 import { Suspense } from 'react'
-import { LoadingSpinner } from '@/components/ui'
+import { AddReportPage } from '@/app/listings/components/shared/create/AddReportPage'
+import { AddReportSkeleton } from '@/app/listings/components/shared/create/AddReportSkeleton'
 import { generatePageMetadata } from '@/lib/seo/metadata'
-import NewListingPage from './NewListingPage'
 
 export const metadata: Metadata = generatePageMetadata(
-  'Create Compatibility Report',
-  'Share your emulation experience. Report how games perform on your device with specific emulator settings.',
+  'Add Handheld Report',
+  'Report how a game runs on your handheld or phone, with the emulator and its settings.',
   '/listings/new',
 )
 
 export default function Page() {
   return (
-    <Suspense fallback={<LoadingSpinner size="lg" />}>
-      <NewListingPage />
+    <Suspense fallback={<AddReportSkeleton />}>
+      <AddReportPage />
     </Suspense>
   )
 }

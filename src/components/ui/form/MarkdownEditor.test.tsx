@@ -59,7 +59,7 @@ describe('MarkdownEditor', () => {
     field.setSelectionRange(3, 3)
     await userEvent.click(screen.getByRole('button', { name: 'Expand editor' }))
     await userEvent.click(screen.getByRole('button', { name: 'Preview' }))
-    expect(screen.getByText('Great').tagName).toBe('STRONG')
+    expect(await screen.findByText('Great')).toHaveProperty('tagName', 'STRONG')
     expect(screen.getByRole('button', { name: 'Bold' })).toBeDisabled()
     expect(screen.getByRole('button', { name: 'Collapse editor' })).toBeInTheDocument()
     await userEvent.click(screen.getByRole('button', { name: 'Edit' }))
@@ -84,9 +84,9 @@ describe('MarkdownEditor', () => {
     expect(screen.getByText('11/10')).toBeInTheDocument()
   })
 
-  it('cannot be changed when disabled', () => {
-    render(<Harness value="Read only" disabled />)
-    expect(getText()).toBeDisabled()
+  it('cannot be changed when it is read-only', () => {
+    render(<Harness value="Read only" readOnly />)
+    expect(getText()).toHaveAttribute('readonly')
     expect(screen.getByRole('button', { name: 'Bold' })).toBeDisabled()
   })
 

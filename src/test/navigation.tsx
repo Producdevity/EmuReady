@@ -19,7 +19,6 @@ interface Props extends PropsWithChildren {
   slowPage?: Promise<void>
 }
 
-/** Follows the address like the Next.js router: as a transition after a history change. */
 export function UrlProvider(props: Props) {
   const [initialSearch] = useState(window.location.search)
   const [search, setSearch] = useState(initialSearch)
@@ -39,7 +38,9 @@ export function UrlProvider(props: Props) {
       replaceState(...args)
       follow()
     }
+    window.addEventListener('popstate', follow)
     return () => {
+      window.removeEventListener('popstate', follow)
       Reflect.deleteProperty(history, 'pushState')
       Reflect.deleteProperty(history, 'replaceState')
     }

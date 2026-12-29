@@ -1,9 +1,11 @@
+import { sumBy } from 'remeda'
 import { ListingType, type Severity } from '@/schemas/common'
 import {
   type GetUserVotesInput,
   type GetVotesOnAuthorListingsInput,
 } from '@/schemas/voteInvestigation'
 import { paginationResult, resolvePagination } from '@/server/utils/pagination'
+import { brandedName, graphicsLabel } from '@/utils/hardware-label'
 import { Prisma, type PrismaClient } from '@orm/client'
 import { VoteInvestigationRepository } from './vote-investigation.repository'
 
@@ -31,6 +33,7 @@ export interface VotePatternAnalysis {
     totalVotes: number
     upvotes: number
     downvotes: number
+    nullifiedVotes: number
     downvotePercentage: number
     votesLast24h: number
     votesLast7d: number
@@ -76,8 +79,7 @@ export async function getUserVotes(prisma: PrismaClient, params: GetUserVotesInp
       createdAt,
       nullifiedAt,
       type,
-      listingId: report.id,
-      listingTitle: report.game.title,
+      ...reportDetails(report),
       authorId: report.authorId,
       authorName: report.author?.name ?? null,
     })),
@@ -85,7 +87,28 @@ export async function getUserVotes(prisma: PrismaClient, params: GetUserVotesInp
   }
 }
 
-type VoterVote = Pick<UserVote, 'id' | 'value' | 'createdAt' | 'type'> & { listingTitle: string }
+type AuthorVote = Awaited<ReturnType<VoteInvestigationRepository['votesOnAuthor']>>[number]
+type VoterVote = Pick<UserVote, 'id' | 'value' | 'createdAt' | 'type'> &
+  ReturnType<typeof reportDetails>
+
+function reportDetails(report: AuthorVote['report']) {
+  return {
+    listingId: report.id,
+    game: report.game,
+    emulator: report.emulator.name,
+    hardware:
+      'device' in report
+        ? brandedName(report.device)
+        : `${brandedName(report.cpu)} / ${graphicsLabel(report.gpu)}`,
+  }
+}
+
+function mostDownvotesFirst(
+  a: Pick<TargetedAuthor, 'downvotes' | 'totalVotes'>,
+  b: Pick<TargetedAuthor, 'downvotes' | 'totalVotes'>,
+) {
+  return b.downvotes - a.downvotes || b.totalVotes - a.totalVotes
+}
 
 export async function getVotesOnAuthorListings(
   prisma: PrismaClient,
@@ -117,16 +140,26 @@ export async function getVotesOnAuthorListings(
     existing.totalVotes++
     if (value) existing.upvotes++
     else existing.downvotes++
-    existing.votes.push({ id, value, createdAt, type, listingTitle: report.game.title })
+    existing.votes.push({ id, value, createdAt, type, ...reportDetails(report) })
     voterMap.set(userId, existing)
   }
 
-  const allVoters = [...voterMap.values()].sort((a, b) => b.downvotes - a.downvotes)
+  const allVoters = [...voterMap.values()].sort(mostDownvotesFirst)
   const total = allVoters.length
   const paginatedVoters = allVoters.slice(pagination.skip, pagination.skip + pagination.take)
 
+  const upvotes = sumBy(allVoters, (voter) => voter.upvotes)
   return {
     items: paginatedVoters,
+    summary: {
+      totalVotes: votes.length,
+      upvotes,
+      downvotes: votes.length - upvotes,
+      largestVoterVotes: allVoters.reduce(
+        (largest, voter) => Math.max(largest, voter.totalVotes),
+        0,
+      ),
+    },
     pagination: paginationResult(total, pagination),
   }
 }
@@ -135,7 +168,11 @@ export async function analyzeVotePatterns(
   prisma: PrismaClient,
   userId: string,
 ): Promise<VotePatternAnalysis> {
-  const allVotes = await new VoteInvestigationRepository(prisma).votesForAnalysis(userId)
+  const repository = new VoteInvestigationRepository(prisma)
+  const [allVotes, nullifiedVotes] = await Promise.all([
+    repository.votesForAnalysis(userId),
+    repository.nullifiedCount(userId),
+  ])
 
   allVotes.sort((a, b) => a.createdAt.getTime() - b.createdAt.getTime())
 
@@ -183,7 +220,7 @@ export async function analyzeVotePatterns(
       downvotes: data.downvotes,
       concentration: totalVotes > 0 ? Math.round((data.total / totalVotes) * 10000) / 100 : 0,
     }))
-    .sort((a, b) => b.downvotes - a.downvotes)
+    .sort(mostDownvotesFirst)
     .slice(0, 20)
 
   const flags: VotePatternFlag[] = []
@@ -245,6 +282,7 @@ export async function analyzeVotePatterns(
       totalVotes,
       upvotes,
       downvotes,
+      nullifiedVotes,
       downvotePercentage: totalVotes > 0 ? Math.round((downvotes / totalVotes) * 10000) / 100 : 0,
       votesLast24h,
       votesLast7d,

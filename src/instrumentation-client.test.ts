@@ -100,7 +100,7 @@ describe('instrumentation-client', () => {
     expect(options).toHaveProperty('dataCollection.httpBodies', [])
   })
 
-  it('adds replay and samples traces once performance cookies are accepted', async () => {
+  it('samples traces once performance cookies are accepted, and leaves replay to the consent sync', async () => {
     localStorage.setItem(storageKeys.cookies.consent, JSON.stringify(true))
     localStorage.setItem(
       storageKeys.cookies.preferences,
@@ -114,10 +114,7 @@ describe('instrumentation-client', () => {
     })
 
     const options = initOptions()
-    expect(options.integrations([])).toEqual([
-      { name: 'ThirdPartyErrorsFilter' },
-      { name: 'replay' },
-    ])
+    expect(options.integrations([])).toEqual([{ name: 'ThirdPartyErrorsFilter' }])
     expect(options.tracesSampler()).toBe(0.1)
   })
 })

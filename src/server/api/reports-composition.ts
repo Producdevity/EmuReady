@@ -1,6 +1,8 @@
 import { reportedDriverId } from '@/features/custom-fields/driver/server/reported-driver'
+import { createDiscoveryService } from '@/features/discovery/server/discovery.service'
 import { ApprovalTrustRepository } from '@/features/reports/approval/server/approval-trust.repository'
 import { ApprovalTrustService } from '@/features/reports/approval/server/approval-trust.service'
+import { createReportBrowsing } from '@/features/reports/browse/server/report-browsing'
 import { createReportCommentService } from '@/features/reports/comments/server/report-comment.service'
 import { createReportConfigService } from '@/features/reports/config/server/report-config.service'
 import { createReportDeleteService } from '@/features/reports/delete/server/report-delete.service'
@@ -10,14 +12,17 @@ import {
   createReportFlagService,
   type FlagRejection,
 } from '@/features/reports/flag/server/report-flag.service'
+import { GameAnswerRepository } from '@/features/reports/game-reports/server/game-answer.repository'
+import { GameAnswerService } from '@/features/reports/game-reports/server/game-answer.service'
 import { GameReportFacetsRepository } from '@/features/reports/game-reports/server/game-report-facets.repository'
-import { GameReportListService } from '@/features/reports/game-reports/server/game-report-list.service'
+import { GameReportFacetsService } from '@/features/reports/game-reports/server/game-report-facets.service'
 import { GameReportsService } from '@/features/reports/game-reports/server/game-reports.service'
 import { MobileReportListService } from '@/features/reports/list/server/mobile-report-list.service'
 import { createReportDetailService } from '@/features/reports/list/server/report-detail.service'
 import { ReportFilterCountsRepository } from '@/features/reports/list/server/report-filter-counts.repository'
 import { ReportFilterCountsService } from '@/features/reports/list/server/report-filter-counts.service'
 import { createReportMuteService } from '@/features/reports/mute/server/report-mute.service'
+import { ReportCountsRepository } from '@/features/reports/server/report-counts.repository'
 import { createReportListService } from '@/features/reports/server/report-list.service'
 import { type ListViewer } from '@/features/reports/server/report-visibility.policy'
 import { createReportVerdictService } from '@/features/reports/verdicts/server/report-verdict.service'
@@ -29,6 +34,26 @@ import { ApprovalStatus, type Prisma, type PrismaClient } from '@orm/client'
 
 export function reportLists(prisma: PrismaClient) {
   return createReportListService(prisma, createUserBlockService(prisma))
+}
+
+export function discovery(prisma: PrismaClient) {
+  return createDiscoveryService(prisma, reportLists(prisma))
+}
+
+export function reportBrowsing(prisma: PrismaClient) {
+  return createReportBrowsing(prisma, reportLists(prisma))
+}
+
+export function gameReportFacets(prisma: PrismaClient) {
+  return new GameReportFacetsService(reportLists(prisma), new GameReportFacetsRepository(prisma))
+}
+
+export function gameAnswers(prisma: PrismaClient) {
+  return new GameAnswerService(
+    new GameAnswerRepository(prisma),
+    new ReportCountsRepository(prisma),
+    createUserBlockService(prisma),
+  )
 }
 
 export async function driverResults(
@@ -50,10 +75,6 @@ export function reportFilterCounts(prisma: PrismaClient) {
     reportLists(prisma),
     new ReportFilterCountsRepository(prisma),
   )
-}
-
-export function gameReportLists(prisma: PrismaClient) {
-  return new GameReportListService(reportLists(prisma), new GameReportFacetsRepository(prisma))
 }
 
 export function mobileGameReports(prisma: PrismaClient) {

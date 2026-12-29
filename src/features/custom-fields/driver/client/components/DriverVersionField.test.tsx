@@ -46,7 +46,6 @@ function Form(props: Props) {
         }}
         rules={props.required === false ? {} : { required: 'Graphics Driver is required' }}
         errorMessage={form.formState.errors.driver?.message}
-        icon={null}
       />
       <button type="submit">Submit</button>
       <output aria-label="Saved driver value">{value}</output>
@@ -67,7 +66,7 @@ function getField() {
   return screen.getByRole('combobox', { name: /^Graphics Driver/, hidden: true })
 }
 function getSearch() {
-  return screen.getByPlaceholderText('Search or type a driver...')
+  return screen.getByPlaceholderText('Search or type a driver')
 }
 
 async function expectSubmitted(user: ReturnType<typeof userEvent.setup>, driver: string) {

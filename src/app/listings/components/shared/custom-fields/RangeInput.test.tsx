@@ -17,7 +17,6 @@ function Resolution(props: { decimals?: number; isRequired?: boolean; initial?: 
         min={50}
         max={400}
         decimals={props.decimals ?? 0}
-        unit="%"
         aria-required={props.isRequired}
       />
       <output>{value}</output>
@@ -144,7 +143,6 @@ describe('RangeInput', () => {
           min={min}
           max={max}
           decimals={0}
-          unit="x"
         />,
       )
       const field = screen.getByRole('spinbutton')
@@ -160,15 +158,7 @@ describe('RangeInput', () => {
   it('keeps every typed hundredth as it is', async () => {
     const onChange = vi.fn()
     render(
-      <RangeInput
-        label="Scale"
-        value={0}
-        onChange={onChange}
-        min={0}
-        max={1.15}
-        decimals={2}
-        unit="x"
-      />,
+      <RangeInput label="Scale" value={0} onChange={onChange} min={0} max={1.15} decimals={2} />,
     )
     const field = screen.getByRole('spinbutton')
 

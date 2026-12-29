@@ -1,4 +1,4 @@
-import { z } from 'zod'
+import * as z from 'zod'
 import { MutationSuccessSchema } from '@/schemas/common'
 import { type ApproveGameInput } from '@/schemas/game'
 import { ApprovalStatus } from '@orm'

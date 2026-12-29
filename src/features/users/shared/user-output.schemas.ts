@@ -1,4 +1,4 @@
-import { z } from 'zod'
+import * as z from 'zod'
 import { MutationSuccessSchema } from '@/schemas/common'
 import { PaginationResultSchema } from '@/schemas/pagination'
 import { ApprovalStatus, PcOs, Role, TailwindColor, TrustAction } from '@orm'
@@ -18,6 +18,9 @@ const device = z.object({
 })
 const game = z.object({
   title: z.string(),
+  imageUrl: z.string().nullable(),
+  boxartUrl: z.string().nullable(),
+  bannerUrl: z.string().nullable(),
   system: z.object({ id: z.uuid(), name: z.string(), key: z.string().nullable() }),
 })
 const emulator = z.object({ name: z.string() })
@@ -32,6 +35,7 @@ const report = z.object({
   status: z.enum(ApprovalStatus),
   successRate: z.number(),
   voteCount: z.number(),
+  upvoteCount: z.number(),
   game,
   emulator,
   performance,
@@ -168,10 +172,16 @@ export const PublicUserProfileOutputSchema = profileIdentity
       pagination,
     }),
     filterOptions: z.object({
-      devices: z.array(z.object({ id: z.uuid(), label: z.string() })),
+      devices: z.array(z.object({ id: z.uuid(), label: z.string(), count: z.number().int() })),
       emulators: z.array(z.string()),
+      /** By the name of the emulator. */
+      emulatorLogos: z.record(z.string(), z.string().nullable()),
+      systems: z.array(z.object({ id: z.uuid(), name: z.string() })),
       pcEmulators: z.array(z.string()),
     }),
+    ratings: z.array(
+      z.object({ rank: z.number().int(), label: z.string(), count: z.number().int() }),
+    ),
     contributionSummary: contribution.nullable(),
     voteSummary: z
       .object({ total: z.number(), upvotes: z.number(), downvotes: z.number() })
@@ -205,15 +215,16 @@ export const TopContributorsOutputSchema = z.object({
 
 export const AdminUsersOutputSchema = z.object({
   users: z.array(
-    userIdentity.omit({ profileImage: true }).extend({
+    userIdentity.extend({
       email: z.string(),
       createdAt: z.date(),
+      isBanned: z.boolean(),
       _count: z.object({
         listings: z.number(),
         votes: z.number(),
         comments: z.number(),
-        followers: z.number(),
-        following: z.number(),
+        followers: z.number().nullable(),
+        following: z.number().nullable(),
       }),
     }),
   ),
@@ -238,8 +249,8 @@ export const VerifiedDeveloperOutputSchema = z.boolean()
 
 export const UserSocialOverviewOutputSchema = z.object({
   counts: z.object({
-    followers: z.number(),
-    following: z.number(),
+    followers: z.number().nullable(),
+    following: z.number().nullable(),
     friends: z.number(),
     blocking: z.number(),
     blockedBy: z.number(),

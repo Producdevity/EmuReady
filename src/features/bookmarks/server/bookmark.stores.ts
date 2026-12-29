@@ -8,6 +8,7 @@ import {
   bookmarkedReportWhere,
   type BookmarkListInput,
   bookmarkOrder,
+  type BookmarkViewer,
   handheldBookmarksWhere,
   pcBookmarksWhere,
 } from './persistence/bookmark-query.prisma'
@@ -32,13 +33,9 @@ export abstract class BookmarkStore<Item> extends PrismaRepository {
   abstract save(userId: string, reportId: string): Promise<void>
   abstract remove(userId: string, reportId: string): Promise<void>
   abstract savedReportIds(userId: string, reportIds: string[]): Promise<string[]>
-  abstract page(
-    input: BookmarkListInput,
-    hiddenUserIds: string[],
-    page: PageBounds,
-  ): Promise<Item[]>
-  abstract total(input: BookmarkListInput, hiddenUserIds: string[]): Promise<number>
-  abstract savedCount(userId: string, hiddenUserIds: string[]): Promise<number>
+  abstract page(input: BookmarkListInput, viewer: BookmarkViewer, page: PageBounds): Promise<Item[]>
+  abstract total(input: BookmarkListInput, viewer: BookmarkViewer): Promise<number>
+  abstract savedCount(userId: string, viewer: BookmarkViewer): Promise<number>
 }
 
 export class HandheldBookmarkStore extends BookmarkStore<HandheldBookmark> {
@@ -71,10 +68,10 @@ export class HandheldBookmarkStore extends BookmarkStore<HandheldBookmark> {
     return bookmarks.map((bookmark) => bookmark.listingId)
   }
 
-  page(input: BookmarkListInput, hiddenUserIds: string[], page: PageBounds) {
+  page(input: BookmarkListInput, viewer: BookmarkViewer, page: PageBounds) {
     const { savedAt, report } = bookmarkOrder(input)
     return this.prisma.listingBookmark.findMany({
-      where: handheldBookmarksWhere(input, hiddenUserIds),
+      where: handheldBookmarksWhere(input, viewer),
       select: HANDHELD_BOOKMARK_SELECT,
       orderBy: [
         report ? { listing: report } : { createdAt: savedAt },
@@ -84,15 +81,15 @@ export class HandheldBookmarkStore extends BookmarkStore<HandheldBookmark> {
     })
   }
 
-  total(input: BookmarkListInput, hiddenUserIds: string[]) {
+  total(input: BookmarkListInput, viewer: BookmarkViewer) {
     return this.prisma.listingBookmark.count({
-      where: handheldBookmarksWhere(input, hiddenUserIds),
+      where: handheldBookmarksWhere(input, viewer),
     })
   }
 
-  savedCount(userId: string, hiddenUserIds: string[]) {
+  savedCount(userId: string, viewer: BookmarkViewer) {
     return this.prisma.listingBookmark.count({
-      where: { userId, listing: bookmarkedReportWhere(hiddenUserIds) },
+      where: { userId, listing: bookmarkedReportWhere(viewer) },
     })
   }
 }
@@ -127,10 +124,10 @@ export class PcBookmarkStore extends BookmarkStore<PcBookmark> {
     return bookmarks.map((bookmark) => bookmark.pcListingId)
   }
 
-  page(input: BookmarkListInput, hiddenUserIds: string[], page: PageBounds) {
+  page(input: BookmarkListInput, viewer: BookmarkViewer, page: PageBounds) {
     const { savedAt, report } = bookmarkOrder(input)
     return this.prisma.pcListingBookmark.findMany({
-      where: pcBookmarksWhere(input, hiddenUserIds),
+      where: pcBookmarksWhere(input, viewer),
       select: PC_BOOKMARK_SELECT,
       orderBy: [
         report ? { pcListing: report } : { createdAt: savedAt },
@@ -140,13 +137,13 @@ export class PcBookmarkStore extends BookmarkStore<PcBookmark> {
     })
   }
 
-  total(input: BookmarkListInput, hiddenUserIds: string[]) {
-    return this.prisma.pcListingBookmark.count({ where: pcBookmarksWhere(input, hiddenUserIds) })
+  total(input: BookmarkListInput, viewer: BookmarkViewer) {
+    return this.prisma.pcListingBookmark.count({ where: pcBookmarksWhere(input, viewer) })
   }
 
-  savedCount(userId: string, hiddenUserIds: string[]) {
+  savedCount(userId: string, viewer: BookmarkViewer) {
     return this.prisma.pcListingBookmark.count({
-      where: { userId, pcListing: bookmarkedReportWhere(hiddenUserIds) },
+      where: { userId, pcListing: bookmarkedReportWhere(viewer) },
     })
   }
 }

@@ -1,4 +1,4 @@
-import { render, screen, waitFor, within } from '@testing-library/react'
+import { fireEvent, render, screen, waitFor, within } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
 import { beforeEach, describe, expect, it, vi } from 'vitest'
 import AdminListingsClientPage from '@/app/admin/listings/AdminListingsClientPage'
@@ -7,6 +7,7 @@ import { ConfirmDialogProvider } from '@/components/ui'
 import { type ReportDeletion } from '@/features/reports/shared/report-deletion.schemas'
 import toast from '@/lib/toast'
 import { createApiWrapper } from '@/test/api'
+import { pickChoice } from '@/test/choices'
 import { PERMISSIONS } from '@/utils/permission-system'
 import { ApprovalStatus, PcOs, ReportDeletionReason } from '@orm'
 
@@ -50,8 +51,11 @@ const kinds = [
     listKey: 'listings',
     statsPath: 'listings.stats',
     router: 'listings',
-    report: { ...managedReport(), device: { brand, modelName: 'Odin 2', soc: null } },
-    hardware: ['Brand Odin 2'],
+    report: {
+      ...managedReport(),
+      device: { brand, modelName: 'Odin 2', soc: { name: 'Snapdragon 8 Gen 2' } },
+    },
+    hardware: ['Brand Odin 2', 'Snapdragon 8 Gen 2'],
     editHref: `/admin/listings/${reportId}/edit`,
     viewHref: `/listings/${reportId}`,
   },
@@ -70,7 +74,7 @@ const kinds = [
       os: PcOs.LINUX,
       osVersion: 'Fedora 41',
     },
-    hardware: ['Brand Ryzen 7', 'Integrated Graphics', '32GB RAM'],
+    hardware: ['Integrated Graphics'],
     editHref: `/admin/pc-listings/${reportId}/edit`,
     viewHref: `/pc-listings/${reportId}`,
   },
@@ -119,28 +123,30 @@ describe.each(kinds)('$kind report management', (kind) => {
     )
   }
 
-  it('lists the hardware and links to the report and its edit page', async () => {
-    renderPage()
-    const row = (await screen.findByText('Test Game')).closest('tr')
-    if (!row) throw new Error('The report row is missing')
+  async function openMenu(user: ReturnType<typeof userEvent.setup>) {
+    await user.click(await screen.findByRole('button', { name: 'Actions for Test Game' }))
+  }
 
-    for (const text of kind.hardware) expect(within(row).getByText(text)).toBeInTheDocument()
-    expect(
-      await within(row).findByRole('link', { name: 'Edit Compatibility Report' }),
-    ).toHaveAttribute('href', kind.editHref)
-    expect(within(row).getByRole('link', { name: 'View Compatibility Report' })).toHaveAttribute(
-      'href',
-      kind.viewHref,
-    )
+  it('lists the hardware and links to the report and its edit page', async () => {
+    const user = userEvent.setup()
+    renderPage()
+
+    for (const text of kind.hardware) {
+      expect(await screen.findByText(text, { exact: false })).toBeInTheDocument()
+    }
+    await openMenu(user)
+    expect(await screen.findByRole('link', { name: 'Edit' })).toHaveAttribute('href', kind.editHref)
+    expect(screen.getByRole('link', { name: 'View report' })).toHaveAttribute('href', kind.viewHref)
   })
 
   async function deleteWithReason(user: ReturnType<typeof userEvent.setup>, note?: string) {
-    await user.click(await screen.findByRole('button', { name: 'Delete Compatibility Report' }))
+    await openMenu(user)
+    await user.click(await screen.findByRole('button', { name: 'Delete' }))
     const dialog = await screen.findByRole('dialog')
     expect(within(dialog).getByText('Test Game')).toBeInTheDocument()
     expect(within(dialog).getByText(/The author gets a notification/)).toBeInTheDocument()
     expect(within(dialog).getByRole('button', { name: 'Delete' })).toBeDisabled()
-    await user.selectOptions(within(dialog).getByLabelText('Reason'), 'Duplicate')
+    pickChoice(within(dialog).getByLabelText('Reason'), 'Duplicate')
     if (note) await user.type(within(dialog).getByLabelText('Private note (optional)'), note)
     await user.click(within(dialog).getByRole('button', { name: 'Delete' }))
   }
@@ -192,7 +198,8 @@ describe.each(kinds)('$kind report management', (kind) => {
   it('promises a notification only when the author gets one', async () => {
     const user = userEvent.setup()
     renderPage(undefined, 'author')
-    await user.click(await screen.findByRole('button', { name: 'Delete Compatibility Report' }))
+    await openMenu(user)
+    await user.click(await screen.findByRole('button', { name: 'Delete' }))
 
     expect(await screen.findByLabelText('Reason')).toBeInTheDocument()
     expect(screen.queryByText(/The author gets a notification/)).not.toBeInTheDocument()
@@ -232,10 +239,9 @@ describe.each(kinds)('$kind report management', (kind) => {
     })
 
     it('lists them under the Deleted filter, newest first', async () => {
-      const user = userEvent.setup()
       renderPage()
-      await screen.findByRole('option', { name: 'Deleted' })
-      await user.selectOptions(screen.getByLabelText('Status'), 'Deleted')
+      await screen.findByText('Test Game')
+      pickChoice(screen.getByLabelText('Status'), 'Deleted')
 
       await waitFor(() =>
         expect(list).toHaveBeenLastCalledWith(
@@ -263,25 +269,27 @@ describe.each(kinds)('$kind report management', (kind) => {
     it('hides the filter from staff who cannot restore', async () => {
       renderPage([PERMISSIONS.EDIT_ANY_LISTING])
       await screen.findByText('Test Game')
+      fireEvent.click(screen.getByLabelText('Status'))
 
+      expect(screen.getAllByRole('option')).not.toHaveLength(0)
       expect(screen.queryByRole('option', { name: 'Deleted' })).not.toBeInTheDocument()
     })
 
     it('restores a report', async () => {
       const user = userEvent.setup()
       renderPage()
-      await user.click(await screen.findByRole('button', { name: 'Restore Compatibility Report' }))
+      await openMenu(user)
+      expect(screen.queryByRole('button', { name: 'Erase now' })).not.toBeInTheDocument()
+      await user.click(await screen.findByRole('button', { name: 'Restore' }))
 
       await waitFor(() => expect(restore).toHaveBeenCalledExactlyOnceWith({ id: reportId }))
-      expect(
-        screen.queryByRole('button', { name: 'Erase Compatibility Report' }),
-      ).not.toBeInTheDocument()
     })
 
     it('erases a report only after confirmation', async () => {
       const user = userEvent.setup()
       renderPage([PERMISSIONS.DELETE_ANY_LISTING, PERMISSIONS.ERASE_DELETED_CONTENT])
-      await user.click(await screen.findByRole('button', { name: 'Erase Compatibility Report' }))
+      await openMenu(user)
+      await user.click(await screen.findByRole('button', { name: 'Erase now' }))
       const dialog = await screen.findByRole('alertdialog')
       expect(erase).not.toHaveBeenCalled()
       await user.click(within(dialog).getByRole('button', { name: 'Erase' }))
@@ -295,7 +303,7 @@ describe.each(kinds)('$kind report management', (kind) => {
     renderPage()
     await screen.findByText('Test Game')
 
-    await user.type(screen.getByPlaceholderText('Search reports, games, or authors...'), 'Zelda')
+    await user.type(screen.getByRole('searchbox'), 'Zelda')
 
     await waitFor(() =>
       expect(list).toHaveBeenLastCalledWith(expect.objectContaining({ search: 'Zelda' })),

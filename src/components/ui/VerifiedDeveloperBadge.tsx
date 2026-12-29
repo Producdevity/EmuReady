@@ -1,43 +1,33 @@
-import { CheckCircle } from 'lucide-react'
-import { Tooltip, TooltipTrigger, TooltipContent } from '@/components/ui'
+import { BadgeCheck } from 'lucide-react'
 import { cn } from '@/lib/utils'
+import { Badge } from './Badge'
+import { Tooltip } from './Tooltip/Tooltip'
+import { TooltipContent } from './Tooltip/TooltipContent'
+import { TooltipTrigger } from './Tooltip/TooltipTrigger'
 
 interface Props {
   className?: string
-  size?: 'sm' | 'md'
   showText?: boolean
 }
 
 export function VerifiedDeveloperBadge(props: Props) {
-  const size = props.size ?? 'md'
-  const showText = props.showText ?? false
+  if (props.showText) {
+    return (
+      <Badge className={props.className}>
+        <BadgeCheck aria-hidden className="text-accent" />
+        Verified Developer
+      </Badge>
+    )
+  }
 
-  const BadgeContent = (
-    <div
-      className={cn(
-        'inline-flex items-center gap-1',
-        size === 'sm' ? 'text-xs' : 'text-sm',
-        props.className,
-      )}
-      title="Verified Developer"
-    >
-      <CheckCircle
-        className={cn(
-          'text-blue-500 dark:text-blue-400',
-          size === 'sm' ? 'h-3.5 w-3.5' : 'h-4 w-4',
-        )}
-      />
-      {showText && (
-        <span className="text-blue-600 dark:text-blue-400 font-medium">Verified Developer</span>
-      )}
-    </div>
-  )
-
-  return showText ? (
-    BadgeContent
-  ) : (
+  return (
     <Tooltip>
-      <TooltipTrigger asChild>{BadgeContent}</TooltipTrigger>
+      <TooltipTrigger asChild>
+        <span className={cn('inline-flex items-center text-accent', props.className)}>
+          <BadgeCheck aria-hidden className="size-3.5" />
+          <span className="sr-only">Verified Developer</span>
+        </span>
+      </TooltipTrigger>
       <TooltipContent>Verified Developer</TooltipContent>
     </Tooltip>
   )

@@ -1,8 +1,8 @@
+import { EMULATOR_VERSION_FIELD_NAME } from '@/constants/customFields'
 import { TRUST_LEVELS, hasTrustLevel } from '@/lib/trust/config'
 import { RISK_SIGNAL_TYPES, type AuthorRiskProfile } from '@/schemas/authorRisk'
 import { type Severity } from '@/schemas/common'
 import {
-  EMULATOR_VERSION_FIELD_NAME,
   SUBMISSION_RISK_SIGNAL_TYPES,
   type SubmissionRiskProfile,
   type SubmissionRiskSignal,

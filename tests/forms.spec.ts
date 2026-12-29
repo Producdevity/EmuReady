@@ -47,7 +47,6 @@ test.describe('Game Form - Authenticated Admin', () => {
       await requestHeld.promise
       await expect(gamesPage.pageHeading).toBeVisible()
       await expect(gamesPage.addGameButton).toHaveCount(0)
-      await expect(page.getByRole('link', { name: 'Add a Game', exact: true })).toHaveCount(0)
       releaseResponse.resolve()
 
       await expect(gamesPage.addGameButton).toBeVisible()
@@ -67,24 +66,21 @@ test.describe('Listing Form - Authenticated User', () => {
 
   test.beforeEach(async ({ page }) => {
     await page.goto('/listings/new', { waitUntil: 'domcontentloaded' })
-    await expect(
-      page.getByRole('heading', { name: /create.*handheld.*compatibility.*report/i }),
-    ).toBeVisible()
+    await expect(page.getByRole('heading', { name: 'Add report' })).toBeVisible()
   })
 
   test('should display listing form fields', async ({ page }) => {
     await expect(getPicker(page, 'Game')).toBeVisible()
     await expect(getPicker(page, 'Device')).toBeVisible()
-    await expect(page.getByRole('button', { name: /create compatibility report/i })).toBeVisible()
+    await expect(page.getByRole('button', { name: 'Submit report' })).toBeVisible()
   })
 
   test('should show the selected game and change it', async ({ page }) => {
     await chooseOption(page, 'Game', 'Mario Kart 8 Deluxe')
-    await expect(page.getByText('Mario Kart 8 Deluxe')).toBeVisible()
-    await expect(getPicker(page, 'Game')).toHaveCount(0)
+    await expect(getPicker(page, 'Game')).toContainText('Mario Kart 8 Deluxe')
 
-    await page.getByRole('button', { name: 'Change game' }).click()
-    await expect(getPicker(page, 'Game')).toBeFocused()
+    await chooseOption(page, 'Game', 'Super Mario Odyssey')
+    await expect(getPicker(page, 'Game')).toContainText('Super Mario Odyssey')
   })
 
   test('should search devices and choose one with the keyboard', async ({ page }) => {
@@ -92,7 +88,7 @@ test.describe('Listing Form - Authenticated User', () => {
     await searchPicker(surface, 'ROG')
     await page.keyboard.press('Enter')
     await expect(surface).toBeHidden()
-    await expect(page.getByRole('button', { name: 'Change device' })).toBeFocused()
+    await expect(getPicker(page, 'Device')).toBeFocused()
   })
 
   test('should keep the option list attached to the field while the page scrolls', async ({
@@ -108,10 +104,10 @@ test.describe('Listing Form - Authenticated User', () => {
         isBelow ? list.y - (field.y + field.height) : field.y - list.y - list.height,
       )
     }
-    await expect.poll(getGap).toBe(4)
+    await expect.poll(getGap).toBe(8)
     for (const distance of [60, 60, -90]) {
       await page.evaluate((top) => window.scrollBy({ top }), distance)
-      await expect.poll(getGap).toBe(4)
+      await expect.poll(getGap).toBe(8)
     }
   })
 
@@ -125,11 +121,11 @@ test.describe('Listing Form - Authenticated User', () => {
     await getPicker(page, 'Device').evaluate((field) => {
       window.scrollBy({ top: field.getBoundingClientRect().bottom })
     })
-    await expect.poll(async () => (await surface.boundingBox())?.y).toBe(4)
+    await expect.poll(async () => (await surface.boundingBox())?.y).toBe(8)
 
     const isHeaderOnTop = await surface.evaluate((list) => {
       const { left, width, top } = list.getBoundingClientRect()
-      return Boolean(document.elementFromPoint(left + width / 2, top + 20)?.closest('nav'))
+      return Boolean(document.elementFromPoint(left + width / 2, top + 20)?.closest('header'))
     })
     expect(isHeaderOnTop).toBe(true)
 
@@ -148,9 +144,7 @@ test.describe('Listing Form - Navigation', () => {
     await expect(listingsPage.addReportButton).toBeVisible()
 
     await listingsPage.addReportButton.click()
-    await expect(
-      page.getByRole('heading', { name: /create.*handheld.*compatibility.*report/i }),
-    ).toBeVisible()
+    await expect(page.getByRole('heading', { name: 'Add report' })).toBeVisible()
   })
 
   test('should handle browser back navigation from form', async ({ page }) => {

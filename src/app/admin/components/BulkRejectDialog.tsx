@@ -1,0 +1,27 @@
+import { useState } from 'react'
+import { FormDialog } from '@/components/admin'
+import { RejectionNotesField } from '@/components/compatibility/review'
+import { formatCountLabel } from '@/utils/text'
+
+interface Props {
+  count: number
+  noun: string
+  onClose: () => void
+  onReject: (notes: string | undefined) => void
+}
+
+export function BulkRejectDialog(props: Props) {
+  const [notes, setNotes] = useState('')
+  const label = `Reject ${formatCountLabel(props.noun, props.count)}`
+
+  return (
+    <FormDialog
+      title={`${label}?`}
+      submitLabel={label}
+      onClose={props.onClose}
+      onSubmit={() => props.onReject(notes.trim() || undefined)}
+    >
+      <RejectionNotesField value={notes} onChange={setNotes} />
+    </FormDialog>
+  )
+}

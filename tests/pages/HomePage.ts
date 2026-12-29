@@ -7,11 +7,11 @@ export class HomePage extends BasePage {
   }
 
   get heroHeading() {
-    return this.page.getByRole('heading', { name: /know before you load/i })
+    return this.page.getByRole('heading', { name: /check if a game runs/i })
   }
 
   get latestReportsSection() {
-    return this.page.getByRole('heading', { name: /latest compatibility reports/i })
+    return this.page.getByRole('heading', { name: /newest reports/i })
   }
 
   async goto() {
@@ -28,9 +28,8 @@ export class HomePage extends BasePage {
   }
 
   async verifyNavigationVisible() {
-    await this.homeLink.waitFor({ state: 'visible' })
-    await this.handheldLink.waitFor({ state: 'visible' })
-    await this.pcLink.waitFor({ state: 'visible' })
+    await this.reportsLink.waitFor({ state: 'visible' })
+    await this.devicesLink.waitFor({ state: 'visible' })
   }
 
   async verifyAuthButtonsVisible() {

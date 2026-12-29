@@ -1,5 +1,5 @@
 import crypto from 'node:crypto'
-import { z } from 'zod'
+import * as z from 'zod'
 
 const PayloadSchema = z.object({
   sub: z.string().min(1),

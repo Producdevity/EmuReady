@@ -8,7 +8,7 @@ import { paginationResult, resolvePagination } from '@/server/utils/pagination'
 import { isPrismaError, PRISMA_ERROR_CODES } from '@/server/utils/prisma-errors'
 import { ApprovalStatus } from '@orm/client'
 import { type BookmarkStore, HandheldBookmarkStore, PcBookmarkStore } from './bookmark.stores'
-import { type BookmarkListInput } from './persistence/bookmark-query.prisma'
+import { type BookmarkListInput, type BookmarkViewer } from './persistence/bookmark-query.prisma'
 import type {
   VisibilityContext,
   VisibilityGatedCounts,
@@ -82,12 +82,12 @@ export class BookmarkRepository extends PrismaWriteRepository<BookmarkWriteConte
     userId: string,
     ctx?: VisibilityContext,
   ): Promise<VisibilityGatedCounts<{ listingBookmarks: number; pcListingBookmarks: number }>> {
-    const hiddenUserIds = await this.hiddenAuthorsFor(userId, ctx)
-    if (!hiddenUserIds) return hiddenCounts()
+    const viewer = await this.viewerOf(userId, ctx)
+    if (!viewer) return hiddenCounts()
 
     const [listingBookmarks, pcListingBookmarks] = await Promise.all([
-      this.handheld.savedCount(userId, hiddenUserIds),
-      this.pc.savedCount(userId, hiddenUserIds),
+      this.handheld.savedCount(userId, viewer),
+      this.pc.savedCount(userId, viewer),
     ])
     return visibleCounts({ listingBookmarks, pcListingBookmarks })
   }
@@ -97,25 +97,23 @@ export class BookmarkRepository extends PrismaWriteRepository<BookmarkWriteConte
     input: BookmarkListInput,
     ctx?: VisibilityContext,
   ): Promise<VisibilityGatedList<Item>> {
-    const hiddenUserIds = await this.hiddenAuthorsFor(input.userId, ctx)
-    if (!hiddenUserIds) return hiddenList()
+    const viewer = await this.viewerOf(input.userId, ctx)
+    if (!viewer) return hiddenList()
 
     const pagination = resolvePagination({ page: input.page, limit: input.limit })
     const [items, total] = await Promise.all([
-      store.page(input, hiddenUserIds, { skip: pagination.skip, take: pagination.take }),
-      store.total(input, hiddenUserIds),
+      store.page(input, viewer, { skip: pagination.skip, take: pagination.take }),
+      store.total(input, viewer),
     ])
     return visibleList(items, paginationResult(total, pagination))
   }
 
-  /** The authors to leave out for this viewer, or null when they may not see the bookmarks. */
-  private async hiddenAuthorsFor(
-    userId: string,
-    ctx?: VisibilityContext,
-  ): Promise<string[] | null> {
+  /** Null when the viewer may not see the bookmarks of the user. */
+  private async viewerOf(userId: string, ctx?: VisibilityContext): Promise<BookmarkViewer | null> {
     if (await this.isBookmarksHidden(userId, ctx)) return null
     const hiddenUserIds = await this.hiddenUserIdsFor(ctx)
-    return hiddenUserIds.includes(userId) ? null : hiddenUserIds
+    if (hiddenUserIds.includes(userId)) return null
+    return { id: ctx?.requestingUserId, role: ctx?.requestingUserRole, hiddenUserIds }
   }
 
   // Bookmarks are private until the owner opts in.

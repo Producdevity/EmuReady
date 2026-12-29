@@ -3,7 +3,6 @@ import { MobileDeviceSummarySchema } from '@/schemas/device'
 
 const MAX_REPORTED_LENGTH = 100
 
-/** What a device says about itself, such as Android's Build.MANUFACTURER and Build.MODEL. */
 export const RecognizeDeviceSchema = z.object({
   manufacturer: z.string().trim().max(MAX_REPORTED_LENGTH),
   model: z.string().trim().min(1).max(MAX_REPORTED_LENGTH),

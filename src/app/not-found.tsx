@@ -1,80 +1,11 @@
-'use client'
+import { type Metadata } from 'next'
+import { PageNotFound } from './PageNotFound'
 
-import { SignInButton, SignUpButton } from '@clerk/nextjs'
-import { House, ArrowLeft } from 'lucide-react'
-import Link from 'next/link'
-import { usePathname, useRouter } from 'next/navigation'
-import { useEffect } from 'react'
-import { trackEvent } from '@/lib/analytics'
+export const metadata: Metadata = {
+  title: 'Page not found',
+  robots: { index: false },
+}
 
 export default function NotFound() {
-  const pathname = usePathname()
-  const router = useRouter()
-
-  useEffect(() => {
-    trackEvent('page_not_found', {})
-    console.error('404 error: Page not found')
-  }, [pathname])
-
-  return (
-    <div className="min-h-[80vh] flex items-center justify-center p-5">
-      <div className="max-w-lg w-full text-center">
-        <h1 className="text-9xl font-extrabold text-indigo-600 mb-8">404</h1>
-
-        <h2 className="text-3xl font-bold text-gray-900 dark:text-white mb-4">Page Not Found</h2>
-
-        <p className="text-lg text-gray-600 dark:text-gray-300 mb-8">
-          How did you even end up here? Better get moving.
-        </p>
-
-        <div className="flex flex-col sm:flex-row justify-center gap-4">
-          <button
-            type="button"
-            onClick={() => router.back()}
-            className="flex items-center justify-center gap-2 px-6 py-3 bg-white text-indigo-600 border border-indigo-600 rounded-lg font-medium hover:bg-indigo-50 transition-colors"
-          >
-            <ArrowLeft className="w-5 h-5" />
-            Go Back
-          </button>
-
-          <Link
-            href="/"
-            className="flex items-center justify-center gap-2 px-6 py-3 bg-indigo-600 text-white rounded-lg font-medium hover:bg-indigo-700 transition-colors"
-          >
-            <House className="w-5 h-5" />
-            Go Home
-          </Link>
-        </div>
-
-        <div className="mt-12 grid grid-cols-2 sm:grid-cols-3 gap-4">
-          {[
-            { href: '/listings', label: 'Handheld Reports' },
-            { href: '/pc-listings', label: 'PC Reports' },
-            { href: '/games', label: 'Games' },
-            { href: '/emulators', label: 'Emulators' },
-          ].map(({ href, label }) => (
-            <Link
-              key={href}
-              href={href}
-              className="p-3 bg-white dark:bg-gray-800 shadow-sm border border-gray-200 dark:border-gray-700 rounded-lg hover:shadow-md transition-shadow"
-            >
-              <span className="block text-gray-900 dark:text-white font-medium">{label}</span>
-            </Link>
-          ))}
-
-          <SignInButton mode="modal">
-            <p className="p-3 bg-white dark:bg-gray-800 shadow-sm border border-gray-200 dark:border-gray-700 rounded-lg hover:shadow-md transition-shadow">
-              <span className="block text-gray-900 dark:text-white font-medium">Login</span>
-            </p>
-          </SignInButton>
-
-          <SignUpButton mode="modal">
-            <p className="p-3 bg-white dark:bg-gray-800 shadow-sm border border-gray-200 dark:border-gray-700 rounded-lg hover:shadow-md transition-shadow">
-              <span className="block text-gray-900 dark:text-white font-medium">Sign Up</span>
-            </p>
-          </SignUpButton>
-        </div>
-      </div>
-    </div>
-  )
+  return <PageNotFound />
 }

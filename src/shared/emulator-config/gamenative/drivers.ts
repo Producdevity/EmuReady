@@ -23,7 +23,6 @@ function removeExtension(file: string): string {
   return file.replace(/(\.adpkg)?(\.zip)?$/i, '')
 }
 
-/** Returns undefined for answers that do not name a driver GameNative could look up. */
 export function toGameNativeDriver(answer: string): string | undefined {
   if (answer === SYSTEM_DRIVER_ANSWER) return SYSTEM_DRIVER_NAME
 

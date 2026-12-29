@@ -1,0 +1,12 @@
+:root {
+  --button-face: linear-gradient(145deg, var(--button-from), var(--button-to) 85%);
+  --main-face: linear-gradient(145deg, var(--main-from), var(--main-to) 90%);
+  --delete-face: linear-gradient(145deg, var(--delete-from), var(--delete-to) 90%);
+
+  --button-around: -3px -3px 7px var(--glow), 3px 4px 9px var(--shade), 0 1px 2px var(--shade);
+  --button-around-hover:
+    -4px -4px 9px var(--glow), 5px 7px 15px var(--shade), 0 1px 2px var(--shade);
+  --button-rim: inset 0 0 3px 2px var(--button-to);
+  --main-rim: inset 0 0 3px 2px var(--main-to);
+  --delete-rim: inset 0 0 3px 2px var(--delete-to);
+}

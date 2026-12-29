@@ -12,6 +12,7 @@ const ROUTERS_WITH_OUTPUT_CONTRACTS = [
   'pcListingReports',
   'pcListings',
   'performanceScales',
+  'reportRatings',
   'social',
   'socs',
   'systems',

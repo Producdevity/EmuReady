@@ -1,19 +1,31 @@
 import { type Metadata } from 'next'
-import { Suspense } from 'react'
-import { LoadingSpinner } from '@/components/ui'
+import { BrowseSkeleton } from '@/features/reports/browse/client/BrowseSkeleton'
+import { BrowsePage } from '@/features/reports/browse/client/first-page/BrowsePage'
+import { ReportSkeletons } from '@/features/reports/browse/client/reports/ReportSkeletons'
 import { generatePageMetadata } from '@/lib/seo/metadata'
-import { ListingsPage } from './ListingsPage'
+import { getFirstReports } from '@/server/api/first-pages'
+import { ReportsPage } from './ReportsPage'
 
 export const metadata: Metadata = generatePageMetadata(
   'Handheld Compatibility Reports',
-  'Explore user-submitted compatibility reports for games running on various emulators and devices. Filter by performance, device type, and more.',
+  'See how games run on handhelds and phones: rating, emulator and settings from players.',
   '/listings',
 )
 
-export default function Page() {
+interface Props {
+  searchParams: Promise<Record<string, string | string[] | undefined>>
+}
+
+export default function Page(props: Props) {
   return (
-    <Suspense fallback={<LoadingSpinner size="lg" />}>
-      <ListingsPage />
-    </Suspense>
+    <BrowsePage
+      skeleton={
+        <BrowseSkeleton title="Handheld Reports">
+          <ReportSkeletons />
+        </BrowseSkeleton>
+      }
+    >
+      <ReportsPage type="handheld" firstPage={getFirstReports('handheld', props.searchParams)} />
+    </BrowsePage>
   )
 }

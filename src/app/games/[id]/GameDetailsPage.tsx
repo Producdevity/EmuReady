@@ -1,107 +1,72 @@
 'use client'
 
 import { useUser } from '@clerk/nextjs'
-import { ArrowLeft, Smartphone, Monitor } from 'lucide-react'
-import Link from 'next/link'
-import { notFound, useRouter } from 'next/navigation'
-import { GameDetailsPageSkeleton } from '@/app/games/[id]/components/GameDetailsPageSkeleton'
-import { Badge, Button } from '@/components/ui'
-import { GameReports } from '@/features/reports/game-reports/client/GameReports'
+import dynamic from 'next/dynamic'
+import { notFound } from 'next/navigation'
+import { ReportList } from '@/app/listings/ReportList'
+import { LoadError } from '@/components/ui'
+import { getPageLoadTime, useFirstPage } from '@/hooks/useFirstPage'
 import { api } from '@/lib/api'
-import { hasPermission, PERMISSIONS, roleIncludesRole } from '@/utils/permission-system'
-import { ApprovalStatus, Role } from '@orm'
-import FollowGameButton from './components/FollowGameButton'
-import { GameBoxartImage } from './components/GameBoxartImage'
-import { GameEditForm } from './components/GameEditForm'
+import { isRefusedTRPCError } from '@/lib/trpc-client-errors'
+import { type FirstGamePage } from '@/types/first-pages'
+import { ApprovalStatus } from '@orm'
+import { type GamePreview } from './components/game-preview'
+import { GameDetailsPageSkeleton } from './components/GameDetailsPageSkeleton'
+import { GameHeading } from './components/GameHeading'
+import { SimilarGames } from './components/SimilarGames'
+import { useGameReports } from './useGameReports'
+
+const GameReviewBar = dynamic(() =>
+  import('./components/GameReviewBar').then((mod) => mod.GameReviewBar),
+)
 
 interface Props {
   gameId: string
+  preview?: GamePreview
+  firstPage: Promise<FirstGamePage | null>
 }
 
-function GameDetailsPage(props: Props) {
-  const router = useRouter()
+export function GameDetailsPage(props: Props) {
   const clerkUser = useUser()
+  const first = useFirstPage(props.firstPage)
 
-  // A query sent before Clerk knows the session is reset and sent again once it does.
-  const gameQuery = api.games.byId.useQuery({ id: props.gameId }, { enabled: clerkUser.isLoaded })
+  const gameQuery = api.games.byId.useQuery(
+    { id: props.gameId },
+    { initialData: first.page?.game, initialDataUpdatedAt: getPageLoadTime },
+  )
+  const { browser, isUntested } = useGameReports(props.gameId, first)
+  const { data: viewer } = api.users.me.useQuery(undefined, { enabled: !!clerkUser.user })
 
-  const userQuery = api.users.me.useQuery(undefined, { enabled: !!clerkUser.user })
+  if (gameQuery.isPending) return <GameDetailsPageSkeleton preview={props.preview} />
 
-  const isOwnerOfPendingGame =
-    userQuery.data &&
-    gameQuery.data &&
-    gameQuery.data.submittedBy === userQuery.data.id &&
-    gameQuery.data.status === ApprovalStatus.PENDING
+  if (gameQuery.error && isRefusedTRPCError(gameQuery.error)) notFound()
+  if (gameQuery.isLoadingError) {
+    return (
+      <LoadError
+        title="The game could not be loaded"
+        error={gameQuery.error}
+        onRetry={() => gameQuery.refetch()}
+        isRetrying={gameQuery.isRefetching}
+        className="py-24"
+      />
+    )
+  }
 
-  const canEdit = roleIncludesRole(userQuery.data?.role, Role.MODERATOR) || isOwnerOfPendingGame
+  const game = gameQuery.data
 
-  if (gameQuery.isPending) return <GameDetailsPageSkeleton />
+  const heading = (
+    <>
+      {game.status === ApprovalStatus.PENDING && <GameReviewBar game={game} viewer={viewer} />}
+      <GameHeading game={game} viewer={viewer} browser={browser} sentAnswer={first.page?.answer} />
+    </>
+  )
 
-  if (gameQuery.error || !gameQuery.data) notFound()
+  if (!isUntested) return <ReportList browser={browser} header={heading} />
 
   return (
-    <main className="min-h-screen bg-gray-50 dark:bg-gray-900 py-8 px-4">
-      <div className="max-w-6xl mx-auto">
-        <div className="mb-4 md:mb-6">
-          <Button variant="outline" size="sm" icon={ArrowLeft} onClick={() => router.back()}>
-            Back
-          </Button>
-        </div>
-
-        <div className="bg-white dark:bg-gray-800 rounded-xl shadow-lg p-6 mb-8">
-          <div className="flex flex-col md:flex-row gap-8">
-            <GameBoxartImage game={gameQuery.data} />
-            <div className="flex-1 min-w-0">
-              <div className="flex flex-col md:flex-row md:items-center justify-between gap-4 mb-6">
-                <div>
-                  <h1 className="text-3xl font-bold text-gray-900 dark:text-white flex items-center gap-2 flex-wrap">
-                    {gameQuery.data.title}
-                    {gameQuery.data.isErotic && (
-                      <Badge variant="danger" size="sm">
-                        18+
-                      </Badge>
-                    )}
-                  </h1>
-                  <div className="mt-2">
-                    <Badge variant="default">System: {gameQuery.data.system?.name}</Badge>
-                  </div>
-                  <div className="mt-2">
-                    <Badge variant="default">
-                      Submitted by: {gameQuery.data.submitter?.name || 'Anonymous'}
-                    </Badge>
-                  </div>
-                </div>
-                <div className="flex gap-2">
-                  <FollowGameButton gameId={gameQuery.data.id} gameStatus={gameQuery.data.status} />
-                  {canEdit && <GameEditForm gameData={gameQuery.data} />}
-                </div>
-              </div>
-            </div>
-          </div>
-        </div>
-
-        <div className="mb-8 flex flex-col sm:flex-row gap-3 sm:gap-4">
-          <Link href={`/listings/new?gameId=${gameQuery.data.id}`} className="flex-1">
-            <Button variant="fancy" size="lg" className="w-full group">
-              <Smartphone className="w-5 h-5 mr-2 group-hover:scale-110 transition-transform" />
-              Add Handheld Report
-            </Button>
-          </Link>
-          <Link href={`/pc-listings/new?gameId=${gameQuery.data.id}`} className="flex-1">
-            <Button variant="fancy" size="lg" className="w-full group">
-              <Monitor className="w-5 h-5 mr-2 group-hover:scale-110 transition-transform" />
-              Add PC Report
-            </Button>
-          </Link>
-        </div>
-
-        <GameReports
-          gameId={gameQuery.data.id}
-          canEdit={hasPermission(userQuery.data?.permissions, PERMISSIONS.EDIT_ANY_LISTING)}
-        />
-      </div>
-    </main>
+    <div className="page-width pt-5 pb-16 desk:pt-5.5">
+      {heading}
+      <SimilarGames system={game.system} />
+    </div>
   )
 }
-
-export default GameDetailsPage

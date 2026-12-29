@@ -1,6 +1,7 @@
 import { type ListingType } from '@/schemas/common'
 import { invalidateReportsSeo, type ReportSeoTarget } from '@/server/cache/invalidation'
 import {
+  clearRatingCaches,
   invalidateBrowsedGames,
   invalidateCatalogCompatibilityCacheForDevice,
   invalidateReportVerdictsForGame,
@@ -28,6 +29,7 @@ export async function refreshReportCaches(reports: readonly ReportCacheTarget[])
   for (const report of reports) invalidateReportVerdictsForGame(report.reportType, report.gameId)
 
   steamBatchQueryCache.clear()
+  clearRatingCaches()
 
   const published = reports.filter((report) => report.status === ApprovalStatus.APPROVED)
   if (published.length > 0) await invalidateReportsSeo(published)

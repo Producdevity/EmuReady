@@ -49,14 +49,21 @@ export const OwnFriendRequestsOutputSchema = z.object({
 const [handheld, pc] = ActivityFeedOutputSchema.shape.items.element.options
 const { game, performance } = handheld.shape.data.shape
 const preview = {
-  game: game.extend({ id: z.uuid(), system: game.shape.system.omit({ id: true }) }),
+  game: game
+    .omit({ imageUrl: true, boxartUrl: true, bannerUrl: true })
+    .extend({ id: z.uuid(), system: game.shape.system.omit({ id: true }) }),
   performance: performance.omit({ description: true }),
 }
 
 export const ReportFeedOutputSchema = z.object({
   items: z.array(
     z.discriminatedUnion('type', [
-      handheld.extend({ data: handheld.shape.data.extend(preview) }),
+      handheld.extend({
+        data: handheld.shape.data.extend({
+          ...preview,
+          device: handheld.shape.data.shape.device.omit({ id: true, socId: true }),
+        }),
+      }),
       pc.extend({ data: pc.shape.data.extend(preview) }),
     ]),
   ),

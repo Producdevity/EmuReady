@@ -68,7 +68,6 @@ async function voteOnPc(user: User, pcListingId: string, fields: { createdAt?: D
 
 type OwnerOptions = Parameters<typeof fixtures.createUser>[0]
 
-/** An owner with a report of each kind, which others voted on, and votes on someone's reports. */
 async function createOwner(options: OwnerOptions = {}) {
   const owner = await fixtures.createUser(options)
   const otherAuthor = await fixtures.createUser()
@@ -100,6 +99,66 @@ describe('a web profile', () => {
     ])
     expect(profile.trustActionLogs.items).toHaveLength(1)
     expect(profile).not.toHaveProperty('email')
+  })
+
+  it('sums up the Handheld Reports and filters them by system and rating', async () => {
+    const { owner, own } = await createOwner()
+    const handheld = await db.listing.findUniqueOrThrow({
+      where: { id: own.handheldId },
+      select: {
+        game: { select: { systemId: true } },
+        performance: { select: { rank: true } },
+        device: { select: { modelName: true, brand: { select: { name: true } } } },
+      },
+    })
+    const systemId = handheld.game.systemId
+    const { rank } = handheld.performance
+    const { brand, modelName } = handheld.device
+    const read = async (filters: { listingsSystem?: string; listingsRating?: number }) =>
+      callerFor(null).getUserById({ userId: owner.id, ...filters })
+
+    const profile = await read({})
+    expect(profile.ratings.filter((rating) => rating.count > 0)).toMatchObject([{ rank, count: 1 }])
+    expect(profile.filterOptions.devices).toMatchObject([
+      { label: `${brand.name} ${modelName}`, count: 1 },
+    ])
+    expect(profile.filterOptions.systems.map((system) => system.id)).toEqual([systemId])
+
+    const matching = await read({ listingsSystem: systemId, listingsRating: rank })
+    expect(matching.listings.items.map((report) => report.id)).toEqual([own.handheldId])
+    expect((await read({ listingsRating: rank + 100 })).listings.items).toEqual([])
+    expect((await read({ listingsSystem: owner.id })).listings.items).toEqual([])
+  })
+
+  it('offers a system and emulator as filter only when the viewer sees a report for them', async () => {
+    const owner = await fixtures.createUser()
+    await createReports(owner, ApprovalStatus.REJECTED)
+    const pending = await createReports(owner, ApprovalStatus.PENDING)
+    const approved = await createReports(owner)
+    const choicesOf = async (ids: string[]) => {
+      const reports = await db.listing.findMany({
+        where: { id: { in: ids } },
+        select: { emulator: { select: { name: true } }, game: { select: { systemId: true } } },
+      })
+      return {
+        emulators: reports.map((report) => report.emulator.name).sort(),
+        systems: [...new Set(reports.map((report) => report.game.systemId))].sort(),
+      }
+    }
+    const read = async (viewer: User | null) => {
+      const { filterOptions } = await callerFor(viewer).getUserById({ userId: owner.id })
+      return {
+        emulators: [...filterOptions.emulators].sort(),
+        systems: filterOptions.systems.map((system) => system.id).sort(),
+      }
+    }
+
+    const visible = await choicesOf([approved.handheldId])
+    expect(await read(null)).toEqual(visible)
+    expect(await read(await fixtures.createUser())).toEqual(visible)
+    expect((await read(await fixtures.createUser({ role: Role.MODERATOR }))).emulators).toEqual(
+      expect.arrayContaining((await choicesOf([pending.handheldId])).emulators),
+    )
   })
 
   it('pages the votes on both report kinds as one list, newest first', async () => {
@@ -136,6 +195,8 @@ describe('a web profile', () => {
     expect(profile.pcListings.items).toEqual([])
     expect(profile.votes.items).toEqual([])
     expect(profile.trustActionLogs.items).toEqual([])
+    expect(profile.ratings).toEqual([])
+    expect(profile.filterOptions.devices).toEqual([])
   })
 
   it('hides cast votes when the owner turned them off, but not the votes on their reports', async () => {

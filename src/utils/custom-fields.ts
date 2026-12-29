@@ -36,7 +36,11 @@ interface CustomFieldAnswer {
 
 type CustomFieldAnswers = readonly CustomFieldAnswer[] | null | undefined
 
-/** Form values for a new report, one per field: its answer, else its default, else `null`. */
+/** A required setting with a default already has its answer in a new report. */
+export function needsAnswer(field: Pick<FieldWithDefault, 'isRequired' | 'defaultValue'>): boolean {
+  return field.isRequired && isCustomFieldValueEmpty(field.defaultValue)
+}
+
 export function getCustomFieldFormValues(
   fields: readonly FieldWithDefault[],
   answers: CustomFieldAnswers,
@@ -50,7 +54,6 @@ export function getCustomFieldFormValues(
   }))
 }
 
-/** Whether the form values hold one answer per field, in the order of the fields. */
 export function hasAnswerPerField(
   fields: readonly Pick<FieldWithDefault, 'id'>[],
   answers: CustomFieldAnswers,

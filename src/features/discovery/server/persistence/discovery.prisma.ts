@@ -1,9 +1,5 @@
-import { NOT_DELETED } from '@/server/persistence/soft-delete.prisma'
 import { adultGamesWhere } from '@/server/policies/game-visibility.policy'
 import { ApprovalStatus, Prisma } from '@orm/client'
-
-export const APPROVED_STATUS_WHERE = { status: ApprovalStatus.APPROVED }
-export const APPROVED_REPORT_WHERE = { ...APPROVED_STATUS_WHERE, ...NOT_DELETED }
 
 export const SYSTEM_SELECT = {
   id: true,

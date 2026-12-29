@@ -20,8 +20,8 @@ import {
   userVoteQuery,
 } from './persistence/vote-investigation.prisma'
 
-function normalizeVote<Fields, Report>(
-  row: Fields & ({ listing: Report } | { pcListing: Report }),
+function normalizeVote<Fields, Handheld, Pc>(
+  row: Fields & ({ listing: Handheld } | { pcListing: Pc }),
 ) {
   if ('listing' in row) {
     const { listing, ...vote } = row
@@ -58,6 +58,15 @@ export class VoteInvestigationRepository extends PrismaRepository {
       this.prisma.pcListingVote.findMany({ where: pc, orderBy, select: PC_AUTHOR_VOTE_SELECT }),
     ])
     return [...handheldVotes, ...pcVotes].map(normalizeVote)
+  }
+
+  async nullifiedCount(userId: string) {
+    const where = { userId, nullifiedAt: { not: null } }
+    const [handheld, pc] = await Promise.all([
+      this.prisma.vote.count({ where }),
+      this.prisma.pcListingVote.count({ where }),
+    ])
+    return handheld + pc
   }
 
   async votesForAnalysis(userId: string) {

@@ -14,8 +14,8 @@ export interface ReviewRiskGroupForDisplay {
 }
 
 interface ReviewRiskProfilesForDisplay {
-  authorRiskProfile: AuthorRiskProfile | null | undefined
-  submissionRiskProfile: SubmissionRiskProfile | null | undefined
+  authorRiskProfile?: AuthorRiskProfile | null
+  submissionRiskProfile?: SubmissionRiskProfile | null
 }
 
 const SEVERITY_ORDER: Record<Severity, number> = {
@@ -54,8 +54,4 @@ export function getHighestReviewRiskSeverity(
   }
 
   return max
-}
-
-export function getReviewRiskSignalCount(groups: readonly ReviewRiskGroupForDisplay[]): number {
-  return groups.reduce((total, group) => total + group.signals.length, 0)
 }

@@ -1,3 +1,4 @@
+import { REPORT_PERFORMANCE_SELECT } from '@/features/reports/server/persistence/report.prisma'
 import { type Prisma } from '@orm/client'
 
 const NAMED_USER_SELECT = { id: true, name: true } as const
@@ -25,6 +26,14 @@ const FLAGGED_REPORT_FIELDS = {
   author: { select: NAMED_USER_SELECT },
 } as const
 
+const REVIEWED_REPORT_FIELDS = {
+  status: true,
+  notes: true,
+  game: { select: { title: true, imageUrl: true, boxartUrl: true, bannerUrl: true } },
+  performance: { select: REPORT_PERFORMANCE_SELECT },
+  _count: { select: { reports: true } },
+} as const
+
 const REPORTER_WITH_EMAIL_SELECT = { select: { ...NAMED_USER_SELECT, email: true } } as const
 
 export const HANDHELD_FLAG_SELECT = {
@@ -42,11 +51,13 @@ export const PC_FLAG_SELECT = {
 export const HANDHELD_MODERATION_FLAG_SELECT = {
   ...HANDHELD_FLAG_SELECT,
   reportedBy: REPORTER_WITH_EMAIL_SELECT,
+  listing: { select: { ...HANDHELD_FLAG_SELECT.listing.select, ...REVIEWED_REPORT_FIELDS } },
 } satisfies Prisma.ListingReportSelect
 
 export const PC_MODERATION_FLAG_SELECT = {
   ...PC_FLAG_SELECT,
   reportedBy: REPORTER_WITH_EMAIL_SELECT,
+  pcListing: { select: { ...PC_FLAG_SELECT.pcListing.select, ...REVIEWED_REPORT_FIELDS } },
 } satisfies Prisma.PcListingReportSelect
 
 export type HandheldFlag = Prisma.ListingReportGetPayload<{ select: typeof HANDHELD_FLAG_SELECT }>

@@ -12,11 +12,7 @@ export default function EditListingClientPage(props: Props) {
   const listingQuery = api.listings.getForEdit.useQuery({ id: props.listingId })
 
   return (
-    <AdminReportEditPage
-      reportType="handheld"
-      query={listingQuery}
-      gameTitle={(listing) => listing.game.title}
-    >
+    <AdminReportEditPage reportType="handheld" query={listingQuery}>
       {(listing) => <ListingEditForm listing={listing} />}
     </AdminReportEditPage>
   )

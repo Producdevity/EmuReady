@@ -1,6 +1,9 @@
-import { z } from 'zod'
+import * as z from 'zod'
 import { LOOKUP_PAGINATION, PAGINATION } from '@/data/constants'
+import { SortDirectionSchema } from '@/schemas/common'
 import { refinePaginationOffset } from '@/schemas/pagination'
+
+export const VerifiedDeveloperSortField = z.enum(['verifiedAt', 'user.name', 'emulator.name'])
 
 export const GetVerifiedDevelopersSchema = z
   .object({
@@ -15,6 +18,8 @@ export const GetVerifiedDevelopersSchema = z
     page: z.number().int().min(1).default(1),
     search: z.string().nullable().optional(),
     emulatorFilter: z.string().nullable().optional(),
+    sortField: VerifiedDeveloperSortField.default('verifiedAt'),
+    sortDirection: SortDirectionSchema.default('desc'),
   })
   .superRefine(refinePaginationOffset)
   .prefault({})
@@ -38,4 +43,10 @@ export const RemoveVerifiedDeveloperSchema = z.object({
 export const IsVerifiedDeveloperSchema = z.object({
   userId: z.uuid(),
   emulatorId: z.uuid(),
+})
+
+export const VerifiedDeveloperTotalsSchema = z.object({
+  developers: z.number().int().min(0),
+  /** Emulators with at least one verified developer. */
+  emulators: z.number().int().min(0),
 })

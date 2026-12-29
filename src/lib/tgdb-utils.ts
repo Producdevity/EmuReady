@@ -18,7 +18,3 @@ export function getImageDisplayName(image: GameImageOption): string {
 export function isValidImageUrl(url: string): boolean {
   return validateImageUrl(url, true) // TGDB requires HTTPS
 }
-
-export function getImageTypeDisplayName(type: string): string {
-  return TYPE_DISPLAY_NAMES[type] || type.charAt(0).toUpperCase() + type.slice(1)
-}

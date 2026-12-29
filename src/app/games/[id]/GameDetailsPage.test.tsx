@@ -1,24 +1,29 @@
-import { render, screen, waitFor } from '@testing-library/react'
-import { type PropsWithChildren } from 'react'
-import { beforeEach, expect, it, vi } from 'vitest'
-import { createApiWrapper } from '@/test/api'
+import { act, render, screen } from '@testing-library/react'
+import { type PropsWithChildren, type ReactNode } from 'react'
+import { expect, it, vi } from 'vitest'
+import { createApiWrapper, createTestQueryClient } from '@/test/api'
 import { ApprovalStatus } from '@orm'
-import GameDetailsPage from './GameDetailsPage'
+import { GameDetailsPage } from './GameDetailsPage'
 
 const gameId = '00000000-0000-4000-a000-000000000001'
-const clerk = vi.hoisted(() => ({ isLoaded: false, user: null }))
+const notSent = Promise.resolve(null)
 
-vi.mock('@clerk/nextjs', () => ({ useUser: () => clerk }))
-vi.mock('next/navigation', () => ({
-  useRouter: () => ({ back: vi.fn() }),
+vi.mock('@clerk/nextjs', () => ({ useUser: () => ({ isLoaded: false, user: null }) }))
+vi.mock('next/navigation', async () => ({
+  ...(await import('@/test/navigation')),
+  useRouter: () => ({ push: vi.fn() }),
   notFound: () => {
     throw new Error('not found')
   },
 }))
-vi.mock('@/features/reports/game-reports/client/GameReports', () => ({ GameReports: () => null }))
-vi.mock('./components/FollowGameButton', () => ({ default: () => null }))
-vi.mock('./components/GameBoxartImage', () => ({ GameBoxartImage: () => null }))
-vi.mock('./components/GameEditForm', () => ({ GameEditForm: () => null }))
+vi.mock('@/app/listings/ReportList', () => ({
+  ReportList: (props: { header: ReactNode }) => props.header,
+}))
+vi.mock('@/features/reports/game-reports/client/GameAnswer', () => ({ GameAnswer: () => null }))
+vi.mock('./components/SimilarGames', () => ({ SimilarGames: () => null }))
+vi.mock('@/features/reports/game-reports/client/AddGameReportButton', () => ({
+  AddGameReportButton: () => null,
+}))
 
 const byId = vi.fn(() => ({
   id: gameId,
@@ -27,25 +32,77 @@ const byId = vi.fn(() => ({
   status: ApprovalStatus.APPROVED,
   submittedBy: null,
   submitter: null,
-  system: { name: 'GameCube' },
+  system: { id: 'system-1', name: 'GameCube' },
 }))
 
-beforeEach(() => {
-  clerk.isLoaded = false
-  byId.mockClear()
-})
+const facets = vi.fn(() => ({ handheld: { total: 1, devices: [] }, pc: { total: 0 } }))
+const firstPage = vi.fn(() => ({ type: 'handheld', reports: [], pagination: { pages: 1 } }))
 
-it('asks for the game once, after Clerk knows the session', async () => {
-  const ApiWrapper = createApiWrapper({ 'games.byId': byId })
-  const view = render(<GameDetailsPage gameId={gameId} />, {
+it('asks for the game, its filters and its first reports together, before Clerk has loaded', async () => {
+  const ApiWrapper = createApiWrapper({
+    'games.byId': byId,
+    'gameReports.facets': facets,
+    'reportBrowse.reports': firstPage,
+  })
+  render(<GameDetailsPage gameId={gameId} firstPage={notSent} />, {
     wrapper: (props: PropsWithChildren) => <ApiWrapper>{props.children}</ApiWrapper>,
   })
-  await new Promise((resolve) => setTimeout(resolve, 0))
-  expect(byId).not.toHaveBeenCalled()
-
-  clerk.isLoaded = true
-  view.rerender(<GameDetailsPage gameId={gameId} />)
+  expect(byId).toHaveBeenCalledOnce()
+  expect(facets).toHaveBeenCalledOnce()
+  expect(firstPage).toHaveBeenCalledOnce()
 
   expect(await screen.findByRole('heading', { name: /Metroid Prime/ })).toBeInTheDocument()
-  await waitFor(() => expect(byId).toHaveBeenCalledOnce())
+  expect(byId).toHaveBeenCalledOnce()
+})
+
+it('shows the title and system that the server knows while the game loads', async () => {
+  const game = Promise.withResolvers<ReturnType<typeof byId>>()
+  render(
+    <GameDetailsPage
+      gameId={gameId}
+      firstPage={notSent}
+      preview={{ title: 'Metroid Prime', cover: '/cover.png', systemName: 'GameCube' }}
+    />,
+    {
+      wrapper: createApiWrapper({
+        'games.byId': () => game.promise,
+        'gameReports.facets': facets,
+        'reportBrowse.reports': firstPage,
+      }),
+    },
+  )
+  expect(screen.getByRole('heading', { name: 'Metroid Prime' })).toBeInTheDocument()
+  expect(screen.getByText('GameCube')).toBeInTheDocument()
+
+  game.resolve(byId())
+  expect(await screen.findByRole('link', { name: 'GameCube' })).toBeInTheDocument()
+})
+
+it('keeps the game when it cannot be loaded again', async () => {
+  let isFailing = false
+  const queryClient = createTestQueryClient()
+  render(<GameDetailsPage gameId={gameId} firstPage={notSent} />, {
+    wrapper: createApiWrapper(
+      {
+        'games.byId': () => {
+          if (isFailing) throw new Error('No connection')
+          return byId()
+        },
+        'gameReports.facets': facets,
+        'reportBrowse.reports': firstPage,
+      },
+      queryClient,
+    ),
+  })
+  await screen.findByRole('heading', { name: /Metroid Prime/ })
+
+  isFailing = true
+  await act(async () => {
+    await queryClient.invalidateQueries({ queryKey: [['games', 'byId']] })
+    await new Promise((resolve) => setTimeout(resolve, 0))
+  })
+
+  expect(queryClient.isFetching()).toBe(0)
+  expect(screen.getByRole('heading', { name: /Metroid Prime/ })).toBeInTheDocument()
+  expect(screen.queryByText('The game could not be loaded')).not.toBeInTheDocument()
 })

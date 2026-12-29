@@ -1,9 +1,7 @@
 import { type ListingType } from '@/schemas/common'
 
 interface ReportKind {
-  /** For titles, buttons and messages. */
   label: string
-  /** Inside a sentence. */
   noun: string
   path: string
 }
@@ -15,4 +13,12 @@ export const REPORT_KINDS: Record<ListingType, ReportKind> = {
 
 export function reportHref(reportType: ListingType, reportId: string): string {
   return `${REPORT_KINDS[reportType].path}/${reportId}`
+}
+
+export function editReportHref(reportType: ListingType, reportId: string): string {
+  return `${reportHref(reportType, reportId)}/edit`
+}
+
+export function adminEditReportHref(reportType: ListingType, reportId: string): string {
+  return `/admin${editReportHref(reportType, reportId)}`
 }

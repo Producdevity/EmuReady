@@ -1,9 +1,8 @@
 'use client'
 
 import { type FieldBinding } from '@/app/listings/components/shared/field-binding'
-import { type SelectChoice, Select } from '@/components/ui'
+import { Field, getFieldControlProps, Select, type SelectChoice } from '@/components/ui'
 import { ApprovalStatus } from '@orm'
-import { ERROR_CLASS } from './errorClass'
 
 const STATUS_OPTIONS: SelectChoice<ApprovalStatus>[] = [
   { value: ApprovalStatus.PENDING, label: 'Pending' },
@@ -16,18 +15,20 @@ interface Props {
 }
 
 export function AdminStatusField(props: Props) {
-  const error = props.binding.fieldState.error?.message
+  const { field, fieldState } = props.binding
+  const control = { id: field.name, error: fieldState.error?.message, isRequired: true }
+
   return (
-    <div>
+    <Field {...control} label="Status">
       <Select
+        {...getFieldControlProps(control)}
         label="Status"
+        hideLabel
         options={STATUS_OPTIONS}
-        value={props.binding.field.value}
-        onChange={props.binding.field.onChange}
-        onBlur={props.binding.field.onBlur}
-        aria-invalid={error ? true : undefined}
+        value={field.value}
+        onChange={field.onChange}
+        onBlur={field.onBlur}
       />
-      {error && <p className={ERROR_CLASS}>{error}</p>}
-    </div>
+    </Field>
   )
 }

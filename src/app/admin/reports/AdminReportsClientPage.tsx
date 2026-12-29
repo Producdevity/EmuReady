@@ -1,600 +1,308 @@
 'use client'
 
-import Link from 'next/link'
 import { useState } from 'react'
-import UserDetailsModal from '@/app/admin/users/components/UserDetailsModal'
+import * as z from 'zod'
+import { AdminPage, AdminToolbar, SplitList, StatusBadge } from '@/components/admin'
+import { FilterSelect, SegmentedControl, useConfirmDialog } from '@/components/ui'
+import { REPORT_KINDS } from '@/data/report-kinds'
+import { DeleteReportDialog } from '@/features/reports/delete/client/DeleteReportDialog'
+import { useReportDeletion } from '@/features/reports/delete/client/useReportDeletion'
 import {
-  AdminPageLayout,
-  AdminStatsDisplay,
-  AdminSearchFilters,
-  AdminTableContainer,
-  AdminTableNoResults,
-} from '@/components/admin'
-import {
-  ColumnVisibilityControl,
-  ApproveButton,
-  DeleteButton,
-  EditButton,
-  ViewButton,
-  LoadingSpinner,
-  SortableHeader,
-  useConfirmDialog,
-  Badge,
-  Pagination,
-  LocalizedDate,
-  Code,
-  Select,
-  type SelectChoice,
-  type BadgeVariant,
-} from '@/components/ui'
-import storageKeys from '@/data/storageKeys'
+  canManageDeletedReports,
+  isAuthorNotifiedOfDeletion,
+} from '@/features/reports/delete/shared/report-delete.rules'
+import { FLAG_REASON_NAMES } from '@/features/reports/flag/shared/flag-reasons'
 import { FLAG_SORT_FIELDS } from '@/features/reports/flag/shared/report-flag.schemas'
 import { AdminUserFlags } from '@/features/users/flag/client/admin/AdminUserFlags'
-import { useColumnVisibility, type ColumnDefinition } from '@/hooks'
-import { useAdminTable } from '@/hooks/admin'
+import { useAdminFilters, useAdminTable, useEditedEntry, useSortSelect } from '@/hooks/admin'
+import { useRefreshReportLists } from '@/hooks/useRefreshReportLists'
 import { api } from '@/lib/api'
-import toast from '@/lib/toast'
-import { type RouterInput } from '@/types/trpc'
-import getErrorMessage from '@/utils/getErrorMessage'
 import { hasPermission, PERMISSIONS } from '@/utils/permission-system'
+import { runWithToast } from '@/utils/runWithToast'
 import { ReportReason, ReportStatus } from '@orm'
 import {
-  REPORT_TYPES,
-  type AdminReportKind,
   type AdminReportWithDetails,
   isAdminReportKind,
   toHandheldAdminReport,
   toPcAdminReport,
 } from './adminReport'
-import ReportDetailsModal from './components/ReportDetailsModal'
-import ReportStatusModal from './components/ReportStatusModal'
+import { FlagCard } from './components/FlagCard'
 
-const REPORT_COLUMNS: ColumnDefinition[] = [
-  { key: 'id', label: 'ID', defaultVisible: false },
-  { key: 'listing', label: 'Report', defaultVisible: true },
-  { key: 'reason', label: 'Reason', defaultVisible: true },
-  { key: 'status', label: 'Status', defaultVisible: true },
-  { key: 'reportedBy', label: 'Reported By', defaultVisible: true },
-  { key: 'reviewedBy', label: 'Reviewed By', defaultVisible: true },
-  { key: 'createdAt', label: 'Reported', defaultVisible: true },
-  { key: 'actions', label: 'Actions', defaultVisible: true },
+const ALL_STATUSES = 'ALL'
+const OPEN = 'OPEN'
+
+const FiltersSchema = z.object({
+  type: z.enum(['handheld', 'pc', 'users']).catch('handheld'),
+  reason: z.union([z.enum(ReportReason), z.literal('')]).catch(''),
+  status: z.union([z.enum(ReportStatus), z.enum([OPEN, ALL_STATUSES])]).catch(OPEN),
+})
+
+const REASONS: { value: ReportReason | ''; label: string }[] = [
+  { value: '', label: 'All' },
+  ...Object.values(ReportReason).map((reason) => ({
+    value: reason,
+    label: FLAG_REASON_NAMES[reason],
+  })),
 ]
 
-const REPORT_REASONS = [
-  { value: '', label: 'All Reasons' },
-  { value: ReportReason.INAPPROPRIATE_CONTENT, label: 'Inappropriate Content' },
-  { value: ReportReason.SPAM, label: 'Spam' },
-  {
-    value: ReportReason.MISLEADING_INFORMATION,
-    label: 'Misleading Information',
-  },
-  { value: ReportReason.FAKE_LISTING, label: 'Fake Report' },
-  { value: ReportReason.COPYRIGHT_VIOLATION, label: 'Copyright Violation' },
-  { value: ReportReason.OTHER, label: 'Other' },
-] as const satisfies readonly SelectChoice[]
-
-const REPORT_STATUSES = [
-  { value: '', label: 'All Statuses' },
+const STATUSES = [
+  { value: OPEN, label: 'Open' },
   { value: ReportStatus.PENDING, label: 'Pending' },
-  { value: ReportStatus.UNDER_REVIEW, label: 'Under Review' },
+  { value: ReportStatus.UNDER_REVIEW, label: 'In review' },
   { value: ReportStatus.RESOLVED, label: 'Resolved' },
   { value: ReportStatus.DISMISSED, label: 'Dismissed' },
-] as const satisfies readonly SelectChoice[]
+  { value: ALL_STATUSES, label: 'All' },
+] as const
 
-type ReportReasonFilter = (typeof REPORT_REASONS)[number]['value']
-type ReportStatusFilter = (typeof REPORT_STATUSES)[number]['value']
+const FINAL_STATUSES: readonly ReportStatus[] = [ReportStatus.RESOLVED, ReportStatus.DISMISSED]
 
-function getReasonBadgeVariant(reason: ReportReason) {
-  const reasonBadgeVariantsMap: Record<ReportReason, BadgeVariant> = {
-    [ReportReason.INAPPROPRIATE_CONTENT]: 'danger',
-    [ReportReason.SPAM]: 'warning',
-    [ReportReason.MISLEADING_INFORMATION]: 'danger',
-    [ReportReason.FAKE_LISTING]: 'danger',
-    [ReportReason.COPYRIGHT_VIOLATION]: 'danger',
-    [ReportReason.OTHER]: 'default',
-  }
-  return reasonBadgeVariantsMap[reason] ?? 'default'
-}
+const SORTS = [
+  { value: 'createdAt:desc', label: 'Newest first' },
+  { value: 'createdAt:asc', label: 'Oldest first' },
+  { value: 'status:asc', label: 'Status' },
+  { value: 'reason:asc', label: 'Reason' },
+]
 
-function getStatusBadgeVariant(status: ReportStatus) {
-  const statusBadgeVariantsMap: Record<ReportStatus, BadgeVariant> = {
-    [ReportStatus.PENDING]: 'warning',
-    [ReportStatus.UNDER_REVIEW]: 'info',
-    [ReportStatus.RESOLVED]: 'success',
-    [ReportStatus.DISMISSED]: 'default',
-  }
-
-  return statusBadgeVariantsMap[status] ?? 'default'
-}
-
-function AdminReportsClientPage() {
-  const table = useAdminTable({ sortFields: FLAG_SORT_FIELDS, defaultLimit: 20 })
-  const confirm = useConfirmDialog()
-  const userQuery = api.users.me.useQuery()
-  const utils = api.useUtils()
-  const columnVisibility = useColumnVisibility(REPORT_COLUMNS, {
-    storageKey: storageKeys.columnVisibility.adminReports,
+export default function AdminReportsClientPage() {
+  const table = useAdminTable({
+    sortFields: FLAG_SORT_FIELDS,
+    defaultLimit: 20,
+    defaultSortField: 'createdAt',
+    defaultSortDirection: 'desc',
   })
+  const { filters, setFilter } = useAdminFilters(table, FiltersSchema)
+  const isUsers = filters.type === 'users'
+  const isPc = filters.type === 'pc'
+  const viewer = api.users.me.useQuery().data
+  const canManage = hasPermission(viewer?.permissions, PERMISSIONS.MANAGE_USER_BANS)
+  const canSeeStatistics = hasPermission(viewer?.permissions, PERMISSIONS.VIEW_STATISTICS)
+  const utils = api.useUtils()
+  const refreshLists = useRefreshReportLists()
+  const confirm = useConfirmDialog()
 
-  const reportKindParam = table.additionalParams.type
-  const selectedReportKind: AdminReportKind =
-    reportKindParam && isAdminReportKind(reportKindParam) ? reportKindParam : 'handheld'
-  const [selectedReason, setSelectedReason] = useState<ReportReasonFilter>('')
-  const [selectedStatus, setSelectedStatus] = useState<ReportStatusFilter>('')
-  const [reportDetailsModalReport, setReportDetailsModalReport] =
-    useState<AdminReportWithDetails | null>(null)
-  const [reportStatusModalReport, setReportStatusModalReport] =
-    useState<AdminReportWithDetails | null>(null)
-  const [selectedUserId, setSelectedUserId] = useState<string | null>(null)
-
-  const reportQueryInput = {
+  const input = {
     search: table.debouncedSearch || undefined,
-    reason: selectedReason || undefined,
-    status: selectedStatus || undefined,
+    reason: filters.reason || undefined,
+    isOpen: filters.status === OPEN || undefined,
+    status: filters.status === OPEN || filters.status === ALL_STATUSES ? undefined : filters.status,
     sortField: table.sortField ?? undefined,
     sortDirection: table.sortDirection ?? undefined,
     page: table.page,
     limit: table.limit,
   }
-
-  const listingReportsStatsQuery = api.listingReports.stats.useQuery(undefined, {
-    enabled: selectedReportKind === 'handheld',
+  const handheldQuery = api.listingReports.get.useQuery(input, {
+    enabled: !isPc && !isUsers,
+    placeholderData: (previous) => previous,
   })
-  const pcReportsStatsQuery = api.pcListingReports.stats.useQuery(undefined, {
-    enabled: selectedReportKind === 'pc',
+  const pcQuery = api.pcListingReports.get.useQuery(input, {
+    enabled: isPc,
+    placeholderData: (previous) => previous,
   })
-  const listingReportsQuery = api.listingReports.get.useQuery(reportQueryInput, {
-    enabled: selectedReportKind === 'handheld',
-  })
-  const pcReportsQuery = api.pcListingReports.get.useQuery(reportQueryInput, {
-    enabled: selectedReportKind === 'pc',
-  })
+  const handheldStats = api.listingReports.stats.useQuery(undefined, { enabled: canSeeStatistics })
+  const pcStats = api.pcListingReports.stats.useQuery(undefined, { enabled: canSeeStatistics })
+  const query = isPc ? pcQuery : handheldQuery
+  const userStats = api.userFlags.countOpen.useQuery(undefined, { enabled: canSeeStatistics })
+  const stats = isPc ? pcStats.data : handheldStats.data
+  const flags: AdminReportWithDetails[] | undefined = isPc
+    ? pcQuery.data?.reports.map(toPcAdminReport)
+    : handheldQuery.data?.reports.map(toHandheldAdminReport)
 
-  const activeStatsQuery =
-    selectedReportKind === 'handheld' ? listingReportsStatsQuery : pcReportsStatsQuery
-  const activeReportsQuery =
-    selectedReportKind === 'handheld' ? listingReportsQuery : pcReportsQuery
-
-  const reports: AdminReportWithDetails[] =
-    selectedReportKind === 'handheld'
-      ? (listingReportsQuery.data?.reports.map(toHandheldAdminReport) ?? [])
-      : (pcReportsQuery.data?.reports.map(toPcAdminReport) ?? [])
-  const pagination = activeReportsQuery.data?.pagination
-
-  const invalidateReports = () => {
-    utils.listingReports.get.invalidate().catch(console.error)
-    utils.listingReports.stats.invalidate().catch(console.error)
-    utils.pcListingReports.get.invalidate().catch(console.error)
-    utils.pcListingReports.stats.invalidate().catch(console.error)
-  }
-
-  const deleteListingReport = api.listingReports.delete.useMutation({
-    onSuccess: () => {
-      toast.success('Report deleted successfully!')
-      invalidateReports()
-    },
-    onError: (err) => {
-      toast.error(`Failed to delete report: ${getErrorMessage(err)}`)
-    },
-  })
-
-  const deletePcListingReport = api.pcListingReports.delete.useMutation({
-    onSuccess: () => {
-      toast.success('Report deleted successfully!')
-      invalidateReports()
-    },
-    onError: (err) => {
-      toast.error(`Failed to delete report: ${getErrorMessage(err)}`)
-    },
-  })
-
-  const updateListingStatus = api.listingReports.updateStatus.useMutation({
-    onSuccess: () => {
-      toast.success('Report status updated successfully!')
-      invalidateReports()
-    },
-    onError: (err) => {
-      toast.error(`Failed to update report status: ${getErrorMessage(err)}`)
-    },
-  })
-
-  const updatePcListingStatus = api.pcListingReports.updateStatus.useMutation({
-    onSuccess: () => {
-      toast.success('Report status updated successfully!')
-      invalidateReports()
-    },
-    onError: (err) => {
-      toast.error(`Failed to update report status: ${getErrorMessage(err)}`)
-    },
-  })
-
-  const handleViewDetails = (report: AdminReportWithDetails) => {
-    setReportDetailsModalReport(report)
-  }
-
-  const handleUpdateStatus = (report: AdminReportWithDetails) => {
-    setReportStatusModalReport(report)
-  }
-
-  const handleDelete = async (report: AdminReportWithDetails) => {
-    const confirmed = await confirm({
-      title: 'Delete Report',
-      description: `Are you sure you want to delete this report? This action cannot be undone.`,
-    })
-
-    if (!confirmed) return
-
-    if (report.kind === 'handheld') {
-      deleteListingReport.mutate({
-        id: report.id,
-      } satisfies RouterInput['listingReports']['delete'])
-      return
-    }
-
-    deletePcListingReport.mutate({
-      id: report.id,
-    } satisfies RouterInput['pcListingReports']['delete'])
-  }
-
-  const handleMarkResolved = async (report: AdminReportWithDetails) => {
-    const confirmed = await confirm({
-      title: 'Mark as Resolved',
-      description: 'Are you sure you want to mark this report as resolved?',
-      confirmText: 'Mark Resolved',
-    })
-
-    if (!confirmed) return
-
-    if (report.kind === 'handheld') {
-      updateListingStatus.mutate({
-        id: report.id,
-        status: ReportStatus.RESOLVED,
-        reviewNotes: 'Marked as resolved',
-      } satisfies RouterInput['listingReports']['updateStatus'])
-      return
-    }
-
-    updatePcListingStatus.mutate({
-      id: report.id,
-      status: ReportStatus.RESOLVED,
-      reviewNotes: 'Marked as resolved',
-    } satisfies RouterInput['pcListingReports']['updateStatus'])
-  }
-
-  const statsData = activeStatsQuery.data
-    ? [
-        {
-          label: 'Total Reports',
-          value: activeStatsQuery.data.total,
-          color: 'blue' as const,
-        },
-        {
-          label: 'Pending',
-          value: activeStatsQuery.data.pending,
-          color: 'yellow' as const,
-        },
-        {
-          label: 'Under Review',
-          value: activeStatsQuery.data.underReview,
-          color: 'blue' as const,
-        },
-        {
-          label: 'Resolved',
-          value: activeStatsQuery.data.resolved,
-          color: 'green' as const,
-        },
-        {
-          label: 'Dismissed',
-          value: activeStatsQuery.data.dismissed,
-          color: 'gray' as const,
-        },
-      ]
-    : []
-
-  const isDeletePending = deleteListingReport.isPending || deletePcListingReport.isPending
-  const isUpdateStatusPending = updateListingStatus.isPending || updatePcListingStatus.isPending
-
-  const showingUsers = selectedReportKind === 'users'
-  if (!showingUsers && activeReportsQuery.isPending) return <LoadingSpinner />
-
-  const filters = (
-    <AdminSearchFilters
-      table={table}
-      searchPlaceholder={
-        showingUsers
-          ? 'Search by user or reporter name'
-          : 'Search by compatibility report, user, or description'
-      }
-      onClear={() => {
-        setSelectedReason('')
-        setSelectedStatus('')
-      }}
-    >
-      <div className="flex flex-wrap gap-2">
-        <Select
-          label="Report type"
-          hideLabel
-          options={REPORT_TYPES}
-          value={selectedReportKind}
-          onChange={(value) => table.setAdditionalParam('type', value)}
-          className="w-full sm:w-52"
-        />
-        {!showingUsers && (
-          <Select
-            label="Reason"
-            hideLabel
-            options={REPORT_REASONS}
-            value={selectedReason}
-            onChange={setSelectedReason}
-            className="w-full sm:w-56"
-          />
-        )}
-        <Select
-          label="Status"
-          hideLabel
-          options={REPORT_STATUSES}
-          value={selectedStatus}
-          onChange={(status) => {
-            setSelectedStatus(status)
-            table.setPage(1)
-          }}
-          className="w-full sm:w-44"
-        />
-      </div>
-    </AdminSearchFilters>
+  const sortSelect = useSortSelect(table, FLAG_SORT_FIELDS)
+  const openEntry = useEditedEntry(flags)
+  const { current } = openEntry
+  const updateHandheld = api.listingReports.updateStatus.useMutation()
+  const updatePc = api.pcListingReports.updateStatus.useMutation()
+  const deleteHandheld = api.listingReports.delete.useMutation()
+  const deletePc = api.pcListingReports.delete.useMutation()
+  const deletion = useReportDeletion(isPc ? 'pc' : 'handheld')
+  const [flagWithDeletedReport, setFlagWithDeletedReport] = useState<AdminReportWithDetails | null>(
+    null,
   )
-  if (showingUsers) {
-    return (
-      <AdminPageLayout title="User flags" description="Review flags on user profiles.">
-        {filters}
-        <AdminUserFlags
-          query={{
-            search: reportQueryInput.search,
-            status: reportQueryInput.status,
-            page: table.page,
-            limit: table.limit,
-          }}
-          onPageChange={table.setPage}
-          canManage={hasPermission(userQuery.data?.permissions, PERMISSIONS.MANAGE_USER_BANS)}
-        />
-      </AdminPageLayout>
-    )
+
+  function refresh() {
+    const router = isPc ? utils.pcListingReports : utils.listingReports
+    return Promise.all([router.invalidate(), refreshLists()])
+  }
+
+  async function save(
+    flag: AdminReportWithDetails,
+    status: ReportStatus,
+    reviewNotes: string | undefined,
+  ) {
+    const mutation = flag.kind === 'pc' ? updatePc : updateHandheld
+    const succeeded = await runWithToast(async () => {
+      await mutation.mutateAsync({ id: flag.id, status, reviewNotes })
+      return 'Flag saved.'
+    }, 'Failed to save the flag')
+    if (succeeded) openEntry.forgetChanges()
+    if (succeeded && filters.status === OPEN && FINAL_STATUSES.includes(status)) {
+      openEntry.openNextAfter(flag.id)
+    }
+    await refresh()
+  }
+
+  async function remove(flag: AdminReportWithDetails) {
+    const confirmed = await confirm({
+      title: 'Delete this flag?',
+      description: 'The report stays. The flag and its review note are deleted.',
+      confirmText: 'Delete flag',
+      cancelText: 'Keep flag',
+      confirmVariant: 'danger',
+    })
+    if (!confirmed) return
+    const mutation = flag.kind === 'pc' ? deletePc : deleteHandheld
+    const succeeded = await runWithToast(async () => {
+      await mutation.mutateAsync({ id: flag.id })
+      return 'Flag deleted.'
+    }, 'Failed to delete the flag')
+    if (succeeded) openEntry.openNextAfter(flag.id)
+    await refresh()
+  }
+
+  async function changeType(type: string) {
+    if (isAdminReportKind(type) && (await openEntry.leave())) setFilter('type', type)
+  }
+
+  function withPending(label: string, pending: number | undefined) {
+    return pending === undefined ? label : `${label} ${pending.toLocaleString('en')}`
   }
 
   return (
-    <AdminPageLayout
-      title="Report Management"
-      description="Review flags on compatibility reports and user profiles."
-      headerActions={
-        <ColumnVisibilityControl columns={REPORT_COLUMNS} columnVisibility={columnVisibility} />
+    <AdminPage
+      title={isUsers ? 'User flags' : 'Flagged reports'}
+      isHeaderHiddenOnPhone={openEntry.openId !== null}
+      facts={
+        !isUsers && canSeeStatistics
+          ? [
+              { value: stats?.pending, label: 'pending' },
+              { value: stats?.underReview, label: 'in review' },
+              { value: stats?.resolved, label: 'resolved' },
+              { value: stats?.dismissed, label: 'dismissed' },
+            ]
+          : undefined
+      }
+      actions={
+        <SegmentedControl
+          label="Type"
+          options={[
+            { value: 'handheld', label: withPending('Handheld', handheldStats.data?.pending) },
+            { value: 'pc', label: withPending('PC', pcStats.data?.pending) },
+            { value: 'users', label: withPending('Users', userStats.data) },
+          ]}
+          value={filters.type}
+          onChange={(type) => void changeType(type)}
+        />
       }
     >
-      <AdminStatsDisplay stats={statsData} isLoading={activeStatsQuery.isPending} />
-
-      {filters}
-
-      <AdminTableContainer>
-        {reports.length === 0 ? (
-          <AdminTableNoResults
-            hasQuery={!!table.search || !!selectedReason || !!selectedStatus}
-            queryTitle="No reports found matching your criteria."
-            title="No reports found."
+      {isUsers ? (
+        <>
+          <AdminToolbar
+            search={{
+              value: table.search,
+              onChange: table.setSearch,
+              label: 'Search by user or reporter name',
+            }}
+          >
+            <FilterSelect
+              label="Status"
+              options={STATUSES.filter((option) => option.value !== OPEN)}
+              value={filters.status === OPEN ? ALL_STATUSES : filters.status}
+              onChange={(status) => setFilter('status', status)}
+            />
+          </AdminToolbar>
+          <AdminUserFlags
+            query={{
+              search: input.search,
+              status: input.status,
+              page: table.page,
+              limit: table.limit,
+            }}
+            canManage={canManage}
+            onPageChange={table.setPage}
           />
-        ) : (
-          <div className="overflow-x-auto">
-            <table className="min-w-full">
-              <thead className="bg-gray-50 dark:bg-gray-700">
-                <tr>
-                  {columnVisibility.isColumnVisible('id') && (
-                    <th className="px-6 py-3 text-left text-xs font-medium text-gray-500 dark:text-gray-400 uppercase tracking-wider">
-                      ID
-                    </th>
-                  )}
-                  {columnVisibility.isColumnVisible('listing') && (
-                    <th className="px-6 py-3 text-left text-xs font-medium text-gray-500 dark:text-gray-400 uppercase tracking-wider">
-                      Report
-                    </th>
-                  )}
-                  {columnVisibility.isColumnVisible('reason') && (
-                    <SortableHeader
-                      label="Reason"
-                      field="reason"
-                      currentSortField={table.sortField}
-                      currentSortDirection={table.sortDirection}
-                      onSort={table.handleSort}
-                      className="px-6 py-3 text-left"
-                    />
-                  )}
-                  {columnVisibility.isColumnVisible('status') && (
-                    <SortableHeader
-                      label="Status"
-                      field="status"
-                      currentSortField={table.sortField}
-                      currentSortDirection={table.sortDirection}
-                      onSort={table.handleSort}
-                      className="px-6 py-3 text-left"
-                    />
-                  )}
-                  {columnVisibility.isColumnVisible('reportedBy') && (
-                    <th className="px-6 py-3 text-left text-xs font-medium text-gray-500 dark:text-gray-400 uppercase tracking-wider">
-                      Reported By
-                    </th>
-                  )}
-                  {columnVisibility.isColumnVisible('reviewedBy') && (
-                    <th className="px-6 py-3 text-left text-xs font-medium text-gray-500 dark:text-gray-400 uppercase tracking-wider">
-                      Reviewed By
-                    </th>
-                  )}
-                  {columnVisibility.isColumnVisible('createdAt') && (
-                    <SortableHeader
-                      label="Reported"
-                      field="createdAt"
-                      currentSortField={table.sortField}
-                      currentSortDirection={table.sortDirection}
-                      onSort={table.handleSort}
-                      className="px-6 py-3 text-left"
-                    />
-                  )}
-                  {columnVisibility.isColumnVisible('actions') && (
-                    <th className="px-6 py-3 text-right text-xs font-medium text-gray-500 dark:text-gray-400 uppercase tracking-wider">
-                      Actions
-                    </th>
-                  )}
-                </tr>
-              </thead>
-              <tbody className="bg-white dark:bg-gray-800 divide-y divide-gray-200 dark:divide-gray-700">
-                {reports.map((report) => (
-                  <tr
-                    key={report.id}
-                    className="hover:bg-gray-50 dark:hover:bg-gray-700/30 transition-colors"
-                  >
-                    {columnVisibility.isColumnVisible('id') && (
-                      <td className="px-6 py-4 whitespace-nowrap text-sm text-gray-500 dark:text-gray-400">
-                        <Code label={report.id} maxLength={8} />
-                      </td>
-                    )}
-                    {columnVisibility.isColumnVisible('listing') && (
-                      <td className="px-6 py-4 text-sm">
-                        <Link
-                          href={report.compatibilityReport.href}
-                          className="font-medium text-gray-900 dark:text-white hover:text-blue-600 dark:hover:text-blue-400 transition-colors duration-200"
-                        >
-                          {report.compatibilityReport.gameTitle}
-                        </Link>
-                        <div className="text-gray-500 dark:text-gray-400 text-xs">
-                          {report.compatibilityReport.hardwareLabel} •{' '}
-                          {report.compatibilityReport.emulatorName}
-                        </div>
-                        <div className="text-gray-500 dark:text-gray-400 text-xs">
-                          {report.compatibilityReport.reportLabel} by{' '}
-                          {report.compatibilityReport.author
-                            ? report.compatibilityReport.author.name || 'Unknown'
-                            : 'Anonymous'}
-                        </div>
-                      </td>
-                    )}
-                    {columnVisibility.isColumnVisible('reason') && (
-                      <td className="px-6 py-4 whitespace-nowrap text-sm">
-                        <Badge variant={getReasonBadgeVariant(report.reason)}>
-                          {report.reason.replace(/_/g, ' ')}
-                        </Badge>
-                      </td>
-                    )}
-                    {columnVisibility.isColumnVisible('status') && (
-                      <td className="px-6 py-4 whitespace-nowrap text-sm">
-                        <Badge variant={getStatusBadgeVariant(report.status)}>
-                          {report.status.replace(/_/g, ' ')}
-                        </Badge>
-                      </td>
-                    )}
-                    {columnVisibility.isColumnVisible('reportedBy') && (
-                      <td className="px-6 py-4 text-sm">
-                        <button
-                          type="button"
-                          onClick={() => setSelectedUserId(report.reportedBy.id)}
-                          className="block text-left font-medium text-gray-900 dark:text-white hover:text-blue-600 dark:hover:text-blue-400 transition-colors duration-200"
-                        >
-                          {report.reportedBy.name || 'Unknown'}
-                          <span className="block text-xs font-normal text-gray-500 dark:text-gray-400">
-                            {report.reportedBy.email}
-                          </span>
-                        </button>
-                      </td>
-                    )}
-                    {columnVisibility.isColumnVisible('reviewedBy') && (
-                      <td className="px-6 py-4 text-sm text-gray-500 dark:text-gray-400">
-                        {report.reviewedBy?.name || '-'}
-                      </td>
-                    )}
-                    {columnVisibility.isColumnVisible('createdAt') && (
-                      <td className="px-6 py-4 whitespace-nowrap text-sm text-gray-500 dark:text-gray-400">
-                        <LocalizedDate date={report.createdAt} format="date" />
-                      </td>
-                    )}
-                    {columnVisibility.isColumnVisible('actions') && (
-                      <td className="px-6 py-4 text-right">
-                        <div className="flex items-center justify-end gap-2">
-                          <ViewButton
-                            onClick={() => handleViewDetails(report)}
-                            title="View Report Details"
-                          />
-                          {hasPermission(
-                            userQuery.data?.permissions,
-                            PERMISSIONS.MANAGE_USER_BANS,
-                          ) &&
-                            report.status !== ReportStatus.RESOLVED &&
-                            report.status !== ReportStatus.DISMISSED && (
-                              <ApproveButton
-                                onClick={() => handleMarkResolved(report)}
-                                title="Mark as Resolved"
-                                isLoading={isUpdateStatusPending}
-                                disabled={isUpdateStatusPending}
-                              />
-                            )}
-                          {hasPermission(
-                            userQuery.data?.permissions,
-                            PERMISSIONS.MANAGE_USER_BANS,
-                          ) && (
-                            <EditButton
-                              onClick={() => handleUpdateStatus(report)}
-                              title="Update Status"
-                            />
-                          )}
-                          {hasPermission(
-                            userQuery.data?.permissions,
-                            PERMISSIONS.MANAGE_USER_BANS,
-                          ) && (
-                            <DeleteButton
-                              onClick={() => handleDelete(report)}
-                              title="Delete Report"
-                              isLoading={isDeletePending}
-                              disabled={isDeletePending}
-                            />
-                          )}
-                        </div>
-                      </td>
-                    )}
-                  </tr>
-                ))}
-              </tbody>
-            </table>
-          </div>
-        )}
-      </AdminTableContainer>
-
-      {pagination && pagination.pages > 1 && (
-        <Pagination
-          page={table.page}
-          totalPages={pagination.pages}
-          totalItems={pagination.total}
-          itemsPerPage={pagination.limit}
-          onPageChange={(newPage) => table.setPage(newPage)}
+        </>
+      ) : (
+        <SplitList
+          label={`Flagged ${REPORT_KINDS[isPc ? 'pc' : 'handheld'].label}s`}
+          backLabel="Flagged reports"
+          entries={flags}
+          query={query}
+          pagination={query.data?.pagination}
+          onPageChange={table.setPage}
+          openEntry={openEntry}
+          empty={
+            table.debouncedSearch || filters.reason || filters.status !== OPEN
+              ? { title: 'No flags found', detail: 'Try another search or filter.' }
+              : { title: 'No open flags', detail: 'Reports that users flag appear here.' }
+          }
+          toolbar={
+            <AdminToolbar
+              search={{ value: table.search, onChange: table.setSearch, label: 'Search flags' }}
+            >
+              <FilterSelect
+                label="Status"
+                options={STATUSES}
+                value={filters.status}
+                onChange={(status) => setFilter('status', status)}
+              />
+              <FilterSelect
+                label="Reason"
+                options={REASONS}
+                value={filters.reason}
+                onChange={(reason) => setFilter('reason', reason)}
+              />
+              <FilterSelect label="Sort" options={SORTS} {...sortSelect} />
+            </AdminToolbar>
+          }
+          renderRow={(flag) => ({
+            title: flag.compatibilityReport.game.title,
+            detail: `${FLAG_REASON_NAMES[flag.reason]}, by ${flag.reportedBy.name ?? 'an unnamed user'}`,
+            trailing: <StatusBadge status={flag.status} />,
+          })}
+          detail={
+            current && (
+              <FlagCard
+                key={`${current.id}:${current.status}:${current.reviewNotes}`}
+                flag={current}
+                canManage={canManage}
+                isSaving={updateHandheld.isPending || updatePc.isPending}
+                onChange={openEntry.setHasChanges}
+                onSave={(status, notes) => void save(current, status, notes)}
+                onDelete={() => void remove(current)}
+                onDeleteReport={
+                  canManageDeletedReports(viewer?.permissions)
+                    ? () => setFlagWithDeletedReport(current)
+                    : undefined
+                }
+              />
+            )
+          }
         />
       )}
-
-      <ReportDetailsModal
-        report={reportDetailsModalReport ?? undefined}
-        isOpen={reportDetailsModalReport !== null}
-        onClose={() => setReportDetailsModalReport(null)}
-      />
-
-      <ReportStatusModal
-        report={reportStatusModalReport ?? undefined}
-        isOpen={reportStatusModalReport !== null}
-        onClose={() => setReportStatusModalReport(null)}
-        onSuccess={() => {
-          setReportStatusModalReport(null)
-          invalidateReports()
-        }}
-      />
-
-      <UserDetailsModal
-        userId={selectedUserId}
-        isOpen={!!selectedUserId}
-        onClose={() => setSelectedUserId(null)}
-      />
-    </AdminPageLayout>
+      {flagWithDeletedReport && (
+        <DeleteReportDialog
+          report={{
+            game: { title: flagWithDeletedReport.compatibilityReport.game.title },
+            emulator: { name: flagWithDeletedReport.compatibilityReport.emulatorName },
+            author: flagWithDeletedReport.compatibilityReport.author,
+          }}
+          isAuthorNotified={isAuthorNotifiedOfDeletion(
+            flagWithDeletedReport.compatibilityReport.author?.id,
+            viewer?.id,
+          )}
+          isDeleting={deletion.isDeleting}
+          onClose={() => setFlagWithDeletedReport(null)}
+          onDelete={async (details) => {
+            const isDeleted = await deletion.remove(
+              { id: flagWithDeletedReport.compatibilityReport.id, ...details },
+              { canUndo: true },
+            )
+            if (!isDeleted) return
+            setFlagWithDeletedReport(null)
+            await refresh()
+          }}
+        />
+      )}
+    </AdminPage>
   )
 }
-
-export default AdminReportsClientPage

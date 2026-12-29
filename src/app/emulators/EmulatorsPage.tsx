@@ -1,303 +1,121 @@
 'use client'
 
-import { Search, Monitor, ArrowLeft } from 'lucide-react'
-import { useRouter, useSearchParams } from 'next/navigation'
-import { useState, useMemo, type ChangeEvent } from 'react'
-import { isEmpty } from 'remeda'
-import { EmulatorIcon } from '@/components/icons'
-import {
-  Badge,
-  Button,
-  Input,
-  LoadingSpinner,
-  ColumnVisibilityControl,
-  SortableHeader,
-  Pagination,
-  ViewButton,
-} from '@/components/ui'
-import storageKeys from '@/data/storageKeys'
-import { useColumnVisibility, type ColumnDefinition } from '@/hooks'
+import { keepPreviousData } from '@tanstack/react-query'
+import { CatalogHeader } from '@/components/catalog/CatalogHeader'
+import { ResultsFromControl } from '@/components/catalog/ResultsFromControl'
+import { useResultsFrom } from '@/components/catalog/useResultsFrom'
+import { EmptyState, LoadError, SegmentedControl } from '@/components/ui'
+import { getPageLoadTime, useFirstPage } from '@/hooks/useFirstPage'
+import { useUrlParams } from '@/hooks/useUrlParams'
+import { useUrlSearch } from '@/hooks/useUrlSearch'
 import { api } from '@/lib/api'
-import { type EmulatorSortField } from '@/schemas/emulator'
-import { type RouterOutput } from '@/types/trpc'
-import { reportCount } from '@/utils/report-count'
-import { Prisma } from '@orm'
-import EmulatorReportLinks from './components/EmulatorReportLinks'
-import EmulatorViewModal from './components/EmulatorViewModal'
-import type { SortDirection } from '@/types/api'
+import { type FirstEmulatorsPage } from '@/types/first-pages'
+import { formatCountLabel } from '@/utils/text'
+import { setUrlParam } from '@/utils/url-params'
+import { EmulatorGrid } from './components/EmulatorGrid'
+import { EmulatorsSkeleton } from './components/EmulatorsSkeleton'
+import { SystemRankings } from './components/SystemRankings'
+import { rankPerSystem } from './emulator-ranking'
+import { searchEmulators } from './search-emulators'
 
-type EmulatorData = RouterOutput['emulators']['get']['emulators'][number]
+const VIEW_PARAM = 'view'
+const VIEWS = [
+  { value: 'systems', label: 'By system' },
+  { value: 'az', label: 'A to Z' },
+] as const
 
-const EMULATORS_COLUMNS: ColumnDefinition[] = [
-  { key: 'name', label: 'Emulator', defaultVisible: true },
-  { key: 'systems', label: 'Systems', defaultVisible: true },
-  { key: 'listings', label: 'Reports', defaultVisible: true },
-  { key: 'actions', label: 'Actions', defaultVisible: true },
-]
+interface Props {
+  firstPage: Promise<FirstEmulatorsPage | null>
+}
 
-export function EmulatorsPage() {
-  const router = useRouter()
-  const searchParams = useSearchParams()
-  const [search, setSearch] = useState('')
-  const [page, setPage] = useState(1)
-  const [sortField, setSortField] = useState<EmulatorSortField>('name')
-  const [sortDirection, setSortDirection] = useState<SortDirection>(Prisma.SortOrder.asc)
+export function EmulatorsPage(props: Props) {
+  const first = useFirstPage(props.firstPage)
+  const urlParams = useUrlParams()
+  const [search, setSearch, searched] = useUrlSearch(urlParams, 0)
+  const resultsFrom = useResultsFrom(urlParams)
+  const { ownDevice } = resultsFrom
+  const { keepsServerRows } = resultsFrom.myDevices
+  const isDevicePending = !first.shownPage && !keepsServerRows
 
-  const columnVisibility = useColumnVisibility(EMULATORS_COLUMNS, {
-    storageKey: storageKeys.columnVisibility.emulators,
+  const input = ownDevice ? { deviceId: ownDevice.id } : {}
+  const sentData = keepsServerRows && first.answers(input) ? first.page?.data : undefined
+  const listQuery = api.hardwareResults.emulators.useQuery(input, {
+    enabled: !resultsFrom.isPending,
+    placeholderData: keepPreviousData,
+    initialData: sentData,
+    initialDataUpdatedAt: getPageLoadTime,
   })
+  const list = listQuery.data ?? sentData ?? first.shownPage?.data
+  // The rows of the last answer say nothing about a device that was just chosen.
+  const device = listQuery.isPlaceholderData ? null : resultsFrom.device
+  const view = urlParams.params.get(VIEW_PARAM) === 'az' ? 'az' : 'systems'
 
-  const emulatorsQuery = api.emulators.get.useQuery({
-    search: isEmpty(search) ? undefined : search,
-    sortField: sortField,
-    sortDirection: sortDirection,
-    page: page,
-    limit: 20,
-  })
+  if (!list && !listQuery.isError) return <EmulatorsSkeleton />
 
-  const emulators = useMemo(
-    () => emulatorsQuery.data?.emulators ?? [],
-    [emulatorsQuery.data?.emulators],
-  )
-  const pagination = emulatorsQuery.data?.pagination
-
-  const emulatorIdFromUrl = searchParams.get('emulatorId')
-  const modalOpen = !!emulatorIdFromUrl
-
-  const emulatorInCurrentPage = useMemo(
-    () => emulators.find((e) => e.id === emulatorIdFromUrl),
-    [emulators, emulatorIdFromUrl],
-  )
-
-  const singleEmulatorQuery = api.emulators.byId.useQuery(
-    { id: emulatorIdFromUrl ?? '' },
-    {
-      enabled: !!emulatorIdFromUrl && !emulatorInCurrentPage,
-    },
-  )
-
-  const availableEmulator =
-    emulatorInCurrentPage ??
-    (singleEmulatorQuery.data?.id === emulatorIdFromUrl ? (singleEmulatorQuery.data ?? null) : null)
-
-  const [lastSelectedEmulator, setLastSelectedEmulator] = useState<typeof availableEmulator>(null)
-  if (availableEmulator && availableEmulator.id !== lastSelectedEmulator?.id)
-    setLastSelectedEmulator(availableEmulator)
-  const selectedEmulator =
-    availableEmulator ??
-    (!singleEmulatorQuery.isError && lastSelectedEmulator?.id === emulatorIdFromUrl
-      ? lastSelectedEmulator
-      : null)
-
-  const openModal = (emulator: EmulatorData) => {
-    const params = new URLSearchParams(searchParams.toString())
-    params.set('emulatorId', emulator.id)
-    router.replace(`/emulators?${params.toString()}`)
+  function showView(next: (typeof VIEWS)[number]['value']) {
+    urlParams.changeParams((params) => {
+      setUrlParam(params, VIEW_PARAM, next === 'az' ? next : null)
+      params.delete('search')
+    })
   }
 
-  const closeModal = () => {
-    const params = new URLSearchParams(searchParams.toString())
-    params.delete('emulatorId')
-    const query = params.toString()
-    router.replace(`/emulators${query ? `?${query}` : ''}`)
-  }
-
-  const handleSort = (field: EmulatorSortField) => {
-    if (sortField === field) {
-      setSortDirection(
-        sortDirection === Prisma.SortOrder.asc ? Prisma.SortOrder.desc : Prisma.SortOrder.asc,
-      )
-    } else {
-      setSortField(field)
-      setSortDirection(Prisma.SortOrder.asc)
-    }
-    setPage(1)
-  }
-
-  const handleSearchChange = (ev: ChangeEvent<HTMLInputElement>) => {
-    setSearch(ev.target.value)
-    setPage(1)
-  }
+  const systems = list?.systems.filter((system) => system.reportCount > 0) ?? []
+  const found = list && searched ? searchEmulators(list, searched) : null
 
   return (
-    <div className="container mx-auto px-2 sm:px-4 pt-4">
-      <div className="mb-4 md:mb-6">
-        <Button variant="outline" size="sm" icon={ArrowLeft} onClick={() => router.back()}>
-          Back
-        </Button>
-      </div>
-      <div className="text-center mb-12">
-        <h1 className="text-4xl md:text-5xl font-bold text-gray-900 dark:text-white mb-4">
-          Browse Emulators
-        </h1>
-        <p className="text-xl text-gray-600 dark:text-gray-300 max-w-2xl mx-auto">
-          Discover emulators and their compatibility reports
-        </p>
-      </div>
-
-      <div className="flex flex-col sm:flex-row gap-4 mb-6">
-        <Input
-          type="search"
-          aria-label="Search emulators"
-          placeholder="Search emulators..."
-          value={search}
-          onChange={handleSearchChange}
-          leftIcon={<Search className="size-5" />}
-          className="flex-1"
+    <div className="page-width pt-5 pb-16 desk:pt-7">
+      <CatalogHeader
+        title="Emulators"
+        detail={
+          list &&
+          `${formatCountLabel('emulator', list.emulators.length)} for ${formatCountLabel('system', list.systems.length)}`
+        }
+        searchLabel="Search emulators or systems"
+        search={search}
+        onSearch={setSearch}
+      />
+      {list ? (
+        <>
+          <div className="mt-4 mb-4.5 flex flex-wrap items-center gap-3 desk:mt-6 desk:mb-7">
+            <SegmentedControl
+              label="Order"
+              options={VIEWS}
+              value={view}
+              onChange={showView}
+              className="max-desk:flex-[1_1_18rem] desk:mr-auto"
+            />
+            {view === 'systems' && !searched && (
+              <ResultsFromControl
+                results={resultsFrom}
+                isPending={isDevicePending}
+                className="max-desk:flex-[1_1_18rem]"
+              />
+            )}
+          </div>
+          {found?.length === 0 ? (
+            <EmptyState
+              title={`No emulator found for “${searched}”`}
+              detail="Search for the name of an emulator or a system."
+            />
+          ) : found || view === 'az' ? (
+            <EmulatorGrid systems={list.systems} emulators={found ?? list.emulators} />
+          ) : systems.length === 0 ? (
+            <EmptyState title="No emulator has reports yet" />
+          ) : (
+            <SystemRankings
+              rankings={rankPerSystem(list, device !== null)}
+              deviceName={device?.name ?? null}
+            />
+          )}
+        </>
+      ) : (
+        <LoadError
+          title="The emulators could not be loaded"
+          error={listQuery.error}
+          onRetry={() => listQuery.refetch()}
+          isRetrying={listQuery.isRefetching}
         />
-        <div className="flex gap-2">
-          <ColumnVisibilityControl
-            columns={EMULATORS_COLUMNS}
-            columnVisibility={columnVisibility}
-          />
-          <Button
-            variant="outline"
-            onClick={() => {
-              setSearch('')
-              setPage(1)
-            }}
-          >
-            Clear
-          </Button>
-        </div>
-      </div>
-
-      <div className="bg-white dark:bg-gray-800 rounded-2xl shadow-xl overflow-hidden border border-gray-200 dark:border-gray-700">
-        {emulatorsQuery.isPending ? (
-          <div className="flex justify-center items-center py-16">
-            <LoadingSpinner text="Loading emulators..." />
-          </div>
-        ) : (
-          <div className="overflow-x-auto">
-            <table className="min-w-full divide-y divide-gray-200 dark:divide-gray-700">
-              <thead className="bg-gray-50 dark:bg-gray-700/50">
-                <tr>
-                  {columnVisibility.isColumnVisible('name') && (
-                    <SortableHeader
-                      label="Emulator"
-                      field="name"
-                      currentSortField={sortField}
-                      currentSortDirection={sortDirection}
-                      onSort={handleSort}
-                      className="px-6 py-3 text-left"
-                    />
-                  )}
-                  {columnVisibility.isColumnVisible('systems') && (
-                    <th className="px-6 py-3 text-left text-xs font-medium text-gray-500 dark:text-gray-300 uppercase tracking-wider">
-                      Systems
-                    </th>
-                  )}
-                  {columnVisibility.isColumnVisible('listings') && (
-                    <SortableHeader
-                      label="Reports"
-                      field="listingCount"
-                      currentSortField={sortField}
-                      currentSortDirection={sortDirection}
-                      onSort={handleSort}
-                      className="px-6 py-3 text-left"
-                    />
-                  )}
-                  {columnVisibility.isColumnVisible('actions') && (
-                    <th className="px-6 py-3 text-left text-xs font-medium text-gray-500 dark:text-gray-300 uppercase tracking-wider">
-                      Actions
-                    </th>
-                  )}
-                </tr>
-              </thead>
-              <tbody className="bg-white dark:bg-gray-800 divide-y divide-gray-200 dark:divide-gray-700">
-                {emulators.map((emulator) => (
-                  <tr
-                    key={emulator.id}
-                    className="hover:bg-gray-50 dark:hover:bg-gray-700/30 transition-colors cursor-pointer"
-                    onClick={() => openModal(emulator)}
-                  >
-                    {columnVisibility.isColumnVisible('name') && (
-                      <td className="px-6 py-4 whitespace-nowrap">
-                        <div className="flex items-center gap-3">
-                          <EmulatorIcon
-                            logo={emulator.logo}
-                            name={emulator.name}
-                            showLogo={true}
-                            size="md"
-                          />
-                          <button
-                            type="button"
-                            className="text-left text-sm font-medium text-gray-900 dark:text-white"
-                            onClick={(ev) => {
-                              ev.stopPropagation()
-                              openModal(emulator)
-                            }}
-                          >
-                            {emulator.name}
-                          </button>
-                        </div>
-                      </td>
-                    )}
-                    {columnVisibility.isColumnVisible('systems') && (
-                      <td className="px-6 py-4 whitespace-nowrap text-sm text-gray-900 dark:text-white">
-                        <Badge>{emulator._count?.systems ?? 0}</Badge>
-                      </td>
-                    )}
-                    {columnVisibility.isColumnVisible('listings') && (
-                      <td className="px-6 py-4 whitespace-nowrap text-sm text-gray-900 dark:text-white">
-                        <div className="flex items-center gap-2">
-                          <Badge>{reportCount(emulator._count)}</Badge>
-                          <EmulatorReportLinks
-                            emulator={emulator}
-                            className="text-blue-600 dark:text-blue-400 hover:text-blue-700 dark:hover:text-blue-300 text-xs"
-                          />
-                        </div>
-                      </td>
-                    )}
-                    {columnVisibility.isColumnVisible('actions') && (
-                      <td className="px-6 py-4 whitespace-nowrap text-sm text-gray-900 dark:text-white">
-                        <ViewButton
-                          onClick={(ev) => {
-                            ev.stopPropagation()
-                            openModal(emulator)
-                          }}
-                          title="View Emulator Details"
-                        />
-                      </td>
-                    )}
-                  </tr>
-                ))}
-
-                {!emulatorsQuery.isPending && emulators.length === 0 && (
-                  <tr>
-                    <td
-                      colSpan={3}
-                      className="px-6 py-12 text-center text-gray-500 dark:text-gray-400"
-                    >
-                      <Monitor className="mx-auto h-12 w-12 text-gray-400 mb-4" />
-                      <p className="text-lg">
-                        {search
-                          ? 'No emulators found matching your search.'
-                          : 'No emulators available.'}
-                      </p>
-                    </td>
-                  </tr>
-                )}
-              </tbody>
-            </table>
-          </div>
-        )}
-      </div>
-
-      {pagination && pagination.pages > 1 && (
-        <div className="mt-6">
-          <Pagination
-            showLabel
-            totalItems={pagination.total}
-            itemsPerPage={pagination.limit}
-            page={pagination.page}
-            totalPages={pagination.pages}
-            onPageChange={setPage}
-          />
-        </div>
       )}
-
-      <EmulatorViewModal isOpen={modalOpen} onClose={closeModal} emulatorData={selectedEmulator} />
     </div>
   )
 }

@@ -1,7 +1,8 @@
 'use client'
 
 import { useUser } from '@clerk/nextjs'
-import { type CommentUser, GenericCommentForm, GenericCommentThread } from '@/components/comments'
+import { CommentForm, CommentThread, type CommentUser } from '@/components/comments'
+import { LoadError, Section } from '@/components/ui'
 import { CHAR_LIMITS } from '@/data/constants'
 import useVerifiedDeveloper from '@/hooks/useVerifiedDeveloper'
 import { trackEvent, type ReportType } from '@/lib/analytics'
@@ -45,57 +46,51 @@ export function ReportCommentThread(props: Props) {
     })
   }
 
+  if (comments.loadError) {
+    return (
+      <Section title="Comments">
+        <LoadError
+          title="The comments could not be loaded"
+          error={comments.loadError}
+          onRetry={comments.retry}
+          isRetrying={comments.isRetrying}
+        />
+      </Section>
+    )
+  }
+
   return (
-    <GenericCommentThread
+    <CommentThread
       sortOptions={SORT_OPTIONS}
       sortBy={comments.sortBy}
       onSortChange={comments.setSortBy}
-      comments={comments.thread?.comments ?? []}
-      totalCount={comments.thread?.total ?? 0}
-      hasMore={comments.thread?.hasMore ?? false}
+      comments={comments.comments}
+      pinnedComment={comments.pinnedComment}
+      totalCount={comments.total}
+      hasMore={comments.hasMore}
       isLoadingMore={comments.isLoadingMore}
+      hasMoreFailed={comments.hasMoreFailed}
       onLoadMore={comments.loadMore}
       isLoading={comments.isLoading}
-      userRole={role}
-      entityOwnerId={props.reportOwnerId ?? undefined}
-      pinnedComment={comments.thread?.pinnedComment ?? null}
-      canPin={canPin}
-      onPin={
-        canPin
-          ? async (pin) => {
-              await comments.pin(pin)
-            }
-          : undefined
-      }
-      onUnpin={
-        canPin
-          ? async () => {
-              await comments.unpin()
-            }
-          : undefined
-      }
+      viewerId={userQuery.data?.id}
+      viewerRole={role}
+      ownerId={props.reportOwnerId ?? undefined}
+      pinning={canPin ? { pin: comments.pin, unpin: comments.unpin } : undefined}
+      postedCommentId={comments.postedCommentId}
       onRefresh={comments.refresh}
       onVote={comments.vote}
       onDelete={async (commentId) => {
         await comments.remove(commentId)
         props.onCommentsChange()
       }}
-      currentUserId={userQuery.data?.id}
       onBlockUser={props.onBlockUser}
       renderForm={(form) => (
-        <GenericCommentForm
-          parentId={form.parentId}
-          editingComment={form.editingComment}
-          placeholder="Write your comment..."
+        <CommentForm
+          {...form}
           maxLength={CHAR_LIMITS.COMMENT}
           onSubmit={createComment}
-          onUpdate={async (edit) => {
-            await comments.edit(edit)
-          }}
-          onSuccess={form.onSuccess}
-          onCancel={form.onCancel}
-          isCreating={comments.isCreating}
-          isUpdating={comments.isEditing}
+          onUpdate={comments.edit}
+          isSaving={comments.isSaving}
         />
       )}
     />

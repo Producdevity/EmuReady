@@ -1,103 +1,89 @@
 import { test, expect } from './fixtures'
+import type { Page } from '@playwright/test'
 
-test.describe('Admin Dashboard', () => {
+async function openOverview(page: Page) {
+  await page.goto('/admin', { waitUntil: 'domcontentloaded' })
+  await expect(page.getByRole('heading', { level: 1, name: 'Overview' })).toBeVisible()
+}
+
+test.describe('Admin overview', () => {
   test.use({ storageState: 'tests/.auth/super_admin.json' })
 
-  test.beforeEach(async ({ page }) => {
-    await page.goto('/admin', { waitUntil: 'domcontentloaded' })
-    await expect(page).toHaveURL(/\/admin/)
-    await page.locator('[data-testid="admin-nav"]').waitFor({ state: 'visible', timeout: 15000 })
-  })
+  test('groups the pages in the menu', async ({ page }) => {
+    await openOverview(page)
+    const menu = page.getByRole('navigation', { name: 'Admin', exact: true })
 
-  test('should display admin navigation with required menu items', async ({ page }) => {
-    const adminNav = page.locator('[data-testid="admin-nav"]')
-    await expect(adminNav).toBeVisible()
+    await expect(menu.getByRole('link', { name: /^Handheld approvals/ })).toBeVisible()
+    await expect(menu.getByRole('link', { name: 'Devices', exact: true })).toBeHidden()
 
-    for (const item of ['Games', 'Systems', 'Devices', 'Emulators']) {
-      const menuLink = adminNav
-        .locator('a')
-        .filter({ hasText: new RegExp(item, 'i') })
-        .first()
-      await expect(menuLink).toBeVisible()
+    await menu.getByRole('button', { name: 'Catalog' }).click()
+    for (const name of ['Games', 'Systems', 'Devices', 'Emulators']) {
+      await expect(menu.getByRole('link', { name, exact: true })).toBeVisible()
     }
   })
 
-  test('should display dashboard statistics', async ({ page }) => {
-    const mainContent = page.getByRole('main').last()
-    await expect(mainContent).toBeVisible()
+  test('opens a page from the menu', async ({ page }) => {
+    await openOverview(page)
+    const menu = page.getByRole('navigation', { name: 'Admin', exact: true })
 
-    await expect(mainContent.getByRole('heading', { name: 'Platform Stats' })).toBeVisible()
-    for (const label of ['New Users:', 'Handheld Reports:', 'PC Reports:']) {
-      await expect(mainContent.getByText(new RegExp(`^${label}\\s*\\d+`))).toBeVisible()
-    }
-  })
-
-  test('should show time range filter buttons', async ({ page }) => {
-    const timeRangeButtons = page.getByRole('button', { name: /^(24h|48h|7d)$/ })
-    await expect(timeRangeButtons.first()).toBeVisible()
-
-    for (const range of ['24h', '48h', '7d']) {
-      const rangeButton = page.getByRole('button', { name: range, exact: true }).first()
-      await expect(rangeButton).toBeVisible()
-    }
-  })
-
-  test('should switch time ranges on activity cards', async ({ page }) => {
-    await expect(page.getByRole('heading', { name: 'Recent Users', exact: true })).toBeVisible()
-
-    for (const range of ['48h', '7d']) {
-      const rangeButton = page.getByRole('button', { name: range, exact: true }).first()
-      const dashboardResponse = page.waitForResponse(
-        (response) => response.url().includes('activity.dashboard') && response.status() === 200,
-      )
-      await rangeButton.click()
-      await dashboardResponse
-      await expect(page.getByRole('button', { name: 'Refresh', exact: true }).first()).toBeEnabled()
-      await expect(page.getByRole('main').last()).toBeVisible()
-    }
-  })
-
-  test('should navigate to games admin page via nav link', async ({ page }) => {
-    const quickNav = page.locator('[data-testid="admin-nav"]')
-    const gamesLink = quickNav.locator('a').filter({ hasText: /games/i }).first()
-    await expect(gamesLink).toBeVisible()
-
-    await gamesLink.click()
+    await menu.getByRole('button', { name: 'Catalog' }).click()
+    await menu.getByRole('link', { name: 'Games', exact: true }).click()
     await expect(page).toHaveURL(/\/admin\/games/)
+    await expect(page.getByRole('heading', { level: 1, name: 'Games' })).toBeVisible()
   })
 
-  test('should display responsive layout at mobile viewport', async ({ page }) => {
+  test('finds a page by its name', async ({ page }) => {
+    await openOverview(page)
+    const menu = page.getByRole('navigation', { name: 'Admin', exact: true })
+
+    await menu.getByRole('searchbox', { name: 'Find a page or a user' }).fill('trust')
+    await expect(menu.getByRole('link', { name: 'Trust log' })).toBeVisible()
+    await expect(menu.getByRole('link', { name: 'Users', exact: true })).toHaveCount(0)
+  })
+
+  test('shows what waits for review and the totals', async ({ page }) => {
+    await openOverview(page)
+
+    await expect(page.getByRole('heading', { name: 'Waiting for review' })).toBeVisible()
+    await expect(page.getByRole('heading', { name: 'Reports per day' })).toBeVisible()
+    await expect(page.getByRole('heading', { name: 'Totals' })).toBeVisible()
+    for (const label of ['Users', 'Handheld Reports', 'PC Reports', 'Games', 'Active bans']) {
+      await expect(page.getByRole('term').filter({ hasText: label })).toBeVisible()
+    }
+  })
+
+  test('switches the period of the recent activity', async ({ page }) => {
+    await openOverview(page)
+    await expect(page.getByRole('heading', { name: /^New users, [\d,]+$/ })).toBeVisible()
+    const period = page.getByRole('radiogroup', { name: 'Period' })
+    await expect(period.getByRole('radio', { name: '24 hours' })).toBeChecked()
+
+    for (const name of ['48 hours', '7 days']) {
+      const response = page.waitForResponse(
+        (candidate) => candidate.url().includes('activity.dashboard') && candidate.ok(),
+      )
+      await period.getByText(name, { exact: true }).click()
+      await response
+      await expect(period.getByRole('radio', { name })).toBeChecked()
+      await expect(page.getByRole('heading', { name: /^New users, [\d,]+$/ })).toBeVisible()
+    }
+  })
+
+  test('opens the menu from a button on a phone', async ({ page }) => {
     await page.setViewportSize({ width: 375, height: 667 })
+    await openOverview(page)
+    await expect(page.getByTestId('admin-nav')).toBeHidden()
 
-    const quickNav = page.locator('[data-testid="admin-nav"]')
-    await expect(quickNav).toBeVisible()
-    await expect(page.getByRole('main').last()).toBeVisible()
+    await page.getByRole('button', { name: 'Admin menu: Overview' }).click()
+    const menu = page.getByRole('dialog', { name: 'Admin' })
+    await menu.getByRole('link', { name: 'Users', exact: true }).click()
+
+    await expect(page).toHaveURL(/\/admin\/users/)
+    await expect(menu).toBeHidden()
   })
 
-  test('should show user menu button', async ({ page }) => {
-    const userMenuButton = page.getByRole('button', { name: /open user menu/i })
-    await expect(userMenuButton).toBeVisible()
-  })
-})
-
-test.describe('Admin Dashboard Data Visualizations', () => {
-  test.use({ storageState: 'tests/.auth/super_admin.json' })
-
-  test.beforeEach(async ({ page }) => {
-    await page.goto('/admin', { waitUntil: 'domcontentloaded' })
-    await expect(page).toHaveURL(/\/admin/)
-    await page.locator('[data-testid="admin-nav"]').waitFor({ state: 'visible', timeout: 15000 })
-  })
-
-  test('should have a refresh button on activity cards', async ({ page }) => {
-    const refreshButton = page.getByRole('button', { name: 'Refresh', exact: true }).first()
-    await expect(refreshButton).toBeVisible()
-
-    const dashboardResponse = page.waitForResponse(
-      (response) => response.url().includes('activity.dashboard') && response.status() === 200,
-    )
-    await refreshButton.click()
-    await dashboardResponse
-    await expect(refreshButton).toBeEnabled()
+  test('shows the user menu button', async ({ page }) => {
+    await openOverview(page)
+    await expect(page.getByRole('button', { name: /open user menu/i })).toBeVisible()
   })
 })

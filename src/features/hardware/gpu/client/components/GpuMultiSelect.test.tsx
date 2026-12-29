@@ -1,4 +1,4 @@
-import { render, screen } from '@testing-library/react'
+import { render, screen, waitFor } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
 import { useState } from 'react'
 import { expect, it, vi } from 'vitest'
@@ -10,7 +10,14 @@ const other = { id: 'b', modelName: 'GeForce RTX 4070', brand: { id: 'nvidia', n
 
 function Filter() {
   const [value, setValue] = useState([selected.id])
-  return <GpuMultiSelect label="GPUs" value={value} onChange={setValue} />
+  return (
+    <GpuMultiSelect
+      label="GPUs"
+      searchPlaceholder="Search GPUs"
+      value={value}
+      onChange={setValue}
+    />
+  )
 }
 
 it('names a selection from the URL and loads the list when it is opened', async () => {
@@ -27,8 +34,7 @@ it('names a selection from the URL and loads the list when it is opened', async 
   const user = userEvent.setup()
   const field = screen.getByRole('combobox', { name: 'GPUs' })
 
-  expect(await screen.findByText('Radeon RX 7800 XT')).toBeInTheDocument()
-  expect(field).toHaveTextContent('AMD Radeon RX 7800 XT')
+  await waitFor(() => expect(field).toHaveTextContent('AMD Radeon RX 7800 XT'))
   expect(loadOptions).not.toHaveBeenCalled()
 
   await user.click(field)

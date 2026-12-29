@@ -1,4 +1,4 @@
-import { z } from 'zod'
+import * as z from 'zod'
 import { IGDBGameSchema } from '@/types/igdb'
 
 export const SearchGamesSchema = z.object({

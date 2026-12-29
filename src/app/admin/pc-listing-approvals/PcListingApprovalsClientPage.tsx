@@ -4,91 +4,85 @@ import {
   PendingReportsAdminPage,
   usePendingReportsState,
 } from '@/app/admin/components/pending-reports'
-import { type ReportHardwareColumn } from '@/app/admin/components/report-table.types'
+import { useDecisionQueues } from '@/app/admin/components/queue'
 import { POLLING_INTERVALS } from '@/data/constants'
-import { reportHref } from '@/data/report-kinds'
-import storageKeys from '@/data/storageKeys'
+import { PC_OS_LABELS } from '@/data/pc-os'
+import { osName } from '@/features/reports/game-reports/shared/game-report-hardware'
+import { useRefreshReportLists } from '@/hooks/useRefreshReportLists'
 import { api } from '@/lib/api'
-import { type RouterOutput } from '@/types/trpc'
+import { SENT_WHEN_PAGE_CLOSES } from '@/lib/request-context'
+import { REVIEW_RISK_FILTERS } from '@/schemas/submissionRisk'
 import { brandedName, graphicsLabel } from '@/utils/hardware-label'
+import { hasPermission, PERMISSIONS } from '@/utils/permission-system'
+import { PcPartRatings } from './PcPartRatings'
 
-type PendingPcReport = RouterOutput['pcListings']['getPending']['pcListings'][number]
-
-const PC_COLUMNS: ReportHardwareColumn<PendingPcReport, 'cpu' | 'gpu'>[] = [
-  {
-    key: 'cpu',
-    label: 'CPU',
-    sortField: 'cpu',
-    defaultVisible: true,
-    render: (report) => brandedName(report.cpu),
-  },
-  {
-    key: 'gpu',
-    label: 'GPU',
-    sortField: 'gpu',
-    defaultVisible: true,
-    render: (report) => graphicsLabel(report.gpu),
-  },
-]
-
-function PcListingApprovalsClientPage() {
+export default function PcListingApprovalsClientPage() {
   const state = usePendingReportsState(['cpu', 'gpu'])
   const utils = api.useUtils()
-  const pendingQuery = api.pcListings.getPending.useQuery(state.queueInput)
+  const refreshLists = useRefreshReportLists()
+  const pendingQuery = api.pcListings.getPending.useQuery(state.queueInput, {
+    placeholderData: (previous) => previous,
+  })
+  const riskyQuery = api.pcListings.getPending.useQuery({
+    page: 1,
+    limit: 1,
+    riskFilter: REVIEW_RISK_FILTERS.RISKY,
+  })
   const statsQuery = api.pcListings.stats.useQuery(undefined, {
+    enabled: hasPermission(state.currentUser?.permissions, PERMISSIONS.VIEW_STATISTICS),
     refetchInterval: POLLING_INTERVALS.SHORT,
   })
   const previewQuery = api.pcListings.autoRejectRiskyPreview.useQuery(undefined, {
-    enabled: state.canAutoReject && state.reviewRiskFilter.isRiskOnly,
+    enabled: state.canAutoReject && state.isRiskOnly,
   })
-  const approve = api.pcListings.approve.useMutation()
-  const reject = api.pcListings.reject.useMutation()
-  const bulkApprove = api.pcListings.bulkApprove.useMutation()
-  const bulkReject = api.pcListings.bulkReject.useMutation()
+  const decisions = useDecisionQueues().pc
+  const server = utils.client.pcListings
   const autoReject = api.pcListings.autoRejectRisky.useMutation()
 
   return (
     <PendingReportsAdminPage
       reportType="pc"
+      decisions={decisions}
       state={state}
-      storageKey={storageKeys.columnVisibility.adminPcListingApprovals}
-      hardwareColumns={PC_COLUMNS}
-      reportHref={(reportId) => reportHref('pc', reportId)}
+      hardwareSorts={[
+        { field: 'gpu', label: 'Graphics card' },
+        { field: 'cpu', label: 'Processor' },
+      ]}
+      getHardware={(report) => [
+        { label: 'Graphics card', value: graphicsLabel(report.gpu) },
+        { label: 'Processor', value: brandedName(report.cpu) },
+        {
+          label: 'Memory and system',
+          value: `${report.memorySize} GB, ${osName(PC_OS_LABELS[report.os], report.osVersion)}`,
+        },
+      ]}
+      renderContext={(report) => <PcPartRatings cpuId={report.cpuId} gpuId={report.gpuId} />}
       queue={{
-        reports: pendingQuery.data?.pcListings ?? [],
+        reports: pendingQuery.data?.pcListings,
         pagination: pendingQuery.data?.pagination,
-        isPending: pendingQuery.isPending,
-        errorMessage: pendingQuery.error
-          ? `Error loading pending PC reports: ${pendingQuery.error.message}`
-          : null,
-        onRetry: () => void pendingQuery.refetch(),
+        query: pendingQuery,
       }}
-      stats={{ data: statsQuery.data, isPending: statsQuery.isPending }}
+      stats={statsQuery}
+      risky={{
+        count: riskyQuery.data?.pagination.total,
+        dataUpdatedAt: riskyQuery.dataUpdatedAt,
+      }}
       autoRejectPreview={{
         eligibleCount: previewQuery.data?.eligibleCount,
         reviewRiskQueueCount: previewQuery.data?.reviewRiskQueueCount,
         isPending: previewQuery.isPending,
         isError: previewQuery.isError,
       }}
-      approve={(reportId) => approve.mutateAsync({ reportId })}
-      reject={(reportId, notes) => reject.mutateAsync({ reportId, notes })}
-      bulkApprove={(reportIds) => bulkApprove.mutateAsync({ reportIds })}
-      bulkReject={(reportIds, notes) => bulkReject.mutateAsync({ reportIds, notes })}
-      autoReject={() => autoReject.mutateAsync()}
-      isDeciding={approve.isPending || reject.isPending}
-      isAutoRejecting={autoReject.isPending}
-      refresh={() =>
-        Promise.all([
-          utils.pcListings.getPending.invalidate(),
-          utils.pcListings.getProcessed.invalidate(),
-          utils.pcListings.get.invalidate(),
-          utils.pcListings.stats.invalidate(),
-          utils.pcListings.autoRejectRiskyPreview.invalidate(),
-          utils.games.stats.invalidate(),
-        ])
+      approve={(reportId) => server.approve.mutate({ reportId }, SENT_WHEN_PAGE_CLOSES)}
+      reject={(reportId, notes) => server.reject.mutate({ reportId, notes }, SENT_WHEN_PAGE_CLOSES)}
+      bulkApprove={(reportIds) => server.bulkApprove.mutate({ reportIds }, SENT_WHEN_PAGE_CLOSES)}
+      bulkReject={(reportIds, notes) =>
+        server.bulkReject.mutate({ reportIds, notes }, SENT_WHEN_PAGE_CLOSES)
       }
+      getStatus={async (id) => (await server.byId.query({ id })).status}
+      autoReject={() => autoReject.mutateAsync()}
+      isAutoRejecting={autoReject.isPending}
+      refresh={refreshLists}
     />
   )
 }
-
-export default PcListingApprovalsClientPage

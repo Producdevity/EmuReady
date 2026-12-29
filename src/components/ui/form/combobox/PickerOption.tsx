@@ -1,10 +1,13 @@
 import { Check } from 'lucide-react'
 import { cn } from '@/lib/utils'
+import { PickerPicture } from './PickerPicture'
+import { type OptionPicture } from './types'
 
 interface Props {
   id: string
   name: string
   description?: string
+  picture?: OptionPicture
   position: number
   /** -1 while more options can be loaded. */
   total: number
@@ -33,37 +36,42 @@ export function PickerOption(props: Props) {
       onMouseMove={props.isActive ? undefined : props.onHover}
       onClick={props.onPick}
       className={cn(
-        'flex min-h-9 cursor-pointer items-center gap-3 rounded-lg px-3 py-1.5 text-sm select-none [contain-intrinsic-size:auto_2.25rem] [content-visibility:auto] max-sm:min-h-12 max-sm:text-base pointer-coarse:min-h-12 pointer-coarse:text-base',
-        props.isActive && 'bg-gray-100 dark:bg-gray-700',
-        props.isSelected && 'font-medium text-blue-700 dark:text-blue-300',
+        'flex min-h-10 cursor-pointer items-center gap-3 rounded-lg px-3 py-2 text-[0.9375rem] font-medium select-none [contain-intrinsic-size:auto_2.5rem] [content-visibility:auto] max-sm:min-h-12 max-sm:text-base pointer-coarse:min-h-12 pointer-coarse:text-base',
+        props.isActive && 'bg-accent-soft',
+        props.isSelected && 'text-accent',
       )}
     >
       {props.multiple && (
         <span
           aria-hidden
           className={cn(
-            'flex size-4 shrink-0 items-center justify-center rounded border',
+            'flex size-5 shrink-0 items-center justify-center rounded-[0.4375rem]',
             props.isSelected
-              ? 'border-blue-600 bg-blue-600 text-white'
-              : 'border-gray-400 dark:border-gray-500',
+              ? 'bg-fill text-on-fill'
+              : 'border-[1.5px] border-control-edge bg-well shadow-sunken',
           )}
         >
           {props.isSelected && <Check className="size-3" strokeWidth={3} />}
         </span>
       )}
+      {props.picture && <PickerPicture name={props.name} picture={props.picture} />}
       <span id={nameId} className="min-w-0 flex-1 break-words">
         {props.name}
       </span>
       {props.description && (
         <span
           id={descriptionId}
-          className="max-w-1/2 text-right text-sm font-normal break-words text-gray-500 dark:text-gray-400"
+          className="max-w-1/2 text-right text-sm font-normal break-words text-soft"
         >
           {props.description}
         </span>
       )}
-      {!props.multiple && props.isSelected && (
-        <Check className="size-4 shrink-0 text-blue-600 dark:text-blue-400" />
+      {!props.multiple && (
+        <Check
+          aria-hidden
+          className={cn('size-4 shrink-0', !props.isSelected && 'invisible')}
+          strokeWidth={2.5}
+        />
       )}
     </div>
   )

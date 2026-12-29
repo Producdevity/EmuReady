@@ -30,6 +30,7 @@ import {
 } from '@/server/services/contributors.service'
 import { paginatedResponse } from '@/server/utils/pagination'
 import { publishRoleToClerk } from '@/server/utils/roleSync'
+import { brandedName } from '@/utils/hardware-label'
 import { hasPermission, PERMISSIONS, roleIncludesRole } from '@/utils/permission-system'
 import { sanitizeBio } from '@/utils/sanitization'
 import { Role } from '@orm'
@@ -128,7 +129,14 @@ export class UserService {
           page: 1,
           limit: input.trustActionsLimit,
         }),
-        filterOptions: { devices: [], emulators: [], pcEmulators: [] },
+        filterOptions: {
+          devices: [],
+          emulators: [],
+          pcEmulators: [],
+          emulatorLogos: {},
+          systems: [],
+        },
+        ratings: [],
         contributionSummary: null,
         voteSummary: null,
         isBanned: false,
@@ -153,6 +161,8 @@ export class UserService {
       filterOptions,
       contributionSummary,
       voteSummary,
+      ratings,
+      devices,
     ] = await Promise.all([
       this.repository.profileReports(input, access),
       this.repository.profilePcReports(input, access),
@@ -170,6 +180,11 @@ export class UserService {
       this.repository.profileFilterOptions(input.userId, access),
       this.repository.contributionBreakdown(input.userId),
       this.repository.receivedReportVoteSummary(input.userId),
+      this.repository.profileRatings(
+        { userId: input.userId, listingsDevice: input.listingsDevice },
+        access,
+      ),
+      this.repository.profileDevices(input.userId, access),
     ])
     return {
       ...user,
@@ -187,15 +202,22 @@ export class UserService {
       votes,
       trustActionLogs,
       filterOptions: {
-        devices: filterOptions.devices.map((entry) => ({
-          id: entry.id,
-          label:
-            [entry.brand.name, entry.modelName].filter(Boolean).join(' ').trim() ||
-            'Unknown Device',
+        devices: devices.map((device) => ({
+          id: device.id,
+          label: brandedName(device),
+          count: device.count,
         })),
-        emulators: filterOptions.emulators.map(({ name }) => name),
+        emulators: filterOptions.emulators.map((emulator) => emulator.name),
         pcEmulators: filterOptions.pcEmulators.map(({ name }) => name),
+        emulatorLogos: Object.fromEntries(
+          [...filterOptions.emulators, ...filterOptions.pcEmulators].map((emulator) => [
+            emulator.name,
+            emulator.logo,
+          ]),
+        ),
+        systems: filterOptions.systems,
       },
+      ratings,
       contributionSummary,
       voteSummary,
       isBanned: access.canViewBannedUsers && access.isBanned,

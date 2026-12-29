@@ -1,9 +1,7 @@
 'use client'
 
-import { X } from 'lucide-react'
 import { useId, useRef, useState } from 'react'
 import { Button } from '@/components/ui/Button'
-import { cn } from '@/lib/utils'
 import { mergeOptions, needsSearch } from './combobox/option-helpers'
 import { PickerClearButton } from './combobox/PickerClearButton'
 import { type PickerFieldProps, PickerTrigger } from './combobox/PickerField'
@@ -12,22 +10,14 @@ import { PickerSurface } from './combobox/PickerSurface'
 import { type OptionSource, type SelectOption } from './combobox/types'
 import { usePickerState } from './combobox/usePickerState'
 
-const badgeColors = {
-  blue: 'bg-blue-100 dark:bg-blue-900/30 text-blue-800 dark:text-blue-200 border-blue-200 dark:border-blue-800',
-  orange:
-    'bg-orange-100 dark:bg-orange-900/30 text-orange-800 dark:text-orange-200 border-orange-200 dark:border-orange-800',
-  red: 'bg-red-100 dark:bg-red-900/30 text-red-800 dark:text-red-200 border-red-200 dark:border-red-800',
-}
-
 interface Props<TOption extends SelectOption> extends Omit<PickerFieldProps, 'aria-label'> {
   label: string
   value: string[]
   onChange: (values: string[], selectedOptions: SelectOption[]) => void
   options: OptionSource<TOption>
-  /** The current choices, for a server list that was not loaded yet. */
   selectedOptions?: SelectOption[]
-  color?: keyof typeof badgeColors
   maxDisplayed?: number
+  searchPlaceholder: string
 }
 
 export function MultiSelect<TOption extends SelectOption>(props: Props<TOption>) {
@@ -73,7 +63,7 @@ export function MultiSelect<TOption extends SelectOption>(props: Props<TOption>)
 
   return (
     <div className={props.className}>
-      <label htmlFor={id} className="mb-1 block font-medium text-gray-700 dark:text-gray-300">
+      <label htmlFor={id} className="mb-2 block font-medium">
         {props.label}
       </label>
 
@@ -93,7 +83,7 @@ export function MultiSelect<TOption extends SelectOption>(props: Props<TOption>)
               canClear={canClear}
               disabled={props.disabled}
               onBlur={picker.isOpen ? undefined : props.onBlur}
-              onOpenWithKey={picker.openWithKey}
+              {...picker.triggerProps}
               aria-required={props['aria-required']}
               aria-invalid={props['aria-invalid']}
               aria-describedby={props['aria-describedby']}
@@ -104,13 +94,13 @@ export function MultiSelect<TOption extends SelectOption>(props: Props<TOption>)
             multiple
             source={props.options}
             label={props.label}
-            searchPlaceholder={`Search ${props.label}...`}
+            searchPlaceholder={props.searchPlaceholder}
             initialSearch={picker.initialSearch}
             selectedIds={selectedIds}
             knownOptions={knownOptions}
             onPick={handlePick}
             footer={
-              <div className="flex shrink-0 gap-2 border-t border-gray-200 p-2 dark:border-gray-700">
+              <div className="flex shrink-0 gap-2 border-t border-line p-2">
                 <Button
                   type="button"
                   variant="ghost"
@@ -122,7 +112,7 @@ export function MultiSelect<TOption extends SelectOption>(props: Props<TOption>)
                     doneRef.current?.focus()
                   }}
                 >
-                  Clear all ({props.value.length})
+                  {`Clear all (${props.value.length})`}
                 </Button>
                 <Button
                   ref={doneRef}
@@ -141,37 +131,10 @@ export function MultiSelect<TOption extends SelectOption>(props: Props<TOption>)
           <PickerClearButton fieldId={id} label={`Clear ${props.label}`} onClick={clearAll} />
         )}
       </div>
-
-      {selected.length > 0 && (
-        <ul aria-label={`Selected ${props.label}`} className="mt-3 flex flex-wrap gap-2">
-          {selected.map((option) => (
-            <li
-              key={option.id}
-              title={option.name}
-              className={cn(
-                'inline-flex items-center rounded-full border pl-2.5 text-xs font-medium',
-                badgeColors[props.color ?? 'blue'],
-              )}
-            >
-              <span className="max-w-40 truncate">{option.badgeName ?? option.name}</span>
-              <button
-                type="button"
-                aria-label={`Remove ${option.name}`}
-                disabled={props.disabled}
-                onClick={() => handlePick(option)}
-                className="flex size-7 items-center justify-center rounded-full hover:bg-black/10 focus-visible:ring-2 focus-visible:ring-blue-500 focus-visible:outline-none disabled:pointer-events-none disabled:opacity-50 pointer-coarse:size-11 dark:hover:bg-white/10"
-              >
-                <X className="size-3" />
-              </button>
-            </li>
-          ))}
-        </ul>
-      )}
     </div>
   )
 }
 
-/** Choices whose name is not loaded, or could not be, are still counted. */
 function describeSelection(selected: SelectOption[], count: number, maxDisplayed: number) {
   if (count === 0) return null
   if (selected.length === 0) return `${count} selected`

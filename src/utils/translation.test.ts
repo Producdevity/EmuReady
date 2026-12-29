@@ -1,8 +1,8 @@
 import { beforeEach, describe, expect, it, vi } from 'vitest'
 import { detectLanguage, shouldShowTranslation, translateText } from './translation'
 
-const httpGet = vi.hoisted(() => vi.fn())
-vi.mock('@/rest/http', () => ({ default: { get: httpGet } }))
+const fetchMock = vi.fn<typeof fetch>()
+vi.stubGlobal('fetch', fetchMock)
 
 function setNavigatorLanguage(language: string) {
   Object.defineProperty(window, 'navigator', {
@@ -80,39 +80,39 @@ describe('translation utilities', () => {
     it('falls back to segment translations when bulk translation returns original text', async () => {
       const text = `Filtragem Trilinear: Habilitado (PS2)\nTrilinear Filtering: Enabled (PS2)`
 
-      httpGet.mockResolvedValueOnce({
-        data: {
+      fetchMock.mockResolvedValueOnce(
+        Response.json({
           responseStatus: 200,
           responseData: {
             translatedText: text,
           },
-        },
-      })
+        }),
+      )
 
-      httpGet.mockResolvedValueOnce({
-        data: {
+      fetchMock.mockResolvedValueOnce(
+        Response.json({
           responseStatus: 200,
           responseData: {
             translatedText: 'Trilinear Filtering: Enabled (PS2)',
           },
-        },
-      })
+        }),
+      )
 
-      httpGet.mockResolvedValueOnce({
-        data: {
+      fetchMock.mockResolvedValueOnce(
+        Response.json({
           responseStatus: 200,
           responseData: {
             translatedText: 'Trilinear Filtering: Enabled (PS2)',
           },
-        },
-      })
+        }),
+      )
 
       const result = await translateText(text)
 
       expect(result.translatedText).not.toContain('Filtragem')
       expect(result.translatedText).toContain('Trilinear Filtering: Enabled (PS2)')
       expect(result.targetLanguage).toBe('en')
-      expect(httpGet.mock.calls.length).toBeGreaterThanOrEqual(2)
+      expect(fetchMock.mock.calls.length).toBeGreaterThanOrEqual(2)
     })
   })
 })

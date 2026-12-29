@@ -1,20 +1,12 @@
 import { render, screen } from '@testing-library/react'
 import { describe, expect, it } from 'vitest'
 import { TailwindColor } from '@orm'
-import { ColorPicker } from './ColorPicker'
 import { UserBadgeItem } from './UserBadgeItem'
 
 describe('UserBadgeItem colors', () => {
-  it.each(Object.values(TailwindColor))('renders %s using the color picker shade', (color) => {
-    render(
-      <>
-        <ColorPicker selectedColor={color} onColorChange={() => {}} />
-        <UserBadgeItem name="Contributor" icon="★" color={color} />
-      </>,
-    )
+  it.each(Object.values(TailwindColor))('renders the named color %s', (color) => {
+    render(<UserBadgeItem name="Contributor" icon="★" color={color} />)
 
-    const label = color.charAt(0).toUpperCase() + color.slice(1)
-    expect(screen.getByRole('button', { name: label })).toHaveClass(`bg-${color}-500`)
     expect(screen.getByText('★').style.backgroundColor).toBe(`var(--color-${color}-500)`)
   })
 

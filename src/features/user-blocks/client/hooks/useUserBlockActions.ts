@@ -1,6 +1,7 @@
 'use client'
 
 import { useConfirmDialog } from '@/components/ui'
+import { useRefreshReportLists } from '@/hooks/useRefreshReportLists'
 import { api } from '@/lib/api'
 import toast from '@/lib/toast'
 import getErrorMessage from '@/utils/getErrorMessage'
@@ -12,6 +13,7 @@ interface BlockTarget {
 
 export function useUserBlockActions() {
   const utils = api.useUtils()
+  const refreshLists = useRefreshReportLists()
   const confirm = useConfirmDialog()
 
   async function refreshVisibleContent() {
@@ -20,8 +22,7 @@ export function useUserBlockActions() {
       utils.social.invalidate(),
       utils.listings.invalidate(),
       utils.pcListings.invalidate(),
-      utils.games.invalidate(),
-      utils.bookmarks.invalidate(),
+      refreshLists(),
     ])
   }
 
@@ -47,7 +48,6 @@ export function useUserBlockActions() {
       description:
         "You will no longer see each other's Compatibility Reports, comments or votes, and neither of you can comment on or vote on the other's content. Blocking also removes any follows and friendship between you. They are not notified, and you can unblock them later from your profile.",
       confirmText: 'Block',
-      confirmVariant: 'destructive',
     })
     if (!confirmed) return
     blockMutation.mutate({ userId: target.id })

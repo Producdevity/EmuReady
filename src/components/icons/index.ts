@@ -1,6 +1,2 @@
-export * from './BooleanIcon'
-export * from './EmulatorIcon'
-export * from './GitHubIcon'
+export * from './EmulatorLogo'
 export * from './LoadingIcon'
-export * from './LogoIcon'
-export * from './SystemIcon'

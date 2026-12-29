@@ -92,7 +92,6 @@ function deleteGoogleAnalyticsCookies(): void {
   }
 }
 
-/** Stops Google Analytics for this page and removes what it stored, after an opt-out. */
 export function revokeAnalytics(): void {
   if (typeof window === 'undefined') return
   const id = measurementId()

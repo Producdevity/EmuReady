@@ -1,5 +1,6 @@
 -- Finds approved games whose title contains every pattern. The exact title comes first, then titles
 -- with a word starting with the search, then the games with the most public reports.
+-- Each row also says how many games match in all.
 -- $1: patterns (text[]), inferred by TypedSQL from the cast
 -- @param {String} $2:title
 -- @param {String} $3:wordStartPattern
@@ -13,7 +14,8 @@ SELECT
   g."boxartUrl",
   g."bannerUrl",
   s.name AS "systemName",
-  (handheld.count + pc.count)::int AS "reportCount"
+  (handheld.count + pc.count)::int AS "reportCount",
+  count(*) OVER ()::int AS total
 FROM "Game" AS g
 INNER JOIN "System" AS s ON s.id = g."systemId"
 CROSS JOIN LATERAL (

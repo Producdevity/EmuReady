@@ -2,6 +2,7 @@ import { render, screen, waitFor } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
 import { expect, it, vi } from 'vitest'
 import { createApiWrapper } from '@/test/api'
+import { pickChoice } from '@/test/choices'
 import { ReportStatus, UserFlagReason } from '@orm'
 import { AdminUserFlags } from './AdminUserFlags'
 
@@ -44,10 +45,7 @@ it('links both profiles and shows the reason, description and notes to a viewer'
 it('submits a decision and refreshes the queue', async () => {
   const { user, get, update } = mount(true)
   await user.click(await screen.findByRole('button', { name: 'Review flag' }))
-  await user.selectOptions(
-    screen.getByRole('combobox', { name: 'New status' }),
-    ReportStatus.DISMISSED,
-  )
+  pickChoice(screen.getByRole('combobox', { name: 'New status' }), 'Dismissed')
   const notes = screen.getByRole('textbox', { name: 'Review notes' })
   expect(notes).toHaveValue(flag.reviewNotes)
   await user.clear(notes)

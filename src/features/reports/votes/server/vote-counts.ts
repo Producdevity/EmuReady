@@ -137,7 +137,6 @@ async function commentVoteTallies(
   return rows.map((row) => ({ id: row.commentId, value: row.value, _count: row._count }))
 }
 
-/** Sets each report's counts and success rate from its counted votes. Returns how many reports it recounted. */
 export async function recountReportVotes(
   tx: Prisma.TransactionClient,
   reportType: ListingType,
@@ -166,7 +165,6 @@ export async function recountReportVotes(
   return recounted
 }
 
-/** Sets each comment's score from its counted votes. Returns how many comments it recounted. */
 export async function recountCommentScores(
   tx: Prisma.TransactionClient,
   reportType: ListingType,

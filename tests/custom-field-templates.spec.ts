@@ -82,7 +82,7 @@ test.describe('Custom field template attributes', () => {
     try {
       await prisma.emulator.create({ data: { id: emulatorId, name } })
       await page.goto('/admin/custom-field-templates')
-      await expect(page.getByRole('button', { name: 'Create Template', exact: true })).toBeVisible()
+      await expect(page.getByRole('button', { name: 'Add template' })).toBeVisible()
 
       await client.customFieldTemplates.create.mutate({ name, fields })
       const created = (await client.customFieldTemplates.get.query()).find(
@@ -152,14 +152,14 @@ test.describe('Custom field template attributes', () => {
       ).resolves.toEqual({ defaultValue: '0' })
 
       await page.reload()
-      await page.getByPlaceholder('Search templates...').fill(copyName)
-      const edit = page.getByRole('button', { name: 'Edit', exact: true })
-      await expect(edit).toHaveCount(1)
-      await edit.click()
-      const defaultInput = page.getByRole('spinbutton', { name: 'Resolution default value' })
+      await page.getByRole('searchbox', { name: 'Search templates or settings' }).fill(copyName)
+      const form = page.getByRole('form', { name: 'Edit template' })
+      await expect(form.getByRole('textbox', { name: 'Name', exact: true })).toHaveValue(copyName)
+      await form.getByRole('button', { name: /^Resolution/ }).click()
+      const defaultInput = form.getByRole('spinbutton', { name: 'Default' })
       await expect(defaultInput).toHaveValue('0')
       await defaultInput.fill('0.5')
-      await page.getByRole('button', { name: 'Update Template', exact: true }).click()
+      await form.getByRole('button', { name: 'Save changes' }).click()
       await expect
         .poll(async () => {
           const edited = await client.customFieldTemplates.byId.query({ id: copied.id })

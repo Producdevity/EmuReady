@@ -1,2 +1,2 @@
-export { ProcessedReportsAdminPage } from './ProcessedReportsAdminPage'
-export type { ProcessedReportAccessors } from './types'
+export * from './ProcessedReportsAdminPage'
+export * from './useProcessedReportsTable'

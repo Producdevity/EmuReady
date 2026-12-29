@@ -1,4 +1,4 @@
-import { z } from 'zod'
+import * as z from 'zod'
 import { PAGINATION } from '@/data/constants'
 import { HumanVerificationFields } from '@/features/human-verification/shared/schema'
 import { SignedInt32Schema, SortDirectionSchema } from '@/schemas/common'
@@ -14,8 +14,7 @@ export const GameSortField = z.enum([
 ])
 export type GameSortField = z.output<typeof GameSortField>
 
-export const GameListingFilter = z.enum(['all', 'withListings', 'noListings'])
-export type GameListingFilterValue = z.infer<typeof GameListingFilter>
+const GameListingFilter = z.enum(['all', 'withListings', 'noListings'])
 
 const GameApprovalStatusSchema = z.enum([
   ApprovalStatus.PENDING,

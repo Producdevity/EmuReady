@@ -9,7 +9,7 @@ export function useEraseReport(erase: (id: string) => Promise<boolean>) {
       description:
         "This permanently deletes the report with its comments and votes. You can't undo this.",
       confirmText: 'Erase',
-      confirmVariant: 'destructive',
+      confirmVariant: 'danger',
     })
     return confirmed && erase(id)
   }
