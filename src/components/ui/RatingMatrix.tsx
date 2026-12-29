@@ -29,7 +29,6 @@ interface Props {
   shownRatings?: ShownRatings
   rows?: number
   dotsPerRow?: number
-  /** Stands on the left of what one dot counts. */
   summary?: ReactNode
   /** A control under the dots that names every rating, so the matrix does not. */
   children?: ReactNode
@@ -98,15 +97,8 @@ export function RatingMatrix(props: Props) {
         </ol>
         {props.children}
       </div>
-      {!props.isBare && (
-        <figcaption className="mt-2.5 flex flex-wrap justify-between gap-x-3 text-sm text-soft">
-          {props.summary}
-          <span>
-            {highest > 0
-              ? `1 dot = ${reportsPerDot.toLocaleString('en')} ${reportsPerDot === 1 ? 'report' : 'reports'}`
-              : '\u00a0'}
-          </span>
-        </figcaption>
+      {props.summary && (
+        <figcaption className="mt-2.5 text-sm text-soft">{props.summary}</figcaption>
       )}
     </figure>
   )
