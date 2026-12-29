@@ -17,7 +17,7 @@ async function CopyrightYear() {
 function Footer() {
   return (
     <footer className="mt-14 border-t border-line text-soft desk:mt-22 print:hidden">
-      <div className="page-width grid grid-cols-2 large-text:grid-cols-1 gap-8 pt-10 pb-12 desk:grid-cols-[1.6fr_1fr_1fr_1fr]">
+      <div className="page-width grid grid-cols-2 large-text:grid-cols-1 gap-8 pt-10 pb-12 desk:pb-20 desk:grid-cols-[1.6fr_1fr_1fr_1fr]">
         <section className="max-desk:col-span-full">
           <Logo width={78} className="mb-3" />
           <h2 className="mb-2.5 font-bold text-ink">EmuReady</h2>
