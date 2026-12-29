@@ -1,4 +1,4 @@
-# Authentication setup
+# Authentication and webhook setup
 
 EmuReady uses Clerk. Set these in `.env.local` (or `.env.docker` for the Docker setup):
 
@@ -48,7 +48,7 @@ ingress:
 
 Then run `pnpm dev` and `cloudflared tunnel run <tunnel-name>`.
 
-For the Docker setup, see [Docker development](DOCKER.md).
+The Docker setup has its own tunnel; see [Docker development](DOCKER.md#webhooks).
 
 ### Configure Clerk
 
@@ -58,4 +58,18 @@ In the Clerk dashboard under Webhooks:
 2. Subscribe to `user.created`, `user.updated` and `user.deleted`.
 3. Copy the signing secret into your env file as `CLERK_WEBHOOK_SECRET`, then restart the dev server.
 
-If users are missing in the database, see [Webhook troubleshooting](WEBHOOK_TROUBLESHOOTING.md).
+To test it, send a test event from the endpoint's page in the Clerk dashboard.
+
+## A user exists in Clerk but not in the database
+
+The endpoint's delivery log in the Clerk dashboard shows the response to each attempt. The handler is `src/app/api/webhooks/clerk/route.ts`.
+
+| Response | Log message | Cause and fix |
+| --- | --- | --- |
+| 500 `Missing webhook secret` | `Missing CLERK_WEBHOOK_SECRET environment variable` | Copy the endpoint's signing secret (`whsec_...`) from the Clerk dashboard into `CLERK_WEBHOOK_SECRET` and restart. |
+| 400 `Invalid signature` | `Error verifying webhook` | The secret does not match the endpoint, has extra characters, or the request did not come from Clerk. Check the secret of this exact endpoint. |
+| 500 `Internal error` | `Error handling webhook <type>` | The handler threw. Read the logged error. Clerk retries failed deliveries. |
+| 500 `Internal error` | `Failed to create user in database` | The insert failed. Check the database connection and that migrations are applied (`pnpm db:migrate:status`). |
+| 200 | `No primary email found for user` | The Clerk user has no email address, so no database user is created. |
+
+`user.created` loads the user from the Clerk API, so `CLERK_SECRET_KEY` must be valid. If Clerk no longer has the user, the event is skipped.
