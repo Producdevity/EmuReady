@@ -32,7 +32,7 @@ export function LeadEmulator(props: Props) {
         pressMotionClassName,
         'grid grid-cols-1 gap-4 rounded-card px-5 py-5 desk:px-6',
         !props.systemName &&
-          'sm:max-xl:grid-cols-2 sm:max-xl:items-center xl:h-full xl:max-h-104 xl:grid-rows-[auto_1fr_auto]',
+          'sm:max-xl:grid-cols-[minmax(12rem,1fr)_minmax(0,35rem)] sm:max-xl:gap-x-8 xl:h-full xl:max-h-104 xl:grid-rows-[auto_1fr_auto]',
       )}
     >
       <span className="grid grid-cols-1 gap-4">
@@ -46,7 +46,7 @@ export function LeadEmulator(props: Props) {
           </span>
         </span>
         {games.length > 0 && (
-          <span aria-hidden className="grid grid-cols-3 gap-2.5">
+          <span aria-hidden className="grid grid-cols-3 gap-2.5 sm:max-xl:hidden">
             {games.map((game) => (
               <Cover key={game.id} title={game.title} src={getGameImageUrl(game)} />
             ))}
@@ -54,13 +54,16 @@ export function LeadEmulator(props: Props) {
         )}
         {props.note && <span className="text-sm text-soft">{props.note}</span>}
       </span>
-      <span aria-hidden className="block self-end">
+      <span
+        aria-hidden
+        className={cn('block self-end', !props.systemName && 'sm:max-xl:row-span-2')}
+      >
         <RatingMatrix ratings={toMatrixRatings(ratings)} rows={6} dotsPerRow={3} isBare />
       </span>
       <span
         className={cn(
           'flex items-end justify-between gap-3 leading-5 text-soft tabular-nums',
-          !props.systemName && 'sm:max-xl:col-span-2',
+          !props.systemName && 'sm:max-xl:flex-col sm:max-xl:items-start sm:max-xl:self-end',
         )}
       >
         <span>

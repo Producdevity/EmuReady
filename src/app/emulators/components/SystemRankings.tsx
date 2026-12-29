@@ -21,16 +21,14 @@ export function SystemRankings(props: Props) {
   const single = props.rankings.filter((ranking) => countEmulators(ranking) === 1)
   const items: RailItem[] = several.map((ranking) => ({
     id: ranking.anchor,
-    label: ranking.system.name,
-    shortLabel: getShortSystemName(ranking.system.name),
+    label: getShortSystemName(ranking.system.name),
     count: countEmulators(ranking),
     href: `#${ranking.anchor}`,
   }))
   if (single.length > 0) {
     items.push({
       id: SINGLE_ID,
-      label: 'Systems with one emulator',
-      shortLabel: 'One emulator',
+      label: 'One emulator',
       count: single.length,
       href: `#${SINGLE_ID}`,
     })

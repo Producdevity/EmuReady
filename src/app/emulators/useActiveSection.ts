@@ -1,6 +1,7 @@
 import { useCallback, useEffect, useRef, useState } from 'react'
 
-const HOLD_AFTER_JUMP_MS = 900
+/** For browsers without `scrollend`. */
+const LONGEST_JUMP_MS = 2500
 const PAGE_END_PX = 4
 /** How far below its resting place the title of a section already counts as reached. */
 const REACH_PX = 40
@@ -24,11 +25,17 @@ export function useActiveSection(ids: readonly string[]) {
       if (frame === 0) frame = requestAnimationFrame(update)
     }
 
+    function release() {
+      heldUntil.current = 0
+    }
+
     schedule()
+    window.addEventListener('scrollend', release)
     window.addEventListener('scroll', schedule, { passive: true })
     window.addEventListener('resize', schedule)
     return () => {
       cancelAnimationFrame(frame)
+      window.removeEventListener('scrollend', release)
       window.removeEventListener('scroll', schedule)
       window.removeEventListener('resize', schedule)
     }
@@ -36,7 +43,7 @@ export function useActiveSection(ids: readonly string[]) {
 
   /** Keeps the target of a jump active while the page scrolls past the others. */
   const holdSection = useCallback((id: string) => {
-    heldUntil.current = performance.now() + HOLD_AFTER_JUMP_MS
+    heldUntil.current = performance.now() + LONGEST_JUMP_MS
     setActiveId(id)
   }, [])
 

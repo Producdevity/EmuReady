@@ -7,8 +7,6 @@ import { prefersLessMotion } from '@/utils/prefers-less-motion'
 export interface RailItem {
   id: string
   label: string
-  /** Stands in the strip of a phone. */
-  shortLabel?: string
   count: number
   href: string
 }
@@ -63,16 +61,7 @@ export function CatalogRail(props: Props) {
                 )}
               >
                 {isActive && <ChoicePad layoutId={padId} />}
-                <span className="flex-1 max-desk:whitespace-nowrap">
-                  {item.shortLabel ? (
-                    <>
-                      <span className="desk:hidden">{item.shortLabel}</span>
-                      <span className="max-desk:hidden">{item.label}</span>
-                    </>
-                  ) : (
-                    item.label
-                  )}
-                </span>
+                <span className="flex-1 max-desk:whitespace-nowrap">{item.label}</span>
                 <span className="text-sm tabular-nums">{item.count.toLocaleString('en')}</span>
               </a>
             </li>
