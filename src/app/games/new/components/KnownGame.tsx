@@ -1,6 +1,6 @@
-import { Plus } from 'lucide-react'
 import Link from 'next/link'
 import { type FoundGame, getAllDetails } from '@/app/games/new/found-game'
+import { AddReportLinks } from '@/components/listings/AddReportLinks'
 import { Button, Card } from '@/components/ui'
 import { KnownGameNote } from './KnownGameNote'
 import { useScrolledIntoView } from './useScrolledIntoView'
@@ -25,9 +25,7 @@ export function KnownGame(props: Props) {
           <Button asChild>
             <Link href={`/games/${props.gameId}`}>View game</Link>
           </Button>
-          <Button asChild variant="secondary" icon={Plus}>
-            <Link href={`/listings/new?gameId=${props.gameId}`}>Add report</Link>
-          </Button>
+          <AddReportLinks gameId={props.gameId} secondary />
         </div>
       </Card>
     </section>

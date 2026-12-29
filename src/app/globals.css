@@ -12,6 +12,7 @@
 @plugin '@tailwindcss/typography';
 
 @custom-variant dark (&:where(.dark, .dark *));
+@custom-variant app-bar (&:where([data-app-bar] *));
 
 /* A button with `aria-disabled` keeps the focus, so it can say why. */
 @custom-variant unavailable (&:is(:disabled, [aria-disabled='true']));

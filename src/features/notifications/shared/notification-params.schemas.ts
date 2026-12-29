@@ -49,6 +49,7 @@ export const notificationParamsSchema = z.discriminatedUnion('kind', [
     target: newReportTargetSchema,
   }),
   z.object({ kind: z.literal('abuseReports') }),
+  z.object({ kind: z.literal('userFlags') }),
   z.object({
     kind: z.literal('role'),
     oldRole: z.enum(Role),

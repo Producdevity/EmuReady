@@ -263,7 +263,11 @@ describe('one emulator', () => {
   it('counts its public PC Reports', async () => {
     const [catalog, cpu] = await Promise.all([fixtures.createReportCatalog(), fixtures.createCpu()])
     const target = { gameId: game.id, cpuId: cpu.id }
-    const publicReport = { emulatorId: best.id, authorId: author.id }
+    const publicReport = {
+      emulatorId: best.id,
+      authorId: author.id,
+      performanceId: ratingIds.get(1),
+    }
     await fixtures.createPcListing(catalog, target, publicReport)
     await fixtures.createPcListing(catalog, target, { ...publicReport, authorId: banned.id })
     await fixtures.createPcListing(catalog, target, {
@@ -273,6 +277,12 @@ describe('one emulator', () => {
 
     const results = await visitor.emulator({ emulatorId: best.id })
     expect(results.pcReportCount).toBe(1)
+    expect(results.ratings.reduce((sum, n) => sum + n, 0)).toBe(13)
+    const { emulators } = await visitor.emulators()
+    expect(emulators.find((row) => row.id === best.id)).toMatchObject({
+      reportCount: 13,
+      _count: { listings: 12, pcListings: 1 },
+    })
   })
 
   it('stands in its place between the emulators of the same system', async () => {

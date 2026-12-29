@@ -236,9 +236,13 @@ describe('adding a found game', () => {
         igdbGameId: 7,
       }),
     )
-    expect(screen.getByRole('link', { name: 'Add report' })).toHaveAttribute(
+    expect(screen.getByRole('link', { name: 'Add Handheld Report' })).toHaveAttribute(
       'href',
       '/listings/new?gameId=new-game',
+    )
+    expect(screen.getByRole('link', { name: 'Add PC Report' })).toHaveAttribute(
+      'href',
+      '/pc-listings/new?gameId=new-game',
     )
   })
 

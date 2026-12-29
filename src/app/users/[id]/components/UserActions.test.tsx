@@ -29,6 +29,7 @@ vi.mock('@/lib/api', () => ({
       },
       follow: { useMutation: mutation },
       unfollow: { useMutation: mutation },
+      removeFollower: { useMutation: mutation },
       sendFriendRequest: { useMutation: mutation },
       respondFriendRequest: { useMutation: mutation },
     },

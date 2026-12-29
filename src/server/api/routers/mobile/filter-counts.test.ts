@@ -19,7 +19,7 @@ const OTHER_GAME = '00000000-0000-4000-a000-000000000003'
 const SYSTEM = '00000000-0000-4000-a000-000000000004'
 const DEVICE = '00000000-0000-4000-a000-000000000005'
 const CHIP = '00000000-0000-4000-a000-000000000006'
-const TOO_MANY_IDS = Array.from({ length: 101 }, () => EMULATOR)
+const TOO_MANY_IDS = Array.from({ length: 501 }, () => EMULATOR)
 
 // The IDs of the ratings differ from their ranks, so a mix-up shows.
 const PERFECT = 11
@@ -38,8 +38,18 @@ function groups({ by }: { by: string[] }) {
   const ids: Record<string, string> = { emulatorId: EMULATOR, gameId: GAME, deviceId: DEVICE }
   return key && ids[key]
     ? [
-        { [key]: ids[key], performanceId: PERFECT, _count: { _all: 3 } },
-        { [key]: ids[key], performanceId: POOR, _count: { _all: 1 } },
+        {
+          _max: { createdAt: new Date() },
+          [key]: ids[key],
+          performanceId: PERFECT,
+          _count: { _all: 3 },
+        },
+        {
+          _max: { createdAt: new Date() },
+          [key]: ids[key],
+          performanceId: POOR,
+          _count: { _all: 1 },
+        },
       ]
     : []
 }
@@ -53,10 +63,10 @@ beforeEach(() => {
     { id: POOR, rank: 4, label: 'Poor' },
   ])
   models.game.findMany.mockResolvedValue([
-    { id: GAME, systemId: SYSTEM },
-    { id: OTHER_GAME, systemId: SYSTEM },
+    { id: GAME, title: 'Game', normalizedTitle: null, systemId: SYSTEM },
+    { id: OTHER_GAME, title: 'Game', normalizedTitle: null, systemId: SYSTEM },
   ])
-  models.device.findMany.mockResolvedValue([{ id: DEVICE, soc: { id: CHIP } }])
+  models.device.findMany.mockResolvedValue([{ id: DEVICE, socId: CHIP }])
 })
 
 const COUNTS = [3, 0, 0, 1, 0, 0, 0, 0]
@@ -93,7 +103,7 @@ describe('filterCounts', () => {
     })
   })
 
-  it('refuses more than 100 choices in one filter', async () => {
+  it('refuses more than 500 choices in one filter', async () => {
     await expect(
       mobileListingsRouter.createCaller(context).filterCounts({ emulatorIds: TOO_MANY_IDS }),
     ).rejects.toMatchObject({ code: 'BAD_REQUEST' })

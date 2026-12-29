@@ -36,6 +36,7 @@ const flag = {
 }
 const brand = { name: 'Brand' }
 const pagination = { total: 1, pages: 1, page: 1, limit: 20 }
+const userFlags = vi.fn().mockReturnValue({ flags: [], pagination: { ...pagination, total: 0 } })
 const handheld = vi.fn<(input: unknown) => unknown>()
 const pc = vi.fn<(input: unknown) => unknown>()
 const update = vi.fn<(input: unknown) => unknown>()
@@ -52,6 +53,7 @@ function show(query: string, permissions: string[] = [PERMISSIONS.MANAGE_USER_BA
     {
       wrapper: createApiWrapper({
         'users.me': () => ({ id: 'moderator', role: Role.MODERATOR, permissions }),
+        'userFlags.get': userFlags,
         'listingReports.get': handheld,
         'pcListingReports.get': pc,
         'listingReports.getUserReportStats': () => ({ totalReports: 3, reportedListingsCount: 2 }),
@@ -172,4 +174,14 @@ describe('flagged reports', () => {
     expect(screen.queryByRole('button', { name: 'Save' })).not.toBeInTheDocument()
     expect(screen.queryByRole('button', { name: 'Delete flag' })).not.toBeInTheDocument()
   })
+})
+
+it('opens user flags with the search and page from the address', async () => {
+  show('?type=users&search=Ada&page=2')
+  expect(await screen.findByRole('heading', { name: 'User flags' })).toBeVisible()
+  await waitFor(() =>
+    expect(userFlags).toHaveBeenCalledWith(expect.objectContaining({ search: 'Ada', page: 2 })),
+  )
+  expect(handheld).not.toHaveBeenCalled()
+  expect(pc).not.toHaveBeenCalled()
 })

@@ -3,7 +3,21 @@
 import { mkdirSync, readdirSync, readFileSync, writeFileSync } from 'fs'
 import { join } from 'path'
 import * as z from 'zod'
-import { ApprovalStatus } from '@orm'
+import { GitHubReleaseResultSchema } from '@/features/github-releases/shared/github-release.schemas'
+import {
+  HandheldFilterCountsSchema,
+  PcFilterCountsSchema,
+} from '@/features/reports/list/shared/report-filter-counts.schemas'
+import { DriverResultsSchema } from '@/features/reports/verdicts/shared/report-verdict.schemas'
+import {
+  FollowListSchema,
+  OwnFriendRequestsOutputSchema,
+  OwnFriendsOutputSchema,
+  ReportFeedOutputSchema,
+  SocialProfileSchema,
+} from '@/features/social/shared/social.schemas'
+import { paginate } from '@/server/utils/pagination'
+import { ApprovalStatus, PcOs } from '@orm'
 import { getMobileApiSchema } from './mobile-schema-registry'
 import type { BatchBySteamAppIdsResponse } from '@/schemas/mobile'
 
@@ -51,6 +65,71 @@ function createGenericResponse(routerName: string, procedureName: string): unkno
 }
 
 function getResponseExampleOverride(outputSchemaName: string | undefined): unknown {
+  if (outputSchemaName === 'GitHubReleaseResultSchema')
+    return GitHubReleaseResultSchema.parse({
+      kind: 'page',
+      checkedAt: '2026-01-01T00:00:00Z',
+      more: false,
+      releases: [],
+    })
+  if (outputSchemaName === 'DriverResultsSchema')
+    return DriverResultsSchema.parse([
+      {
+        fileId: 'KIMCHI Turnip|||Turnip_R8.zip',
+        people: 3,
+        counts: { 1: 2, 2: 1, 3: 0, 4: 0, 5: 0, 6: 0, 7: 0, 8: 0 },
+      },
+    ])
+  const ratings = [3, 1, 0, 0, 0, 0, 0, 0]
+  const byId = { [SAMPLE_UUID]: ratings }
+  if (outputSchemaName === 'HandheldFilterCountsSchema')
+    return HandheldFilterCountsSchema.parse({
+      systems: byId,
+      emulators: byId,
+      devices: byId,
+      socs: byId,
+    })
+  if (outputSchemaName === 'PcFilterCountsSchema')
+    return PcFilterCountsSchema.parse({
+      systems: byId,
+      emulators: byId,
+      cpus: byId,
+      gpus: byId,
+      os: { [PcOs.LINUX]: ratings },
+    })
+  if (outputSchemaName === 'SocialProfileSchema')
+    return SocialProfileSchema.parse({
+      canFollow: true,
+      canSendFriendRequest: true,
+      followersVisible: true,
+      followingVisible: false,
+      followersCount: 1,
+      followingCount: null,
+      isFollowing: false,
+      friendStatus: { status: 'none' },
+    })
+  const user = { id: SAMPLE_UUID, name: 'Sam', profileImage: null }
+  const pagination = paginate({ total: 1, page: 1, limit: 10 })
+  if (outputSchemaName === 'FollowListSchema')
+    return FollowListSchema.parse({
+      visibility: 'visible',
+      items: [{ ...user, isFollowing: false, canFollow: true }],
+      pagination,
+    })
+  if (outputSchemaName === 'OwnFriendsOutputSchema')
+    return OwnFriendsOutputSchema.parse({ items: [user], pagination })
+  if (outputSchemaName === 'OwnFriendRequestsOutputSchema')
+    return OwnFriendRequestsOutputSchema.parse({
+      items: [
+        { id: '00000000-0000-4000-8000-000000000002', createdAt: new Date('2026-01-31'), user },
+      ],
+      pagination,
+    })
+  if (outputSchemaName === 'ReportFeedOutputSchema')
+    return ReportFeedOutputSchema.parse({
+      items: [],
+      pagination: paginate({ total: 0, page: 1, limit: 10 }),
+    })
   if (outputSchemaName !== 'BatchBySteamAppIdsResponseSchema') return null
 
   const gameId = '00000000-0000-4000-8000-000000000001'
@@ -665,6 +744,8 @@ function superJsonResponseSchema(schema: Record<string, unknown>) {
 }
 
 const INPUT_EXAMPLES: Record<string, unknown> = {
+  GitHubReleaseQuerySchema: { kind: 'page', repo: 'flyinghead/flycast', page: 1 },
+  UpdatePrivacySchema: { followingVisible: false },
   BatchBySteamAppIdsSchema: { steamAppIds: ['220', '620'] },
   GetDeviceCompatibilitySchema: { deviceBrandName: 'Retroid', deviceModelName: 'Pocket 5' },
 }
@@ -723,15 +804,11 @@ function generateSwaggerEndpoints(routerInfos: RouterInfo[]): {
             )
           } else {
             const schemaExample = generateInputExample(schemaName, schema, jsonSchema)
-            const resolvedInputSchema = resolveReferencedSchema(jsonSchema)
-            const hasRequiredFields =
-              Array.isArray(resolvedInputSchema.required) && resolvedInputSchema.required.length > 0
-
             parameters = [
               {
                 name: 'input',
                 in: 'query',
-                required: hasRequiredFields,
+                required: !schema.safeParse(undefined).success,
                 schema: {
                   type: 'string',
                   description: 'SuperJSON wrapped input object',

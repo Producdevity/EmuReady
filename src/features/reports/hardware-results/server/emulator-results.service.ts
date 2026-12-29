@@ -22,10 +22,7 @@ type Alternatives = EmulatorResults['alternatives'][number]['allDevices']
 
 export class EmulatorResultsService {
   constructor(
-    private readonly repository: Pick<
-      HardwareResultsRepository,
-      'countByDeviceOfEmulator' | 'countPcReports'
-    >,
+    private readonly repository: Pick<HardwareResultsRepository, 'countByDeviceOfEmulator'>,
     private readonly emulators: Pick<EmulatorListService, 'list'>,
     private readonly devices: Pick<DeviceCatalogService, 'read'>,
   ) {}
@@ -35,20 +32,25 @@ export class EmulatorResultsService {
     const cached = emulatorResultsCache.get(key)
     if (cached) return cached
 
-    const [list, catalog, tallies, pcReportCount] = await Promise.all([
+    const [list, catalog, tallies] = await Promise.all([
       this.emulators.list(input.deviceId, showNsfw),
       this.devices.read(showNsfw),
       this.repository.countByDeviceOfEmulator(input.emulatorId, showNsfw),
-      this.repository.countPcReports(input.emulatorId, showNsfw),
     ])
     const emulator = list.emulators.find((entry) => entry.id === input.emulatorId)
     if (!emulator) return ResourceError.emulator.notFound()
 
-    const devices = ratedDevices(catalog.devices, tallies)
+    const ratings = noRatings()
+    const handheld: DeviceTally[] = []
+    for (const tally of tallies) {
+      addRating(ratings, tally.rank, tally.count)
+      if (tally.deviceId) handheld.push({ ...tally, deviceId: tally.deviceId })
+    }
+    const devices = ratedDevices(catalog.devices, handheld)
     const ownDevice = devices.find(({ device }) => device.id === input.deviceId)
     const results: EmulatorResults = {
-      ratings: sum(devices.map(({ ratings }) => ratings)),
-      pcReportCount,
+      ratings,
+      pcReportCount: emulator._count.pcListings,
       onDevice: ownDevice ? toRatedDevice(ownDevice) : null,
       devices: rankByResults(devices).slice(0, MAX_DEVICES).map(toRatedDevice),
       chips: ratedChips(devices).slice(0, MAX_DEVICES),

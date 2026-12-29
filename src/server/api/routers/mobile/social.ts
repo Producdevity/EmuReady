@@ -1,3 +1,14 @@
+import { ConnectionsRepository } from '@/features/social/server/connections.repository'
+import { FeedRepository } from '@/features/social/server/feed.repository'
+import {
+  FollowListSchema,
+  OwnFriendRequestsOutputSchema,
+  OwnFriendsOutputSchema,
+  PeoplePageSchema,
+  ReportFeedOutputSchema,
+  ReportFeedSchema,
+  SocialProfileSchema,
+} from '@/features/social/shared/social.schemas'
 import { createUserBlockService } from '@/features/user-blocks/server/user-block.service'
 import { BlockedUsersOutputSchema } from '@/features/user-blocks/shared/user-block-output.schemas'
 import { createMutationSuccess, MutationSuccessSchema } from '@/schemas/common'
@@ -31,6 +42,7 @@ import {
   mobileProtectedProcedure,
   mobilePublicProcedure,
 } from '@/server/api/mobileContext'
+import { createSocialService } from '@/server/api/social-composition'
 import { assertNotShadowBanned } from '@/server/policies/shadow-ban.policy'
 import { SocialRepository } from '@/server/repositories/social.repository'
 
@@ -66,36 +78,12 @@ export const mobileSocialRouter = createMobileTRPCRouter({
   getFollowers: mobilePublicProcedure
     .input(GetFollowersSchema)
     .output(FollowersOutputSchema)
-    .query(async ({ ctx, input }) => {
-      const repo = new SocialRepository(ctx.prisma)
-      return repo.getFollowers(
-        input.userId,
-        input.page,
-        input.limit,
-        {
-          requestingUserId: ctx.viewerId ?? undefined,
-          requestingUserRole: ctx.session?.user?.role,
-        },
-        input.search,
-      )
-    }),
+    .query(({ ctx, input }) => createSocialService(ctx.prisma).followers(input, ctx.session?.user)),
 
   getFollowing: mobilePublicProcedure
     .input(GetFollowingSchema)
     .output(FollowingOutputSchema)
-    .query(async ({ ctx, input }) => {
-      const repo = new SocialRepository(ctx.prisma)
-      return repo.getFollowing(
-        input.userId,
-        input.page,
-        input.limit,
-        {
-          requestingUserId: ctx.viewerId ?? undefined,
-          requestingUserRole: ctx.session?.user?.role,
-        },
-        input.search,
-      )
-    }),
+    .query(({ ctx, input }) => createSocialService(ctx.prisma).following(input, ctx.session?.user)),
 
   isFollowing: mobilePublicProcedure
     .input(FollowUserSchema)
@@ -109,10 +97,9 @@ export const mobileSocialRouter = createMobileTRPCRouter({
   getFollowCounts: mobilePublicProcedure
     .input(FollowUserSchema)
     .output(FollowCountsOutputSchema)
-    .query(async ({ ctx, input }) => {
-      const repo = new SocialRepository(ctx.prisma)
-      return repo.getFollowCounts(input.userId)
-    }),
+    .query(({ ctx, input }) =>
+      createSocialService(ctx.prisma).followCounts(input.userId, ctx.session?.user),
+    ),
 
   getBulkFollowStatuses: mobilePublicProcedure
     .input(GetBulkFollowStatusesSchema)
@@ -138,6 +125,7 @@ export const mobileSocialRouter = createMobileTRPCRouter({
     .input(RespondFriendRequestSchema)
     .output(MutationSuccessSchema)
     .mutation(async ({ ctx, input }) => {
+      await assertNotShadowBanned(ctx.prisma, ctx.session.user.id)
       const repo = new SocialRepository(ctx.prisma)
       await repo.respondFriendRequest(ctx.session.user.id, input.requestId, input.accept)
       return createMutationSuccess()
@@ -146,27 +134,16 @@ export const mobileSocialRouter = createMobileTRPCRouter({
   getFriendRequests: mobileProtectedProcedure
     .input(GetFriendRequestsSchema)
     .output(FriendRequestsOutputSchema)
-    .query(async ({ ctx, input }) => {
-      const repo = new SocialRepository(ctx.prisma)
-      return repo.getFriendRequests(ctx.session.user.id, input.direction, input.page, input.limit)
-    }),
+    .query(({ ctx, input }) =>
+      new ConnectionsRepository(ctx.prisma).friendshipRequests(ctx.session.user, input),
+    ),
 
   getFriends: mobileProtectedProcedure
     .input(GetFriendsSchema)
     .output(FriendsOutputSchema)
-    .query(async ({ ctx, input }) => {
-      const repo = new SocialRepository(ctx.prisma)
-      return repo.getFriends(
-        input.userId,
-        input.page,
-        input.limit,
-        {
-          requestingUserId: ctx.session.user.id,
-          requestingUserRole: ctx.session.user.role,
-        },
-        input.search,
-      )
-    }),
+    .query(({ ctx, input }) =>
+      createSocialService(ctx.prisma).friendships(ctx.session.user, input),
+    ),
 
   getRelationshipStatus: mobilePublicProcedure
     .input(FollowUserSchema)
@@ -209,12 +186,45 @@ export const mobileSocialRouter = createMobileTRPCRouter({
   getActivityFeed: mobileProtectedProcedure
     .input(GetActivityFeedSchema)
     .output(ActivityFeedOutputSchema)
-    .query(async ({ ctx, input }) => {
-      const repo = new SocialRepository(ctx.prisma)
-      return repo.getActivityFeed(ctx.session.user.id, input.page, input.limit, {
-        scope: input.scope,
-        type: input.type,
-        isOwnHardware: input.isOwnHardware,
-      })
-    }),
+    .query(({ ctx, input }) => new FeedRepository(ctx.prisma).feed(ctx.session.user, input)),
+
+  profile: mobilePublicProcedure
+    .input(FollowUserSchema)
+    .output(SocialProfileSchema)
+    .query(({ ctx, input }) =>
+      createSocialService(ctx.prisma).profile(input.userId, ctx.session?.user),
+    ),
+
+  followers: mobilePublicProcedure
+    .input(GetFollowersSchema)
+    .output(FollowListSchema)
+    .query(({ ctx, input }) =>
+      createSocialService(ctx.prisma).followList('followers', input, ctx.session?.user),
+    ),
+
+  following: mobilePublicProcedure
+    .input(GetFollowingSchema)
+    .output(FollowListSchema)
+    .query(({ ctx, input }) =>
+      createSocialService(ctx.prisma).followList('following', input, ctx.session?.user),
+    ),
+
+  friends: mobileProtectedProcedure
+    .input(PeoplePageSchema)
+    .output(OwnFriendsOutputSchema)
+    .query(({ ctx, input }) =>
+      new ConnectionsRepository(ctx.prisma).friends(ctx.session.user, input),
+    ),
+
+  friendRequests: mobileProtectedProcedure
+    .input(GetFriendRequestsSchema)
+    .output(OwnFriendRequestsOutputSchema)
+    .query(({ ctx, input }) =>
+      new ConnectionsRepository(ctx.prisma).friendRequests(ctx.session.user, input),
+    ),
+
+  feed: mobileProtectedProcedure
+    .input(ReportFeedSchema)
+    .output(ReportFeedOutputSchema)
+    .query(({ ctx, input }) => new FeedRepository(ctx.prisma).feed(ctx.session.user, input)),
 })

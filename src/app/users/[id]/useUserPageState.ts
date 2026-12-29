@@ -14,7 +14,7 @@ const PAGE_PARAMS = {
 } as const
 export type ReportTab = keyof typeof PAGE_PARAMS
 
-const FILTERS = ['rating', 'system', 'emulator', 'device'] as const
+const FILTERS = ['rating', 'system', 'emulator', 'pcEmulator', 'device'] as const
 export type UserReportFilter = (typeof FILTERS)[number]
 
 /** The tab, search, filters and pages of a user page, kept in the address. */
@@ -44,6 +44,7 @@ export function useUserPageState() {
     filters: {
       rating: z.coerce.number().int().positive().safeParse(params.get('rating')).data,
       system: z.uuid().safeParse(params.get('system')).data,
+      pcEmulator: params.get('pcEmulator') || undefined,
       emulator: params.get('emulator') || undefined,
       device: params.get('device') || undefined,
     },

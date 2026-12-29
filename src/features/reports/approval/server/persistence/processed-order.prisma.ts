@@ -3,6 +3,7 @@ import {
   type GetProcessedHandheldReportsSchema,
   type GetProcessedPcReportsSchema,
 } from '@/features/reports/approval/shared/report-review-query.schemas'
+import { hardwareOrder } from '@/features/reports/server/report-list-order'
 import { Prisma } from '@orm/client'
 
 type HandheldProcessedOrder = Pick<
@@ -22,7 +23,7 @@ export function handheldProcessedOrderBy({
   const direction: Prisma.SortOrder = sortDirection ?? Prisma.SortOrder.desc
   switch (sortField) {
     case 'device':
-      return [{ device: { brand: { name: direction } } }, { device: { modelName: direction } }]
+      return hardwareOrder(direction)[sortField]
     default:
       return sharedProcessedOrderBy(sortField, direction)
   }
@@ -36,9 +37,8 @@ export function pcProcessedOrderBy({
   const direction: Prisma.SortOrder = sortDirection ?? Prisma.SortOrder.desc
   switch (sortField) {
     case 'cpu':
-      return [{ cpu: { brand: { name: direction } } }, { cpu: { modelName: direction } }]
     case 'gpu':
-      return [{ gpu: { brand: { name: direction } } }, { gpu: { modelName: direction } }]
+      return hardwareOrder(direction)[sortField]
     default:
       return sharedProcessedOrderBy(sortField, direction)
   }

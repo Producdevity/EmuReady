@@ -2,6 +2,8 @@ import './globals.css'
 import { type Metadata, type Viewport } from 'next'
 import { Suspense, type PropsWithChildren } from 'react'
 import AnalyticsUserTracker from '@/components/AnalyticsUserTracker'
+import OpenInAppBar from '@/components/app/OpenInAppBar'
+import OpenInAppBarScript from '@/components/app/OpenInAppBarScript'
 import { ConnectionNotice } from '@/components/ConnectionNotice'
 import ConsentSync from '@/components/ConsentSync'
 import CookieConsent from '@/components/CookieConsent'
@@ -44,6 +46,7 @@ export default function RootLayout(props: PropsWithChildren) {
             </Suspense>
           </>
         )}
+        <OpenInAppBarScript />
         <ConsentSync />
         <ServiceWorkerRegistrar enabled={env.ENABLE_SW} />
         <ClerkBoundary>
@@ -52,7 +55,12 @@ export default function RootLayout(props: PropsWithChildren) {
             <ConnectionNotice />
             <CookieConsent promptForChoice={env.ENABLE_ANALYTICS && !env.DISABLE_COOKIE_BANNER} />
             <Header />
-            <Main>{props.children}</Main>
+            <Main>
+              <Suspense fallback={null}>
+                <OpenInAppBar />
+              </Suspense>
+              {props.children}
+            </Main>
             <Footer />
             {env.ENABLE_ANALYTICS && env.GA_ID && (
               <Suspense fallback={null}>

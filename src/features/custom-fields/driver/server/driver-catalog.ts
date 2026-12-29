@@ -1,6 +1,7 @@
-import axios, { isAxiosError } from 'axios'
+import axios from 'axios'
 import { LRUCache } from 'lru-cache'
 import { CACHE_DURATIONS } from '@/data/constants'
+import { DRIVER_SOURCES, type DriverSource, isDriverFile } from '@/data/driver-sources'
 import {
   GameNativeManifestSchema,
   type GitHubReleases,
@@ -15,13 +16,16 @@ import {
   type DriverVersions,
 } from '@/features/custom-fields/driver/shared/driver-version.schemas'
 import { logger } from '@/lib/logger'
+import {
+  githubHeaders,
+  githubReleasesUrl,
+  GITHUB_TIMEOUT,
+  isGitHubRateLimit,
+} from '@/server/utils/github-releases'
 import getErrorMessage from '@/utils/getErrorMessage'
-import { DRIVER_SOURCES, type DriverSource } from './driver-sources'
 
-const GITHUB_API_URL = 'https://api.github.com/repos'
 const RELEASES_PER_PAGE = 100
 const MAX_PAGES = 5
-const REQUEST_TIMEOUT_MS = 15_000
 
 type ReleasesSource = Extract<DriverSource, { type: 'github-releases' }>
 type ManifestSource = Extract<DriverSource, { type: 'gamenative-manifest' }>
@@ -44,26 +48,16 @@ const sourceCache = new LRUCache<string, SourceResult, { source: DriverSource }>
       logger.warn(`Failed to fetch drivers from ${source.name}: ${getErrorMessage(error)}`)
       return {
         releases: stale?.releases ?? [],
-        failure: isRateLimitError(error) ? 'rate-limit' : 'error',
+        failure: isGitHubRateLimit(error) ? 'rate-limit' : 'error',
       }
     }
   },
 })
 
-function isRateLimitError(error: unknown): boolean {
-  if (!isAxiosError(error)) return false
-  if (error.response?.status === 429) return true
-  return error.response?.status === 403 && error.response.headers['x-ratelimit-remaining'] === '0'
-}
-
 function getDriverFiles(source: ReleasesSource, release: GitHubReleases[number]): string[] {
   const files = release.assets
     .map((asset) => asset.name)
-    .filter((name) =>
-      source.files
-        ? source.files.test(name)
-        : /\.(?:zip|adpkg)$/i.test(name) && !name.toLowerCase().includes('source'),
-    )
+    .filter((name) => isDriverFile(source, name))
   return files.sort((a, b) => Number(isDriverPackage(b)) - Number(isDriverPackage(a)))
 }
 
@@ -84,18 +78,13 @@ function mapRelease(source: ReleasesSource, release: GitHubReleases[number]): Dr
 
 async function fetchReleases(source: ReleasesSource): Promise<DriverRelease[]> {
   const perPage = source.latest ?? RELEASES_PER_PAGE
-  const token = process.env.GITHUB_API_TOKEN
   const releases: GitHubReleases = []
 
   for (let page = 1; page <= (source.latest ? 1 : MAX_PAGES); page++) {
-    const response = await axios.get(`${GITHUB_API_URL}/${source.repository}/releases`, {
+    const response = await axios.get(githubReleasesUrl(source.repository), {
       params: { per_page: perPage, page },
-      headers: {
-        Accept: 'application/vnd.github+json',
-        'User-Agent': 'EmuReady-App',
-        ...(token && { Authorization: `Bearer ${token}` }),
-      },
-      timeout: REQUEST_TIMEOUT_MS,
+      headers: githubHeaders(),
+      timeout: GITHUB_TIMEOUT,
     })
     const batch = GitHubReleasesSchema.parse(response.data)
     releases.push(...batch)
@@ -108,7 +97,7 @@ async function fetchReleases(source: ReleasesSource): Promise<DriverRelease[]> {
 }
 
 async function fetchManifest(source: ManifestSource): Promise<DriverRelease[]> {
-  const response = await axios.get(source.url, { timeout: REQUEST_TIMEOUT_MS })
+  const response = await axios.get(source.url, { timeout: GITHUB_TIMEOUT })
   return GameNativeManifestSchema.parse(response.data).items.driver.map((driver) => {
     const label = `[${source.name}] ${driver.name}`
     return {

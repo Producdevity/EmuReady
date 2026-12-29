@@ -90,7 +90,12 @@ export function UserSummary(props: Props) {
               ? 'Could not be loaded'
               : '...'}
         </DetailRow>
-        <DetailRow label="Followers">{user._count.followers.toLocaleString('en')}</DetailRow>
+        {user._count.followers != null && (
+          <DetailRow label="Followers">{user._count.followers.toLocaleString('en')}</DetailRow>
+        )}
+        {user._count.following != null && (
+          <DetailRow label="Following">{user._count.following.toLocaleString('en')}</DetailRow>
+        )}
       </DetailList>
     </div>
   )

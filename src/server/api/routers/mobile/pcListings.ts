@@ -9,19 +9,18 @@ import {
   MobilePcListingGpusSchema,
 } from '@/features/hardware/gpu/shared/gpu.schemas'
 import {
-  GetPcFilterCountsSchema,
-  PcFilterCountsSchema,
-} from '@/features/reports/browse/shared/filter-counts.schemas'
-import {
   CommentVoteResultSchema,
   CreatePcCommentSchema,
   DeletedCommentSchema,
   EditReportCommentSchema,
+  PcFlatCommentThreadSchema,
+  PcReportCommentSchema,
   PcReportCommentsSchema,
   ReportCommentIdSchema,
   VoteReportCommentSchema,
 } from '@/features/reports/comments/shared/report-comment.schemas'
 import { createReportCreateService } from '@/features/reports/create/server/report-create.service'
+import { CreatePcReportSchema } from '@/features/reports/create/shared/report-create.schemas'
 import { createReportEditService } from '@/features/reports/edit/server/report-edit.service'
 import {
   GetGameReportsPageSchema,
@@ -34,18 +33,20 @@ import {
 } from '@/features/reports/history/shared/history.schemas'
 import {
   GetMobilePcReportsSchema,
-  MobilePcReportCommentChangeSchema,
-  MobilePcReportCommentThreadSchema,
-  MobilePcReportsPageSchema,
-} from '@/features/reports/list/shared/pc-reports.schemas'
-import { PcReportDetailSchema } from '@/features/reports/list/shared/report-list.schemas'
+  GetPcFilterCountsSchema,
+} from '@/features/reports/list/shared/mobile-report-query.schemas'
+import { PcFilterCountsSchema } from '@/features/reports/list/shared/report-filter-counts.schemas'
+import {
+  MobilePcReportListSchema,
+  PcReportDetailSchema,
+} from '@/features/reports/list/shared/report-list.schemas'
 import { reportViewer } from '@/features/reports/server/report-visibility.policy'
 import { DeletedReportSchema, ReportIdSchema } from '@/features/reports/shared/report.schemas'
 import {
   ReportVoteResultSchema,
   VotePcReportSchema,
 } from '@/features/reports/votes/shared/report-vote.schemas'
-import { CreatePcListingSchema, UpdatePcListingSchema } from '@/schemas/mobile'
+import { UpdatePcListingSchema } from '@/schemas/mobile'
 import {
   createMobileTRPCRouter,
   mobileCreateListingProcedure,
@@ -54,11 +55,11 @@ import {
 } from '@/server/api/mobileContext'
 import {
   mobileGameReports,
-  mobilePcReports,
+  mobileReportLists,
   pcReportComments,
-  reportBrowsing,
   reportDeletion,
   reportDetails,
+  reportFilterCounts,
   reportVotes,
 } from '@/server/api/reports-composition'
 
@@ -72,23 +73,21 @@ export const mobilePcListingsRouter = createMobileTRPCRouter({
     .output(PcReportDetailSchema)
     .query(({ ctx, input }) => reportDetails(ctx.prisma).pc(input.id, reportViewer(ctx.session))),
   /**
-   * Get approved PC reports, newest first, with optional filters.
+   * Get approved PC reports with optional filters and order.
    */
   get: mobilePublicProcedure
     .input(GetMobilePcReportsSchema)
-    .output(MobilePcReportsPageSchema)
-    .query(({ ctx, input }) => mobilePcReports(ctx.prisma).page(input, reportViewer(ctx.session))),
+    .output(MobilePcReportListSchema)
+    .query(({ ctx, input }) => mobileReportLists(ctx.prisma).pc(input, reportViewer(ctx.session))),
 
   /**
-   * Get the approved PC reports per rating for every option of the filters of 'get'. The choices of a
-   * filter do not narrow its own options. Ratings are no input, because each has its own count.
+   * Reports per option and rating, best first. Each group ignores its own selection.
+   * Options with no matching reports are omitted.
    */
   filterCounts: mobilePublicProcedure
     .input(GetPcFilterCountsSchema)
     .output(PcFilterCountsSchema)
-    .query(({ ctx, input }) =>
-      reportBrowsing(ctx.prisma).filterCounts.pc(input, reportViewer(ctx.session)),
-    ),
+    .query(({ ctx, input }) => reportFilterCounts(ctx.prisma).pc(input, reportViewer(ctx.session))),
 
   /**
    * Get a page of a game's PC reports, newest first. Pass the returned nextCursor to read the next
@@ -102,8 +101,8 @@ export const mobilePcListingsRouter = createMobileTRPCRouter({
     ),
 
   /**
-   * Get a page of the signed-in user's own PC reports in every status, newest first. Pass the returned
-   * nextCursor to read the next page.
+   * Get a page of the signed-in user's own PC reports in every status, by date. Pass the returned
+   * nextCursor with the same sortDirection to read the next page.
    */
   mine: mobileProtectedProcedure
     .input(GetOwnReportsSchema)
@@ -128,14 +127,14 @@ export const mobilePcListingsRouter = createMobileTRPCRouter({
    */
   comments: mobilePublicProcedure
     .input(PcReportCommentsSchema)
-    .output(MobilePcReportCommentThreadSchema)
+    .output(PcFlatCommentThreadSchema)
     .query(({ ctx, input }) =>
       pcReportComments(ctx.prisma).flatThread(input.pcListingId, reportViewer(ctx.session)),
     ),
 
   createComment: mobileProtectedProcedure
     .input(CreatePcCommentSchema)
-    .output(MobilePcReportCommentChangeSchema)
+    .output(PcReportCommentSchema)
     .mutation(({ ctx, input }) =>
       pcReportComments(ctx.prisma).create({
         reportId: input.pcListingId,
@@ -149,7 +148,7 @@ export const mobilePcListingsRouter = createMobileTRPCRouter({
 
   updateComment: mobileProtectedProcedure
     .input(EditReportCommentSchema)
-    .output(MobilePcReportCommentChangeSchema)
+    .output(PcReportCommentSchema)
     .mutation(({ ctx, input }) =>
       pcReportComments(ctx.prisma).edit({ ...input, actor: ctx.session.user }),
     ),
@@ -173,7 +172,7 @@ export const mobilePcListingsRouter = createMobileTRPCRouter({
    * Create a PC report and return it as byId does.
    */
   create: mobileCreateListingProcedure
-    .input(CreatePcListingSchema)
+    .input(CreatePcReportSchema)
     .output(PcReportDetailSchema)
     .mutation(async ({ ctx, input }) => {
       const created = await createReportCreateService(ctx.prisma).create({

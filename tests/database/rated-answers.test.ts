@@ -236,6 +236,43 @@ it('finds the settings that good reports change most', async () => {
   })
 })
 
+it('combines both kinds when judging an emulator and counting settings', async () => {
+  const catalog = await fixtures.createReportCatalog()
+  const emulatorId = catalog.emulator.id
+  const game = await fixtures.createGame()
+  const cpu = await fixtures.createCpu()
+  const field = await db.customFieldDefinition.create({
+    data: {
+      emulatorId,
+      name: 'sync',
+      label: 'Sync',
+      type: CustomFieldType.BOOLEAN,
+      defaultValue: false,
+    },
+  })
+  const handheld = await report(catalog, { gameId: game.id, deviceId }, 3)
+  const target = { gameId: game.id, cpuId: cpu.id }
+  const pc = await Promise.all([
+    fixtures.createPcListing(catalog, target),
+    fixtures.createPcListing(catalog, target),
+    fixtures.createPcListing(catalog, target, { status: ApprovalStatus.PENDING }),
+  ])
+  const answer = { customFieldDefinitionId: field.id, value: true }
+  await db.listingCustomFieldValue.createMany({
+    data: handheld.map((row) => ({ ...answer, listingId: row.id })),
+  })
+  await db.pcListingCustomFieldValue.createMany({
+    data: pc.map((row) => ({ ...answer, pcListingId: row.id })),
+  })
+  expect((await ratings.wellRatedGames({ emulatorId })).games).toMatchObject([
+    { game: { id: game.id }, reportCount: 5 },
+  ])
+  expect(await ratings.emulatorSettings({ emulatorId })).toMatchObject({
+    reportCount: 5,
+    settings: [{ id: field.id, count: 5, total: 5 }],
+  })
+})
+
 it('counts the new reports of followed games, both kinds, most first', async () => {
   const viewer = await fixtures.createUser()
   const cpuId = (await fixtures.createCpu()).id

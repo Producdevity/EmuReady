@@ -1,15 +1,30 @@
 import { Prisma } from '@orm/client'
 
-/**
- * The same reports as `publicHandheldReportsWhere`: approved, not deleted, of an approved game and
- * not of a banned author.
- */
-export function fromPublicReports(showNsfw: boolean): Prisma.Sql {
+const allReports = Prisma.sql`(
+    SELECT "gameId", "emulatorId", "performanceId", "deviceId", "status", "deleted_at", "authorId"
+    FROM "Listing"
+    UNION ALL
+    SELECT "gameId", "emulatorId", "performanceId", NULL, "status", "deleted_at", "authorId"
+    FROM "pc_listings"
+  )`
+
+export function fromPublicReports(
+  showNsfw: boolean,
+  scope: 'handheld' | 'all' = 'handheld',
+): Prisma.Sql {
+  const source = scope === 'all' ? allReports : Prisma.sql`"Listing"`
+  const systems =
+    scope === 'all'
+      ? Prisma.sql`
+    JOIN "System" system ON system."id" = game."systemId"
+      AND (report."deviceId" IS NOT NULL OR system."key" IS DISTINCT FROM 'microsoft_windows')`
+      : Prisma.empty
   return Prisma.sql`
-    FROM "Listing" report
+    FROM ${source} report
     JOIN "Game" game ON game."id" = report."gameId" AND game."status" = 'APPROVED'
       ${showNsfw ? Prisma.empty : Prisma.sql`AND NOT game."isErotic"`}
-    JOIN "Device" device ON device."id" = report."deviceId"
+    ${systems}
+    LEFT JOIN "Device" device ON device."id" = report."deviceId"
     JOIN "PerformanceScale" scale ON scale."id" = report."performanceId"
     WHERE report."status" = 'APPROVED' AND report."deleted_at" IS NULL
       AND NOT EXISTS (

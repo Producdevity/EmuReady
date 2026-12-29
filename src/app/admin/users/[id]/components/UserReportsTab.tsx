@@ -41,7 +41,12 @@ export function UserReportsTab(props: Props) {
     {
       userId: props.userId,
       ...(isPc
-        ? { pcListingsPage: table.page, pcListingsLimit: PAGE_SIZE, pcListingsSearch: search }
+        ? {
+            pcListingsPage: table.page,
+            pcListingsLimit: PAGE_SIZE,
+            pcListingsSearch: search,
+            pcListingsEmulator: emulator || undefined,
+          }
         : {
             listingsPage: table.page,
             listingsLimit: PAGE_SIZE,
@@ -54,10 +59,11 @@ export function UserReportsTab(props: Props) {
   )
   const user = query.data
   const rows = user && toRows(user, reportType)
-  const isFiltered = Boolean(search || (!isPc && (device || emulator)))
+  const isFiltered = Boolean(search || emulator || (!isPc && device))
 
   function changeType(next: ListingType) {
     setReportType(next)
+    setEmulator('')
     table.resetFilters()
   }
 
@@ -78,20 +84,22 @@ export function UserReportsTab(props: Props) {
           activeTab={reportType}
           onTabChange={changeType}
         />
-        {!isPc && user && (
+        {user && (
           <>
-            <FilterSelect
-              label="Device"
-              options={[
-                { value: '', label: 'All' },
-                ...user.filterOptions.devices.map(({ id, label }) => ({ value: id, label })),
-              ]}
-              value={device}
-              onChange={(value) => {
-                setDevice(value)
-                table.setPage(1)
-              }}
-            />
+            {!isPc && (
+              <FilterSelect
+                label="Device"
+                options={[
+                  { value: '', label: 'All' },
+                  ...user.filterOptions.devices.map(({ id, label }) => ({ value: id, label })),
+                ]}
+                value={device}
+                onChange={(value) => {
+                  setDevice(value)
+                  table.setPage(1)
+                }}
+              />
+            )}
             <Autocomplete
               aria-label="Emulator"
               value={emulator}
@@ -99,12 +107,13 @@ export function UserReportsTab(props: Props) {
                 setEmulator(value ?? '')
                 table.setPage(1)
               }}
-              options={user.filterOptions.emulators.map((name) =>
-                toEmulatorOption({
-                  id: name,
-                  name,
-                  logo: user.filterOptions.emulatorLogos[name] ?? null,
-                }),
+              options={(isPc ? user.filterOptions.pcEmulators : user.filterOptions.emulators).map(
+                (name) =>
+                  toEmulatorOption({
+                    id: name,
+                    name,
+                    logo: user.filterOptions.emulatorLogos[name] ?? null,
+                  }),
               )}
               placeholder="All emulators"
               searchPlaceholder="Search emulators"

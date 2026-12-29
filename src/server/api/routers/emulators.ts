@@ -68,19 +68,20 @@ export const emulatorsRouter = createTRPCRouter({
     .input(GetEmulatorsSchema)
     .output(EmulatorsOutputSchema)
     .query(async ({ ctx, input }) => {
-      return new EmulatorsRepository(ctx.prisma).list({
-        search: input.search,
-        systemId: input.systemId,
-        searchNameOnly: true,
-        limit: input.limit,
-        offset: input.offset,
-        page: input.page,
-        sortField: input.sortDirection ? input.sortField : undefined,
-        sortDirection: input.sortDirection,
-        showNsfw: ctx.session.user.showNsfw,
-        verifiedDeveloperId:
-          ctx.session.user.role === Role.DEVELOPER ? ctx.session.user.id : undefined,
-      })
+      return new EmulatorsRepository(ctx.prisma).list(
+        {
+          search: input.search,
+          systemId: input.systemId,
+          limit: input.limit,
+          offset: input.offset,
+          page: input.page,
+          sortField: input.sortDirection ? input.sortField : undefined,
+          sortDirection: input.sortDirection,
+          verifiedDeveloperId:
+            ctx.session.user.role === Role.DEVELOPER ? ctx.session.user.id : undefined,
+        },
+        { admin: true },
+      )
     }),
 
   getVerifiedDeveloper: protectedProcedure

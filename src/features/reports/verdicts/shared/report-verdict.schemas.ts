@@ -64,3 +64,34 @@ export type ReportVerdict = z.output<typeof ReportVerdictSchema>
 export const ReportVerdictsSchema = z.object({
   verdicts: z.array(ReportVerdictSchema).describe('One per requested game, in request order'),
 })
+
+export const GetDriverResultsSchema = z.object({
+  socId: z.uuid(),
+  emulatorId: z.uuid(),
+})
+
+const Count = z.int().nonnegative()
+
+export const DriverResultsSchema = z.array(
+  z.object({
+    fileId: z
+      .string()
+      .describe('system or the exact report source name and filename joined by |||'),
+    people: z.int().positive(),
+    counts: z
+      .object({
+        1: Count,
+        2: Count,
+        3: Count,
+        4: Count,
+        5: Count,
+        6: Count,
+        7: Count,
+        8: Count,
+      })
+      .describe('People per performance rank, 1 best'),
+  }),
+)
+
+export type DriverResultsInput = z.output<typeof GetDriverResultsSchema>
+export type DriverResults = z.output<typeof DriverResultsSchema>

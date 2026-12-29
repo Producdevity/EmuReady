@@ -1,25 +1,27 @@
-import { Code, Globe, Plus, Smartphone } from 'lucide-react'
+import { Code, Globe, Smartphone } from 'lucide-react'
 import Link from 'next/link'
 import { type ReactNode } from 'react'
 import { systemAnchor } from '@/app/emulators/emulator-ranking'
 import { CatalogHero } from '@/components/catalog/CatalogHero'
 import { EmulatorLogo } from '@/components/icons'
+import { AddReportLinks } from '@/components/listings/AddReportLinks'
 import { Button, Skeleton } from '@/components/ui'
 import { TranslatableMarkdown } from '@/components/ui/markdown/TranslatableMarkdown'
+import { filteredReportsHref } from '@/features/reports/list/shared/report-links'
 import { type EmulatorRecord } from '@/server/db/seo-queries'
 import { formatCountLabel } from '@/utils/text'
 
 interface Props {
   emulator: EmulatorRecord
   /** Undefined until it is known. */
-  hasReports: boolean | undefined
+  reportCount: number | undefined
   pcReportCount: number
   /** How the emulator is rated. */
   children: ReactNode
 }
 
 export function EmulatorHero(props: Props) {
-  const { emulator, hasReports } = props
+  const { emulator, reportCount } = props
   const links = [
     { label: 'Website', url: emulator.officialUrl, icon: Globe },
     { label: 'Source code', url: emulator.repositoryUrl, icon: Code },
@@ -58,25 +60,25 @@ export function EmulatorHero(props: Props) {
           <TranslatableMarkdown content={emulator.description} preserveWhitespace />
         </div>
       )}
-      {hasReports === undefined ? (
+      {reportCount === undefined ? (
         <Skeleton className="mt-5 h-11.5 w-full max-w-80 rounded-button" />
       ) : (
         <div className="mt-5 flex flex-wrap gap-3 max-sm:*:flex-auto">
-          {hasReports && (
+          {reportCount > props.pcReportCount && (
             <Button asChild>
-              <Link href={`/listings?emulatorIds=${emulator.id}`}>View reports</Link>
+              <Link href={filteredReportsHref('handheld', 'emulator', emulator.id)}>
+                {formatCountLabel('Handheld Report', reportCount - props.pcReportCount)}
+              </Link>
             </Button>
           )}
-          <Button asChild variant={hasReports ? 'secondary' : 'primary'} icon={Plus}>
-            <Link href="/listings/new">Add report</Link>
-          </Button>
           {props.pcReportCount > 0 && (
             <Button asChild variant="secondary">
-              <Link href={`/pc-listings?emulatorIds=${emulator.id}`}>
+              <Link href={filteredReportsHref('pc', 'emulator', emulator.id)}>
                 {formatCountLabel('PC Report', props.pcReportCount)}
               </Link>
             </Button>
           )}
+          <AddReportLinks secondary={reportCount > 0} />
         </div>
       )}
       {links.length > 0 && (

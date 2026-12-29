@@ -23,9 +23,15 @@ interface PageOptions {
   tab?: string
   role?: Role
   isBanned?: boolean
+  counts?: ReturnType<typeof createAdminUser>['_count']
 }
 
-function renderPage({ tab = '', role = Role.SUPER_ADMIN, isBanned = false }: PageOptions = {}) {
+function renderPage({
+  tab = '',
+  role = Role.SUPER_ADMIN,
+  isBanned = false,
+  counts = createAdminUser()._count,
+}: PageOptions = {}) {
   window.history.replaceState(null, '', `/admin/users/${TEST_USER_ID}${tab && `?tab=${tab}`}`)
   render(
     <ConfirmDialogProvider>
@@ -34,7 +40,10 @@ function renderPage({ tab = '', role = Role.SUPER_ADMIN, isBanned = false }: Pag
     {
       wrapper: createApiWrapper({
         'users.me': () => createViewer(role),
-        'users.get': () => ({ users: [createAdminUser({ isBanned })], pagination: onePage(1) }),
+        'users.get': () => ({
+          users: [createAdminUser({ isBanned, _count: counts })],
+          pagination: onePage(1),
+        }),
         'users.getUserById': profile,
         'userBans.checkUserBanStatus': banStatus,
         'adminEntitlements.listByUser': () => [],
@@ -81,7 +90,7 @@ beforeEach(() => {
     _count: { listings: 0, pcListings: 0 },
     listings: EMPTY_LIST,
     pcListings: EMPTY_LIST,
-    filterOptions: { devices: [], emulators: [] },
+    filterOptions: { devices: [], emulators: [], pcEmulators: ['Dolphin'], emulatorLogos: {} },
     trustActionLogs: {
       items: [
         {
@@ -94,6 +103,56 @@ beforeEach(() => {
       pagination: onePage(1),
     },
   })
+})
+
+it.each([
+  ['followers', 'following'],
+  ['following', 'followers'],
+] as const)('omits hidden %s and keeps a visible zero', async (hidden, visible) => {
+  renderPage({ counts: { ...createAdminUser()._count, [hidden]: null, [visible]: 0 } })
+  const label = await screen.findByText(visible, { exact: false, selector: 'dt' })
+  expect(label.nextElementSibling).toHaveTextContent(/^0$/)
+  expect(screen.queryByText(hidden, { exact: false, selector: 'dt' })).toBeNull()
+})
+
+it('filters PC Reports by their emulator and links the PC hardware', async () => {
+  profile.mockResolvedValue({
+    userBadges: [],
+    _count: { listings: 0, pcListings: 1 },
+    listings: EMPTY_LIST,
+    pcListings: {
+      items: [
+        {
+          id: 'pc-id',
+          game: { title: 'PC game' },
+          cpu: { brand: { name: 'AMD' }, modelName: 'Ryzen' },
+          gpu: null,
+          emulator: { name: 'Dolphin' },
+          performance: { rank: 1, label: 'Perfect' },
+        },
+      ],
+      pagination: onePage(1),
+    },
+    filterOptions: {
+      devices: [],
+      emulators: ['Eden'],
+      pcEmulators: ['Dolphin'],
+      emulatorLogos: {},
+    },
+  })
+  renderPage()
+  await userEvent.click(await screen.findByRole('tab', { name: /^PC/ }))
+  const link = await screen.findByRole('link', { name: /PC game/ })
+  expect(link).toHaveAttribute('href', '/pc-listings/pc-id')
+  expect(link).toHaveTextContent('AMD Ryzen, Integrated Graphics, Dolphin')
+  await userEvent.click(screen.getByRole('combobox', { name: 'Emulator' }))
+  expect(screen.queryByRole('option', { name: /Eden/ })).toBeNull()
+  await userEvent.click(await screen.findByRole('option', { name: /Dolphin/ }))
+  await waitFor(() =>
+    expect(profile).toHaveBeenCalledWith(
+      expect.objectContaining({ pcListingsEmulator: 'Dolphin' }),
+    ),
+  )
 })
 
 it('opens the reports for an unknown tab in the address', async () => {

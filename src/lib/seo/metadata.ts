@@ -1,4 +1,5 @@
 import { type Metadata } from 'next'
+import { IOS_APP } from '@/lib/app-links'
 
 const appName = 'EmuReady'
 const appUrl = process.env.NEXT_PUBLIC_APP_URL || 'https://www.emuready.com'
@@ -56,6 +57,7 @@ export const USER_PROFILE_TITLE = 'User Profile'
 export const defaultMetadata: Metadata = {
   applicationName: siteConfig.name,
   metadataBase: new URL(siteConfig.url),
+  itunes: { appId: IOS_APP.storeId, appArgument: siteConfig.url },
   title: {
     template: `%s | ${siteConfig.name}`,
     default: siteConfig.name,
@@ -133,5 +135,6 @@ export function generatePageMetadata(
       images: [image ?? SITE_IMAGE.url],
     },
     alternates: { canonical: url },
+    itunes: { appId: IOS_APP.storeId, appArgument: url },
   }
 }

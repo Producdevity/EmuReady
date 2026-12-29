@@ -13,6 +13,7 @@ import { hardwareResultsRouter } from '@/features/reports/hardware-results/serve
 import { reportHistoryRouter } from '@/features/reports/history/server/history.router'
 import { createReportMuteRouter } from '@/features/reports/mute/server/report-mute.router'
 import { reportRatingsRouter } from '@/features/reports/ratings/server/report-ratings.router'
+import { userFlagsRouter } from '@/features/users/flag/server/user-flag.router'
 import { createUsersRouter } from '@/features/users/server/user.router'
 import {
   gameAnswers,
@@ -49,6 +50,7 @@ import { permissionLogsRouter } from './routers/permissionLogs'
 import { permissionsRouter } from './routers/permissions'
 import { rawgRouter } from './routers/rawg'
 import { releasesRouter } from './routers/releases'
+import { reportsRouter } from './routers/reports'
 import { socialRouter } from './routers/social'
 import { socsRouter } from './routers/socs'
 import { systemsRouter } from './routers/systems'
@@ -61,6 +63,7 @@ import { voteInvestigationRouter } from './routers/voteInvestigation'
 
 export const appRouter = createTRPCRouter({
   reportBrowse: createReportBrowseRouter(reportBrowsing),
+  reports: reportsRouter,
   reportHistory: reportHistoryRouter,
   reportMute: createReportMuteRouter(reportMutes),
   reportRatings: reportRatingsRouter,
@@ -82,6 +85,7 @@ export const appRouter = createTRPCRouter({
   games: gamesRouter,
   systems: systemsRouter,
   emulators: emulatorsRouter,
+  userFlags: userFlagsRouter,
   users: createUsersRouter(createUserService),
   userPreferences: userPreferencesRouter,
   userBans: userBansRouter,

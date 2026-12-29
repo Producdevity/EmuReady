@@ -30,6 +30,7 @@ import type { GetReportHistorySchema } from '@/features/reports/history/shared/h
 interface OwnReportsQuery {
   authorId: string
   status?: ApprovalStatus
+  sortDirection: Prisma.SortOrder
   after?: ReportPosition
   take: number
 }
@@ -133,27 +134,37 @@ export class ReportHistoryRepository extends PrismaRepository {
     }))
   }
 
-  ownHandheldReports({ authorId, status, after, take }: OwnReportsQuery) {
-    return this.prisma.listing.findMany({
-      where: andWhere<Prisma.ListingWhereInput>(
-        ownReportsWhere(authorId, status),
-        after && reportsAfterWhere(after),
-      ),
-      orderBy: handheldReportOrderBy(),
-      take,
-      select: OWN_HANDHELD_REPORT_SELECT,
-    })
+  async ownHandheldReports({ authorId, status, sortDirection, after, take }: OwnReportsQuery) {
+    const where = ownReportsWhere(authorId, status)
+    const [records, total] = await Promise.all([
+      this.prisma.listing.findMany({
+        where: andWhere<Prisma.ListingWhereInput>(
+          where,
+          after && reportsAfterWhere(after, sortDirection),
+        ),
+        orderBy: handheldReportOrderBy({ sortField: 'createdAt', sortDirection }),
+        take,
+        select: OWN_HANDHELD_REPORT_SELECT,
+      }),
+      this.prisma.listing.count({ where }),
+    ])
+    return { records, total }
   }
 
-  ownPcReports({ authorId, status, after, take }: OwnReportsQuery) {
-    return this.prisma.pcListing.findMany({
-      where: andWhere<Prisma.PcListingWhereInput>(
-        ownReportsWhere(authorId, status),
-        after && reportsAfterWhere(after),
-      ),
-      orderBy: pcReportOrderBy(),
-      take,
-      select: OWN_PC_REPORT_SELECT,
-    })
+  async ownPcReports({ authorId, status, sortDirection, after, take }: OwnReportsQuery) {
+    const where = ownReportsWhere(authorId, status)
+    const [records, total] = await Promise.all([
+      this.prisma.pcListing.findMany({
+        where: andWhere<Prisma.PcListingWhereInput>(
+          where,
+          after && reportsAfterWhere(after, sortDirection),
+        ),
+        orderBy: pcReportOrderBy({ sortField: 'createdAt', sortDirection }),
+        take,
+        select: OWN_PC_REPORT_SELECT,
+      }),
+      this.prisma.pcListing.count({ where }),
+    ])
+    return { records, total }
   }
 }

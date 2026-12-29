@@ -8,6 +8,7 @@ import { ResultsSummary } from '@/components/catalog/ResultsSummary'
 import { useResultsFrom } from '@/components/catalog/useResultsFrom'
 import { LoadError, Skeleton } from '@/components/ui'
 import { FirstView } from '@/features/reports/browse/client/first-page/FirstView'
+import { filteredReportsHref } from '@/features/reports/list/shared/report-links'
 import { useFirstPage } from '@/hooks/useFirstPage'
 import { useUrlParams } from '@/hooks/useUrlParams'
 import { type EmulatorRecord } from '@/server/db/seo-queries'
@@ -33,14 +34,14 @@ export function EmulatorPage(props: Props) {
   const { results, chosenId } = page
   const filter = `emulatorIds=${emulator.id}${chosenId ? `&deviceIds=${chosenId}` : ''}`
   const isPending = !first.shownPage && !resultsFrom.myDevices.keepsServerRows
-  const hasReports = results?.ratings.some((count) => count > 0)
+  const total = results?.ratings.reduce((sum, count) => sum + count, 0)
   const panelSkeleton = <Skeleton className="h-104 rounded-card" />
 
   return (
     <div className="page-width space-y-11 pt-5 pb-16 desk:space-y-13 desk:pt-7">
       <EmulatorHero
         emulator={emulator}
-        hasReports={hasReports}
+        reportCount={total}
         pcReportCount={results?.pcReportCount ?? 0}
       >
         {page.error ? (
@@ -55,7 +56,7 @@ export function EmulatorPage(props: Props) {
             {results && !isPending ? (
               <ResultsPanel
                 control={
-                  hasReports && (
+                  Boolean(total) && (
                     <ResultsSource
                       hasOwnReports={!page.isSettled || results.onDevice !== null}
                       resultsFrom={resultsFrom}
@@ -70,10 +71,8 @@ export function EmulatorPage(props: Props) {
                   labels={page.labels}
                   emptyText={
                     <>
-                      <p className="text-section">{`No Handheld Reports for ${emulator.name}`}</p>
-                      <p className="mt-1.5 text-soft">
-                        Add the first Handheld Report for this emulator.
-                      </p>
+                      <p className="text-section">{`No reports for ${emulator.name}`}</p>
+                      <p className="mt-1.5 text-soft">Add the first report for this emulator.</p>
                     </>
                   }
                 />
@@ -88,7 +87,7 @@ export function EmulatorPage(props: Props) {
         !page.error && <PartsSkeleton />
       ) : (
         <>
-          {hasReports && (
+          {Boolean(total) && (
             <CatalogGames
               wellRated={page.wellRated}
               withProblems={page.withProblems}
@@ -116,7 +115,12 @@ export function EmulatorPage(props: Props) {
           <NewestReports
             reports={page.reports}
             detail="device"
-            allReportsHref={`/listings?${filter}`}
+            pcReports={page.pcReports}
+            pcReportsHref={filteredReportsHref('pc', 'emulator', emulator.id)}
+            allReportsHref={
+              filteredReportsHref('handheld', 'emulator', emulator.id) +
+              (chosenId ? `&deviceIds=${chosenId}` : '')
+            }
           />
           <VerifiedDevelopers developers={page.verifiedDevelopers} />
         </>

@@ -25,6 +25,7 @@ export type ProfileActivityFilters = Pick<
   | 'listingsSystem'
   | 'listingsRating'
   | 'pcListingsSearch'
+  | 'pcListingsEmulator'
   | 'votesSearch'
 >
 
@@ -59,16 +60,22 @@ export function profileActivityWhere(
   input: ProfileActivityFilters,
   visibility: ActivityVisibility,
 ) {
-  const status = visibleStatus(visibility)
-  const game = adultGamesWhere(visibility.showNsfw)
+  function reports(emulator: string | undefined) {
+    return {
+      authorId: input.userId,
+      ...NOT_DELETED,
+      status: visibleStatus(visibility),
+      game: adultGamesWhere(visibility.showNsfw),
+      ...(emulator && { emulator: { name: emulator } }),
+    }
+  }
   const listings: Prisma.ListingWhereInput = {
-    authorId: input.userId,
-    ...NOT_DELETED,
-    status,
-    game: input.listingsSystem ? { ...game, systemId: input.listingsSystem } : game,
+    ...reports(input.listingsEmulator),
+    ...(input.listingsSystem && {
+      game: { ...adultGamesWhere(visibility.showNsfw), systemId: input.listingsSystem },
+    }),
     ...(input.listingsRating === undefined ? {} : { performance: { rank: input.listingsRating } }),
     deviceId: input.listingsDevice || undefined,
-    ...(input.listingsEmulator ? { emulator: { name: input.listingsEmulator } } : {}),
     OR: buildSearchFilter(input.listingsSearch, [
       'game.title',
       'device.modelName',
@@ -76,10 +83,7 @@ export function profileActivityWhere(
     ]),
   }
   const pcListings: Prisma.PcListingWhereInput = {
-    authorId: input.userId,
-    ...NOT_DELETED,
-    status,
-    game,
+    ...reports(input.pcListingsEmulator),
     OR: buildSearchFilter(input.pcListingsSearch, [
       'game.title',
       'emulator.name',

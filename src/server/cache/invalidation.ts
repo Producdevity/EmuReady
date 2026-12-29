@@ -36,7 +36,7 @@ async function invalidateListing(listingId: string) {
   }
 }
 
-export async function invalidatePcListing(pcListingId: string) {
+async function invalidatePcListing(pcListingId: string) {
   try {
     revalidatePath(`/pc-listings/${pcListingId}`)
     revalidateTag(`pc-listing-${pcListingId}`, 'max')

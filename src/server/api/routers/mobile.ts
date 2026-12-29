@@ -7,10 +7,12 @@ import { mobileCustomFieldDefinitionsRouter } from './mobile/customFieldDefiniti
 import { mobileDevelopersRouter } from './mobile/developers'
 import { mobileDeviceBrandsRouter } from './mobile/deviceBrands'
 import { mobileDevicesRouter } from './mobile/devices'
+import { mobileDriversRouter } from './mobile/drivers'
 import { mobileDriverVersionsRouter } from './mobile/driverVersions'
 import { mobileEmulatorsRouter } from './mobile/emulators'
 import { mobileGamesRouter } from './mobile/games'
 import { mobileGeneralRouter } from './mobile/general'
+import { mobileGitHubReleasesRouter } from './mobile/githubReleases'
 import { mobileGpusRouter } from './mobile/gpus'
 import { mobileListingReportsRouter } from './mobile/listingReports'
 import { mobileListingsRouter } from './mobile/listings'
@@ -40,6 +42,7 @@ export const mobileRouter = createMobileTRPCRouter({
   preferences: mobilePreferencesRouter,
   developers: mobileDevelopersRouter,
   general: mobileGeneralRouter,
+  githubReleases: mobileGitHubReleasesRouter,
   listingReports: mobileListingReportsRouter,
   pcListingReports: mobilePcListingReportsRouter,
   trust: mobileTrustRouter,
@@ -48,6 +51,7 @@ export const mobileRouter = createMobileTRPCRouter({
   gpus: mobileGpusRouter,
   socs: mobileSocsRouter,
   deviceBrands: mobileDeviceBrandsRouter,
+  drivers: mobileDriversRouter,
   driverVersions: mobileDriverVersionsRouter,
   rawg: mobileRawgRouter,
   social: mobileSocialRouter,

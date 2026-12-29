@@ -13,6 +13,7 @@ import {
 } from '@/features/reports/delete/shared/report-delete.rules'
 import { FLAG_REASON_NAMES } from '@/features/reports/flag/shared/flag-reasons'
 import { FLAG_SORT_FIELDS } from '@/features/reports/flag/shared/report-flag.schemas'
+import { AdminUserFlags } from '@/features/users/flag/client/admin/AdminUserFlags'
 import { useAdminFilters, useAdminTable, useEditedEntry, useSortSelect } from '@/hooks/admin'
 import { useRefreshReportLists } from '@/hooks/useRefreshReportLists'
 import { api } from '@/lib/api'
@@ -31,7 +32,7 @@ const ALL_STATUSES = 'ALL'
 const OPEN = 'OPEN'
 
 const FiltersSchema = z.object({
-  type: z.enum(['handheld', 'pc']).catch('handheld'),
+  type: z.enum(['handheld', 'pc', 'users']).catch('handheld'),
   reason: z.union([z.enum(ReportReason), z.literal('')]).catch(''),
   status: z.union([z.enum(ReportStatus), z.enum([OPEN, ALL_STATUSES])]).catch(OPEN),
 })
@@ -70,6 +71,7 @@ export default function AdminReportsClientPage() {
     defaultSortDirection: 'desc',
   })
   const { filters, setFilter } = useAdminFilters(table, FiltersSchema)
+  const isUsers = filters.type === 'users'
   const isPc = filters.type === 'pc'
   const viewer = api.users.me.useQuery().data
   const canManage = hasPermission(viewer?.permissions, PERMISSIONS.MANAGE_USER_BANS)
@@ -89,7 +91,7 @@ export default function AdminReportsClientPage() {
     limit: table.limit,
   }
   const handheldQuery = api.listingReports.get.useQuery(input, {
-    enabled: !isPc,
+    enabled: !isPc && !isUsers,
     placeholderData: (previous) => previous,
   })
   const pcQuery = api.pcListingReports.get.useQuery(input, {
@@ -99,6 +101,7 @@ export default function AdminReportsClientPage() {
   const handheldStats = api.listingReports.stats.useQuery(undefined, { enabled: canSeeStatistics })
   const pcStats = api.pcListingReports.stats.useQuery(undefined, { enabled: canSeeStatistics })
   const query = isPc ? pcQuery : handheldQuery
+  const userStats = api.userFlags.countOpen.useQuery(undefined, { enabled: canSeeStatistics })
   const stats = isPc ? pcStats.data : handheldStats.data
   const flags: AdminReportWithDetails[] | undefined = isPc
     ? pcQuery.data?.reports.map(toPcAdminReport)
@@ -111,7 +114,7 @@ export default function AdminReportsClientPage() {
   const updatePc = api.pcListingReports.updateStatus.useMutation()
   const deleteHandheld = api.listingReports.delete.useMutation()
   const deletePc = api.pcListingReports.delete.useMutation()
-  const deletion = useReportDeletion(filters.type)
+  const deletion = useReportDeletion(isPc ? 'pc' : 'handheld')
   const [flagWithDeletedReport, setFlagWithDeletedReport] = useState<AdminReportWithDetails | null>(
     null,
   )
@@ -166,10 +169,10 @@ export default function AdminReportsClientPage() {
 
   return (
     <AdminPage
-      title="Flagged reports"
+      title={isUsers ? 'User flags' : 'Flagged reports'}
       isHeaderHiddenOnPhone={openEntry.openId !== null}
       facts={
-        canSeeStatistics
+        !isUsers && canSeeStatistics
           ? [
               { value: stats?.pending, label: 'pending' },
               { value: stats?.underReview, label: 'in review' },
@@ -184,68 +187,98 @@ export default function AdminReportsClientPage() {
           options={[
             { value: 'handheld', label: withPending('Handheld', handheldStats.data?.pending) },
             { value: 'pc', label: withPending('PC', pcStats.data?.pending) },
+            { value: 'users', label: withPending('Users', userStats.data) },
           ]}
           value={filters.type}
           onChange={(type) => void changeType(type)}
         />
       }
     >
-      <SplitList
-        label={`Flagged ${REPORT_KINDS[filters.type].label}s`}
-        backLabel="Flagged reports"
-        entries={flags}
-        query={query}
-        pagination={query.data?.pagination}
-        onPageChange={table.setPage}
-        openEntry={openEntry}
-        empty={
-          table.debouncedSearch || filters.reason || filters.status !== OPEN
-            ? { title: 'No flags found', detail: 'Try another search or filter.' }
-            : { title: 'No open flags', detail: 'Reports that users flag appear here.' }
-        }
-        toolbar={
+      {isUsers ? (
+        <>
           <AdminToolbar
-            search={{ value: table.search, onChange: table.setSearch, label: 'Search flags' }}
+            search={{
+              value: table.search,
+              onChange: table.setSearch,
+              label: 'Search by user or reporter name',
+            }}
           >
             <FilterSelect
               label="Status"
-              options={STATUSES}
-              value={filters.status}
+              options={STATUSES.filter((option) => option.value !== OPEN)}
+              value={filters.status === OPEN ? ALL_STATUSES : filters.status}
               onChange={(status) => setFilter('status', status)}
             />
-            <FilterSelect
-              label="Reason"
-              options={REASONS}
-              value={filters.reason}
-              onChange={(reason) => setFilter('reason', reason)}
-            />
-            <FilterSelect label="Sort" options={SORTS} {...sortSelect} />
           </AdminToolbar>
-        }
-        renderRow={(flag) => ({
-          title: flag.compatibilityReport.game.title,
-          detail: `${FLAG_REASON_NAMES[flag.reason]}, by ${flag.reportedBy.name ?? 'an unnamed user'}`,
-          trailing: <StatusBadge status={flag.status} />,
-        })}
-        detail={
-          current && (
-            <FlagCard
-              key={`${current.id}:${current.status}:${current.reviewNotes}`}
-              flag={current}
-              canManage={canManage}
-              isSaving={updateHandheld.isPending || updatePc.isPending}
-              onChange={openEntry.setHasChanges}
-              onSave={(status, notes) => void save(current, status, notes)}
-              onDelete={() => void remove(current)}
-              onDeleteReport={
-                canManageDeletedReports(viewer?.permissions)
-                  ? () => setFlagWithDeletedReport(current)
-                  : undefined
-              }
-            />
-          )
-        }
-      />
+          <AdminUserFlags
+            query={{
+              search: input.search,
+              status: input.status,
+              page: table.page,
+              limit: table.limit,
+            }}
+            canManage={canManage}
+            onPageChange={table.setPage}
+          />
+        </>
+      ) : (
+        <SplitList
+          label={`Flagged ${REPORT_KINDS[isPc ? 'pc' : 'handheld'].label}s`}
+          backLabel="Flagged reports"
+          entries={flags}
+          query={query}
+          pagination={query.data?.pagination}
+          onPageChange={table.setPage}
+          openEntry={openEntry}
+          empty={
+            table.debouncedSearch || filters.reason || filters.status !== OPEN
+              ? { title: 'No flags found', detail: 'Try another search or filter.' }
+              : { title: 'No open flags', detail: 'Reports that users flag appear here.' }
+          }
+          toolbar={
+            <AdminToolbar
+              search={{ value: table.search, onChange: table.setSearch, label: 'Search flags' }}
+            >
+              <FilterSelect
+                label="Status"
+                options={STATUSES}
+                value={filters.status}
+                onChange={(status) => setFilter('status', status)}
+              />
+              <FilterSelect
+                label="Reason"
+                options={REASONS}
+                value={filters.reason}
+                onChange={(reason) => setFilter('reason', reason)}
+              />
+              <FilterSelect label="Sort" options={SORTS} {...sortSelect} />
+            </AdminToolbar>
+          }
+          renderRow={(flag) => ({
+            title: flag.compatibilityReport.game.title,
+            detail: `${FLAG_REASON_NAMES[flag.reason]}, by ${flag.reportedBy.name ?? 'an unnamed user'}`,
+            trailing: <StatusBadge status={flag.status} />,
+          })}
+          detail={
+            current && (
+              <FlagCard
+                key={`${current.id}:${current.status}:${current.reviewNotes}`}
+                flag={current}
+                canManage={canManage}
+                isSaving={updateHandheld.isPending || updatePc.isPending}
+                onChange={openEntry.setHasChanges}
+                onSave={(status, notes) => void save(current, status, notes)}
+                onDelete={() => void remove(current)}
+                onDeleteReport={
+                  canManageDeletedReports(viewer?.permissions)
+                    ? () => setFlagWithDeletedReport(current)
+                    : undefined
+                }
+              />
+            )
+          }
+        />
+      )}
       {flagWithDeletedReport && (
         <DeleteReportDialog
           report={{

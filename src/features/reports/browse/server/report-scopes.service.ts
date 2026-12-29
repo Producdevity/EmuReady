@@ -24,16 +24,19 @@ type ListQuery =
 /** Turns the filters of the browse pages into the query every number and list on them shares. */
 export class ReportScopesService {
   constructor(
-    private readonly lists: Pick<ReportListService, 'handheldWhere' | 'pcWhere'>,
+    private readonly lists: Pick<ReportListService, 'filtersFor'>,
     private readonly options: FilterOptionsRepository,
     private readonly settings: ReportSettingsRepository,
   ) {}
 
   async scope(filters: ReportFilters, viewer: ListViewer): Promise<ReportScope> {
-    const query = await this.listQuery(filters)
+    const [query, visible] = await Promise.all([
+      this.listQuery(filters),
+      this.lists.filtersFor(viewer),
+    ])
     return query.type === 'handheld'
-      ? { type: 'handheld', where: await this.lists.handheldWhere(query.filters, viewer) }
-      : { type: 'pc', where: await this.lists.pcWhere(query.filters, viewer) }
+      ? { type: 'handheld', where: visible.handheld(query.filters) }
+      : { type: 'pc', where: visible.pc(query.filters) }
   }
 
   async listQuery(filters: ReportFilters): Promise<ListQuery> {

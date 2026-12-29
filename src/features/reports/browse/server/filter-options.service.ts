@@ -32,7 +32,6 @@ import { type ListingType } from '@/schemas/common'
 import { brandedName, graphicsLabel } from '@/utils/hardware-label'
 import { getSystemsLabel } from '@/utils/systems-label'
 import { PcOs } from '@orm/client'
-import { type BrowseGamesRepository } from './browse-games.repository'
 import { type FilterOptionsRepository } from './filter-options.repository'
 import { type ReportScopesService } from './report-scopes.service'
 import { type ReportSettingsService } from './report-settings.service'
@@ -50,7 +49,6 @@ const optionNames = new Intl.Collator('en', { sensitivity: 'base', numeric: true
 export class FilterOptionsService {
   constructor(
     private readonly catalog: FilterOptionsRepository,
-    private readonly games: BrowseGamesRepository,
     private readonly scopes: ReportScopesService,
     private readonly counts: ReportCountsRepository,
     private readonly settings: ReportSettingsService,
@@ -62,7 +60,7 @@ export class FilterOptionsService {
     viewer: ListViewer,
   ): Promise<FilterOption[]> {
     const [options, [ratings]] = await Promise.all([
-      this.catalogOptions(filter),
+      this.catalogOptions(filter, undefined, filters.type, viewer.showNsfw ?? false),
       this.ratings(filters, [filter], viewer),
     ])
     return options
@@ -166,7 +164,7 @@ export class FilterOptionsService {
       case 'systemIds': {
         const [groups, systemIds] = await Promise.all([
           this.counts.by('gameId', scope),
-          this.games.systemIdsByGame(),
+          this.counts.systemIdsByGame(),
         ])
         return ratingsPerOption(groups, ranks, (gameId) => systemIds.get(gameId ?? ''))
       }
@@ -199,7 +197,12 @@ export class FilterOptionsService {
       : Promise.resolve([])
   }
 
-  private async catalogOptions(filter: OptionFilter, ids?: string[]): Promise<CatalogOption[]> {
+  private async catalogOptions(
+    filter: OptionFilter,
+    ids?: string[],
+    type?: ListingType,
+    showNsfw?: boolean,
+  ): Promise<CatalogOption[]> {
     switch (filter) {
       case 'deviceIds':
         return (await this.catalog.devices(ids)).map((device) => ({
@@ -239,13 +242,16 @@ export class FilterOptionsService {
           group: null,
         }))
       case 'emulatorIds':
-        return (await this.catalog.emulators(ids)).map(({ id, name, logo, systems }) => ({
-          id,
-          name,
-          logo,
-          detail: systems.length > 0 ? getSystemsLabel(systems.map((system) => system.name)) : null,
-          group: null,
-        }))
+        return (await this.catalog.emulators(ids, type, showNsfw)).map(
+          ({ id, name, logo, systems }) => ({
+            id,
+            name,
+            logo,
+            detail:
+              systems.length > 0 ? getSystemsLabel(systems.map((system) => system.name)) : null,
+            group: null,
+          }),
+        )
     }
   }
 }

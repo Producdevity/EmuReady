@@ -1,22 +1,20 @@
 import { getDriverVersions } from '@/features/custom-fields/driver/server/driver-catalog'
 import { DriverVersionsSchema } from '@/features/custom-fields/driver/shared/driver-version.schemas'
 import {
-  GetHandheldFilterCountsSchema,
-  HandheldFilterCountsSchema,
-} from '@/features/reports/browse/shared/filter-counts.schemas'
-import {
   CommentVotesSchema,
   CommentVoteResultSchema,
   CreateHandheldCommentSchema,
   DeletedCommentSchema,
   EditReportCommentSchema,
-  FlatCommentThreadSchema,
+  HandheldFlatCommentThreadSchema,
+  HandheldReportCommentSchema,
   HandheldReportCommentsSchema,
   ReportCommentIdSchema,
   VoteReportCommentSchema,
 } from '@/features/reports/comments/shared/report-comment.schemas'
 import { LaunchConfigSchema } from '@/features/reports/config/shared/report-config.schemas'
 import { createReportCreateService } from '@/features/reports/create/server/report-create.service'
+import { CreateHandheldReportSchema } from '@/features/reports/create/shared/report-create.schemas'
 import { createReportEditService } from '@/features/reports/edit/server/report-edit.service'
 import {
   GameReportsPageSchema,
@@ -27,6 +25,11 @@ import {
   GetOwnReportsSchema,
   OwnHandheldReportsPageSchema,
 } from '@/features/reports/history/shared/history.schemas'
+import {
+  GetHandheldFilterCountsSchema,
+  GetMobileHandheldReportsSchema,
+} from '@/features/reports/list/shared/mobile-report-query.schemas'
+import { HandheldFilterCountsSchema } from '@/features/reports/list/shared/report-filter-counts.schemas'
 import {
   FeaturedHandheldReportsSchema,
   HandheldReportDetailSchema,
@@ -40,16 +43,12 @@ import {
   VoteHandheldReportSchema,
 } from '@/features/reports/votes/shared/report-vote.schemas'
 import {
-  CreateListingSchema,
   GetListingByIdSchema,
   GetListingEmulatorConfigSchema,
   GetListingsByGameSchema,
-  type GetListingsInput,
-  GetListingsSchema,
   GetUserListingsSchema,
   GetUserVoteSchema,
   GetUserVotesSchema,
-  MobileListingCommentSchema,
   UpdateListingSchema,
 } from '@/schemas/mobile'
 import {
@@ -61,37 +60,15 @@ import {
 import {
   handheldReportComments,
   mobileGameReports,
-  reportBrowsing,
+  mobileReportLists,
   reportConfigs,
   reportDeletion,
   reportDetails,
+  reportFilterCounts,
   reportLists,
   reportVotes,
 } from '@/server/api/reports-composition'
 import { ApprovalStatus } from '@orm/client'
-
-function approvedReportsPage(
-  ctx: { prisma: Parameters<typeof reportLists>[0]; session: Parameters<typeof reportViewer>[0] },
-  input: GetListingsInput,
-) {
-  const lists = reportLists(ctx.prisma)
-  const viewer = reportViewer(ctx.session)
-  const query = {
-    gameIds: input.gameIds,
-    systemIds: input.systemIds,
-    deviceIds: input.deviceIds,
-    socIds: input.socIds,
-    emulatorIds: input.emulatorIds,
-    performanceIds: input.performanceIds,
-    search: input.search,
-    approvalStatus: ApprovalStatus.APPROVED,
-    page: input.page,
-    limit: input.limit,
-  }
-  return input.includeCustomFieldValues
-    ? lists.handheldDetailPage(query, viewer)
-    : lists.handheldPageWithNotes(query, viewer)
-}
 
 function reportForApp(
   ctx: { prisma: Parameters<typeof reportLists>[0]; session: Parameters<typeof reportViewer>[0] },
@@ -106,30 +83,36 @@ export const mobileListingsRouter = createMobileTRPCRouter({
    */
   driverVersions: mobilePublicProcedure.output(DriverVersionsSchema).query(getDriverVersions),
 
+  /**
+   * Get approved Handheld reports with optional filters and order.
+   */
   get: mobilePublicProcedure
-    .input(GetListingsSchema)
+    .input(GetMobileHandheldReportsSchema)
     .output(MobileHandheldReportListSchema)
-    .query(({ ctx, input }) => approvedReportsPage(ctx, input)),
+    .query(({ ctx, input }) =>
+      mobileReportLists(ctx.prisma).handheld(input, reportViewer(ctx.session)),
+    ),
 
   /**
-   * Get the approved reports per rating for every option of the filters of 'get'. The choices of a
-   * filter do not narrow its own options; devices and SoCs are one filter. Ratings are no input,
-   * because each has its own count.
+   * Reports per option and rating, best first. Each group ignores its own selection.
+   * Options with no matching reports are omitted.
    */
   filterCounts: mobilePublicProcedure
     .input(GetHandheldFilterCountsSchema)
     .output(HandheldFilterCountsSchema)
     .query(({ ctx, input }) =>
-      reportBrowsing(ctx.prisma).filterCounts.handheld(input, reportViewer(ctx.session)),
+      reportFilterCounts(ctx.prisma).handheld(input, reportViewer(ctx.session)),
     ),
 
   /**
    * Use 'get' instead - kept for backwards compatibility with Eden
    */
   getListings: mobilePublicProcedure
-    .input(GetListingsSchema)
+    .input(GetMobileHandheldReportsSchema)
     .output(MobileHandheldReportListSchema)
-    .query(({ ctx, input }) => approvedReportsPage(ctx, input)),
+    .query(({ ctx, input }) =>
+      mobileReportLists(ctx.prisma).handheld(input, reportViewer(ctx.session)),
+    ),
 
   featured: mobilePublicProcedure
     .output(FeaturedHandheldReportsSchema)
@@ -179,8 +162,8 @@ export const mobileListingsRouter = createMobileTRPCRouter({
     ),
 
   /**
-   * Get a page of the signed-in user's own Handheld reports in every status, newest first. Pass the
-   * returned nextCursor to read the next page.
+   * Get a page of the signed-in user's own Handheld reports in every status, by date. Pass the
+   * returned nextCursor with the same sortDirection to read the next page.
    */
   mine: mobileProtectedProcedure
     .input(GetOwnReportsSchema)
@@ -190,7 +173,7 @@ export const mobileListingsRouter = createMobileTRPCRouter({
     ),
 
   create: mobileCreateListingProcedure
-    .input(CreateListingSchema)
+    .input(CreateHandheldReportSchema)
     .output(HandheldReportDetailSchema)
     .mutation(async ({ ctx, input }) => {
       const created = await createReportCreateService(ctx.prisma).create({
@@ -251,14 +234,14 @@ export const mobileListingsRouter = createMobileTRPCRouter({
    */
   comments: mobilePublicProcedure
     .input(HandheldReportCommentsSchema)
-    .output(FlatCommentThreadSchema)
+    .output(HandheldFlatCommentThreadSchema)
     .query(({ ctx, input }) =>
       handheldReportComments(ctx.prisma).flatThread(input.listingId, reportViewer(ctx.session)),
     ),
 
   createComment: mobileProtectedProcedure
     .input(CreateHandheldCommentSchema)
-    .output(MobileListingCommentSchema)
+    .output(HandheldReportCommentSchema)
     .mutation(({ ctx, input }) =>
       handheldReportComments(ctx.prisma).create({
         reportId: input.listingId,
@@ -272,7 +255,7 @@ export const mobileListingsRouter = createMobileTRPCRouter({
 
   updateComment: mobileProtectedProcedure
     .input(EditReportCommentSchema)
-    .output(MobileListingCommentSchema)
+    .output(HandheldReportCommentSchema)
     .mutation(({ ctx, input }) =>
       handheldReportComments(ctx.prisma).edit({ ...input, actor: ctx.session.user }),
     ),

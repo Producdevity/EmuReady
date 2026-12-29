@@ -34,7 +34,11 @@ export class DeviceResultsService {
 
     const [emulators, tallies] = await Promise.all([
       this.repository.emulators(),
-      this.repository.countBySystemAndEmulator({ deviceId: id, chipId: chip?.id }, showNsfw),
+      this.repository.countBySystemAndEmulator(
+        { deviceId: id, chipId: chip?.id },
+        showNsfw,
+        'handheld',
+      ),
     ])
     const own = buildScope(emulators, tallies, (tally) => tally.onDevice)
     const sameChip = buildScope(emulators, tallies, (tally) => tally.onChip)

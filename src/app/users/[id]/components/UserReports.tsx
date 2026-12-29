@@ -31,13 +31,19 @@ export function UserReports(props: Props) {
   const topRef = useRef<HTMLDivElement>(null)
   const filtersId = useId()
   const { rating, system, emulator, device } = state.filters
-  const [isFilterOpen, setIsFilterOpen] = useState(Boolean(rating || system || emulator))
+  const [isFilterOpen, setIsFilterOpen] = useState(
+    Boolean(rating || system || emulator || state.filters.pcEmulator),
+  )
   const { pagination } = user[tab]
   const { devices } = user.filterOptions
   const total = user._count[tab]
   const isHandheld = tab === 'listings'
   const isSearch = state.search !== ''
-  const isNarrowed = isSearch || (isHandheld && Object.values(state.filters).some(Boolean))
+  const isNarrowed =
+    isSearch ||
+    (isHandheld
+      ? Boolean(rating || system || emulator || device)
+      : tab === 'pcListings' && Boolean(state.filters.pcEmulator))
   const searchLabel = `Search ${tab === 'votes' ? 'votes' : 'reports'}`
 
   useExistingPage({
@@ -66,7 +72,7 @@ export function UserReports(props: Props) {
             className="min-w-52 flex-1"
           />
         )}
-        {isHandheld && total > 0 && (
+        {tab !== 'votes' && total > 0 && (
           <Button
             variant="secondary"
             size="icon"
@@ -79,7 +85,9 @@ export function UserReports(props: Props) {
           />
         )}
       </div>
-      {isHandheld && isFilterOpen && <UserReportFilters id={filtersId} user={user} state={state} />}
+      {tab !== 'votes' && isFilterOpen && (
+        <UserReportFilters isHandheld={isHandheld} id={filtersId} user={user} state={state} />
+      )}
       {isHandheld && devices.length > 1 && (
         <DeviceFilter
           devices={devices}

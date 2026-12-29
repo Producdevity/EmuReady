@@ -2,6 +2,7 @@ import { afterAll, beforeAll, describe, expect, it, vi } from 'vitest'
 import { mobileGamesRouter } from '@/server/api/routers/mobile/games'
 import { mobileListingsRouter } from '@/server/api/routers/mobile/listings'
 import { mobilePcListingsRouter } from '@/server/api/routers/mobile/pcListings'
+import { invalidateBrowsedGames } from '@/server/utils/cache/instances'
 import { ApprovalStatus, PcOs, type User } from '@orm/client'
 import { createRepositoryFixtures } from './repository.fixtures'
 
@@ -58,11 +59,11 @@ async function twoSystems() {
 describe('listings.filterCounts', () => {
   async function reports() {
     const systems = await twoSystems()
-    const soc = await fixtures.createSoc()
+    const [soc, otherSoc] = await Promise.all([fixtures.createSoc(), fixtures.createSoc()])
     const [mine, twin, other, emulator] = await Promise.all([
       fixtures.createDevice({ socId: soc.id }),
       fixtures.createDevice({ socId: soc.id }),
-      fixtures.createDevice(),
+      fixtures.createDevice({ socId: otherSoc.id }),
       db.emulator.create({ data: { name: fixtures.nextName('emulator') } }),
     ])
     const add = (gameId: string, deviceId: string, options = {}) =>
@@ -72,11 +73,11 @@ describe('listings.filterCounts', () => {
     await add(systems.firstGame.id, twin.id, { emulatorId: emulator.id })
     await add(systems.secondGame.id, mine.id, { emulatorId: emulator.id })
     await add(systems.secondGame.id, other.id, { performanceId: poor.id })
-    return { ...systems, soc, mine, twin, other, emulator }
+    return { ...systems, soc, otherSoc, mine, twin, other, emulator }
   }
 
   it('narrows the options of every filter by the choices of the others only', async () => {
-    const { first, second, systemIds, soc, mine, twin, other, emulator } = await reports()
+    const { first, second, systemIds, soc, otherSoc, mine, twin, other, emulator } = await reports()
 
     const onDevice = await handheld().filterCounts({ systemIds, deviceIds: [mine.id] })
     const withEmulator = await handheld().filterCounts({
@@ -94,7 +95,10 @@ describe('listings.filterCounts', () => {
       [twin.id]: counts(1),
       [other.id]: counts(0, 1),
     })
-    expect(onDevice.socs).toEqual({ [soc.id]: counts(3, 1) })
+    expect(onDevice.socs[soc.id]).toEqual(counts(3, 1))
+    expect(onDevice.socs[otherSoc.id]).toEqual(counts(2, 2))
+    const list = await handheld().get({ systemIds, deviceIds: [mine.id], socIds: [otherSoc.id] })
+    expect(list.pagination.total).toBe(4)
 
     expect(withEmulator.systems).toEqual({ [first.id]: counts(1), [second.id]: counts(1) })
     expect(withEmulator.emulators).toEqual({
@@ -282,6 +286,7 @@ describe('games.filterCounts', () => {
       { gameId: zelda.id, deviceId: device.id },
       { authorId: blocked.id },
     )
+    invalidateBrowsedGames([device.id])
     const ask = async (user: User | null, showNsfw: boolean, search = '') =>
       (await games(user, showNsfw).filterCounts({ deviceId: device.id, search })).systems[system.id]
 

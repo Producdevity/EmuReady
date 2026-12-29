@@ -1,3 +1,4 @@
+import { reportedDriverId } from '@/features/custom-fields/driver/server/reported-driver'
 import { createDiscoveryService } from '@/features/discovery/server/discovery.service'
 import { ApprovalTrustRepository } from '@/features/reports/approval/server/approval-trust.repository'
 import { ApprovalTrustService } from '@/features/reports/approval/server/approval-trust.service'
@@ -16,11 +17,16 @@ import { GameAnswerService } from '@/features/reports/game-reports/server/game-a
 import { GameReportFacetsRepository } from '@/features/reports/game-reports/server/game-report-facets.repository'
 import { GameReportFacetsService } from '@/features/reports/game-reports/server/game-report-facets.service'
 import { GameReportsService } from '@/features/reports/game-reports/server/game-reports.service'
-import { PcReportsService } from '@/features/reports/list/server/pc-reports.service'
+import { MobileReportListService } from '@/features/reports/list/server/mobile-report-list.service'
 import { createReportDetailService } from '@/features/reports/list/server/report-detail.service'
+import { ReportFilterCountsRepository } from '@/features/reports/list/server/report-filter-counts.repository'
+import { ReportFilterCountsService } from '@/features/reports/list/server/report-filter-counts.service'
 import { createReportMuteService } from '@/features/reports/mute/server/report-mute.service'
 import { ReportCountsRepository } from '@/features/reports/server/report-counts.repository'
 import { createReportListService } from '@/features/reports/server/report-list.service'
+import { type ListViewer } from '@/features/reports/server/report-visibility.policy'
+import { createReportVerdictService } from '@/features/reports/verdicts/server/report-verdict.service'
+import { type DriverResultsInput } from '@/features/reports/verdicts/shared/report-verdict.schemas'
 import { createReportVoteService } from '@/features/reports/votes/server/report-vote.service'
 import { createUserBlockService } from '@/features/user-blocks/server/user-block.service'
 import { type ListingType } from '@/schemas/common'
@@ -50,12 +56,33 @@ export function gameAnswers(prisma: PrismaClient) {
   )
 }
 
+export async function driverResults(
+  prisma: PrismaClient,
+  input: DriverResultsInput,
+  viewer: ListViewer,
+) {
+  const hidden = await createUserBlockService(prisma).hiddenUserIds(viewer.id)
+  return createReportVerdictService(prisma).driverResults(
+    input,
+    viewer.showNsfw === true,
+    hidden,
+    reportedDriverId,
+  )
+}
+
+export function reportFilterCounts(prisma: PrismaClient) {
+  return new ReportFilterCountsService(
+    reportLists(prisma),
+    new ReportFilterCountsRepository(prisma),
+  )
+}
+
 export function mobileGameReports(prisma: PrismaClient) {
   return new GameReportsService(reportLists(prisma))
 }
 
-export function mobilePcReports(prisma: PrismaClient) {
-  return new PcReportsService(reportLists(prisma))
+export function mobileReportLists(prisma: PrismaClient) {
+  return new MobileReportListService(reportLists(prisma))
 }
 
 export function reportDetails(prisma: PrismaClient) {

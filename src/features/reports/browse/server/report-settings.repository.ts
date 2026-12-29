@@ -1,28 +1,15 @@
 import { EMULATOR_VERSION_FIELD_NAME } from '@/constants/customFields'
+import { ReportAnswersRepository } from '@/features/reports/server/report-answers.repository'
 import { type ReportScope } from '@/features/reports/server/report-counts.repository'
-import {
-  PrismaRepository,
-  type PrismaRepositoryClient,
-} from '@/server/persistence/prisma.repository'
 import { type Prisma } from '@orm/client'
 import { FILTERABLE_FIELD_WHERE, SETTING_FIELD_SELECT } from './persistence/report-settings.prisma'
-
-export interface StoredAnswer {
-  fieldId: string
-  value: Prisma.JsonValue
-  count: number
-}
 
 export interface RatedAnswer {
   value: Prisma.JsonValue
   performanceId: number
 }
 
-export class ReportSettingsRepository extends PrismaRepository {
-  constructor(prisma: PrismaRepositoryClient) {
-    super(prisma)
-  }
-
+export class ReportSettingsRepository extends ReportAnswersRepository {
   fieldsOfEmulator(emulatorId: string) {
     return this.prisma.customFieldDefinition.findMany({
       where: { emulatorId, ...FILTERABLE_FIELD_WHERE },
@@ -41,29 +28,6 @@ export class ReportSettingsRepository extends PrismaRepository {
       where: { id: { in: ids }, ...FILTERABLE_FIELD_WHERE },
       select: SETTING_FIELD_SELECT,
     })
-  }
-
-  /** Every spelling the reports use, with how often each occurs. */
-  async storedAnswers(scope: ReportScope, fieldIds: string[]): Promise<StoredAnswer[]> {
-    if (fieldIds.length === 0) return []
-    const customFieldDefinitionId = { in: fieldIds }
-    const groups =
-      scope.type === 'handheld'
-        ? await this.prisma.listingCustomFieldValue.groupBy({
-            by: ['customFieldDefinitionId', 'value'],
-            where: { customFieldDefinitionId, listing: scope.where },
-            _count: { _all: true },
-          })
-        : await this.prisma.pcListingCustomFieldValue.groupBy({
-            by: ['customFieldDefinitionId', 'value'],
-            where: { customFieldDefinitionId, pcListing: scope.where },
-            _count: { _all: true },
-          })
-    return groups.map((group) => ({
-      fieldId: group.customFieldDefinitionId,
-      value: group.value,
-      count: group._count._all,
-    }))
   }
 
   async ratedAnswers(scope: ReportScope, customFieldDefinitionId: string): Promise<RatedAnswer[]> {

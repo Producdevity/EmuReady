@@ -21,6 +21,7 @@ import { EmulatorSortField } from '@/schemas/emulator'
 import { type RouterOutput } from '@/types/trpc'
 import getErrorMessage from '@/utils/getErrorMessage'
 import { hasPermission, PERMISSIONS, roleIncludesRole } from '@/utils/permission-system'
+import { reportCount } from '@/utils/report-count'
 import { runWithToast } from '@/utils/runWithToast'
 import { formatCountLabel, pluralize } from '@/utils/text'
 import { Role } from '@orm'
@@ -57,10 +58,10 @@ const COLUMNS: AdminColumn<AdminEmulator>[] = [
   },
   {
     key: 'listingCount',
-    label: 'Handheld Reports',
+    label: 'Reports',
     width: 9.5,
     sortField: 'listingCount',
-    render: (emulator) => emulator._count.listings.toLocaleString('en'),
+    render: (emulator) => reportCount(emulator._count).toLocaleString('en'),
   },
   {
     key: 'addresses',
@@ -128,7 +129,7 @@ export default function AdminEmulatorsClientPage() {
       toast.error(`The reports of ${emulator.name} could not be counted: ${getErrorMessage(error)}`)
       return
     }
-    if (reports.listings + reports.pcListings > 0) {
+    if (reportCount(reports) > 0) {
       return setEmulatorInUse({ name: emulator.name, reports })
     }
     const confirmed = await confirm({
@@ -164,7 +165,7 @@ export default function AdminEmulatorsClientPage() {
           ? undefined
           : [
               { value: stats.data?.total, label: pluralize('emulator', stats.data?.total) },
-              { value: stats.data?.withListings, label: 'with Handheld Reports' },
+              { value: stats.data?.withListings, label: 'with reports' },
               { value: stats.data?.withSystems, label: 'with systems' },
             ]
       }

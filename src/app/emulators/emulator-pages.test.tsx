@@ -33,6 +33,10 @@ const emulatorList = {
   emulators: [eden, skyline, sudachi].map((emulator) => ({
     ...emulator,
     systemIds: [system.id],
+    _count: {
+      listings: emulator.id === skyline.id ? 0 : 58,
+      pcListings: emulator.id === skyline.id ? 0 : 2,
+    },
     reportCount: emulator.id === skyline.id ? 0 : 60,
   })),
   systems: [
@@ -105,6 +109,7 @@ function renderPage(page: ReactNode, path: string) {
       settings: [{ id: 'accuracy', label: 'Accuracy', value: 'Extreme', count: 5, total: 6 }],
     }),
     'listings.get': () => ({ listings: [] }),
+    'pcListings.get': () => ({ pcListings: [] }),
     'emulators.byId': () => ({
       ...eden,
       verifiedDevelopers: [
@@ -214,7 +219,9 @@ describe('the page of an emulator', () => {
     expect(screen.getByRole('heading', { level: 1, name: 'Eden' })).toBeVisible()
     expect(screen.getByText(/of 60 reports are Great or better/)).toHaveTextContent('50')
     const targets = {
-      'View reports': `/listings?emulatorIds=${eden.id}`,
+      'Add Handheld Report': '/listings/new',
+      'Add PC Report': '/pc-listings/new',
+      '58 Handheld Reports': `/listings?emulatorIds=${eden.id}`,
       '2 PC Reports': `/pc-listings?emulatorIds=${eden.id}`,
       'Nintendo Switch': '/emulators#nintendo-switch',
       'View all 3 emulators for Nintendo Switch': '/emulators#nintendo-switch',
@@ -275,13 +282,37 @@ describe('the page of an emulator', () => {
     expect(screen.getByText(/of 60 reports are Great or better/)).toBeVisible()
   })
 
+  it('shows PC ratings and links without inventing a Handheld Report', async () => {
+    readEmulator.mockReturnValue({
+      ...edenResults,
+      ratings: [2, 0, 0, 0, 0, 0, 0, 0],
+      devices: [],
+      chips: [],
+    })
+    renderPage(detail, '/emulators/eden')
+    expect(await screen.findByRole('link', { name: '2 PC Reports' })).toHaveAttribute(
+      'href',
+      `/pc-listings?emulatorIds=${eden.id}`,
+    )
+    expect(screen.queryByRole('link', { name: /^[0-9]+ Handheld Report/ })).toBeNull()
+    expect(screen.queryByText(/No reports for Eden/)).toBeNull()
+  })
+
   it('asks for the first report when there is none, and keeps the other emulators', async () => {
-    readEmulator.mockReturnValue({ ...edenResults, ratings: noRatings, devices: [], chips: [] })
+    readEmulator.mockReturnValue({
+      ...edenResults,
+      ratings: noRatings,
+      devices: [],
+      chips: [],
+      pcReportCount: 0,
+    })
     renderPage(detail, '/emulators/eden')
 
-    expect(await screen.findByText('No Handheld Reports for Eden')).toBeVisible()
-    expect(screen.queryByRole('link', { name: 'View reports' })).toBeNull()
-    expect(screen.getByRole('link', { name: 'Add report' })).toBeVisible()
+    expect(await screen.findByText('No reports for Eden')).toBeVisible()
+    expect(
+      screen.queryByRole('link', { name: /^(View |[0-9]+ )(Handheld|PC) Reports?/ }),
+    ).toBeNull()
+    expect(screen.getByRole('link', { name: 'Add Handheld Report' })).toBeVisible()
     expect(
       await screen.findByRole('region', { name: 'Emulators for Nintendo Switch' }),
     ).toBeVisible()

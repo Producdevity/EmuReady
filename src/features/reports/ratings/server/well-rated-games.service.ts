@@ -18,7 +18,11 @@ import { ResourceError } from '@/lib/errors'
 import { wellRatedGamesCache } from '@/server/utils/cache/instances'
 import { brandedName } from '@/utils/hardware-label'
 import { type Prisma, type PrismaClient } from '@orm/client'
-import { GOOD_RATING_WHERE, ratedReportsWhere } from './persistence/report-ratings.prisma'
+import {
+  GOOD_RATING_WHERE,
+  ratedReportsWhere,
+  ratedPcReportsWhere,
+} from './persistence/report-ratings.prisma'
 import { WellRatedGamesRepository } from './well-rated-games.repository'
 
 /** Some candidates also have many bad reports, so more are read than are shown. */
@@ -55,9 +59,9 @@ class WellRatedGamesService {
   constructor(
     private readonly repository: Pick<
       WellRatedGamesRepository,
-      'device' | 'chip' | 'candidateIds' | 'countByGameAndRating' | 'games'
+      'device' | 'chip' | 'candidateIds' | 'games'
     >,
-    private readonly counts: Pick<ReportCountsRepository, 'ratingScale'>,
+    private readonly counts: Pick<ReportCountsRepository, 'ratingScale' | 'by' | 'byGames'>,
   ) {}
 
   /** Games that run well fall back from the device to its chip, then to all devices. */
@@ -92,7 +96,15 @@ class WellRatedGamesService {
         },
         showNsfw,
       )
-      const games = await this.gamesWithOutcome(where, input)
+      const pc =
+        scope === 'all' && input.emulatorId
+          ? ratedPcReportsWhere(
+              input.emulatorId,
+              showNsfw,
+              input.systemId ? [input.systemId] : undefined,
+            )
+          : undefined
+      const games = await this.gamesWithOutcome(where, input, pc)
       if (games.length > 0) return { scope, hardwareName, games }
     }
     return { scope: 'all', hardwareName: null, games: [] }
@@ -120,33 +132,47 @@ class WellRatedGamesService {
     return chip ? [chipScope(chip)] : ResourceError.soc.notFound()
   }
 
-  private async gamesWithOutcome(
+  private async gameRatings(
     where: Prisma.ListingWhereInput,
     { outcome, limit }: WellRatedGamesInput,
-  ): Promise<WellRatedGames['games']> {
-    const { rating, minReports, applies } = OUTCOMES[outcome]
-    const candidateIds = await this.repository.candidateIds({
+    pc?: Prisma.PcListingWhereInput,
+  ) {
+    const handheld = { type: 'handheld', where } as const
+    if (pc) {
+      // A game can reach the minimum only when both kinds are counted together.
+      const groups = await Promise.all([
+        this.counts.by('gameId', handheld),
+        this.counts.by('gameId', { type: 'pc', where: pc }),
+      ])
+      return groups.flat()
+    }
+    const { rating, minReports } = OUTCOMES[outcome]
+    const ids = await this.repository.candidateIds({
       where,
       rating,
       minReports,
       limit: limit * CANDIDATES_PER_GAME,
     })
-    if (candidateIds.length === 0) return []
+    return ids.length ? this.counts.byGames(ids, handheld) : []
+  }
 
+  private async gamesWithOutcome(
+    where: Prisma.ListingWhereInput,
+    input: WellRatedGamesInput,
+    pc?: Prisma.PcListingWhereInput,
+  ): Promise<WellRatedGames['games']> {
+    const { outcome, limit } = input
+    const { applies } = OUTCOMES[outcome]
     const [groups, scales] = await Promise.all([
-      this.repository.countByGameAndRating(where, candidateIds),
+      this.gameRatings(where, input, pc),
       this.counts.ratingScale(),
     ])
     const goodIds = new Set(
       scales.filter((scale) => scale.rank <= WORST_GOOD_RANK).map((scale) => scale.id),
     )
-    const groupsByGame = Map.groupBy(groups, (group) => group.gameId)
-
-    const rated = candidateIds.flatMap((gameId) => {
-      const tallies = (groupsByGame.get(gameId) ?? []).map((group) => ({
-        performanceId: group.performanceId,
-        count: group._count._all,
-      }))
+    const groupsByGame = Map.groupBy(groups, (group) => group.key)
+    const rated = [...groupsByGame].flatMap(([gameId, tallies]) => {
+      if (!gameId) return []
       const verdict = findVerdict(tallies, scales)
       const total = countReports(tallies)
       const good = countReports(tallies.filter((tally) => goodIds.has(tally.performanceId)))
@@ -154,7 +180,9 @@ class WellRatedGamesService {
       return [{ gameId, rating: { rank: verdict.rank, label: verdict.label }, reportCount: total }]
     })
 
-    const shown = rated.toSorted((a, b) => b.reportCount - a.reportCount).slice(0, limit)
+    const shown = rated
+      .toSorted((a, b) => b.reportCount - a.reportCount || a.gameId.localeCompare(b.gameId))
+      .slice(0, limit)
     const games = await this.repository.games(shown.map((entry) => entry.gameId))
     const gameById = new Map(games.map((game) => [game.id, game]))
     return shown.flatMap(({ gameId, ...entry }) => {

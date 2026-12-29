@@ -3,7 +3,6 @@ import { type ReportListService } from '@/features/reports/server/report-list.se
 import { type PrismaRepositoryClient } from '@/server/persistence/prisma.repository'
 import { BrowseGamesRepository } from './browse-games.repository'
 import { BrowseGamesService } from './browse-games.service'
-import { FilterCountsService } from './filter-counts.service'
 import { FilterOptionsRepository } from './filter-options.repository'
 import { FilterOptionsService } from './filter-options.service'
 import { ReportBrowseService } from './report-browse.service'
@@ -18,13 +17,12 @@ export function createReportBrowsing(prisma: PrismaRepositoryClient, lists: Repo
   const gameRecords = new BrowseGamesRepository(prisma)
   const scopes = new ReportScopesService(lists, catalog, answers)
   const settings = new ReportSettingsService(answers, scopes, counts)
-  const options = new FilterOptionsService(catalog, gameRecords, scopes, counts, settings)
+  const options = new FilterOptionsService(catalog, scopes, counts, settings)
 
   return {
     reports: new ReportBrowseService(lists, scopes, counts, answers),
     games: new BrowseGamesService(gameRecords, scopes, counts),
     options,
-    filterCounts: new FilterCountsService(options),
     settings,
   }
 }

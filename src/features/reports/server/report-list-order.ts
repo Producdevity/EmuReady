@@ -18,12 +18,17 @@ function byDate(direction: Direction): SharedOrder[] {
   return [{ createdAt: direction }, { id: direction }]
 }
 
-/** The reports that follow `position` in the default order, newest first. */
-export function reportsAfterWhere(position: ReportPosition) {
+/** The reports that follow `position` when ordered by date. */
+export function reportsAfterWhere(
+  position: ReportPosition,
+  direction: Direction = Prisma.SortOrder.desc,
+) {
+  const beyond = <Value>(value: Value) =>
+    direction === Prisma.SortOrder.desc ? { lt: value } : { gt: value }
   return {
     OR: [
-      { createdAt: { lt: position.createdAt } },
-      { createdAt: position.createdAt, id: { lt: position.id } },
+      { createdAt: beyond(position.createdAt) },
+      { createdAt: position.createdAt, id: beyond(position.id) },
     ],
   } satisfies Prisma.ListingWhereInput & Prisma.PcListingWhereInput
 }
@@ -65,7 +70,7 @@ function handheldOrder(
 ): Prisma.ListingOrderByWithRelationInput[] {
   switch (sortField) {
     case 'device':
-      return [{ device: { brand: { name: direction } } }, { device: { modelName: direction } }]
+      return hardwareOrder(direction).device
     case 'soc':
       return [{ device: { soc: { name: direction } } }]
     default:
@@ -83,15 +88,24 @@ export function handheldReportOrderBy({
   return [...handheldOrder(sortField, direction), ...byDate(Prisma.SortOrder.desc)]
 }
 
+export function hardwareOrder(direction: Direction) {
+  const brand = { brand: { name: direction } }
+  const model = { modelName: direction }
+  return {
+    device: [{ device: brand }, { device: model }],
+    cpu: [{ cpu: brand }, { cpu: model }],
+    gpu: [{ gpu: brand }, { gpu: model }],
+  }
+}
+
 function pcOrder(
   sortField: string | null | undefined,
   direction: Direction,
 ): Prisma.PcListingOrderByWithRelationInput[] {
   switch (sortField) {
     case 'cpu':
-      return [{ cpu: { brand: { name: direction } } }, { cpu: { modelName: direction } }]
     case 'gpu':
-      return [{ gpu: { brand: { name: direction } } }, { gpu: { modelName: direction } }]
+      return hardwareOrder(direction)[sortField]
     case 'memorySize':
       return [{ memorySize: direction }]
     case 'os':

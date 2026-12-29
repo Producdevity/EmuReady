@@ -15,17 +15,7 @@ The seed script only runs on a local database (`localhost`, `127.0.0.1`, `[::1]`
 
 ## Webhooks
 
-Webhook setup is only needed when working on Clerk webhook behavior. Local development with seeded users does not require webhooks.
-
-To test webhooks locally:
-
-1. Start the app with `pnpm dev`.
-2. Expose the app with a tunnel such as `ngrok http 3000` or Cloudflare Tunnel.
-3. Configure the Clerk webhook endpoint as `https://<tunnel-host>/api/webhooks/clerk`.
-4. Subscribe to `user.created`, `user.updated`, and `user.deleted`.
-5. Add the Clerk webhook secret to `.env.local` as `CLERK_WEBHOOK_SECRET`.
-
-See `docs/AUTHENTICATION_SETUP.md` and `docs/WEBHOOK_TROUBLESHOOTING.md` for tunnel and webhook-specific details.
+Seeded users do not need webhooks. To work on the Clerk webhook itself, see [Authentication and webhook setup](AUTHENTICATION_SETUP.md#webhooks-in-local-development).
 
 ## Environment
 
@@ -44,5 +34,4 @@ External provider keys such as `RAWG_API_KEY`, `THE_GAMES_DB_API_KEY`, and Cloud
 ## Troubleshooting
 
 - If seeded login fails, rerun `pnpm db:seed` and confirm the Clerk keys point at the same Clerk app used by the seeder.
-- If a webhook-created user is missing in the database, verify `CLERK_WEBHOOK_SECRET` and the Clerk webhook event subscriptions.
 - If an admin role changed directly in the database, use the admin role sync endpoint or rerun the relevant seed/setup flow so Clerk metadata matches the database.

@@ -40,14 +40,6 @@ export class WellRatedGamesRepository extends PrismaRepository {
     return groups.map((group) => group.gameId)
   }
 
-  countByGameAndRating(where: Prisma.ListingWhereInput, gameIds: string[]) {
-    return this.prisma.listing.groupBy({
-      by: ['gameId', 'performanceId'],
-      where: { AND: [where, { gameId: { in: gameIds } }] },
-      _count: { _all: true },
-    })
-  }
-
   games(ids: string[]) {
     return this.prisma.game.findMany({ where: { id: { in: ids } }, select: REPORT_GAME_SELECT })
   }

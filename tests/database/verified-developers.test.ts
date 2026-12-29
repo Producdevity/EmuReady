@@ -6,7 +6,7 @@ import { VerifiedDeveloperRepository } from '@/server/repositories/verified-deve
 import { ActivityService } from '@/server/services/activity.service'
 import { createVerifiedDeveloperService } from '@/server/services/verified-developer.service'
 import { PERMISSIONS } from '@/utils/permission-system'
-import { ApprovalStatus, Role, type User } from '@orm/client'
+import { ApprovalStatus, ReportReason, ReportStatus, Role, type User } from '@orm/client'
 import { createRepositoryFixtures } from './repository.fixtures'
 
 const fixtures = createRepositoryFixtures('verified-developers')
@@ -211,8 +211,6 @@ describe('activity feed', () => {
   const activity = new ActivityService(db)
   let pendingOnVerified: Record<'handheld' | 'pc', string>
   let pendingOnUnverified: Record<'handheld' | 'pc', string>
-  let commentOnUnverified: string
-
   beforeAll(async () => {
     const author = await fixtures.createUser()
     const pending = { authorId: author.id, status: ApprovalStatus.PENDING }
@@ -228,12 +226,6 @@ describe('activity feed', () => {
       handheld: (await handheld(unverified)).id,
       pc: (await pc(unverified)).id,
     }
-    const listing = await fixtures.createListing(
-      unverified,
-      { gameId: game.id, deviceId: device.id },
-      { authorId: author.id },
-    )
-    commentOnUnverified = (await fixtures.createComment(listing.id, author.id)).id
   })
 
   it('limits the pending reports in the feed to those the viewer may review', async () => {
@@ -248,15 +240,63 @@ describe('activity feed', () => {
     expect(await pendingFor(member)).toEqual([])
   })
 
-  it('limits the developer comment feed to their verified emulators', async () => {
-    const feed = (user: User, permissions: string[] = []) =>
-      activity.getRecentComments('24h', 50, viewer(user, permissions))
-    const ids = (comments: { id: string }[]) => comments.map((comment) => comment.id)
+  describe.each(['handheld', 'pc'] as const)('%s activity', (kind) => {
+    async function report(catalog: Catalog, deleted = false) {
+      const fields = { authorId: member.id, deletedAt: deleted ? new Date() : null }
+      return kind === 'handheld'
+        ? fixtures.createListing(catalog, { gameId: game.id, deviceId: device.id }, fields)
+        : fixtures.createPcListing(catalog, { gameId: game.id, cpuId: cpu.id }, fields)
+    }
 
-    expect(ids(await feed(developer))).not.toContain(commentOnUnverified)
-    expect(ids(await feed(developer, [PERMISSIONS.APPROVE_LISTINGS]))).not.toContain(
-      commentOnUnverified,
-    )
-    expect(ids(await feed(admin))).toContain(commentOnUnverified)
+    it('applies the developer scope, bans and deletion to recent comments', async () => {
+      const banned = await fixtures.createUser()
+      await db.userBan.create({ data: { userId: banned.id, reason: 'Spam' } })
+      const comment = kind === 'handheld' ? fixtures.createComment : fixtures.createPcComment
+      const target = await report(verified)
+      const shown = await comment(target.id, member.id)
+      const hidden = await comment(target.id, banned.id)
+      const other = await comment((await report(unverified)).id, member.id)
+      const removed = await comment((await report(verified, true)).id, member.id)
+      const feed = (user: User, permissions: string[] = []) =>
+        activity.getRecentComments('24h', 50, viewer(user, permissions))
+      const visible = await feed(developer)
+      expect(visible).toContainEqual(
+        expect.objectContaining({
+          id: shown.id,
+          listingId: target.id,
+          listingType: kind,
+          authorId: member.id,
+        }),
+      )
+      const ids = visible.map((row) => row.id)
+      expect(ids).not.toContain(hidden.id)
+      expect(ids).not.toContain(other.id)
+      expect(ids).not.toContain(removed.id)
+      expect(
+        (await feed(developer, [PERMISSIONS.APPROVE_LISTINGS])).map((row) => row.id),
+      ).not.toContain(other.id)
+      const all = (await feed(admin)).map((row) => row.id)
+      expect(all).toContain(other.id)
+      expect(all).toContain(hidden.id)
+      expect(all).not.toContain(removed.id)
+    })
+
+    it('counts active flags only on visible reports', async () => {
+      const count = async () =>
+        (await activity.getPlatformStats('24h', viewer(developer))).activeReportsCount
+      const before = await count()
+      async function flag(target: { id: string }, status: ReportStatus) {
+        const data = { reportedById: admin.id, reason: ReportReason.SPAM, status }
+        if (kind === 'handheld')
+          return db.listingReport.create({ data: { ...data, listingId: target.id } })
+        return db.pcListingReport.create({ data: { ...data, pcListingId: target.id } })
+      }
+      await flag(await report(verified), ReportStatus.PENDING)
+      await flag(await report(verified), ReportStatus.UNDER_REVIEW)
+      await flag(await report(verified), ReportStatus.RESOLVED)
+      await flag(await report(verified, true), ReportStatus.PENDING)
+      await flag(await report(unverified), ReportStatus.PENDING)
+      expect(await count()).toBe(before + 2)
+    })
   })
 })

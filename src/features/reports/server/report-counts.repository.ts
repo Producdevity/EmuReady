@@ -24,6 +24,14 @@ export class ReportCountsRepository extends PrismaRepository {
     super(prisma)
   }
 
+  async systemIdsByGame(gameIds?: string[]) {
+    const games = await this.prisma.game.findMany({
+      where: gameIds ? { id: { in: gameIds } } : undefined,
+      select: { id: true, systemId: true },
+    })
+    return new Map(games.map((game) => [game.id, game.systemId]))
+  }
+
   /** The best rating first. */
   ratingScale() {
     return this.prisma.performanceScale.findMany({

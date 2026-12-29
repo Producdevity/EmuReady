@@ -137,8 +137,8 @@ export const PublicUserProfileOutputSchema = profileIdentity
       pcListings: z.number(),
       submittedGames: z.number(),
       votes: z.number(),
-      followers: z.number(),
-      following: z.number(),
+      followers: z.number().nullable(),
+      following: z.number().nullable(),
     }),
     listings: z.object({ items: z.array(handheldReport), pagination }),
     pcListings: z.object({ items: z.array(pcReport), pagination }),
@@ -178,6 +178,7 @@ export const PublicUserProfileOutputSchema = profileIdentity
       /** By the name of the emulator. */
       emulatorLogos: z.record(z.string(), z.string().nullable()),
       systems: z.array(z.object({ id: z.uuid(), name: z.string() })),
+      pcEmulators: z.array(z.string()),
     }),
     /** Handheld Reports per rating, best first, for one device when that filter is set. */
     ratings: z.array(
@@ -224,8 +225,8 @@ export const AdminUsersOutputSchema = z.object({
         listings: z.number(),
         votes: z.number(),
         comments: z.number(),
-        followers: z.number(),
-        following: z.number(),
+        followers: z.number().nullable(),
+        following: z.number().nullable(),
       }),
     }),
   ),
@@ -250,8 +251,8 @@ export const VerifiedDeveloperOutputSchema = z.boolean()
 
 export const UserSocialOverviewOutputSchema = z.object({
   counts: z.object({
-    followers: z.number(),
-    following: z.number(),
+    followers: z.number().nullable(),
+    following: z.number().nullable(),
     friends: z.number(),
     blocking: z.number(),
     blockedBy: z.number(),

@@ -101,6 +101,7 @@ const emulators = {
     ...entry,
     systemIds: [system.id],
     reportCount: 60,
+    _count: { listings: 60, pcListings: 0 },
   })),
   systems: [
     {

@@ -26,6 +26,7 @@ export function useAdminMenuCounts(viewer: AdminViewer): Partial<Record<AdminCou
   const pc = api.pcListings.stats.useQuery(undefined, staff)
   const handheldFlags = api.listingReports.stats.useQuery(undefined, staff)
   const pcFlags = api.pcListingReports.stats.useQuery(undefined, staff)
+  const users = api.userFlags.countOpen.useQuery(undefined, staff)
   const ownHandheld = api.listings.getPending.useQuery({ page: 1, limit: 1 }, developer)
   const ownPc = api.pcListings.getPending.useQuery({ page: 1, limit: 1 }, developer)
 
@@ -49,8 +50,12 @@ export function useAdminMenuCounts(viewer: AdminViewer): Partial<Record<AdminCou
     pcApprovals: pendingPc,
     gameApprovals: pendingGames,
     flags:
-      handheldFlags.data && pcFlags.data
-        ? handheldFlags.data.pending + pcFlags.data.pending
+      handheldFlags.data && pcFlags.data && users.data !== undefined
+        ? handheldFlags.data.pending +
+          handheldFlags.data.underReview +
+          pcFlags.data.pending +
+          pcFlags.data.underReview +
+          users.data
         : undefined,
   }
 }

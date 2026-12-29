@@ -16,6 +16,7 @@ const activity = {
   recentBans: [],
   permissions: { canSeeUsers: true, canSeeReports: true, canSeeBans: true },
   platformStats: {
+    activeReportsCount: 5,
     newUsersCount: 3,
     newUsersChange: 50,
     newListingsCount: 2,
@@ -58,6 +59,7 @@ describe('AdminOverview', () => {
     const user = userEvent.setup()
     show([PERMISSIONS.VIEW_STATISTICS])
     expect(await screen.findByRole('heading', { name: 'New users, 3' })).toBeInTheDocument()
+    expect(screen.getByText('5 open report flags')).toBeVisible()
     expect(screen.getByText('+50% compared with the 24 hours before')).toBeInTheDocument()
     expect(
       screen.getByText('Handheld 2 (-33%), PC 1 (0%), compared with the 24 hours before'),

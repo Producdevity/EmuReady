@@ -1,6 +1,7 @@
 import { expect, it } from 'vitest'
+import { inIdOrder } from '@/server/utils/report-ranking'
 import { Prisma } from '@orm/client'
-import { idsByReportCount, inIdOrder } from './report-count-order'
+import { idsByReportCount } from './report-count-order'
 
 const entries = [
   { id: 'a', count: 2 },
@@ -14,7 +15,7 @@ it('orders by count and keeps the given order among equal counts', () => {
 })
 
 it('puts rows in the order of the ids and skips ids without a row', () => {
-  expect(inIdOrder([{ id: 'a' }, { id: 'b' }], ['b', 'gone', 'a'])).toEqual([
+  expect(inIdOrder(['b', 'gone', 'a'], [{ id: 'a' }, { id: 'b' }])).toEqual([
     { id: 'b' },
     { id: 'a' },
   ])

@@ -41,14 +41,21 @@ it('marks the section of the current page and offers an account to visitors', ()
   expect(menu.getByRole('link', { name: 'Games' })).toHaveAttribute('aria-current', 'page')
   expect(menu.getByRole('link', { name: 'Reports' })).not.toHaveAttribute('aria-current')
   expect(menu.getByRole('button', { name: 'Sign up' })).toBeInTheDocument()
-  expect(menu.queryByRole('link', { name: 'Add report' })).not.toBeInTheDocument()
+  expect(menu.queryByRole('link', { name: 'Add Handheld Report' })).not.toBeInTheDocument()
 })
 
 it('offers signed-in people a new report', () => {
   useUser.mockReturnValue({ isLoaded: true, user: { id: 'user' } })
   const menu = openMenu()
 
-  expect(menu.getByRole('link', { name: 'Add report' })).toHaveAttribute('href', '/listings/new')
+  expect(menu.getByRole('link', { name: 'Add Handheld Report' })).toHaveAttribute(
+    'href',
+    '/listings/new',
+  )
+  expect(menu.getByRole('link', { name: 'Add PC Report' })).toHaveAttribute(
+    'href',
+    '/pc-listings/new',
+  )
   expect(menu.getByRole('link', { name: 'Activity' })).toHaveAttribute('href', '/feed')
   expect(menu.getByRole('button', { name: 'Sign out' })).toBeInTheDocument()
   expect(menu.queryByRole('button', { name: 'Sign up' })).not.toBeInTheDocument()

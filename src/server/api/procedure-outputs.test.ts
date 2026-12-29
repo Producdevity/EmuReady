@@ -16,6 +16,7 @@ const ROUTERS_WITH_OUTPUT_CONTRACTS = [
   'social',
   'socs',
   'systems',
+  'userFlags',
   'mobile.devices',
   'mobile.emulators',
   'mobile.games',
@@ -24,6 +25,7 @@ const ROUTERS_WITH_OUTPUT_CONTRACTS = [
   'mobile.pcListingReports',
   'mobile.pcListings',
   'mobile.social',
+  'mobile.users',
 ]
 
 function hasOutputParser(procedure: unknown): boolean {

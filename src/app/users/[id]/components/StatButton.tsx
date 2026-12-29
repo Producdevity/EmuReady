@@ -15,7 +15,7 @@ export function StatButton(props: Props) {
     >
       <span className="block text-lg leading-6 font-semibold tabular-nums">
         {props.count?.toLocaleString('en') ?? '\u00a0'}
-      </span>
+      </span>{' '}
       <span className="block text-sm text-soft">{props.label}</span>
     </button>
   )

@@ -6,7 +6,15 @@ const ratings = [5, 3, 0, 0, 0, 0, 0, 0]
 const none = { results: [], bestGames: [] }
 
 function emulator(id: string, systemIds: string[]) {
-  return { id, name: id, address: id.toLowerCase(), logo: null, systemIds, reportCount: 8 }
+  return {
+    id,
+    name: id,
+    address: id.toLowerCase(),
+    logo: null,
+    systemIds,
+    _count: { listings: 8, pcListings: 0 },
+    reportCount: 8,
+  }
 }
 
 const list: EmulatorList = {

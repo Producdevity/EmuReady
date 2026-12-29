@@ -1,6 +1,7 @@
 import { type EmulatorList } from '@/features/reports/hardware-results/shared/hardware-results.schemas'
 import { emulatorListCache } from '@/server/utils/cache/instances'
 import { withAddresses } from '@/utils/catalog-address'
+import { reportCount } from '@/utils/report-count'
 import { resultsPerEmulator } from './emulator-tallies'
 import {
   BEST_GAMES_PER_SYSTEM,
@@ -30,7 +31,7 @@ export class EmulatorListService {
 
     const [emulators, tallies] = await Promise.all([
       this.repository.emulators(),
-      this.repository.countBySystemAndEmulator({ deviceId }, showNsfw),
+      this.repository.countBySystemAndEmulator({ deviceId }, showNsfw, 'all'),
     ])
     const ranked = buildList(emulators, tallies)
     const [allDevices, onDevice] = await Promise.all([
@@ -45,7 +46,13 @@ export class EmulatorListService {
 
 function buildList(rows: HardwareEmulator[], tallies: EmulatorTally[]): EmulatorList {
   const talliesBySystem = Map.groupBy(tallies, (tally) => tally.systemId)
-  const talliesByEmulator = Map.groupBy(tallies, (tally) => tally.emulatorId)
+  const counts = new Map(rows.map((row) => [row.id, { listings: 0, pcListings: 0 }]))
+  for (const tally of tallies) {
+    const count = counts.get(tally.emulatorId)
+    if (!count) continue
+    count.listings += tally.count - tally.pcCount
+    count.pcListings += tally.pcCount
+  }
   const systems = new Map(rows.flatMap((row) => row.systems).map((system) => [system.id, system]))
 
   return {
@@ -53,8 +60,9 @@ function buildList(rows: HardwareEmulator[], tallies: EmulatorTally[]): Emulator
       .map(({ systems: supported, ...emulator }) => ({
         ...emulator,
         systemIds: supported.map((system) => system.id),
-        reportCount: countOf(talliesByEmulator.get(emulator.id) ?? []),
+        _count: counts.get(emulator.id) ?? { listings: 0, pcListings: 0 },
       }))
+      .map((row) => ({ ...row, reportCount: reportCount(row._count) }))
       .toSorted((a, b) => a.name.localeCompare(b.name, 'en', { sensitivity: 'base' })),
     systems: [...systems.values()]
       .map((system) => {

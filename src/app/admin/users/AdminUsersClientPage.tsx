@@ -107,7 +107,7 @@ const COLUMNS: AdminColumn<AdminUser>[] = [
     width: 6,
     sortField: 'followersCount',
     isOptional: true,
-    render: (user) => user._count.followers.toLocaleString('en'),
+    render: (user) => user._count.followers?.toLocaleString('en'),
   },
   {
     key: 'following',
@@ -115,7 +115,7 @@ const COLUMNS: AdminColumn<AdminUser>[] = [
     width: 6,
     sortField: 'followingCount',
     isOptional: true,
-    render: (user) => user._count.following.toLocaleString('en'),
+    render: (user) => user._count.following?.toLocaleString('en'),
   },
   {
     key: 'trust',

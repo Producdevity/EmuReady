@@ -4,6 +4,7 @@ import { UserButton, useUser } from '@clerk/nextjs'
 import { LayoutDashboard, Newspaper, PenLine, UserRound } from 'lucide-react'
 import NotificationCenter from '@/components/notifications/NotificationCenter'
 import { Skeleton } from '@/components/ui'
+import { REPORT_KINDS } from '@/data/report-kinds'
 import useMounted from '@/hooks/useMounted'
 import { useThemeSwitch } from '@/hooks/useThemeSwitch'
 import { roleIncludesRole } from '@/utils/permission-system'
@@ -50,13 +51,15 @@ export function HeaderAccount() {
               label="Activity"
               labelIcon={<Newspaper className="size-4" />}
             />
-            {roleIncludesRole(role, Role.AUTHOR) && (
-              <UserButton.Link
-                href="/listings/new"
-                label="Add report"
-                labelIcon={<PenLine className="size-4" />}
-              />
-            )}
+            {roleIncludesRole(role, Role.AUTHOR) &&
+              Object.values(REPORT_KINDS).map((kind) => (
+                <UserButton.Link
+                  key={kind.path}
+                  href={`${kind.path}/new`}
+                  label={`Add ${kind.label}`}
+                  labelIcon={<PenLine className="size-4" />}
+                />
+              ))}
             {roleIncludesRole(role, Role.DEVELOPER) && (
               <UserButton.Link
                 href="/admin"

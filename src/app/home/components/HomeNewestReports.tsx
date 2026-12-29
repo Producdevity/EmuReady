@@ -16,20 +16,24 @@ import {
   SegmentedControl,
 } from '@/components/ui'
 import { REPORT_KINDS, reportHref } from '@/data/report-kinds'
+import { filteredReportsHref } from '@/features/reports/list/shared/report-links'
 import { api } from '@/lib/api'
-import { type ListingType } from '@/schemas/common'
-import { brandedName } from '@/utils/hardware-label'
+import { ListingType } from '@/schemas/common'
+import { brandedName, graphicsLabel } from '@/utils/hardware-label'
 import getGameImageUrl from '@/utils/images/getGameImageUrl'
+import { formatCountLabel } from '@/utils/text'
 
 const REPORT_COUNT = 6
 const KIND_OPTIONS = [
+  { value: 'all', label: 'All' },
   { value: 'handheld', label: 'Handheld' },
   { value: 'pc', label: 'PC' },
 ] as const
 
 export function HomeNewestReports() {
-  const [reportType, setReportType] = useState<ListingType>('handheld')
+  const [reportType, setReportType] = useState<ListingType | 'all'>('all')
   const { device, isPending } = useHomeDevice()
+  const featured = api.reports.featured.useQuery(undefined, { enabled: reportType === 'all' })
   const handheldQuery = api.listings.get.useQuery(
     { limit: REPORT_COUNT, ...(device && { deviceIds: [device.id] }) },
     { enabled: reportType === 'handheld' && !isPending },
@@ -39,20 +43,18 @@ export function HomeNewestReports() {
     { enabled: reportType === 'pc' },
   )
 
-  const kind = REPORT_KINDS[reportType]
   const chosenDevice = reportType === 'handheld' ? device : null
-  const query = reportType === 'handheld' ? handheldQuery : pcQuery
+  const query =
+    reportType === 'all' ? featured : reportType === 'handheld' ? handheldQuery : pcQuery
   const reports =
-    reportType === 'handheld'
-      ? handheldQuery.data?.listings.map((report) => ({
-          ...report,
-          hardware: brandedName(report.device),
-        }))
-      : pcQuery.data?.pcListings.map((report) => ({
-          ...report,
-          hardware: (report.gpu ?? report.cpu).modelName,
-        }))
-
+    reportType === 'all'
+      ? featured.data
+      : reportType === 'handheld'
+        ? handheldQuery.data?.listings.map((report) => ({
+            ...report,
+            reportType: 'handheld' as const,
+          }))
+        : pcQuery.data?.pcListings.map((report) => ({ ...report, reportType: 'pc' as const }))
   return (
     <Section
       title={chosenDevice ? `New reports on ${chosenDevice.name}` : 'Newest reports'}
@@ -68,30 +70,104 @@ export function HomeNewestReports() {
       }
     >
       {query.isPending ? (
-        <ListSkeleton rows={REPORT_COUNT} hasCovers />
+        <ListSkeleton rows={reportType === 'all' ? 3 : REPORT_COUNT} hasCovers />
       ) : reports && reports.length > 0 ? (
         <List>
           {reports.map((report) => (
             <ListRow
-              key={report.id}
-              href={reportHref(reportType, report.id)}
+              key={report.reportType + report.id}
               leading={
                 <Cover title={report.game.title} src={getGameImageUrl(report.game)} size="sm" />
               }
-              title={report.game.title}
+              title={
+                <Link className="hover:underline" href={reportHref(report.reportType, report.id)}>
+                  {report.game.title}
+                </Link>
+              }
               detail={
                 <>
-                  {[...(chosenDevice ? [] : [report.hardware]), report.emulator.name].join(', ')}
+                  <Link
+                    className="hover:underline"
+                    href={filteredReportsHref(report.reportType, 'system', report.game.system.id)}
+                  >
+                    {report.game.system.name}
+                  </Link>
+                  {', '}
+                  {report.reportType === 'pc' ? (
+                    <>
+                      <Link
+                        className="hover:underline"
+                        href={filteredReportsHref('pc', 'cpu', report.cpu.id)}
+                      >
+                        {brandedName(report.cpu)}
+                      </Link>
+                      {' / '}
+                      {report.gpu ? (
+                        <Link
+                          className="hover:underline"
+                          href={filteredReportsHref('pc', 'gpu', report.gpu.id)}
+                        >
+                          {graphicsLabel(report.gpu)}
+                        </Link>
+                      ) : (
+                        graphicsLabel(report.gpu)
+                      )}
+                      {', '}
+                    </>
+                  ) : (
+                    !chosenDevice && (
+                      <>
+                        <Link
+                          className="hover:underline"
+                          href={filteredReportsHref('handheld', 'device', report.device.id)}
+                        >
+                          {brandedName(report.device)}
+                        </Link>
+                        {', '}
+                      </>
+                    )
+                  )}
+                  <Link
+                    className="hover:underline"
+                    href={filteredReportsHref(report.reportType, 'emulator', report.emulator.id)}
+                  >
+                    {report.emulator.name}
+                  </Link>
                   {', '}
                   <ReportDate date={report.createdAt} />
-                  {report.totalVotes > 0 && (
-                    <span className="block tabular-nums">
-                      {`${report.upVotes} of ${report.totalVotes} found it helpful`}
-                    </span>
-                  )}
+                  <span className="block tabular-nums">
+                    {report.author ? (
+                      <Link className="hover:underline" href={`/users/${report.author.id}`}>
+                        {report.author.name ?? 'Anonymous'}
+                      </Link>
+                    ) : (
+                      'Anonymous'
+                    )}
+                    {', '}
+                    {'totalVotes' in report
+                      ? report.totalVotes
+                        ? `${report.upVotes} of ${report.totalVotes} found it helpful`
+                        : '0 votes'
+                      : report.voteCount
+                        ? `${Math.round(report.successRate * 100)}% helpful, ${formatCountLabel('vote', report.voteCount)}`
+                        : '0 votes'}
+                    {', '}
+                    {formatCountLabel('comment', report._count.comments)}
+                  </span>
                 </>
               }
-              trailing={<RatingMark performance={report.performance} />}
+              trailing={
+                <Link
+                  className="hover:underline"
+                  href={filteredReportsHref(
+                    report.reportType,
+                    'performance',
+                    report.performance.id,
+                  )}
+                >
+                  <RatingMark performance={report.performance} />
+                </Link>
+              }
             />
           ))}
         </List>
@@ -105,16 +181,29 @@ export function HomeNewestReports() {
         />
       ) : (
         <EmptyState
-          title={chosenDevice ? 'No reports for this device yet' : `No ${kind.label}s yet`}
+          title={
+            chosenDevice
+              ? 'No reports for this device yet'
+              : reportType === 'all'
+                ? 'No reports yet'
+                : `No ${REPORT_KINDS[reportType].label}s yet`
+          }
           className="py-8"
         />
       )}
-      <Link
-        href={chosenDevice ? `${kind.path}?deviceIds=${chosenDevice.id}` : kind.path}
-        className="mt-3.5 inline-block font-semibold text-accent hover:underline"
-      >
-        {`View all ${kind.label}s`}
-      </Link>
+      <div className="mt-3.5 flex flex-wrap gap-4">
+        {ListingType.options.map((type) => (
+          <Link
+            key={type}
+            className="font-semibold text-accent hover:underline"
+            href={
+              type === 'handheld' && chosenDevice
+                ? filteredReportsHref(type, 'device', chosenDevice.id)
+                : REPORT_KINDS[type].path
+            }
+          >{`View all ${REPORT_KINDS[type].label}s`}</Link>
+        ))}
+      </div>
     </Section>
   )
 }

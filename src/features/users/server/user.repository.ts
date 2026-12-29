@@ -20,8 +20,10 @@ import {
   type ResolvedPagination,
 } from '@/server/utils/pagination'
 import { isPrismaError, PRISMA_ERROR_CODES } from '@/server/utils/prisma-errors'
+import { reportCount } from '@/utils/report-count'
 import { Prisma, Role } from '@orm'
 import { getAdminUserIdsByActivityCount, lockUserRole } from '@orm/sql'
+import { displayNameOwner } from './display-name'
 import {
   adminUserQuery,
   adminUserSearchPatterns,
@@ -135,7 +137,7 @@ export class UserRepository extends PrismaWriteRepository<WriteContext> {
   profileAccessRecord(userId: string) {
     return this.prisma.user.findUnique({
       where: { id: userId },
-      select: selects.profileAccessSelect(new Date()),
+      select: selects.profileAccessSelect(),
     })
   }
 
@@ -233,21 +235,25 @@ export class UserRepository extends PrismaWriteRepository<WriteContext> {
     return { items, pagination: paginationResult(total, pagination) }
   }
 
-  async profileFilterOptions(userId: string, visibility: ProfileVisibility) {
-    const where = profileActivityWhere({ userId }, visibility).listings
-    const [emulators, systems] = await Promise.all([
+  async profileFilterOptions(userId: string, visibility: ActivityVisibility) {
+    const { listings, pcListings } = profileActivityWhere({ userId }, visibility)
+    const emulatorQuery = {
+      select: selects.USER_PROFILE_EMULATOR_SELECT,
+      orderBy: { name: Prisma.SortOrder.asc },
+    }
+    const [emulators, pcEmulators, systems] = await Promise.all([
+      this.prisma.emulator.findMany({ ...emulatorQuery, where: { listings: { some: listings } } }),
       this.prisma.emulator.findMany({
-        where: { listings: { some: where } },
-        select: { name: true, logo: true },
-        orderBy: { name: Prisma.SortOrder.asc },
+        ...emulatorQuery,
+        where: { pcListings: { some: pcListings } },
       }),
       this.prisma.system.findMany({
-        where: { games: { some: { listings: { some: where } } } },
+        where: { games: { some: { listings: { some: listings } } } },
         select: { id: true, name: true },
         orderBy: { name: Prisma.SortOrder.asc },
       }),
     ])
-    return { emulators, systems }
+    return { emulators, pcEmulators, systems }
   }
 
   /** The devices of the visible Handheld Reports, the most used first. */
@@ -337,15 +343,8 @@ export class UserRepository extends PrismaWriteRepository<WriteContext> {
     })
   }
 
-  emailOwner(email: string) {
-    return this.prisma.user.findUnique({ where: { email }, select: { id: true } })
-  }
-
-  usernameOwner(name: string, userId: string) {
-    return this.prisma.user.findFirst({
-      where: { name, id: { not: userId } },
-      select: { id: true },
-    })
+  displayNameOwner(name: string, exceptUserId: string) {
+    return displayNameOwner(this.prisma, name, exceptUserId)
   }
 
   updateProfile(userId: string, data: Prisma.UserUpdateInput) {
@@ -382,7 +381,7 @@ export class UserRepository extends PrismaWriteRepository<WriteContext> {
       ...record,
       isBanned: userBans.length > 0,
       _count: {
-        listings: record._count.listings + record._count.pcListings,
+        listings: reportCount(record._count),
         votes: record._count.votes + record._count.pcListingVotes,
         comments: record._count.comments + record._count.pcListingComments,
         followers: record._count.followers,

@@ -7,6 +7,7 @@ import { FollowUserButton } from '@/components/social/FollowUserButton'
 import { FriendMenuItem } from '@/components/social/FriendMenuItem'
 import { ActionMenu, ActionMenuGroup, ActionMenuItem, Button } from '@/components/ui'
 import { useUserBlockActions } from '@/features/user-blocks/client/hooks/useUserBlockActions'
+import { FlagUserButton } from '@/features/users/flag/client/FlagUserButton'
 import { api } from '@/lib/api'
 import { copyToClipboard } from '@/utils/copyToClipboard'
 import { roleIncludesRole } from '@/utils/permission-system'
@@ -48,6 +49,7 @@ export function UserActions(props: Props) {
           </Button>
         </SignInButton>
       )}
+      {canContact && <FlagUserButton userId={user.id} userName={user.name} />}
       <ActionMenu label="More actions">
         {canContact && <FriendMenuItem userId={user.id} canRequest={user.allowFriendRequests} />}
         <ActionMenuItem

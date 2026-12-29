@@ -51,6 +51,10 @@ export function useEmulatorPage({ emulatorId, resultsFrom, first }: Options) {
     },
     details,
   )
+  const pcQuery = api.pcListings.get.useQuery(
+    { emulatorIds: [emulatorId], limit: NEWEST_REPORT_COUNT },
+    { ...details, enabled: details.enabled && !chosenId && Boolean(results?.pcReportCount) },
+  )
   const emulatorQuery = api.emulators.byId.useQuery({ id: emulatorId })
 
   return {
@@ -68,6 +72,7 @@ export function useEmulatorPage({ emulatorId, resultsFrom, first }: Options) {
     withProblems: problemsQuery.data,
     settings: settingsQuery.data?.settings ?? [],
     reports: reportsQuery.data?.listings ?? [],
+    pcReports: chosenId ? [] : (pcQuery.data?.pcListings ?? []),
     verifiedDevelopers: emulatorQuery.data?.verifiedDevelopers ?? [],
     /** Set until every part is there, so none of them pushes the others down. */
     isLoadingParts: [
@@ -76,6 +81,7 @@ export function useEmulatorPage({ emulatorId, resultsFrom, first }: Options) {
       problemsQuery,
       settingsQuery,
       reportsQuery,
+      ...(pcQuery.isLoading ? [pcQuery] : []),
       emulatorQuery,
     ].some((query) => query.isPending),
   }

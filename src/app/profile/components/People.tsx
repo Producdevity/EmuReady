@@ -32,8 +32,8 @@ export function People(props: Props) {
   const friends = api.social.getFriends.useQuery({ userId, limit: 1 }).data
   const blocked = api.social.getBlockedUsers.useQuery({ limit: 1 }).data
   const counts: Record<ListId, number | undefined> = {
-    followers: follows?.followersCount,
-    following: follows?.followingCount,
+    followers: follows?.followersCount ?? undefined,
+    following: follows?.followingCount ?? undefined,
     friends: friends?.pagination.total,
     blocked: blocked?.pagination.total,
   }

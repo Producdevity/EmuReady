@@ -8,9 +8,9 @@ import {
   ReportPerformanceSchema,
   ReportVoteStatsFields,
 } from '@/features/reports/shared/report-parts.schemas'
-import { JsonValueSchema, ListingType } from '@/schemas/common'
+import { JsonValueSchema, ListingType, SortDirectionSchema } from '@/schemas/common'
 import { PaginationResultSchema, refinePaginationOffset } from '@/schemas/pagination'
-import { ApprovalStatus, CustomFieldType, PcOs } from '@orm'
+import { ApprovalStatus, CustomFieldType, PcOs, Prisma } from '@orm'
 
 export const GetReportHistorySchema = z
   .object({
@@ -75,7 +75,13 @@ export const LastReportsOutputSchema = z.object({
 })
 
 export const GetOwnReportsSchema = z
-  .object({ ...ReportCursorPageFields, status: z.enum(ApprovalStatus).optional() })
+  .object({
+    ...ReportCursorPageFields,
+    status: z.enum(ApprovalStatus).optional(),
+    sortDirection: SortDirectionSchema.default(Prisma.SortOrder.desc).describe(
+      'Newest first (desc) or oldest first (asc)',
+    ),
+  })
   .prefault({})
 
 const OwnReportFields = {
@@ -89,17 +95,22 @@ const OwnReportFields = {
   downVotes: ReportVoteStatsFields.downVotes,
 }
 
-export const OwnHandheldReportsPageSchema = z.object({
-  items: z.array(z.object({ ...OwnReportFields, device: ReportDeviceSchema })),
+const OwnReportsPageFields = {
   nextCursor: z.string().nullable(),
+  total: z.number().int().min(0).describe('Reports on all pages together'),
+}
+
+export const OwnHandheldReportsPageSchema = z.object({
+  ...OwnReportsPageFields,
+  items: z.array(z.object({ ...OwnReportFields, device: ReportDeviceSchema })),
 })
 
 export const OwnPcReportsPageSchema = z.object({
+  ...OwnReportsPageFields,
   items: z.array(
     z.object({
       ...OwnReportFields,
       ...PcSpecsFields,
     }),
   ),
-  nextCursor: z.string().nullable(),
 })

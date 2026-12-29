@@ -21,6 +21,7 @@ import { api } from '@/lib/api'
 import { GameSortField } from '@/schemas/game'
 import { copyToClipboard } from '@/utils/copyToClipboard'
 import { hasPermission, PERMISSIONS } from '@/utils/permission-system'
+import { reportCount } from '@/utils/report-count'
 import { runWithToast } from '@/utils/runWithToast'
 import { formatCountLabel, pluralize } from '@/utils/text'
 import { ApprovalStatus } from '@orm'
@@ -73,7 +74,7 @@ export default function AdminGamesClientPage() {
   const isFiltered = Boolean(table.search || filters.systemId || filters.status)
 
   async function remove(game: ListedGame) {
-    if (game._count.listings + game._count.pcListings > 0) return setGameInUse(game)
+    if (reportCount(game._count) > 0) return setGameInUse(game)
     const confirmed = await confirm({
       title: `Delete ${game.title}?`,
       description: getDeleteNote('game'),

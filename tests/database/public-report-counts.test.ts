@@ -1,5 +1,6 @@
 import { addDays } from 'date-fns'
 import { afterAll, beforeAll, describe, expect, it } from 'vitest'
+import { createBrowseGamesService } from '@/features/reports/games/server/browse-games.service'
 import { createReportRatingsService } from '@/features/reports/ratings/server/report-ratings.service'
 import { ANONYMOUS_VIEWER } from '@/features/reports/server/report-visibility.policy'
 import { reportLists } from '@/server/api/reports-composition'
@@ -177,7 +178,7 @@ describe('emulators', () => {
     const { emulators: listed } = await emulators.list({
       search: prefix,
       limit: 20,
-      hasPcReports: true,
+      reportType: 'pc',
     })
 
     expect(listed.map((entry) => entry.id)).toEqual([scenario.catalog.emulator.id])
@@ -203,7 +204,10 @@ describe('games', () => {
 
   it('shows the same Handheld count in the app', async () => {
     const { system, game, hiddenOnly } = scenario
-    const { games: listed } = await games.listMobile({ systemId: system.id, limit: 20 })
+    const { games: listed } = await createBrowseGamesService(db).mobilePage(
+      { systemId: system.id, limit: 20 },
+      false,
+    )
     const counts = new Map(listed.map((entry) => [entry.id, entry._count.listings]))
 
     expect(counts).toEqual(

@@ -1,3 +1,5 @@
+import { type ListingType } from '@/schemas/common'
+import { emulatorReportsWhere, publicEmulatorCounts } from '@/server/persistence/emulator.prisma'
 import {
   PrismaRepository,
   type PrismaRepositoryClient,
@@ -40,7 +42,10 @@ export class FilterOptionsRepository extends PrismaRepository {
     return this.prisma.system.findMany({ where: byIds(ids), select: SYSTEM_OPTION_SELECT })
   }
 
-  emulators(ids?: readonly string[]) {
-    return this.prisma.emulator.findMany({ where: byIds(ids), select: EMULATOR_OPTION_SELECT })
+  emulators(ids?: readonly string[], type?: ListingType, showNsfw?: boolean) {
+    return this.prisma.emulator.findMany({
+      where: { ...byIds(ids), ...emulatorReportsWhere(type, publicEmulatorCounts(showNsfw)) },
+      select: EMULATOR_OPTION_SELECT,
+    })
   }
 }

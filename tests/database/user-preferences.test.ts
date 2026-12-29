@@ -25,7 +25,6 @@ describe('reading preferences', () => {
       defaultToUserDevices: false,
       defaultToUserSocs: false,
       showNsfw: false,
-      lastUsedDeviceId: null,
       profilePublic: true,
       showActivityInFeed: true,
       showVotingActivity: true,
@@ -277,17 +276,5 @@ describe('SoC preferences', () => {
 
     const rows = await db.userSocPreference.findMany({ where: { userId: user.id } })
     expect(rows.map((entry) => entry.socId)).toEqual([soc.id])
-  })
-})
-
-describe('profile', () => {
-  it('updates the name and a sanitized bio, and leaves omitted fields', async () => {
-    const user = await fixtures.createUser({ name: 'Before' })
-
-    const renamed = await repository.updateProfile(user.id, { name: 'After' })
-    const withBio = await repository.updateProfile(user.id, { bio: '<i>Hi</i>' })
-
-    expect(renamed).toMatchObject({ id: user.id, name: 'After', bio: null })
-    expect(withBio).toMatchObject({ name: 'After', bio: 'Hi' })
   })
 })

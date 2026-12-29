@@ -36,7 +36,7 @@ export const activityRouter = createTRPCRouter({
           ? service.getRecentReports(input.reportsTimeRange, 5, user.role)
           : Promise.resolve([]),
         canSeeBans ? service.getRecentBans(input.bansTimeRange, 5, user.role) : Promise.resolve([]),
-        service.getPlatformStats(input.statsTimeRange),
+        service.getPlatformStats(input.statsTimeRange, viewer),
       ])
 
     return {

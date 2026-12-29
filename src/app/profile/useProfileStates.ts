@@ -57,9 +57,11 @@ export function useProfileStates(
       openCount: requestCount,
       detail:
         joinDetails([
-          follows && formatCountLabel('follower', follows.followersCount),
+          follows?.followersCount != null
+            ? formatCountLabel('follower', follows.followersCount)
+            : undefined,
           requestCount ? formatCountLabel('friend request', requestCount) : undefined,
-        ]) ?? LOADING_DETAIL,
+        ]) ?? (follows && requests ? undefined : LOADING_DETAIL),
     },
     devices: {
       detail:

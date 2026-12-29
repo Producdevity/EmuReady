@@ -11,6 +11,7 @@ vi.mock('@/server/utils/cache/instances', () => ({
   steamBatchQueryCache: { clear: vi.fn() },
   invalidateCatalogCompatibilityCacheForDevice: vi.fn(),
   invalidateReportVerdictsForGame: vi.fn(),
+  invalidateBrowsedGames: vi.fn(),
 }))
 
 beforeEach(() => vi.resetAllMocks())

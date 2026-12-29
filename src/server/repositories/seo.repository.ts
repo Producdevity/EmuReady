@@ -84,12 +84,14 @@ export class SeoRepository extends PrismaRepository {
     })
     if (!report) return null
     const { cpu, cpuId, gpu, gpuId, ...shared } = report
+    const processor = brandedName(cpu)
+    const graphics = graphicsLabel(gpu)
     return {
       ...shared,
       hardware: {
-        description: gpu ? `${cpu.modelName} with ${gpu.modelName}` : cpu.modelName,
-        name: gpu ? `${cpu.modelName} / ${gpu.modelName}` : cpu.modelName,
-        ratedPart: graphicsLabel(gpu),
+        ratedPart: graphics,
+        description: `${processor} with ${graphics}`,
+        name: `${processor} / ${graphics}`,
         cacheTags: gpuId ? [`cpu-${cpuId}`, `gpu-${gpuId}`] : [`cpu-${cpuId}`],
       },
     }

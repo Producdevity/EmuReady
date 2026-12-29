@@ -34,6 +34,7 @@ export const EmulatorListSchema = z.object({
     .array(
       LinkedEmulatorSchema.extend({
         systemIds: z.array(z.string()),
+        _count: z.object({ listings: ReportCountSchema, pcListings: ReportCountSchema }),
         reportCount: ReportCountSchema,
       }),
     )

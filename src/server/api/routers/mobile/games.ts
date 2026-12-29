@@ -1,13 +1,18 @@
+import { PAGINATION } from '@/data/constants'
 import { createTitleMatchService } from '@/features/games/title-match/server/title-match.service'
 import {
   MatchTitlesSchema,
   TitleMatchesSchema,
 } from '@/features/games/title-match/shared/title-match.schemas'
+import { createBrowseGamesService } from '@/features/reports/games/server/browse-games.service'
 import {
+  BrowsedGamesSchema,
+  BrowseGamesSchema,
   GameFilterCountsSchema,
+  GameTitlesSchema,
   GetGameFilterCountsSchema,
-} from '@/features/reports/browse/shared/filter-counts.schemas'
-import { reportViewer } from '@/features/reports/server/report-visibility.policy'
+  GetGameTitlesSchema,
+} from '@/features/reports/games/shared/browse-games.schemas'
 import { createReportVerdictService } from '@/features/reports/verdicts/server/report-verdict.service'
 import {
   GetReportVerdictsSchema,
@@ -42,7 +47,6 @@ import {
   BatchBySteamAppIdsResponseSchema,
 } from '@/schemas/mobile'
 import { createMobileTRPCRouter, mobilePublicProcedure } from '@/server/api/mobileContext'
-import { reportBrowsing } from '@/server/api/reports-composition'
 import { canSeeAdultGames } from '@/server/policies/game-visibility.policy'
 import { GamesRepository } from '@/server/repositories/games.repository'
 import { lookupGamesBySteamAppIds } from '@/server/services/steam-batch-lookup.service'
@@ -70,19 +74,54 @@ export const mobileGamesRouter = createMobileTRPCRouter({
     .input(GetGamesSchema)
     .output(GetGamesResponseSchema)
     .query(async ({ ctx, input }) => {
-      const repository = new GamesRepository(ctx.prisma)
-      return repository.listMobile({
-        ...input,
-        showNsfw: ctx.session?.user?.showNsfw ?? false,
-      })
+      return createBrowseGamesService(ctx.prisma).mobilePage(
+        input,
+        ctx.session?.user?.showNsfw === true,
+      )
     }),
+
+  /**
+   * Games in a chosen order, of one or more systems. With a device, those rated on it come first
+   */
+  browse: mobilePublicProcedure
+    .input(BrowseGamesSchema)
+    .output(BrowsedGamesSchema)
+    .query(({ ctx, input }) =>
+      createBrowseGamesService(ctx.prisma).page(input, ctx.session?.user?.showNsfw === true),
+    ),
+
+  /**
+   * The number of games per system, in all and by their rating on the device
+   */
+  filterCounts: mobilePublicProcedure
+    .input(GetGameFilterCountsSchema)
+    .output(GameFilterCountsSchema)
+    .query(({ ctx, input }) =>
+      createBrowseGamesService(ctx.prisma).filterCounts(
+        input,
+        ctx.session?.user?.showNsfw === true,
+      ),
+    ),
+
+  /**
+   * The titles of all games of the systems, so that an app can match a user's files without sending their names
+   */
+  titles: mobilePublicProcedure
+    .input(GetGameTitlesSchema)
+    .output(GameTitlesSchema)
+    .query(({ ctx, input }) =>
+      createBrowseGamesService(ctx.prisma).titles(input, ctx.session?.user?.showNsfw === true),
+    ),
 
   /**
    * Get popular games
    */
   getPopularGames: mobilePublicProcedure.output(GameMobileListSchema).query(async ({ ctx }) => {
-    const repository = new GamesRepository(ctx.prisma)
-    return repository.listPopularMobile(ctx.session?.user?.showNsfw ?? false)
+    const { games } = await createBrowseGamesService(ctx.prisma).mobilePage(
+      { limit: PAGINATION.DEFAULT_LIMIT },
+      ctx.session?.user?.showNsfw === true,
+    )
+    return games
   }),
 
   /**
@@ -92,8 +131,11 @@ export const mobileGamesRouter = createMobileTRPCRouter({
     .input(SearchGamesSchema)
     .output(GameMobileListSchema)
     .query(async ({ ctx, input }) => {
-      const repository = new GamesRepository(ctx.prisma)
-      return repository.listSearchMobile(input.query, ctx.session?.user?.showNsfw ?? false)
+      const { games } = await createBrowseGamesService(ctx.prisma).mobilePage(
+        { search: input.query, limit: PAGINATION.DEFAULT_LIMIT },
+        ctx.session?.user?.showNsfw === true,
+      )
+      return games
     }),
 
   /**
@@ -115,17 +157,6 @@ export const mobileGamesRouter = createMobileTRPCRouter({
     .output(ReportVerdictsSchema)
     .query(({ ctx, input }) =>
       createReportVerdictService(ctx.prisma).verdicts(input, ctx.session?.user?.showNsfw === true),
-    ),
-
-  /**
-   * Get the number of games per system, in all and by the rating that most approved reports on a
-   * device give. Without a device, reports on every device count.
-   */
-  filterCounts: mobilePublicProcedure
-    .input(GetGameFilterCountsSchema)
-    .output(GameFilterCountsSchema)
-    .query(({ ctx, input }) =>
-      reportBrowsing(ctx.prisma).games.filterCounts(input, reportViewer(ctx.session)),
     ),
 
   /**

@@ -1,65 +1,26 @@
-import { act, fireEvent, render, screen } from '@testing-library/react'
-import { beforeEach, expect, it, vi } from 'vitest'
+import { fireEvent, render, screen, waitFor } from '@testing-library/react'
+import { expect, it, vi } from 'vitest'
+import { createApiWrapper } from '@/test/api'
 import { FollowUserButton } from './FollowUserButton'
 
-interface MutationOptions {
-  onError: (error: Error) => void
-  onSettled: () => Promise<void>
-}
+const toast = vi.hoisted(() => vi.fn())
+vi.mock('@/lib/toast', () => ({ default: { error: toast } }))
 
-const mocks = vi.hoisted(() => ({
-  follow: vi.fn(),
-  unfollow: vi.fn(),
-  toast: vi.fn(),
-  options: { current: null as MutationOptions | null },
-}))
-
-vi.mock('@/lib/toast', () => ({ default: { error: mocks.toast } }))
-vi.mock('@/lib/api', () => {
-  const query = { invalidate: vi.fn() }
-  return {
-    api: {
-      useUtils: () => ({
-        social: {
-          isFollowing: query,
-          getBulkFollowStatuses: query,
-          getFollowCounts: query,
-          getFollowing: query,
-        },
-      }),
-      social: {
-        follow: {
-          useMutation: (options: MutationOptions) => {
-            mocks.options.current = options
-            return { mutate: mocks.follow, isPending: false }
-          },
-        },
-        unfollow: { useMutation: () => ({ mutate: mocks.unfollow, isPending: false }) },
-      },
-    },
-  }
-})
-
-beforeEach(() => vi.clearAllMocks())
-
-it('shows the new state at once and goes back when following fails', async () => {
-  render(<FollowUserButton userId="user-1" userName="Marlow" isFollowing={false} />)
-
-  fireEvent.click(screen.getByRole('button', { name: 'Follow Marlow' }))
-  expect(mocks.follow).toHaveBeenCalledExactlyOnceWith({ userId: 'user-1' })
-  expect(screen.getByRole('button', { name: 'Following Marlow' })).toHaveTextContent('Following')
-
-  await act(async () => {
-    mocks.options.current?.onError(new Error('This user does not allow followers'))
-    await mocks.options.current?.onSettled()
-  })
-  expect(mocks.toast).toHaveBeenCalledWith('This user does not allow followers')
-  expect(screen.getByRole('button', { name: 'Follow Marlow' })).toBeInTheDocument()
-})
-
-it('unfollows a followed user', () => {
-  render(<FollowUserButton userId="user-1" userName="Marlow" isFollowing />)
-
-  fireEvent.click(screen.getByRole('button', { name: 'Following Marlow' }))
-  expect(mocks.unfollow).toHaveBeenCalledExactlyOnceWith({ userId: 'user-1' })
-})
+it.each([false, true])(
+  'shows the pending change and rolls back on failure, following %s',
+  async (isFollowing) => {
+    const answer = Promise.withResolvers<unknown>()
+    const mutate = vi.fn(() => answer.promise)
+    render(<FollowUserButton userId="user-1" userName="Marlow" isFollowing={isFollowing} />, {
+      wrapper: createApiWrapper({ [isFollowing ? 'social.unfollow' : 'social.follow']: mutate }),
+    })
+    const before = isFollowing ? 'Following Marlow' : 'Follow Marlow'
+    const after = isFollowing ? 'Follow Marlow' : 'Following Marlow'
+    fireEvent.click(screen.getByRole('button', { name: before }))
+    expect(await screen.findByRole('button', { name: after })).toBeDisabled()
+    expect(mutate).toHaveBeenCalledExactlyOnceWith({ userId: 'user-1' })
+    answer.reject(new Error('This user does not allow followers'))
+    await waitFor(() => expect(toast).toHaveBeenCalledWith('This user does not allow followers'))
+    expect(await screen.findByRole('button', { name: before })).toBeEnabled()
+  },
+)

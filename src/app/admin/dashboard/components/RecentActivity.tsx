@@ -6,6 +6,7 @@ import { REPORT_KINDS, reportHref } from '@/data/report-kinds'
 import { FLAG_REASON_NAMES } from '@/features/reports/flag/shared/flag-reasons'
 import { api } from '@/lib/api'
 import { type TimeRange } from '@/schemas/activity'
+import { formatCountLabel } from '@/utils/text'
 import { RecentSection } from './RecentSection'
 
 interface Props {
@@ -122,9 +123,8 @@ export function RecentActivity(props: Props) {
               <>
                 {[
                   report.deviceName ??
-                    report.gpuName ??
-                    report.cpuName ??
-                    REPORT_KINDS[report.type].label,
+                    ([report.cpuName, report.gpuName].filter(Boolean).join(' / ') ||
+                      REPORT_KINDS[report.type].label),
                   report.authorName ?? (report.authorId ? UNNAMED_USER : 'Deleted user'),
                 ].join(', ')}
                 {', '}
@@ -153,6 +153,7 @@ export function RecentActivity(props: Props) {
       {permissions.canSeeReports && (
         <RecentSection
           title="New flags"
+          note={formatCountLabel('open report flag', platformStats.activeReportsCount)}
           viewAllHref={ADMIN_ROUTES.REPORTS}
           empty="No flags in this period"
         >

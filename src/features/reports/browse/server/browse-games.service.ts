@@ -1,8 +1,4 @@
 import { type z } from 'zod'
-import {
-  type GameFilterCountsSchema,
-  type GetGameFilterCountsSchema,
-} from '@/features/reports/browse/shared/filter-counts.schemas'
 import { hasHardware, onHardware } from '@/features/reports/browse/shared/filter-edits'
 import {
   type BrowseGame,
@@ -10,21 +6,10 @@ import {
   type BrowseGamesSchema,
   type GameSort,
 } from '@/features/reports/browse/shared/report-browse.schemas'
-import {
-  HandheldFiltersSchema,
-  type ReportFilters,
-} from '@/features/reports/browse/shared/report-filters.schemas'
-import {
-  addRating,
-  noRatings,
-  ratingsPerOption,
-  totalOf,
-} from '@/features/reports/server/rating-counts'
+import { type ReportFilters } from '@/features/reports/browse/shared/report-filters.schemas'
+import { ratingsPerOption, totalOf } from '@/features/reports/server/rating-counts'
 import { type ReportCountsRepository } from '@/features/reports/server/report-counts.repository'
-import {
-  ANONYMOUS_VIEWER,
-  type ListViewer,
-} from '@/features/reports/server/report-visibility.policy'
+import { type ListViewer } from '@/features/reports/server/report-visibility.policy'
 import { type RatingCounts } from '@/features/reports/shared/rating-counts.schemas'
 import { verdictRank } from '@/features/reports/shared/verdict-rank'
 import { paginationResult, resolvePagination } from '@/server/utils/pagination'
@@ -99,33 +84,6 @@ export class BrowseGamesService {
       }),
       pagination: paginationResult(matching.length, pagination),
     }
-  }
-
-  /** The games of every system, and how many of them have each rating on the device. The ratings are the public ones, as in `games.verdicts`. */
-  async filterCounts(
-    { deviceId, search }: z.output<typeof GetGameFilterCountsSchema>,
-    viewer: ListViewer,
-  ): Promise<z.output<typeof GameFilterCountsSchema>> {
-    const filters = HandheldFiltersSchema.parse({
-      type: 'handheld',
-      deviceIds: deviceId ? [deviceId] : [],
-      search,
-    })
-    const everyone = { ...ANONYMOUS_VIEWER, showNsfw: viewer.showNsfw }
-    const [ratings, systemIds] = await Promise.all([
-      this.ratingsPerGame(filters, everyone),
-      this.games.systemIdsByGame(
-        browseGamesWhere({ type: 'handheld', systemIds: [], title: search }, everyone),
-      ),
-    ])
-    const systems: z.output<typeof GameFilterCountsSchema>['systems'] = {}
-    for (const [gameId, systemId] of systemIds) {
-      const system = (systems[systemId] ??= { total: 0, ratings: noRatings() })
-      system.total += 1
-      const counts = ratings.get(gameId)
-      if (counts) addRating(system.ratings, verdictOf(counts) ?? undefined, 1)
-    }
-    return { systems }
   }
 
   private async ratingsPerGame(

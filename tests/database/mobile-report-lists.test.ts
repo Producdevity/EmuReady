@@ -178,19 +178,52 @@ describe.each(lists)('$route', ({ create, ids, showsOwnPending, showsWindowsGame
   })
 })
 
-describe.each(['get', 'getListings'] as const)('listings.%s by games', (route) => {
+const filteredLists = [
+  { route: 'listings.get', create: createHandheld, get: handheld().get },
+  { route: 'listings.getListings', create: createHandheld, get: handheld().getListings },
+  { route: 'pcListings.get', create: createPc, get: pc().get },
+]
+
+describe.each(filteredLists)('$route', ({ create, get }) => {
   it('lists the reports of every given game and of no other', async () => {
     const author = await fixtures.createUser()
     const games = await Promise.all([0, 1, 2].map(() => fixtures.createGame()))
-    const reports = await Promise.all(
-      games.map((game) => createHandheld(game.id, { authorId: author.id })),
-    )
+    const reports = await Promise.all(games.map((game) => create(game.id, { authorId: author.id })))
     const [first, second] = games
 
-    const result = await handheld()[route]({ gameIds: [first.id, second.id] })
+    const result = await get({ gameIds: [first.id, second.id] })
 
     expect(idsOf(result.listings).sort()).toEqual([reports[0].id, reports[1].id].sort())
     expect(result.pagination.total).toBe(2)
+  })
+
+  it('orders the reports as asked, on every page', async () => {
+    const author = await fixtures.createUser()
+    const games = await Promise.all(
+      ['Banjo', 'Celeste', 'Astro'].map((title) => fixtures.createGame({ title })),
+    )
+    const ids: string[] = []
+    for (const [index, game] of games.entries()) {
+      const createdAt = new Date(Date.UTC(2026, 5, index + 1))
+      ids.push((await create(game.id, { authorId: author.id, createdAt })).id)
+    }
+    const [banjo, celeste, astro] = ids
+    const gameIds = games.map((game) => game.id)
+
+    const byTitle = { gameIds, limit: 2, sortField: 'game.title', sortDirection: 'asc' } as const
+    expect(idsOf((await get(byTitle)).listings)).toEqual([astro, banjo])
+    expect(idsOf((await get({ ...byTitle, page: 2 })).listings)).toEqual([celeste])
+    expect(idsOf((await get({ gameIds, sortDirection: 'asc' })).listings)).toEqual(ids)
+    expect(idsOf((await get({ gameIds })).listings)).toEqual([astro, celeste, banjo])
+  })
+
+  it('accepts ratings as text', async () => {
+    const author = await fixtures.createUser()
+    const game = await fixtures.createGame()
+    const report = await create(game.id, { authorId: author.id })
+    const performanceIds = [String(catalog.performance.id)]
+
+    expect(idsOf((await get({ gameIds: [game.id], performanceIds })).listings)).toEqual([report.id])
   })
 })
 
@@ -309,25 +342,72 @@ describe('response fields', () => {
     return { author, viewer, moderator, game, system, definition }
   }
 
-  const authorView = (author: User) => ({
-    id: author.id,
-    name: author.name,
-    profileImage: null,
-    isBanned: true,
-  })
-  const emulatorView = () => ({
-    id: catalog.emulator.id,
-    name: catalog.emulator.name,
-    logo: null,
-  })
-  const performanceView = () => ({
-    id: catalog.performance.id,
-    label: catalog.performance.label,
-    rank: 1,
-  })
+  interface ViewContext extends Awaited<ReturnType<typeof context>> {
+    reportId: string
+    verification: { id: string; verifiedAt: Date }
+  }
 
-  it('returns the same Handheld Report fields as before', async () => {
-    const { author, viewer, moderator, game, system, definition } = await context()
+  const summaryView = (view: ViewContext) => ({
+    id: view.reportId,
+    gameId: view.game.id,
+    emulatorId: catalog.emulator.id,
+    performanceId: catalog.performance.id,
+    authorId: view.author.id,
+    status: ApprovalStatus.APPROVED,
+    createdAt,
+    ...voteStats,
+    totalVotes: 10,
+    successRate,
+    isVerifiedDeveloper: true,
+    game: {
+      id: view.game.id,
+      title: view.game.title,
+      imageUrl: 'image',
+      boxartUrl: 'box',
+      bannerUrl: null,
+      system: { id: view.system.id, name: view.system.name, key: null },
+    },
+    emulator: { id: catalog.emulator.id, name: catalog.emulator.name, logo: null },
+    performance: {
+      id: catalog.performance.id,
+      label: catalog.performance.label,
+      rank: 1,
+      description: null,
+    },
+    author: { id: view.author.id, name: view.author.name, profileImage: null, isBanned: true },
+    developerVerifications: [
+      {
+        id: view.verification.id,
+        verifiedAt: view.verification.verifiedAt,
+        developer: { id: view.viewer.id, name: view.viewer.name },
+      },
+    ],
+    _count: { comments: 1 },
+  })
+  const settingsView = (valueId: string, { definition }: ViewContext) => [
+    {
+      id: valueId,
+      value: 'Turnip',
+      customFieldDefinition: {
+        id: definition.id,
+        name: definition.name,
+        label: 'Driver',
+        type: CustomFieldType.TEXT,
+        options: null,
+        defaultValue: null,
+        rangeUnit: null,
+        rangeDecimals: null,
+        categoryId: null,
+        categoryOrder: 0,
+        displayOrder: 0,
+        category: null,
+      },
+    },
+  ]
+
+  it('returns the shared fields and the device of a Handheld Report', async () => {
+    const shared = await context()
+    const { author, viewer, moderator, game, definition } = shared
     const soc = await fixtures.createSoc()
     const device = await fixtures.createDevice({ socId: soc.id })
     const brand = await db.deviceBrand.findUniqueOrThrow({ where: { id: device.brandId } })
@@ -347,69 +427,22 @@ describe('response fields', () => {
     const deleted = await fixtures.createComment(report.id, viewer.id)
     await db.comment.update({ where: { id: deleted.id }, data: { deletedAt: new Date() } })
 
+    const view = { ...shared, reportId: report.id, verification }
     const summary = {
-      id: report.id,
-      gameId: game.id,
-      deviceId: device.id,
-      emulatorId: catalog.emulator.id,
-      performanceId: catalog.performance.id,
-      authorId: author.id,
-      status: ApprovalStatus.APPROVED,
-      createdAt,
-      ...voteStats,
-      totalVotes: 10,
-      successRate,
+      ...summaryView(view),
       userVote: true,
-      isVerifiedDeveloper: true,
-      game: {
-        id: game.id,
-        title: game.title,
-        imageUrl: 'image',
-        boxartUrl: 'box',
-        bannerUrl: null,
-        system: { id: system.id, name: system.name, key: null },
-      },
+      deviceId: device.id,
       device: {
         id: device.id,
         modelName: device.modelName,
         brand: { id: brand.id, name: brand.name },
         soc: { id: soc.id, name: soc.name },
       },
-      emulator: emulatorView(),
-      performance: { ...performanceView(), description: null },
-      author: authorView(author),
-      developerVerifications: [
-        {
-          id: verification.id,
-          verifiedAt: verification.verifiedAt,
-          developer: { id: viewer.id, name: viewer.name },
-        },
-      ],
-      _count: { comments: 1 },
     }
     const detail = {
       ...summary,
       notes: 'Runs well',
-      customFieldValues: [
-        {
-          id: value.id,
-          value: 'Turnip',
-          customFieldDefinition: {
-            id: definition.id,
-            name: definition.name,
-            label: 'Driver',
-            type: CustomFieldType.TEXT,
-            options: null,
-            defaultValue: null,
-            rangeUnit: null,
-            rangeDecimals: null,
-            categoryId: null,
-            categoryOrder: 0,
-            displayOrder: 0,
-            category: null,
-          },
-        },
-      ],
+      customFieldValues: settingsView(value.id, view),
     }
 
     const caller = handheld(moderator)
@@ -449,8 +482,9 @@ describe('response fields', () => {
     expect(await ours()).toEqual([{ ...summary, author: { ...summary.author, isBanned: false } }])
   })
 
-  it('returns the same PC Report fields as before', async () => {
-    const { author, viewer, moderator, game, system, definition } = await context()
+  it('returns the shared fields and the PC of a PC Report', async () => {
+    const shared = await context()
+    const { author, viewer, moderator, game, definition } = shared
     const cpu = await fixtures.createCpu()
     const cpuBrand = await db.deviceBrand.findUniqueOrThrow({ where: { id: cpu.brandId } })
     const gpu = await db.gpu.create({
@@ -461,8 +495,11 @@ describe('response fields', () => {
       { gameId: game.id, cpuId: cpu.id },
       { authorId: author.id, gpuId: gpu.id, notes: 'Runs well', createdAt, ...votes },
     )
-    await db.pcListingCustomFieldValue.create({
+    const value = await db.pcListingCustomFieldValue.create({
       data: { pcListingId: report.id, customFieldDefinitionId: definition.id, value: 'Turnip' },
+    })
+    const verification = await db.pcListingDeveloperVerification.create({
+      data: { pcListingId: report.id, verifiedBy: viewer.id },
     })
     await db.pcListingVote.create({
       data: { userId: moderator.id, pcListingId: report.id, value: false },
@@ -472,44 +509,32 @@ describe('response fields', () => {
     await db.pcListingComment.update({ where: { id: deleted.id }, data: { deletedAt: new Date() } })
 
     const caller = pc(moderator)
+    const view = { ...shared, reportId: report.id, verification }
     const hardware = (part: { id: string; modelName: string }) => ({
       id: part.id,
       modelName: part.modelName,
-      brand: { name: cpuBrand.name },
+      brand: { id: cpuBrand.id, name: cpuBrand.name },
     })
-    expect((await caller.get({ gameId: game.id })).listings).toEqual([
-      {
-        id: report.id,
-        gameId: game.id,
-        cpuId: cpu.id,
-        gpuId: gpu.id,
-        emulatorId: catalog.emulator.id,
-        os: PcOs.LINUX,
-        osVersion: 'test',
-        memorySize: 16,
-        notes: 'Runs well',
-        createdAt,
-        ...voteStats,
-        totalVotes: 10,
-        commentCount: 1,
-        game: {
-          id: game.id,
-          title: game.title,
-          imageUrl: 'image',
-          system: { id: system.id, name: system.name },
-        },
-        cpu: hardware(cpu),
-        gpu: hardware(gpu),
-        emulator: emulatorView(),
-        performance: performanceView(),
-        author: authorView(author),
-        userVote: false,
-        isVerifiedDeveloper: true,
-      },
+    const detail = {
+      ...summaryView(view),
+      userVote: false,
+      cpuId: cpu.id,
+      gpuId: gpu.id,
+      os: PcOs.LINUX,
+      osVersion: 'test',
+      memorySize: 16,
+      cpu: hardware(cpu),
+      gpu: hardware(gpu),
+      notes: 'Runs well',
+      customFieldValues: settingsView(value.id, view),
+    }
+    const { customFieldValues, ...withoutSettings } = detail
+    expect((await caller.get({ gameId: game.id })).listings).toStrictEqual([
+      { ...withoutSettings, commentCount: 1 },
     ])
-    expect((await caller.byId({ id: report.id })).customFieldValues).toMatchObject([
-      { value: 'Turnip', customFieldDefinition: { id: definition.id } },
-    ])
+    const large = { gameIds: [game.id], includeCustomFieldValues: true }
+    expect((await caller.get(large)).listings).toStrictEqual([{ ...detail, commentCount: 1 }])
+    expect((await caller.byId({ id: report.id })).customFieldValues).toEqual(customFieldValues)
     expect(await caller.byGamePaged({ gameId: game.id })).toEqual({
       items: [
         {
@@ -545,7 +570,7 @@ describe('lists without settings', () => {
     const handheldPage = await reportLists(db).handheldPageWithNotes(query, viewer)
     const pcPage = await reportLists(db).pcPageWithNotes(query, viewer)
 
-    for (const reports of [handheldPage.listings, pcPage.pcListings]) {
+    for (const reports of [handheldPage.listings, pcPage.listings]) {
       expect(reports).toHaveLength(1)
       expect(reports[0]).toHaveProperty('notes')
       expect(reports[0]).not.toHaveProperty('customFieldValues')

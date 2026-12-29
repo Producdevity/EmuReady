@@ -1,6 +1,6 @@
 import * as z from 'zod'
 import { PAGINATION } from '@/data/constants'
-import { SortDirectionSchema, WebUrlSchema } from '@/schemas/common'
+import { ListingType, SortDirectionSchema, WebUrlSchema } from '@/schemas/common'
 import { CustomFieldDefinitionRecordSchema } from '@/schemas/customFieldDefinition'
 import { PaginationResultSchema, refinePaginationOffset } from '@/schemas/pagination'
 
@@ -11,7 +11,7 @@ export const GetEmulatorsSchema = z
   .object({
     search: z.string().optional(),
     systemId: z.uuid().optional(),
-    hasPcReports: z.literal(true).optional(),
+    reportType: ListingType.optional(),
     limit: z.number().int().min(1).max(PAGINATION.MAX_LIMIT).default(PAGINATION.DEFAULT_LIMIT),
     offset: z.number().int().min(0).default(0),
     page: z.number().int().min(1).optional(),
@@ -81,10 +81,12 @@ const VerifiedDeveloperSchema = z.object({
   }),
 })
 
+const ReportCountsSchema = z.object({ listings: z.number().int(), pcListings: z.number().int() })
+
 const EmulatorListItemSchema = EmulatorRecordSchema.extend({
   systems: z.array(EmulatorSystemSchema),
   verifiedDevelopers: z.array(VerifiedDeveloperSchema),
-  _count: z.object({ listings: z.number().int(), systems: z.number().int() }),
+  _count: ReportCountsSchema.extend({ systems: z.number().int() }),
 })
 
 export const EmulatorsOutputSchema = z.object({
@@ -94,17 +96,13 @@ export const EmulatorsOutputSchema = z.object({
 
 export const EmulatorOutputSchema = EmulatorListItemSchema.extend({
   customFieldDefinitions: z.array(CustomFieldDefinitionRecordSchema),
-  _count: z.object({
-    listings: z.number().int(),
+  _count: ReportCountsSchema.extend({
     systems: z.number().int(),
     customFieldDefinitions: z.number().int(),
   }),
 })
 
-export const EmulatorReportCountsOutputSchema = z.object({
-  listings: z.number().int(),
-  pcListings: z.number().int(),
-})
+export const EmulatorReportCountsOutputSchema = ReportCountsSchema
 
 export const EmulatorStatsOutputSchema = z.object({
   total: z.number().int(),
@@ -121,13 +119,14 @@ export const TrendingEmulatorsOutputSchema = z.array(
     logo: z.string().nullable(),
     description: z.string().nullable(),
     systems: z.array(z.string()),
+    _count: ReportCountsSchema,
     listingCount: z.number().int(),
   }),
 )
 
 const MobileEmulatorSchema = EmulatorRecordSchema.extend({
   systems: z.array(EmulatorSystemSchema),
-  _count: z.object({ listings: z.number().int() }),
+  _count: ReportCountsSchema,
 })
 
 export const MobileEmulatorsOutputSchema = z.array(MobileEmulatorSchema)

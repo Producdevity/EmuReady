@@ -1,11 +1,17 @@
 import { type EmulatorSettings } from '@/features/reports/ratings/shared/report-ratings.schemas'
+import { type ReportScope } from '@/features/reports/server/report-counts.repository'
 import { MIN_REPORTS_TO_JUDGE } from '@/features/reports/shared/good-ratings'
 import { emulatorSettingsCache } from '@/server/utils/cache/instances'
 import { isCustomFieldValueEmpty } from '@/utils/custom-fields'
 import { formatCustomFieldValue, formatDefaultValue } from '@/utils/format-custom-field-value'
 import { type PrismaClient } from '@orm/client'
 import { EmulatorSettingsRepository } from './emulator-settings.repository'
-import { type ComparableField } from './persistence/report-ratings.prisma'
+import {
+  type ComparableField,
+  GOOD_RATING_WHERE,
+  ratedReportsWhere,
+  ratedPcReportsWhere,
+} from './persistence/report-ratings.prisma'
 
 const SETTING_COUNT = 8
 
@@ -15,7 +21,7 @@ class EmulatorSettingsService {
   constructor(
     private readonly repository: Pick<
       EmulatorSettingsRepository,
-      'fields' | 'countGoodReports' | 'countAnswers'
+      'fields' | 'countGoodReports' | 'storedAnswers'
     >,
   ) {}
 
@@ -31,26 +37,34 @@ class EmulatorSettingsService {
   }
 
   private async read(emulatorId: string, showNsfw: boolean): Promise<EmulatorSettings> {
-    const [fields, reportCount] = await Promise.all([
+    const reports: ReportScope[] = [
+      {
+        type: 'handheld',
+        where: {
+          AND: [ratedReportsWhere({ emulatorIds: [emulatorId] }, showNsfw), GOOD_RATING_WHERE],
+        },
+      },
+      {
+        type: 'pc',
+        where: { AND: [ratedPcReportsWhere(emulatorId, showNsfw), GOOD_RATING_WHERE] },
+      },
+    ]
+    const [fields, counts] = await Promise.all([
       this.repository.fields(emulatorId),
-      this.repository.countGoodReports(emulatorId, showNsfw),
+      Promise.all(reports.map((scope) => this.repository.countGoodReports(scope))),
     ])
+    const reportCount = counts.reduce((sum, n) => sum + n, 0)
     if (fields.length === 0 || reportCount < MIN_REPORTS_TO_JUDGE) {
       return { reportCount, settings: [] }
     }
 
-    const groups = await this.repository.countAnswers(
-      emulatorId,
-      fields.map((field) => field.id),
-      showNsfw,
+    const ids = fields.map((field) => field.id)
+    const groups = await Promise.all(
+      reports.map((scope) => this.repository.storedAnswers(scope, ids)),
     )
-    const groupsByField = Map.groupBy(groups, (group) => group.customFieldDefinitionId)
+    const groupsByField = Map.groupBy(groups.flat(), (group) => group.fieldId)
     const settings = fields.flatMap((field) => {
-      const answers = (groupsByField.get(field.id) ?? []).map((group) => ({
-        value: group.value,
-        count: group._count._all,
-      }))
-      const setting = mostUsedValue(field, answers)
+      const setting = mostUsedValue(field, groupsByField.get(field.id) ?? [])
       return setting ? [setting] : []
     })
 

@@ -44,6 +44,7 @@ const UserByIdBaseSchema = z.object({
   pcListingsPage: z.number().int().min(1).default(1),
   pcListingsLimit: z.number().int().min(1).max(50).default(12),
   pcListingsSearch: z.string().optional(),
+  pcListingsEmulator: z.string().optional(),
   votesPage: z.number().int().min(1).default(1),
   votesLimit: z.number().int().min(1).max(50).default(12),
   votesSearch: z.string().optional(),
@@ -82,9 +83,7 @@ export const GetUserReportsProfileSchema = UserByIdBaseSchema.pick({
 })
 
 export const UpdateUserSchema = z.object({
-  name: z.string().min(1).optional(),
-  email: z.email().optional(),
-  profileImage: z.url().optional(),
+  name: z.string().optional(),
   bio: z.string().max(CHAR_LIMITS.DESCRIPTION).optional(),
 })
 

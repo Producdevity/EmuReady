@@ -1,4 +1,3 @@
-import { publicPcReportsWhere } from '@/features/reports/server/report-list-where'
 import { RUNS_WELL_SHARE, WORST_GOOD_RANK } from '@/features/reports/shared/good-ratings'
 import {
   PrismaRepository,
@@ -25,6 +24,7 @@ export interface EmulatorTally extends RatingTally {
   emulatorId: string
   onDevice: number
   onChip: number
+  pcCount: number
 }
 
 export interface Hardware {
@@ -64,13 +64,18 @@ export class HardwareResultsRepository extends PrismaRepository {
   }
 
   /** Reports per system, emulator and rating: from all devices, from the device and from its chip. */
-  countBySystemAndEmulator(hardware: Hardware, showNsfw: boolean): Promise<EmulatorTally[]> {
+  countBySystemAndEmulator(
+    hardware: Hardware,
+    showNsfw: boolean,
+    scope: 'handheld' | 'all',
+  ): Promise<EmulatorTally[]> {
     return this.prisma.$queryRaw(Prisma.sql`
       SELECT game."systemId", report."emulatorId", scale."rank",
         COUNT(*)::int AS "count",
+        (COUNT(*) FILTER (WHERE report."deviceId" IS NULL))::int AS "pcCount",
         ${countWhere(Prisma.sql`report."deviceId"`, hardware.deviceId)} AS "onDevice",
         ${countWhere(Prisma.sql`device."socId"`, hardware.chipId)} AS "onChip"
-      ${fromPublicReports(showNsfw)}
+      ${fromPublicReports(showNsfw, scope)}
       GROUP BY game."systemId", report."emulatorId", scale."rank"
     `)
   }
@@ -90,7 +95,7 @@ export class HardwareResultsRepository extends PrismaRepository {
         SELECT game.*, ROW_NUMBER() OVER (
           PARTITION BY game."systemId" ORDER BY COUNT(*) DESC, game."id"
         ) AS "place"
-        ${fromPublicReports(showNsfw)}
+        ${fromPublicReports(showNsfw, deviceId ? 'handheld' : 'all')}
           AND (game."systemId", report."emulatorId") IN (${Prisma.join(pairs)})
           AND COALESCE(game."imageUrl", game."boxartUrl") IS NOT NULL
           ${deviceId ? Prisma.sql`AND report."deviceId" = ${deviceId}` : Prisma.empty}
@@ -111,16 +116,13 @@ export class HardwareResultsRepository extends PrismaRepository {
     `)
   }
 
-  countPcReports(emulatorId: string, showNsfw: boolean): Promise<number> {
-    return this.prisma.pcListing.count({
-      where: { AND: [publicPcReportsWhere({ showNsfw }), { emulatorId }] },
-    })
-  }
-
-  countByDeviceOfEmulator(emulatorId: string, showNsfw: boolean): Promise<DeviceTally[]> {
+  countByDeviceOfEmulator(
+    emulatorId: string,
+    showNsfw: boolean,
+  ): Promise<(RatingTally & { deviceId: string | null })[]> {
     return this.prisma.$queryRaw(Prisma.sql`
       SELECT report."deviceId", scale."rank", COUNT(*)::int AS "count"
-      ${fromPublicReports(showNsfw)} AND report."emulatorId" = ${emulatorId}
+      ${fromPublicReports(showNsfw, 'all')} AND report."emulatorId" = ${emulatorId}
       GROUP BY report."deviceId", scale."rank"
     `)
   }

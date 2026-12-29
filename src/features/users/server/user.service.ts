@@ -1,9 +1,9 @@
 import * as Sentry from '@sentry/nextjs'
 import { type z } from 'zod'
 import { type UserRepository } from '@/features/users/server/user.repository'
+import { DisplayNameSchema } from '@/features/users/shared/display-name'
 import {
   type PublicUserProfileOutputSchema,
-  type UpdateUserOutputSchema,
   type UserReportsProfileOutputSchema,
 } from '@/features/users/shared/user-output.schemas'
 import {
@@ -14,9 +14,10 @@ import {
   type UpdateUserRoleSchema,
   type UpdateUserSchema,
 } from '@/features/users/shared/user.schemas'
-import { ResourceError } from '@/lib/errors'
+import { AppError, ResourceError } from '@/lib/errors'
 import { getTrustLevel } from '@/lib/trust/config'
 import { type MutationSuccess } from '@/schemas/common'
+import { type FollowCountsOutputSchema } from '@/schemas/social'
 import { requireActorPermission, requireUserActor, type Actor } from '@/server/auth/actor'
 import { invalidateUser } from '@/server/cache/invalidation'
 import { type UserBlockRepository } from '@/server/repositories/user-block.repository'
@@ -37,6 +38,7 @@ import { type PrismaClient } from '@orm/client'
 import {
   canSeeVotingActivity,
   evaluateProfileAccess,
+  followAccess,
   loadProfileBlockContext,
   PRIVATE_PROFILE_SETTINGS,
   PROFILE_ACCESS_REASONS,
@@ -50,6 +52,10 @@ export class UserService {
     private readonly deleteAccount: (userId: string) => Promise<void>,
     private readonly userBlocks: UserBlockRepository,
     private readonly developers: Pick<VerifiedDeveloperRepository, 'isVerified'>,
+    private readonly followCounts: (
+      userId: string,
+      access: ReturnType<typeof followAccess>,
+    ) => Promise<z.output<typeof FollowCountsOutputSchema>>,
   ) {}
 
   async topContributorsSummary(limit: number) {
@@ -91,13 +97,23 @@ export class UserService {
     input: z.output<typeof GetUserByIdSchema>,
   ): Promise<z.output<typeof PublicUserProfileOutputSchema>> {
     const access = await this.profileAccess(actor, input.userId)
+    const viewer = actor.type === 'user' ? { id: actor.userId, role: actor.role } : undefined
+    const counts = this.followCounts(input.userId, followAccess(access, viewer))
     if (!access.accessible) {
-      const user = await this.repository.limitedProfile(input.userId)
+      const [user, follows] = await Promise.all([
+        this.repository.limitedProfile(input.userId),
+        counts,
+      ])
       if (!user) return ResourceError.user.notFound()
       return {
         ...user,
         ...PRIVATE_PROFILE_SETTINGS,
-        _count: { ...user._count, votes: 0 },
+        _count: {
+          ...user._count,
+          followers: follows.followersCount,
+          following: follows.followingCount,
+          votes: 0,
+        },
         bio: null,
         listings: paginatedResponse({ items: [], total: 0, page: 1, limit: input.listingsLimit }),
         votes: paginatedResponse({ items: [], total: 0, page: 1, limit: input.votesLimit }),
@@ -113,7 +129,13 @@ export class UserService {
           page: 1,
           limit: input.trustActionsLimit,
         }),
-        filterOptions: { devices: [], emulators: [], emulatorLogos: {}, systems: [] },
+        filterOptions: {
+          devices: [],
+          emulators: [],
+          pcEmulators: [],
+          emulatorLogos: {},
+          systems: [],
+        },
         ratings: [],
         contributionSummary: null,
         voteSummary: null,
@@ -125,7 +147,10 @@ export class UserService {
       }
     }
 
-    const user = await this.repository.publicProfile(input, access)
+    const [user, follows] = await Promise.all([
+      this.repository.publicProfile(input, access),
+      counts,
+    ])
     if (!user) return ResourceError.user.notFound()
     const showVotes = canSeeVotingActivity(access)
     const [
@@ -169,8 +194,8 @@ export class UserService {
         pcListings: user._count.pcListings,
         submittedGames: user._count.submittedGames,
         votes: showVotes ? user._count.votes + user._count.pcListingVotes : 0,
-        followers: user._count.followers,
-        following: user._count.following,
+        followers: follows.followersCount,
+        following: follows.followingCount,
       },
       listings,
       pcListings,
@@ -183,8 +208,12 @@ export class UserService {
           count: device.count,
         })),
         emulators: filterOptions.emulators.map((emulator) => emulator.name),
+        pcEmulators: filterOptions.pcEmulators.map(({ name }) => name),
         emulatorLogos: Object.fromEntries(
-          filterOptions.emulators.map((emulator) => [emulator.name, emulator.logo]),
+          [...filterOptions.emulators, ...filterOptions.pcEmulators].map((emulator) => [
+            emulator.name,
+            emulator.logo,
+          ]),
         ),
         systems: filterOptions.systems,
       },
@@ -259,43 +288,30 @@ export class UserService {
     return access
   }
 
-  async update(
-    actor: Actor,
-    input: z.output<typeof UpdateUserSchema>,
-  ): Promise<z.output<typeof UpdateUserOutputSchema>> {
-    const actorUser = requireUserActor(actor)
-    const user = await this.repository.updateSource(actorUser.userId)
+  async update(actor: Actor, input: z.output<typeof UpdateUserSchema>) {
+    const { userId } = requireUserActor(actor)
+    const user = await this.repository.updateSource(userId)
     if (!user) return ResourceError.user.notFound()
-    if (
-      input.email &&
-      input.email !== user.email &&
-      (await this.repository.emailOwner(input.email))
-    ) {
-      return ResourceError.user.emailExists()
-    }
-    if (
-      input.name?.trim() &&
-      (await this.repository.usernameOwner(input.name.trim(), actorUser.userId))
-    ) {
-      return ResourceError.user.usernameExists()
-    }
-    if (input.name !== undefined && user.clerkId) {
-      try {
-        const { clerkClient } = await import('@clerk/nextjs/server')
-        const clerk = await clerkClient()
-        await clerk.users.updateUser(user.clerkId, { username: input.name || undefined })
-      } catch (error) {
-        console.error('Failed to sync username to Clerk:', error)
-      }
-    }
-    const profile = await this.repository.updateProfile(actorUser.userId, {
-      ...(input.name !== undefined && { name: input.name.trim() || null }),
-      ...(input.email && { email: input.email }),
-      ...(input.profileImage && { profileImage: input.profileImage }),
+
+    const name = input.name?.trim()
+    const nameChanged = name !== undefined && name !== (user.name ?? '').trim()
+    const newName = nameChanged ? await this.checkedDisplayName(userId, name) : undefined
+
+    const profile = await this.repository.updateProfile(userId, {
+      name: newName,
       ...(input.bio !== undefined && { bio: input.bio ? sanitizeBio(input.bio) : null }),
     })
-    await invalidateUser(actorUser.userId)
-    return { success: true, profile }
+    await invalidateUser(userId)
+    return { success: true as const, profile }
+  }
+
+  private async checkedDisplayName(userId: string, name: string) {
+    const result = DisplayNameSchema.safeParse(name)
+    if (!result.success) return AppError.badRequest(result.error.issues[0]?.message)
+    if (await this.repository.displayNameOwner(result.data, userId)) {
+      return ResourceError.user.usernameExists()
+    }
+    return result.data
   }
 
   getAdminUsers(actor: Actor, input: z.output<typeof GetAllUsersSchema>) {

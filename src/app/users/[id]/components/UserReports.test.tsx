@@ -14,7 +14,13 @@ const state: ReturnType<typeof useUserPageState> = {
   searchText: '',
   setSearchText: vi.fn(),
   search: '',
-  filters: { rating: undefined, system: undefined, emulator: undefined, device: undefined },
+  filters: {
+    rating: undefined,
+    system: undefined,
+    emulator: undefined,
+    pcEmulator: undefined,
+    device: undefined,
+  },
   setFilter,
   clearResults: vi.fn(),
   getPage: () => 1,
@@ -76,6 +82,7 @@ const user: Props['user'] = {
       { id: 'pocket', label: 'Retroid Pocket 5', count: 2 },
     ],
     emulators: ['Eden'],
+    pcEmulators: ['Dolphin'],
     emulatorLogos: {},
     systems: [],
   },
@@ -120,6 +127,22 @@ it('opens the other filters, and shows them at once when one is set', () => {
 
   fireEvent.click(screen.getByRole('button', { name: 'Filters' }))
   expect(screen.getAllByRole('combobox')).toHaveLength(3)
+})
+
+it('offers only PC emulators when filtering PC Reports', async () => {
+  render(
+    <UserReports
+      user={{ ...user, _count: { ...user._count, pcListings: 1 } }}
+      tab="pcListings"
+      state={state}
+      tabBar={null}
+    />,
+  )
+  fireEvent.click(screen.getByRole('button', { name: 'Filters' }))
+  fireEvent.click(screen.getByRole('combobox', { name: 'Emulator' }))
+  expect(screen.queryByRole('option', { name: /Eden/ })).toBeNull()
+  fireEvent.click(await screen.findByRole('option', { name: /Dolphin/ }))
+  expect(setFilter).toHaveBeenCalledWith('pcEmulator', 'Dolphin')
 })
 
 it('moves to the last page when the page in the address does not exist', () => {

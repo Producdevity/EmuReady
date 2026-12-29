@@ -1,6 +1,7 @@
 import {
   type HandheldReportFilters,
   handheldReportListWhere,
+  pcReportListWhere,
 } from '@/features/reports/server/report-list-where'
 import { ANONYMOUS_VIEWER } from '@/features/reports/server/report-visibility.policy'
 import { WORST_GOOD_RANK } from '@/features/reports/shared/good-ratings'
@@ -16,6 +17,16 @@ export function ratedReportsWhere(
 ): Prisma.ListingWhereInput {
   return handheldReportListWhere({
     ...filters,
+    approvalStatus: ApprovalStatus.APPROVED,
+    viewer: ANONYMOUS_VIEWER,
+    showNsfw,
+  })
+}
+
+export function ratedPcReportsWhere(emulatorId: string, showNsfw: boolean, systemIds?: string[]) {
+  return pcReportListWhere({
+    emulatorIds: [emulatorId],
+    systemIds,
     approvalStatus: ApprovalStatus.APPROVED,
     viewer: ANONYMOUS_VIEWER,
     showNsfw,

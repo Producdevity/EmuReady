@@ -1,24 +1,11 @@
-import {
-  PrismaRepository,
-  type PrismaRepositoryClient,
-} from '@/server/persistence/prisma.repository'
-import { type Prisma } from '@orm/client'
+import { ReportAnswersRepository } from '@/features/reports/server/report-answers.repository'
+import { type ReportScope } from '@/features/reports/server/report-counts.repository'
 import {
   COMPARABLE_FIELD_SELECT,
   COMPARABLE_FIELD_WHERE,
-  GOOD_RATING_WHERE,
-  ratedReportsWhere,
 } from './persistence/report-ratings.prisma'
 
-function goodReportsWhere(emulatorId: string, showNsfw: boolean): Prisma.ListingWhereInput {
-  return { AND: [ratedReportsWhere({ emulatorIds: [emulatorId] }, showNsfw), GOOD_RATING_WHERE] }
-}
-
-export class EmulatorSettingsRepository extends PrismaRepository {
-  constructor(prisma: PrismaRepositoryClient) {
-    super(prisma)
-  }
-
+export class EmulatorSettingsRepository extends ReportAnswersRepository {
   fields(emulatorId: string) {
     return this.prisma.customFieldDefinition.findMany({
       where: { emulatorId, ...COMPARABLE_FIELD_WHERE },
@@ -26,18 +13,9 @@ export class EmulatorSettingsRepository extends PrismaRepository {
     })
   }
 
-  countGoodReports(emulatorId: string, showNsfw: boolean): Promise<number> {
-    return this.prisma.listing.count({ where: goodReportsWhere(emulatorId, showNsfw) })
-  }
-
-  countAnswers(emulatorId: string, fieldIds: string[], showNsfw: boolean) {
-    return this.prisma.listingCustomFieldValue.groupBy({
-      by: ['customFieldDefinitionId', 'value'],
-      where: {
-        customFieldDefinitionId: { in: fieldIds },
-        listing: goodReportsWhere(emulatorId, showNsfw),
-      },
-      _count: { _all: true },
-    })
+  countGoodReports(scope: ReportScope): Promise<number> {
+    return scope.type === 'handheld'
+      ? this.prisma.listing.count({ where: scope.where })
+      : this.prisma.pcListing.count({ where: scope.where })
   }
 }

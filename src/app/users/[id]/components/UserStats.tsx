@@ -19,11 +19,9 @@ export function UserStats(props: Props) {
   const { user } = props
   const { formatTimeAgo } = useLocalizedDate()
   const [openList, setOpenList] = useState<OpenList | null>(null)
-  const followCountsQuery = api.social.getFollowCounts.useQuery({ userId: user.id })
   const followedGamesQuery = api.gameFollows.getGameFollowCount.useQuery({ userId: user.id })
 
-  const followers = followCountsQuery.data?.followersCount ?? user._count.followers
-  const following = followCountsQuery.data?.followingCount ?? user._count.following
+  const { followers, following } = user._count
   const games =
     followedGamesQuery.data?.visibility === 'visible'
       ? followedGamesQuery.data.counts.followedGames
@@ -60,12 +58,20 @@ export function UserStats(props: Props) {
   return (
     <>
       <div className="flex divide-x divide-line rounded-card large-text:flex-col large-text:divide-x-0 large-text:divide-y bg-card-face shadow-raised">
-        <StatButton
-          label={followers === 1 ? 'Follower' : 'Followers'}
-          count={followers}
-          onClick={() => setOpenList('followers')}
-        />
-        <StatButton label="Following" count={following} onClick={() => setOpenList('following')} />
+        {followers !== null && (
+          <StatButton
+            label={followers === 1 ? 'Follower' : 'Followers'}
+            count={followers}
+            onClick={() => setOpenList('followers')}
+          />
+        )}
+        {following !== null && (
+          <StatButton
+            label="Following"
+            count={following}
+            onClick={() => setOpenList('following')}
+          />
+        )}
         {(games !== null || followedGamesQuery.isPending) && (
           <StatButton
             label={games === 1 ? 'Game' : 'Games'}
@@ -95,20 +101,24 @@ export function UserStats(props: Props) {
         </dl>
       )}
 
-      <Modal
-        isOpen={openList === 'followers'}
-        onClose={close}
-        title={followers === 1 ? '1 follower' : `${formatCount(followers)} followers`}
-      >
-        <FollowList userId={user.id} type="followers" />
-      </Modal>
-      <Modal
-        isOpen={openList === 'following'}
-        onClose={close}
-        title={`${formatCount(following)} following`}
-      >
-        <FollowList userId={user.id} type="following" />
-      </Modal>
+      {followers !== null && (
+        <Modal
+          isOpen={openList === 'followers'}
+          onClose={close}
+          title={followers === 1 ? '1 follower' : `${formatCount(followers)} followers`}
+        >
+          <FollowList userId={user.id} type="followers" />
+        </Modal>
+      )}
+      {following !== null && (
+        <Modal
+          isOpen={openList === 'following'}
+          onClose={close}
+          title={`${formatCount(following)} following`}
+        >
+          <FollowList userId={user.id} type="following" />
+        </Modal>
+      )}
       <Modal
         isOpen={openList === 'games'}
         onClose={close}
@@ -120,6 +130,6 @@ export function UserStats(props: Props) {
   )
 }
 
-function formatCount(count = 0) {
+function formatCount(count: number) {
   return count.toLocaleString('en')
 }

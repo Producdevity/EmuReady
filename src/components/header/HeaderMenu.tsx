@@ -1,9 +1,9 @@
 'use client'
 
 import { SignOutButton, SignUpButton, useUser } from '@clerk/nextjs'
-import { Menu, Plus } from 'lucide-react'
-import Link from 'next/link'
+import { Menu } from 'lucide-react'
 import { useState } from 'react'
+import { AddReportLinks } from '@/components/listings/AddReportLinks'
 import { Button, ColorSelect, Dialog, DialogTrigger, FullScreenDialog, List } from '@/components/ui'
 import { roleIncludesRole } from '@/utils/permission-system'
 import { Role } from '@orm'
@@ -47,14 +47,7 @@ export function HeaderMenu() {
               <MenuLink key={item.href} item={item} onOpen={close} />
             ))}
           </List>
-          {user && (
-            <Button asChild size="lg">
-              <Link href="/listings/new" onClick={close}>
-                <Plus aria-hidden />
-                Add report
-              </Link>
-            </Button>
-          )}
+          {user && <AddReportLinks onSelect={close} />}
           {isLoaded && !user && (
             <SignUpButton>
               <Button size="lg">Sign up</Button>

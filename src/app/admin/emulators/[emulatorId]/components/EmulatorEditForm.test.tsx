@@ -20,7 +20,7 @@ const emulator = {
   systems: [],
   verifiedDevelopers: [],
   customFieldDefinitions: [],
-  _count: { listings: 0, systems: 0, customFieldDefinitions: 0 },
+  _count: { pcListings: 0, listings: 0, systems: 0, customFieldDefinitions: 0 },
 } satisfies ComponentProps<typeof EmulatorEditForm>['emulator']
 
 const stored = {

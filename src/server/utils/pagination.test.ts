@@ -1,10 +1,25 @@
 import { describe, it, expect } from 'vitest'
-import { paginate, paginatedResponse, buildOrderBy, resolvePagination } from './pagination'
+import {
+  paginate,
+  paginatedResponse,
+  buildOrderBy,
+  resolvePagination,
+  paginationResult,
+} from './pagination'
 
 type TestOrderBy = Record<string, unknown>
 
 describe('pagination utilities', () => {
   describe('resolvePagination', () => {
+    it('keeps an offset between page boundaries in the response', () => {
+      expect(paginationResult(3, resolvePagination({ offset: 1, limit: 2 }))).toMatchObject({
+        offset: 1,
+        page: 1,
+        hasNextPage: false,
+        hasPreviousPage: true,
+      })
+    })
+
     it('resolves page-based pagination to database offset', () => {
       expect(resolvePagination({ page: 3, limit: 25 })).toEqual({
         page: 3,

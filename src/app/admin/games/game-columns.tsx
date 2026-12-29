@@ -3,6 +3,7 @@ import { GameCover } from '@/app/admin/components/GameCover'
 import { type AdminColumn, type AdminTitleColumn, StatusBadge } from '@/components/admin'
 import { Badge, LocalizedDate } from '@/components/ui'
 import { type RouterOutput } from '@/types/trpc'
+import { reportCount } from '@/utils/report-count'
 import { getGameImages } from './components/game-images'
 
 export type ListedGame = RouterOutput['games']['get']['games'][number]
@@ -38,9 +39,15 @@ export const GAME_COLUMNS: AdminColumn<ListedGame>[] = [
   },
   {
     key: 'listings',
-    label: 'Handheld',
+    label: 'Reports',
     width: 6,
     sortField: 'listingsCount',
+    render: (game) => reportCount(game._count).toLocaleString('en'),
+  },
+  {
+    key: 'handheldReports',
+    label: 'Handheld',
+    width: 6,
     render: (game) => game._count.listings.toLocaleString('en'),
   },
   {

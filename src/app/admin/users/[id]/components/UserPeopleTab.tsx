@@ -44,8 +44,8 @@ export function UserPeopleTab(props: Props) {
       {overview && <SocialActivity overview={overview} />}
       <SegmentedTabs
         tabs={[
-          { id: 'followers', label: 'Followers', count: counts?.followers },
-          { id: 'following', label: 'Following', count: counts?.following },
+          { id: 'followers', label: 'Followers', count: counts?.followers ?? undefined },
+          { id: 'following', label: 'Following', count: counts?.following ?? undefined },
           { id: 'friends', label: 'Friends', count: counts?.friends },
           { id: 'blocked', label: 'Blocked', count: counts?.blocking },
         ]}

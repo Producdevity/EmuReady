@@ -11,7 +11,6 @@ const SETTINGS_FIELDS = {
   defaultToUserDevices: true,
   defaultToUserSocs: true,
   showNsfw: true,
-  lastUsedDeviceId: true,
   profilePublic: true,
   showActivityInFeed: true,
   showVotingActivity: true,
@@ -301,18 +300,8 @@ export class UserPreferencesRepository extends BaseRepository {
     }, 'UserSocPreference')
   }
 
-  async updateProfile(userId: string, input: { name?: string; bio?: string }) {
-    return this.handleDatabaseOperation(async () => {
-      const updateData: { name?: string; bio?: string } = {}
-      if (input.name !== undefined) updateData.name = input.name
-      if (input.bio !== undefined) updateData.bio = sanitizeBio(input.bio)
-
-      return this.prisma.user.update({
-        where: { id: userId },
-        data: updateData,
-        select: { id: true, name: true, bio: true, createdAt: true },
-      })
-    }, 'UserProfile')
+  defaultSettings() {
+    return this.flattenSettings(null)
   }
 
   private flattenSettings(
@@ -320,7 +309,6 @@ export class UserPreferencesRepository extends BaseRepository {
       defaultToUserDevices: boolean
       defaultToUserSocs: boolean
       showNsfw: boolean
-      lastUsedDeviceId: string | null
       profilePublic: boolean
       showActivityInFeed: boolean
       showVotingActivity: boolean
@@ -336,7 +324,6 @@ export class UserPreferencesRepository extends BaseRepository {
       defaultToUserDevices: settings?.defaultToUserDevices ?? false,
       defaultToUserSocs: settings?.defaultToUserSocs ?? false,
       showNsfw: settings?.showNsfw ?? false,
-      lastUsedDeviceId: settings?.lastUsedDeviceId ?? null,
       profilePublic: settings?.profilePublic ?? true,
       showActivityInFeed: settings?.showActivityInFeed ?? true,
       showVotingActivity: settings?.showVotingActivity ?? true,

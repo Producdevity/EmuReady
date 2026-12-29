@@ -36,6 +36,7 @@ export function UserPage(props: Props) {
       pcListingsPage: state.getPage('pcListings'),
       pcListingsLimit: PAGE_SIZE,
       pcListingsSearch: search,
+      pcListingsEmulator: state.filters.pcEmulator,
       votesPage: state.getPage('votes'),
       votesLimit: PAGE_SIZE,
       votesSearch: search,

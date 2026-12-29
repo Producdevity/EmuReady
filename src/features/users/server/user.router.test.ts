@@ -10,6 +10,7 @@ import { createUsersRouter } from './user.router'
 import { UserService } from './user.service'
 
 const deleteAccount = vi.fn<ConstructorParameters<typeof UserService>[1]>()
+const followCounts = vi.fn<ConstructorParameters<typeof UserService>[4]>()
 const usersRouter = createUsersRouter(
   (client) =>
     new UserService(
@@ -17,6 +18,7 @@ const usersRouter = createUsersRouter(
       deleteAccount,
       new UserBlockRepository(client),
       new VerifiedDeveloperRepository(client),
+      followCounts,
     ),
 )
 
@@ -38,15 +40,11 @@ const database = vi.hoisted(() => ({
 const effects = vi.hoisted(() => ({
   invalidate: vi.fn(),
   syncRole: vi.fn(),
-  updateClerk: vi.fn(),
 }))
 vi.mock('@/server/db', () => ({ prisma: database }))
 vi.mock('@/server/cache/invalidation', () => ({ invalidateUser: effects.invalidate }))
 vi.mock('@/server/utils/roleSync', () => ({ publishRoleToClerk: effects.syncRole }))
-vi.mock('@clerk/nextjs/server', () => ({
-  auth: vi.fn(),
-  clerkClient: async () => ({ users: { updateUser: effects.updateClerk } }),
-}))
+vi.mock('@clerk/nextjs/server', () => ({ auth: vi.fn() }))
 
 const userId = '00000000-0000-4000-a000-000000000001'
 const targetId = '00000000-0000-4000-a000-000000000002'
@@ -212,30 +210,40 @@ describe('user administration and edits', () => {
     })
   })
 
-  it('rejects conflicting emails or usernames before writing or calling Clerk', async () => {
-    database.user.findUnique
-      .mockResolvedValueOnce({ id: userId, email: 'old@example.com', clerkId: 'user_clerk' })
-      .mockResolvedValueOnce({ id: targetId })
-    await expect(caller().update({ email: 'existing@example.com' })).rejects.toMatchObject({
-      code: 'CONFLICT',
-    })
-    database.user.findUnique.mockResolvedValue({
-      id: userId,
-      email: 'owner@example.com',
-      clerkId: 'user_clerk',
-    })
+  it('rejects a display name another user has before writing', async () => {
+    database.user.findUnique.mockResolvedValue({ name: 'Before' })
     database.user.findFirst.mockResolvedValue({ id: targetId })
     await expect(caller().update({ name: 'Existing' })).rejects.toMatchObject({ code: 'CONFLICT' })
     expect(database.user.update).not.toHaveBeenCalled()
-    expect(effects.updateClerk).not.toHaveBeenCalled()
   })
 
+  it.each([
+    '',
+    'a',
+    'x'.repeat(51),
+    'line\nbreak',
+    '<b>name</b>',
+    'zero\u200bwidth',
+    '\ufe0f\ufe0f',
+    '...',
+  ])('rejects the display name %j', async (name) => {
+    database.user.findUnique.mockResolvedValue({ name: 'Before' })
+    await expect(caller().update({ name })).rejects.toMatchObject({ code: 'BAD_REQUEST' })
+    expect(database.user.update).not.toHaveBeenCalled()
+  })
+
+  it.each([null, ' A ', 'x'.repeat(76)])(
+    'saves a bio next to the unchanged name %j',
+    async (name) => {
+      database.user.findUnique.mockResolvedValue({ name })
+      database.user.update.mockResolvedValue({ name, bio: 'New bio' })
+      await caller().update({ name: name ?? '', bio: 'New bio' })
+      expect(database.user.update.mock.calls[0]?.[0].data).toEqual({ bio: 'New bio' })
+    },
+  )
+
   it('translates a profile disappearing during a write into a not-found response', async () => {
-    database.user.findUnique.mockResolvedValue({
-      id: userId,
-      email: 'owner@example.com',
-      clerkId: 'user_clerk',
-    })
+    database.user.findUnique.mockResolvedValue({ name: 'Before' })
     database.user.update.mockRejectedValue(Object.assign(new Error('Not found'), { code: 'P2025' }))
     await expect(caller().update({ bio: '' })).rejects.toMatchObject({ code: 'NOT_FOUND' })
     expect(effects.invalidate).not.toHaveBeenCalled()
@@ -282,6 +290,7 @@ describe('user administration and edits', () => {
       deleteAccount,
       new UserBlockRepository(prisma),
       new VerifiedDeveloperRepository(prisma),
+      followCounts,
     )
     expect(() => service.statistics({ type: 'anonymous' })).toThrow()
     expect(() =>
@@ -456,13 +465,14 @@ describe('user administration and edits', () => {
   })
 
   it('returns only the canonical persisted name and bio after a profile write', async () => {
-    database.user.findUnique.mockResolvedValue({
-      id: userId,
-      email: 'owner@example.com',
-      clerkId: null,
-    })
+    database.user.findUnique.mockResolvedValue({ name: 'Before' })
     database.user.findFirst.mockResolvedValue(null)
-    database.user.update.mockResolvedValue({ name: 'Saved name', bio: 'Persisted bio' })
+    database.user.update.mockResolvedValue({
+      id: userId,
+      name: 'Saved name',
+      bio: 'Persisted bio',
+      createdAt,
+    })
     await expect(
       caller().update({ name: '  Saved name  ', bio: '<b>Submitted bio</b>' }),
     ).resolves.toEqual({
@@ -473,17 +483,13 @@ describe('user administration and edits', () => {
       expect.objectContaining({
         where: { id: userId },
         data: expect.objectContaining({ name: 'Saved name' }),
-        select: { name: true, bio: true },
+        select: { id: true, name: true, bio: true, createdAt: true },
       }),
     )
   })
 
   it('writes profile changes only to the current user and clears the bio', async () => {
-    database.user.findUnique.mockResolvedValue({
-      id: userId,
-      email: 'owner@example.com',
-      clerkId: 'user_clerk',
-    })
+    database.user.findUnique.mockResolvedValue({ name: 'Before' })
     database.user.findFirst.mockResolvedValue(null)
     database.user.update.mockResolvedValue({ name: 'New Name', bio: null })
     const input = { name: 'New Name', bio: '', userId: targetId }
@@ -497,25 +503,6 @@ describe('user administration and edits', () => {
         data: expect.objectContaining({ name: 'New Name', bio: null }),
       }),
     )
-    expect(effects.updateClerk).toHaveBeenCalledWith('user_clerk', { username: 'New Name' })
-  })
-
-  it('keeps profile writes available if Clerk username synchronization fails', async () => {
-    database.user.findUnique.mockResolvedValue({
-      id: userId,
-      email: 'owner@example.com',
-      clerkId: 'user_clerk',
-    })
-    database.user.findFirst.mockResolvedValue(null)
-    database.user.update.mockResolvedValue({ name: 'New Name', bio: null })
-    effects.updateClerk.mockRejectedValue(new Error('Clerk unavailable'))
-    const log = vi.spyOn(console, 'error').mockImplementation(() => undefined)
-    await expect(caller().update({ name: 'New Name' })).resolves.toEqual({
-      success: true,
-      profile: { name: 'New Name', bio: null },
-    })
-    expect(database.user.update).toHaveBeenCalledTimes(1)
-    log.mockRestore()
   })
 
   it('checks verified-developer membership for the authenticated user', async () => {

@@ -1,10 +1,11 @@
 import { getQueryKey } from '@trpc/react-query'
 import { type RemoteOptions, type SelectOption } from '@/components/ui/form/combobox/types'
+import { SYSTEM_DRIVER_VALUE } from '@/features/custom-fields/driver/shared/driver-version'
 import { api } from '@/lib/api'
 
 const FIXED_OPTIONS: SelectOption[] = [
   { id: 'N/A', name: 'Not an Android device' },
-  { id: 'Default System Driver', name: 'Default System Driver' },
+  { id: SYSTEM_DRIVER_VALUE, name: SYSTEM_DRIVER_VALUE },
 ]
 
 export function useDriverVersionOptions(): RemoteOptions<SelectOption> {

@@ -1,6 +1,7 @@
 'use client'
 
 import Link from 'next/link'
+import EmulatorReportLinks from '@/components/catalog/EmulatorReportLinks'
 import { EmulatorTile } from '@/components/catalog/EmulatorTile'
 import { EmptyState, LoadError, Section, Skeleton } from '@/components/ui'
 import { trackEvent } from '@/lib/analytics'
@@ -42,7 +43,7 @@ export function HomeEmulators() {
       ) : emulators.length > 0 ? (
         <ul className={gridClassName}>
           {emulators.map((emulator) => (
-            <li key={emulator.id}>
+            <li key={emulator.id} className="flex flex-col">
               <EmulatorTile
                 emulator={emulator}
                 href={emulatorHref(emulator)}
@@ -56,6 +57,7 @@ export function HomeEmulators() {
                   })
                 }
               />
+              <EmulatorReportLinks emulator={emulator} />
             </li>
           ))}
         </ul>

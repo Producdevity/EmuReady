@@ -5,7 +5,8 @@ import { publicHandheldReportsWhere } from '@/features/reports/server/report-lis
 import { ResourceError } from '@/lib/errors'
 import { NOT_DELETED } from '@/server/persistence/soft-delete.prisma'
 import { paginationResult, resolvePagination } from '@/server/utils/pagination'
-import { idsByReportCount, inIdOrder } from '@/server/utils/report-count-order'
+import { idsByReportCount } from '@/server/utils/report-count-order'
+import { inIdOrder } from '@/server/utils/report-ranking'
 import { Prisma } from '@orm/client'
 import { BaseRepository } from './base.repository'
 import type {
@@ -247,7 +248,7 @@ export class DevicesRepository extends BaseRepository {
       const pageIds = ids.slice(pagination.skip, pagination.skip + pagination.take)
       const devices = await this.prisma.device.findMany({ where: { id: { in: pageIds } }, include })
       return {
-        devices: inIdOrder(devices, pageIds),
+        devices: inIdOrder(pageIds, devices),
         pagination: paginationResult(ids.length, pagination),
       }
     }

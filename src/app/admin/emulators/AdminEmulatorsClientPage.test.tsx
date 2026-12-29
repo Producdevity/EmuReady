@@ -38,7 +38,7 @@ function emulator(id: string, name: string, listings: number) {
     repositoryUrl: null,
     androidGithubRepoUrl: null,
     systems: [{ id: 'switch', name: 'Nintendo Switch', key: 'nintendo_switch' }],
-    _count: { listings, systems: 1 },
+    _count: { listings, pcListings: 0, systems: 1 },
   }
 }
 

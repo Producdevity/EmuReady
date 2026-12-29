@@ -8,7 +8,7 @@ import { MAX_SETTING_KEY_LENGTH } from './setting-key'
 export const MAX_FILTER_VALUES = 100
 export const MAX_SEARCH_LENGTH = 200
 
-export const FilterIdsSchema = z.array(z.uuid()).max(MAX_FILTER_VALUES).default([])
+const FilterIdsSchema = z.array(z.uuid()).max(MAX_FILTER_VALUES).default([])
 const MemorySchema = z.number().int().positive().max(MAX_INT32).nullable().default(null)
 
 const SettingFilterSchema = z.object({
@@ -34,7 +34,7 @@ const SharedFilterFields = {
   onlyMine: z.boolean().default(false),
 }
 
-export const HandheldFiltersSchema = z.object({
+const HandheldFiltersSchema = z.object({
   ...SharedFilterFields,
   type: z.literal('handheld'),
   deviceIds: FilterIdsSchema,
@@ -42,7 +42,7 @@ export const HandheldFiltersSchema = z.object({
   sameChip: z.boolean().default(false),
 })
 
-export const PcFiltersSchema = z.object({
+const PcFiltersSchema = z.object({
   ...SharedFilterFields,
   type: z.literal('pc'),
   gpuIds: z.array(GpuFilterIdSchema).max(MAX_FILTER_VALUES).default([]),

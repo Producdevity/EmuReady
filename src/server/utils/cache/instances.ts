@@ -1,6 +1,10 @@
 import { LRUCache } from 'lru-cache'
 import { CACHE_DURATIONS } from '@/data/constants'
 import type { GameAnswer } from '@/features/reports/game-reports/shared/game-answer.schemas'
+import type {
+  BrowsedGame,
+  DeviceRatings,
+} from '@/features/reports/games/server/browse-games.repository'
 import type { DeviceCatalog } from '@/features/reports/hardware-results/server/device-catalog.types'
 import type {
   DeviceResults,
@@ -179,4 +183,20 @@ export function invalidateReportVerdictsForGame(kind: ListingType, gameId: strin
   }
 
   return deleted
+}
+
+/** One entry, because all games are read at once. */
+export const browsedGamesCache = new LRUCache<'games', Promise<readonly BrowsedGame[]>>({
+  ttl: CACHE_DURATIONS.MEDIUM,
+  max: 1,
+})
+
+export const deviceRatingsCache = new LRUCache<string, Promise<DeviceRatings>>({
+  ttl: CACHE_DURATIONS.MEDIUM,
+  max: 200,
+})
+
+export function invalidateBrowsedGames(deviceIds: Iterable<string>): void {
+  browsedGamesCache.clear()
+  for (const deviceId of deviceIds) deviceRatingsCache.delete(deviceId)
 }

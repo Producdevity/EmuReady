@@ -1,3 +1,5 @@
+import { ConnectionsRepository } from '@/features/social/server/connections.repository'
+import { FeedRepository } from '@/features/social/server/feed.repository'
 import { createUserBlockService } from '@/features/user-blocks/server/user-block.service'
 import { BlockedUsersOutputSchema } from '@/features/user-blocks/shared/user-block-output.schemas'
 import { createMutationSuccess, MutationSuccessSchema } from '@/schemas/common'
@@ -27,6 +29,7 @@ import {
   UnblockUserSchema,
   UnfollowUserSchema,
 } from '@/schemas/social'
+import { createSocialService } from '@/server/api/social-composition'
 import { createTRPCRouter, protectedProcedure, publicProcedure } from '@/server/api/trpc'
 import { assertNotShadowBanned } from '@/server/policies/shadow-ban.policy'
 import { SocialRepository } from '@/server/repositories/social.repository'
@@ -63,36 +66,12 @@ export const socialRouter = createTRPCRouter({
   getFollowers: publicProcedure
     .input(GetFollowersSchema)
     .output(FollowersOutputSchema)
-    .query(async ({ ctx, input }) => {
-      const repo = new SocialRepository(ctx.prisma)
-      return repo.getFollowers(
-        input.userId,
-        input.page,
-        input.limit,
-        {
-          requestingUserId: ctx.session?.user?.id,
-          requestingUserRole: ctx.session?.user?.role,
-        },
-        input.search,
-      )
-    }),
+    .query(({ ctx, input }) => createSocialService(ctx.prisma).followers(input, ctx.session?.user)),
 
   getFollowing: publicProcedure
     .input(GetFollowingSchema)
     .output(FollowingOutputSchema)
-    .query(async ({ ctx, input }) => {
-      const repo = new SocialRepository(ctx.prisma)
-      return repo.getFollowing(
-        input.userId,
-        input.page,
-        input.limit,
-        {
-          requestingUserId: ctx.session?.user?.id,
-          requestingUserRole: ctx.session?.user?.role,
-        },
-        input.search,
-      )
-    }),
+    .query(({ ctx, input }) => createSocialService(ctx.prisma).following(input, ctx.session?.user)),
 
   isFollowing: publicProcedure
     .input(FollowUserSchema)
@@ -106,10 +85,9 @@ export const socialRouter = createTRPCRouter({
   getFollowCounts: publicProcedure
     .input(FollowUserSchema)
     .output(FollowCountsOutputSchema)
-    .query(async ({ ctx, input }) => {
-      const repo = new SocialRepository(ctx.prisma)
-      return repo.getFollowCounts(input.userId)
-    }),
+    .query(({ ctx, input }) =>
+      createSocialService(ctx.prisma).followCounts(input.userId, ctx.session?.user),
+    ),
 
   getBulkFollowStatuses: publicProcedure
     .input(GetBulkFollowStatusesSchema)
@@ -135,6 +113,7 @@ export const socialRouter = createTRPCRouter({
     .input(RespondFriendRequestSchema)
     .output(MutationSuccessSchema)
     .mutation(async ({ ctx, input }) => {
+      await assertNotShadowBanned(ctx.prisma, ctx.session.user.id)
       const repo = new SocialRepository(ctx.prisma)
       await repo.respondFriendRequest(ctx.session.user.id, input.requestId, input.accept)
       return createMutationSuccess()
@@ -144,7 +123,7 @@ export const socialRouter = createTRPCRouter({
     .input(RemoveFriendSchema)
     .output(MutationSuccessSchema)
     .mutation(async ({ ctx, input }) => {
-      const repo = new SocialRepository(ctx.prisma)
+      const repo = new ConnectionsRepository(ctx.prisma)
       await repo.removeFriend(ctx.session.user.id, input.userId)
       return createMutationSuccess()
     }),
@@ -152,27 +131,16 @@ export const socialRouter = createTRPCRouter({
   getFriendRequests: protectedProcedure
     .input(GetFriendRequestsSchema)
     .output(FriendRequestsOutputSchema)
-    .query(async ({ ctx, input }) => {
-      const repo = new SocialRepository(ctx.prisma)
-      return repo.getFriendRequests(ctx.session.user.id, input.direction, input.page, input.limit)
-    }),
+    .query(({ ctx, input }) =>
+      new ConnectionsRepository(ctx.prisma).friendshipRequests(ctx.session.user, input),
+    ),
 
   getFriends: protectedProcedure
     .input(GetFriendsSchema)
     .output(FriendsOutputSchema)
-    .query(async ({ ctx, input }) => {
-      const repo = new SocialRepository(ctx.prisma)
-      return repo.getFriends(
-        input.userId,
-        input.page,
-        input.limit,
-        {
-          requestingUserId: ctx.session.user.id,
-          requestingUserRole: ctx.session.user.role,
-        },
-        input.search,
-      )
-    }),
+    .query(({ ctx, input }) =>
+      createSocialService(ctx.prisma).friendships(ctx.session.user, input),
+    ),
 
   getRelationshipStatus: publicProcedure
     .input(FollowUserSchema)
@@ -215,12 +183,5 @@ export const socialRouter = createTRPCRouter({
   getActivityFeed: protectedProcedure
     .input(GetActivityFeedSchema)
     .output(ActivityFeedOutputSchema)
-    .query(async ({ ctx, input }) => {
-      const repo = new SocialRepository(ctx.prisma)
-      return repo.getActivityFeed(ctx.session.user.id, input.page, input.limit, {
-        scope: input.scope,
-        type: input.type,
-        isOwnHardware: input.isOwnHardware,
-      })
-    }),
+    .query(({ ctx, input }) => new FeedRepository(ctx.prisma).feed(ctx.session.user, input)),
 })
