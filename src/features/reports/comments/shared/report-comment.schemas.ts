@@ -77,7 +77,14 @@ const CommentFields = {
 
 export const ReportCommentSchema = z.object(CommentFields)
 
-const ViewedCommentSchema = z.object({ ...CommentFields, userVote: z.boolean().nullable() })
+export const HandheldReportCommentSchema = ReportCommentSchema.extend(
+  HandheldReportCommentsSchema.shape,
+)
+export const PcReportCommentSchema = ReportCommentSchema.extend(PcReportCommentsSchema.shape)
+
+const ViewerVoteFields = { userVote: z.boolean().nullable() }
+
+const ViewedCommentSchema = ReportCommentSchema.extend(ViewerVoteFields)
 
 interface ThreadCommentOutput extends z.output<typeof ViewedCommentSchema> {
   replies: ThreadCommentOutput[]
@@ -113,13 +120,19 @@ export const CommentThreadSchema = z.object({
   hasMore: z.boolean(),
 })
 
-export const FlatCommentThreadSchema = z.object({
-  comments: z.array(ViewedCommentSchema),
-  _count: z.object({ comments: z.number().int().min(0) }),
-  pinnedComment: pinnedCommentSchema(
-    ViewedCommentSchema,
-    CommentAuthorSchema.pick({ id: true, name: true }),
-  ),
-})
+function flatThreadSchema<Comment extends z.ZodType>(comment: Comment) {
+  return z.object({
+    comments: z.array(comment),
+    _count: z.object({ comments: z.number().int().min(0) }),
+    pinnedComment: pinnedCommentSchema(comment, CommentAuthorSchema.pick({ id: true, name: true })),
+  })
+}
+
+export const HandheldFlatCommentThreadSchema = flatThreadSchema(
+  HandheldReportCommentSchema.extend(ViewerVoteFields),
+)
+export const PcFlatCommentThreadSchema = flatThreadSchema(
+  PcReportCommentSchema.extend(ViewerVoteFields),
+)
 
 export const CommentVotesSchema = z.record(z.uuid(), z.boolean().nullable())

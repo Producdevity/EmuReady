@@ -39,13 +39,16 @@ class OwnReportsService {
   }
 }
 
-function toQuery(authorId: string, { status, cursor, limit }: OwnReportsInput) {
-  return { authorId, status, after: cursor, take: limit + 1 }
+function toQuery(authorId: string, { status, sortDirection, cursor, limit }: OwnReportsInput) {
+  return { authorId, status, sortDirection, after: cursor, take: limit + 1 }
 }
 
-function toPage<Report extends OwnReportRecord>(records: Report[], limit: number) {
+function toPage<Report extends OwnReportRecord>(
+  { records, total }: { records: Report[]; total: number },
+  limit: number,
+) {
   const { items, next } = cursorPage(records, limit)
-  return { items: items.map(toOwnReport), nextCursor: next && encodeReportCursor(next) }
+  return { items: items.map(toOwnReport), nextCursor: next && encodeReportCursor(next), total }
 }
 
 function toOwnReport<Report extends OwnReportRecord>({

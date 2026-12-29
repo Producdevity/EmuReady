@@ -4,6 +4,8 @@ import {
   type GameFilterCounts,
   type GameFilterCountsInput,
   type GameSort,
+  type GameTitles,
+  type GameTitlesInput,
 } from '@/features/reports/games/shared/browse-games.schemas'
 import { emptyRatingCounts } from '@/features/reports/shared/rating-counts'
 import { type PrismaRepositoryClient } from '@/server/persistence/prisma.repository'
@@ -80,24 +82,42 @@ export class BrowseGamesService {
     return { systems }
   }
 
+  async titles(input: GameTitlesInput, showAdultGames: boolean): Promise<GameTitles> {
+    const systemIds = new Set(input.systemIds)
+    const games = await this.visibleGames(showAdultGames)
+    return {
+      games: games
+        .filter(({ systemId }) => systemIds.has(systemId))
+        .map(({ id, systemId, title, coverUrl, reportCount }) => ({
+          id,
+          systemId,
+          title,
+          coverUrl,
+          reportCount,
+        })),
+    }
+  }
+
+  private async visibleGames(showAdultGames: boolean): Promise<BrowsedGame[]> {
+    return (await this.games()).filter(({ isErotic }) => showAdultGames || !isErotic)
+  }
+
   private async ratedGames(
     deviceId: string | undefined,
     showAdultGames: boolean,
   ): Promise<RatedGame[]> {
     const [games, ratings] = await Promise.all([
-      this.games(),
+      this.visibleGames(showAdultGames),
       deviceId === undefined ? NO_DEVICE : this.ratings(deviceId),
     ])
-    return games
-      .filter(({ isErotic }) => showAdultGames || !isErotic)
-      .map((game) => {
-        const rating = ratings.get(game.id)
-        return {
-          ...game,
-          rank: rating?.rank ?? null,
-          latestOnDeviceAt: rating?.latestReportAt ?? null,
-        }
-      })
+    return games.map((game) => {
+      const rating = ratings.get(game.id)
+      return {
+        ...game,
+        rank: rating?.rank ?? null,
+        latestOnDeviceAt: rating?.latestReportAt ?? null,
+      }
+    })
   }
 
   private games(): Promise<readonly BrowsedGame[]> {

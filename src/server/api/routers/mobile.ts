@@ -12,6 +12,7 @@ import { mobileDriverVersionsRouter } from './mobile/driverVersions'
 import { mobileEmulatorsRouter } from './mobile/emulators'
 import { mobileGamesRouter } from './mobile/games'
 import { mobileGeneralRouter } from './mobile/general'
+import { mobileGitHubReleasesRouter } from './mobile/githubReleases'
 import { mobileGpusRouter } from './mobile/gpus'
 import { mobileListingReportsRouter } from './mobile/listingReports'
 import { mobileListingsRouter } from './mobile/listings'
@@ -41,6 +42,7 @@ export const mobileRouter = createMobileTRPCRouter({
   preferences: mobilePreferencesRouter,
   developers: mobileDevelopersRouter,
   general: mobileGeneralRouter,
+  githubReleases: mobileGitHubReleasesRouter,
   listingReports: mobileListingReportsRouter,
   pcListingReports: mobilePcListingReportsRouter,
   trust: mobileTrustRouter,

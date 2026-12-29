@@ -3,9 +3,9 @@ import { type z } from 'zod'
 import { PAGINATION } from '@/data/constants'
 import { bookmarksRouter } from '@/features/bookmarks/server/bookmarks.router'
 import { BookmarkFiltersSchema } from '@/features/bookmarks/shared/bookmark-filters.schemas'
+import { GetMobileHandheldReportsSchema } from '@/features/reports/list/shared/mobile-report-query.schemas'
 import { CreateCustomFieldCategorySchema } from '@/schemas/customFieldCategory'
 import { CreateGameSchema } from '@/schemas/game'
-import { GetListingsSchema as MobileGetListingsSchema } from '@/schemas/mobile'
 import { type AdminCreateReleaseSchema, AdminPublishLatestSchema } from '@/schemas/releasesAdmin'
 import { prisma } from '@/server/db'
 import { PERMISSIONS } from '@/utils/permission-system'
@@ -296,9 +296,9 @@ describe('preserved stored integer contracts', () => {
   it.each(['-2147483648', '-1', '0', '2.0', '2e2', '0x10', ''])(
     'retains mobile numeric-string conversion for %j',
     async (value) => {
-      expect(MobileGetListingsSchema.parse({ performanceIds: [value] })?.performanceIds).toEqual([
-        Number(value),
-      ])
+      expect(
+        GetMobileHandheldReportsSchema.parse({ performanceIds: [value] }).performanceIds,
+      ).toEqual([Number(value)])
       await mobile.get({ performanceIds: [value] })
       expect(database.listing.findMany).toHaveBeenCalledWith(
         expect.objectContaining({
