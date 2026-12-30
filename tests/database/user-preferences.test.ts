@@ -182,6 +182,49 @@ describe('device preferences', () => {
     })
   })
 
+  it('adds devices to the list without removing, repeating or refusing any', async () => {
+    const user = await fixtures.createUser()
+    const saved = await createDevice()
+    const added = await createDevice()
+    await repository.addDevice(user.id, saved.id)
+
+    const result = await repository.addDevices(user.id, {
+      deviceIds: [saved.id, added.id, crypto.randomUUID()],
+      startsWithDevices: true,
+    })
+
+    expect(result.devicePreferences.map((entry) => entry.deviceId).sort()).toEqual(
+      [saved.id, added.id].sort(),
+    )
+    expect(result.defaultToUserDevices).toBe(false)
+  })
+
+  it('starts the lists with the first devices only when asked to', async () => {
+    const device = await createDevice()
+    const [starting, other] = [await fixtures.createUser(), await fixtures.createUser()]
+    const input = { deviceIds: [device.id], startsWithDevices: true }
+
+    expect(await repository.addDevices(starting.id, input)).toMatchObject({
+      defaultToUserDevices: true,
+    })
+    expect((await repository.get(starting.id)).defaultToUserDevices).toBe(true)
+    expect(
+      await repository.addDevices(other.id, { ...input, startsWithDevices: false }),
+    ).toMatchObject({ defaultToUserDevices: false })
+  })
+
+  it('returns the devices by brand and model', async () => {
+    const user = await fixtures.createUser()
+    const devices = [await createDevice(), await createDevice(), await createDevice()]
+    for (const device of devices.toReversed()) await repository.addDevice(user.id, device.id)
+
+    const names = (await repository.get(user.id)).devicePreferences.map(
+      ({ device }) => `${device.brand.name} ${device.modelName}`,
+    )
+
+    expect(names).toEqual(names.toSorted())
+  })
+
   it('replaces the whole list and only for the given user', async () => {
     const user = await fixtures.createUser()
     const other = await fixtures.createUser()

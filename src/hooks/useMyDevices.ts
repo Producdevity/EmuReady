@@ -1,6 +1,7 @@
 import { useUser } from '@clerk/nextjs'
 import * as z from 'zod'
 import storageKeys from '@/data/storageKeys'
+import { type MyDevice, useBrowserDevices } from '@/hooks/useBrowserDevices'
 import { useIsVisitor } from '@/hooks/useIsVisitor'
 import { useLocalStorage } from '@/hooks/useLocalStorage'
 import { trackEvent } from '@/lib/analytics'
@@ -10,25 +11,20 @@ import { BooleanPreferenceSchema } from '@/schemas/preferences'
 import getErrorMessage from '@/utils/getErrorMessage'
 import { brandedName } from '@/utils/hardware-label'
 
-const MyDevicesSchema = z.array(z.object({ id: z.uuid(), name: z.string() }))
-export type MyDevice = z.output<typeof MyDevicesSchema>[number]
+export type { MyDevice }
 
 const ChosenIdSchema = z.uuid().nullable()
-const NO_DEVICES: MyDevice[] = []
 const NO_IDS: string[] = []
 
 export function useMyDevices() {
-  const { isLoaded, isSignedIn } = useUser()
+  const { isLoaded, isSignedIn, user } = useUser()
   const isVisitor = useIsVisitor()
   const utils = api.useUtils()
   const preferencesQuery = api.userPreferences.get.useQuery(undefined, {
     enabled: isSignedIn === true,
   })
-  const [stored, setStored, isHydrated] = useLocalStorage(
-    storageKeys.reportFilters.myDevices,
-    NO_DEVICES,
-    MyDevicesSchema,
-  )
+  const browser = useBrowserDevices()
+  const waiting = browser.waitingFor(user?.id)
   const [isStartHere, setIsStartHere] = useLocalStorage(
     storageKeys.reportFilters.usesMyDevice,
     true,
@@ -65,11 +61,16 @@ export function useMyDevices() {
   })
 
   const preferences = preferencesQuery.data
-  const saved = preferencesQuery.data?.devicePreferences.map(({ device }) => ({
+  const saved = (preferences?.devicePreferences ?? []).map(({ device }) => ({
     id: device.id,
     name: brandedName(device),
   }))
-  const devices = sortByName(isSignedIn ? (saved ?? NO_DEVICES) : stored)
+  const savedIds = new Set(saved.map((device) => device.id))
+  const devices = sortByName(
+    isSignedIn
+      ? [...saved, ...waiting.filter((device) => !savedIds.has(device.id))]
+      : browser.devices,
+  )
   const chosenDevice = findChosen(devices, chosenId)
 
   function chooseDevice(deviceId: string | null) {
@@ -86,18 +87,23 @@ export function useMyDevices() {
   }
 
   const isPending =
-    !(isLoaded || isVisitor) || !isHydrated || (isSignedIn === true && preferencesQuery.isPending)
+    !(isLoaded || isVisitor) ||
+    !browser.isHydrated ||
+    (isSignedIn === true && preferencesQuery.isPending)
 
   return {
     isSignedIn: isSignedIn === true,
     isPending,
     /** What the server sent for everyone stays until an account turns out to have devices. */
-    keepsServerRows: !isPending || (isHydrated && stored.length === 0),
+    keepsServerRows: !isPending || (browser.isHydrated && browser.devices.length === 0),
     devices,
     /** The device whose results the pages show. It belongs to this browser, not to the account. */
     chosenDevice,
     chooseDevice,
-    isStart: isSignedIn ? preferences?.defaultToUserDevices === true : isStartHere,
+    isStart:
+      isSignedIn && (saved.length > 0 || waiting.length === 0)
+        ? preferences?.defaultToUserDevices === true
+        : isStartHere,
     setIsStart,
     startChipIds:
       isSignedIn && preferences?.defaultToUserSocs
@@ -107,8 +113,9 @@ export function useMyDevices() {
     save: async (next: MyDevice[], nextChosenId = chosenDevice?.id ?? null) => {
       if (isSignedIn) {
         await saveMutation.mutateAsync({ deviceIds: next.map((device) => device.id) })
+        if (waiting.length > 0) browser.save([])
       } else {
-        setStored(next)
+        browser.save(next)
       }
       chooseDevice(findChosen(sortByName(next), nextChosenId)?.id ?? null)
       if (devices.length === 0 && next.length > 0) setIsStart(true)

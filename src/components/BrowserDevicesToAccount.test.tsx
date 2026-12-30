@@ -1,0 +1,177 @@
+import { act, renderHook, waitFor } from '@testing-library/react'
+import { type PropsWithChildren } from 'react'
+import { beforeEach, expect, it, vi } from 'vitest'
+import * as z from 'zod'
+import storageKeys from '@/data/storageKeys'
+import { useMyDevices } from '@/hooks/useMyDevices'
+import { createApiWrapper } from '@/test/api'
+import { BrowserDevicesToAccount } from './BrowserDevicesToAccount'
+import type * as Clerk from '@clerk/nextjs'
+
+const session = vi.hoisted(() => ({
+  isLoaded: true,
+  isSignedIn: true,
+  user: { id: 'first' } as { id: string } | null,
+}))
+vi.mock('@clerk/nextjs', async (importOriginal) => ({
+  ...(await importOriginal<typeof Clerk>()),
+  useUser: () => session,
+}))
+
+const deck = { id: '00000000-0000-4000-a000-000000000001', name: 'Valve Steam Deck' }
+const odin = { id: '00000000-0000-4000-a000-000000000002', name: 'AYN Odin 2' }
+const pocket = { id: '00000000-0000-4000-a000-000000000003', name: 'Retroid Pocket 5' }
+
+const accounts = new Map<string, string[]>()
+const addDevices = vi.fn<(input: unknown) => void>()
+
+function toPreferences() {
+  const ids = accounts.get(session.user?.id ?? '') ?? []
+  return [deck, odin, pocket]
+    .filter(({ id }) => ids.includes(id))
+    .map(({ id, name }) => {
+      const [brand = '', ...model] = name.split(' ')
+      return { deviceId: id, device: { id, modelName: model.join(' '), brand: { name: brand } } }
+    })
+}
+
+function save(deviceIds: string[]) {
+  if (session.user) accounts.set(session.user.id, deviceIds)
+  return toPreferences()
+}
+
+function readIds(input: unknown) {
+  return z.object({ deviceIds: z.array(z.string()) }).parse(input).deviceIds
+}
+
+function visit(userId: string | null) {
+  session.user = userId ? { id: userId } : null
+  session.isSignedIn = userId !== null
+  const Api = createApiWrapper({
+    'userPreferences.get': () => ({
+      defaultToUserDevices: false,
+      devicePreferences: toPreferences(),
+    }),
+    'userPreferences.addDevices': (input) => {
+      addDevices(input)
+      const saved = accounts.get(session.user?.id ?? '') ?? []
+      const devicePreferences = save([...new Set([...saved, ...readIds(input)])])
+      return { devicePreferences, defaultToUserDevices: saved.length === 0 }
+    },
+    'userPreferences.bulkUpdateDevices': (input) => save(readIds(input)),
+  })
+  function Page(props: PropsWithChildren) {
+    return (
+      <Api>
+        <BrowserDevicesToAccount />
+        {props.children}
+      </Api>
+    )
+  }
+  return renderHook(() => useMyDevices(), { wrapper: Page })
+}
+
+function readStored(key: string): unknown {
+  return JSON.parse(window.localStorage.getItem(key) ?? 'null')
+}
+
+beforeEach(() => {
+  window.localStorage.clear()
+  accounts.clear()
+  addDevices.mockReset()
+})
+
+async function chooseSignedOut() {
+  const page = visit(null)
+  await act(() => page.result.current.save([deck, pocket], pocket.id))
+  page.unmount()
+}
+
+function failOnce() {
+  addDevices.mockImplementationOnce(() => {
+    throw new Error('Offline')
+  })
+}
+
+it('adds the devices to the ones in the account and keeps the choice', async () => {
+  accounts.set('first', [odin.id, deck.id])
+  await chooseSignedOut()
+
+  const { result } = visit('first')
+  await waitFor(() => expect(readStored(storageKeys.reportFilters.myDevices)).toEqual([]))
+  expect(result.current.devices).toEqual([odin, pocket, deck])
+  expect(result.current.chosenDevice).toEqual(pocket)
+  expect(accounts.get('first')).toEqual([odin.id, deck.id, pocket.id])
+})
+
+it('does not bring back a device that was removed from the account later', async () => {
+  await chooseSignedOut()
+  const first = visit('first')
+  await waitFor(() => expect(accounts.get('first')).toEqual([deck.id, pocket.id]))
+  await act(() => first.result.current.save([deck]))
+  first.unmount()
+
+  const second = visit('first')
+  await waitFor(() => expect(second.result.current.devices).toEqual([deck]))
+  expect(addDevices).toHaveBeenCalledOnce()
+})
+
+it('keeps the lists starting with the devices', async () => {
+  await chooseSignedOut()
+  failOnce()
+  const failed = visit('first')
+  await waitFor(() => expect(addDevices).toHaveBeenCalledOnce())
+  expect(failed.result.current.isStart).toBe(true)
+  failed.unmount()
+
+  const { result } = visit('first')
+  await waitFor(() => expect(accounts.has('first')).toBe(true))
+  await waitFor(() => expect(readStored(storageKeys.reportFilters.myDevices)).toEqual([]))
+  expect(addDevices).toHaveBeenLastCalledWith({
+    deviceIds: [deck.id, pocket.id],
+    startsWithDevices: true,
+  })
+  expect(result.current.isStart).toBe(true)
+})
+
+it('keeps the devices after an error and tries again on the next visit', async () => {
+  await chooseSignedOut()
+  failOnce()
+
+  const failed = visit('first')
+  await waitFor(() => expect(addDevices).toHaveBeenCalledOnce())
+  await waitFor(() => expect(failed.result.current.isPending).toBe(false))
+  expect(failed.result.current.devices).toEqual([pocket, deck])
+  expect(accounts.get('first')).toBeUndefined()
+  failed.unmount()
+
+  visit('first')
+  await waitFor(() => expect(accounts.get('first')).toEqual([deck.id, pocket.id]))
+})
+
+it('never gives the devices of one account to another', async () => {
+  await chooseSignedOut()
+  failOnce()
+  const first = visit('first')
+  await waitFor(() => expect(addDevices).toHaveBeenCalledOnce())
+  first.unmount()
+
+  accounts.set('second', [odin.id])
+  const second = visit('second')
+  await waitFor(() => expect(second.result.current.devices).toEqual([odin]))
+  expect(addDevices).toHaveBeenCalledOnce()
+  expect(accounts.get('second')).toEqual([odin.id])
+})
+
+it('does not add a device that was removed after an error', async () => {
+  await chooseSignedOut()
+  failOnce()
+  const first = visit('first')
+  await waitFor(() => expect(addDevices).toHaveBeenCalledOnce())
+  await act(() => first.result.current.save([deck]))
+  first.unmount()
+
+  const second = visit('first')
+  await waitFor(() => expect(second.result.current.devices).toEqual([deck]))
+  expect(addDevices).toHaveBeenCalledOnce()
+})

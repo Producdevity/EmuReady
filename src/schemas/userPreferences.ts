@@ -20,6 +20,11 @@ export const BulkUpdateDevicePreferencesSchema = z.object({
   deviceIds: z.array(z.uuid()),
 })
 
+export const AddDevicePreferencesSchema = BulkUpdateDevicePreferencesSchema.extend({
+  startsWithDevices: z.boolean(),
+})
+export type AddDevicePreferences = z.output<typeof AddDevicePreferencesSchema>
+
 export const BulkUpdateSocPreferencesSchema = z.object({
   socIds: z.array(z.uuid()),
 })

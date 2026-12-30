@@ -1,4 +1,5 @@
 import {
+  AddDevicePreferencesSchema,
   UpdateUserPreferencesSchema,
   BulkUpdateDevicePreferencesSchema,
   BulkUpdateSocPreferencesSchema,
@@ -16,6 +17,13 @@ export const userPreferencesRouter = createTRPCRouter({
     const repository = new UserPreferencesRepository(ctx.prisma)
     return repository.update(ctx.session.user.id, input)
   }),
+
+  addDevices: protectedProcedure
+    .input(AddDevicePreferencesSchema)
+    .mutation(async ({ ctx, input }) => {
+      const repository = new UserPreferencesRepository(ctx.prisma)
+      return repository.addDevices(ctx.session.user.id, input)
+    }),
 
   bulkUpdateDevices: protectedProcedure
     .input(BulkUpdateDevicePreferencesSchema)
