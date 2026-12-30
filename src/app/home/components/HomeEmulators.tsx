@@ -38,7 +38,9 @@ export function HomeEmulators() {
       {emulatorsQuery.isPending ? (
         <div className={gridClassName}>
           {Array.from({ length: 8 }, (_, index) => (
-            <Skeleton key={index} className="mb-7 h-19 rounded-list sm:mb-13 sm:h-23.5" />
+            <div key={index} className="@container">
+              <Skeleton className="mb-13 h-23.5 rounded-list @min-[19rem]:mb-7 @xs:h-19" />
+            </div>
           ))}
         </div>
       ) : emulators.length > 0 ? (

@@ -23,7 +23,7 @@ export function EmulatorTile(props: Props) {
       className={cn(
         keySurfaceClassName,
         pressMotionClassName,
-        'flex min-h-19 flex-1 items-start gap-3.5 rounded-list px-4 py-4 large-text:flex-wrap',
+        'flex min-h-19 flex-1 items-center gap-3.5 rounded-list px-4 py-4 large-text:flex-wrap',
       )}
     >
       <EmulatorLogo name={emulator.name} logo={emulator.logo} />
@@ -33,7 +33,7 @@ export function EmulatorTile(props: Props) {
         </span>
         <span className="line-clamp-2 text-sm text-soft">{getSystemsLabel(props.systems)}</span>
       </span>
-      {props.note && <span className="self-center text-sm text-soft">{props.note}</span>}
+      {props.note && <span className="text-sm text-soft">{props.note}</span>}
     </Link>
   )
 }

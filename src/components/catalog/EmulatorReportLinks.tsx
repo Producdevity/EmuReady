@@ -10,27 +10,29 @@ interface Props {
 
 function EmulatorReportLinks(props: Props) {
   return (
-    <ul className="mt-2 flex flex-wrap gap-x-4 gap-y-1 px-1 text-sm font-semibold sm:flex-col">
-      {ListingType.options.map((kind) => {
-        const { listings, pcListings } = props.emulator._count
-        const count = kind === 'pc' ? pcListings : listings
-        const { label } = REPORT_KINDS[kind]
-        return (
-          <li key={kind}>
-            {count > 0 ? (
-              <Link
-                href={filteredReportsHref(kind, 'emulator', props.emulator.id)}
-                className="relative touch-area text-accent hover:underline"
-              >
-                {formatCountLabel(label, count)}
-              </Link>
-            ) : (
-              <span className="font-normal text-soft">{`No ${pluralize(label, 0)}`}</span>
-            )}
-          </li>
-        )
-      })}
-    </ul>
+    <div className="@container">
+      <ul className="mt-2 flex flex-col gap-x-4 gap-y-1 px-1 text-sm font-semibold @min-[19rem]:flex-row">
+        {ListingType.options.map((kind) => {
+          const { listings, pcListings } = props.emulator._count
+          const count = kind === 'pc' ? pcListings : listings
+          const { label } = REPORT_KINDS[kind]
+          return (
+            <li key={kind}>
+              {count > 0 ? (
+                <Link
+                  href={filteredReportsHref(kind, 'emulator', props.emulator.id)}
+                  className="relative touch-area text-accent hover:underline"
+                >
+                  {formatCountLabel(label, count)}
+                </Link>
+              ) : (
+                <span className="font-normal text-soft">{`No ${pluralize(label, 0)}`}</span>
+              )}
+            </li>
+          )
+        })}
+      </ul>
+    </div>
   )
 }
 
