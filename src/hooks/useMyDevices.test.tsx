@@ -17,6 +17,8 @@ const odin = { id: '00000000-0000-4000-a000-000000000002', name: 'AYN Odin 2' }
 const pocket = { id: '00000000-0000-4000-a000-000000000003', name: 'Retroid Pocket 5' }
 
 let accountDevices = [deck, odin]
+const readPreferences = vi.fn<() => Promise<void> | void>()
+const startSaving = vi.fn<() => Promise<void> | void>()
 
 function toPreferences() {
   return accountDevices.map(({ id, name }) => {
@@ -28,9 +30,13 @@ function toPreferences() {
 function renderDevices() {
   return renderHook(() => useMyDevices(), {
     wrapper: createApiWrapper({
-      'userPreferences.get': () => ({ devicePreferences: toPreferences() }),
+      'userPreferences.get': async () => {
+        await readPreferences()
+        return { devicePreferences: toPreferences() }
+      },
       'userPreferences.update': () => ({}),
-      'userPreferences.bulkUpdateDevices': (input) => {
+      'userPreferences.bulkUpdateDevices': async (input) => {
+        await startSaving()
         const { deviceIds } = z.object({ deviceIds: z.array(z.string()) }).parse(input)
         accountDevices = [deck, odin, pocket].filter(({ id }) => deviceIds.includes(id))
         return toPreferences()
@@ -43,6 +49,8 @@ beforeEach(() => {
   window.localStorage.clear()
   user.isSignedIn = false
   accountDevices = [deck, odin]
+  readPreferences.mockReset()
+  startSaving.mockReset()
 })
 
 it('keeps the first device chosen when more are added', async () => {
@@ -91,4 +99,42 @@ it('keeps the choice in the browser when signed in, for devices of the account o
   await act(() => result.current.save([odin, deck, pocket], pocket.id))
   await waitFor(() => expect(result.current.chosenDevice).toEqual(pocket))
   expect(window.localStorage.getItem(storageKeys.reportFilters.myDevices)).toBeNull()
+})
+
+it('adds to the devices of the account when they could not be loaded before', async () => {
+  user.isSignedIn = true
+  readPreferences.mockRejectedValueOnce(new Error('Offline'))
+  const { result } = renderDevices()
+  await waitFor(() => expect(result.current.isPending).toBe(false))
+  expect(result.current.devices).toEqual([])
+
+  await act(() => result.current.save([pocket], pocket.id))
+  expect(accountDevices).toEqual([deck, odin, pocket])
+  await waitFor(() => expect(result.current.chosenDevice).toEqual(pocket))
+})
+
+it('changes nothing in the account while its devices cannot be loaded', async () => {
+  user.isSignedIn = true
+  readPreferences.mockRejectedValue(new Error('Offline'))
+  const { result } = renderDevices()
+  await waitFor(() => expect(result.current.isPending).toBe(false))
+
+  await act(() => expect(result.current.save([pocket])).rejects.toThrow('Offline'))
+  expect(startSaving).not.toHaveBeenCalled()
+})
+
+it('keeps a device chosen while the list is being saved', async () => {
+  user.isSignedIn = true
+  const saving = Promise.withResolvers<void>()
+  startSaving.mockReturnValueOnce(saving.promise)
+  const { result } = renderDevices()
+  await waitFor(() => expect(result.current.chosenDevice).toEqual(odin))
+
+  await act(async () => {
+    const saved = result.current.save([deck, odin, pocket])
+    result.current.chooseDevice(deck.id)
+    saving.resolve()
+    await saved
+  })
+  expect(result.current.chosenDevice).toEqual(deck)
 })

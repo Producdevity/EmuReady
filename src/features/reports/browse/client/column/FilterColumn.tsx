@@ -32,6 +32,7 @@ export function FilterColumn(props: FilterColumnProps) {
   const rowsRef = useRef<HTMLElement>(null)
   useArrowFocus(rowsRef, 'button')
   const [deviceDialog, setDeviceDialog] = useState<'choose' | 'edit' | null>(null)
+  const devicesButtonRef = useRef<HTMLButtonElement>(null)
   const groups = getActiveGroups(filters, controls.names.selected)
   const rowProps = { controls, summary, panels, groups }
 
@@ -63,6 +64,7 @@ export function FilterColumn(props: FilterColumnProps) {
             {...rowProps}
             onChooseDevices={() => setDeviceDialog('choose')}
             onEditDevices={() => setDeviceDialog('edit')}
+            devicesButtonRef={devicesButtonRef}
           />
         ) : (
           <PcRows {...rowProps} />
@@ -109,6 +111,7 @@ export function FilterColumn(props: FilterColumnProps) {
           setDeviceDialog(null)
           if (deviceDialog === 'choose') controls.showMyDevices(devices)
         }}
+        returnFocusRef={devicesButtonRef}
       />
     </div>
   )
