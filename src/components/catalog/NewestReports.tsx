@@ -24,7 +24,7 @@ export function NewestReports(props: Props) {
     <Section
       title="Newest reports"
       actions={
-        <>
+        <div className="flex flex-wrap gap-x-4 gap-y-2.5">
           {props.reports.length > 0 && (
             <Link
               href={props.allReportsHref}
@@ -41,7 +41,7 @@ export function NewestReports(props: Props) {
               View PC Reports
             </Link>
           ) : null}
-        </>
+        </div>
       }
     >
       <List>
