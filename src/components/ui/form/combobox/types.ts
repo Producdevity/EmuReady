@@ -40,7 +40,6 @@ export interface OptionResults<TOption extends SelectOption> {
   hasMore: boolean
   loadMore: () => void
   isLoading: boolean
-  isCurrent: (option: SelectOption) => boolean
   hasError: boolean
   retry: () => void
   notice?: string

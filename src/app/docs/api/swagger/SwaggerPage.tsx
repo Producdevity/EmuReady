@@ -9,6 +9,30 @@ import openApiDocument from '../../../../../public/api-docs/mobile-openapi.json'
 
 import '@scalar/api-reference-react/style.css'
 
+const REFERENCE_COLORS = `
+  .light-mode,
+  .dark-mode {
+    --scalar-font: inherit;
+    --scalar-background-1: var(--ground);
+    --scalar-background-2: var(--surface);
+    --scalar-background-3: var(--well);
+    --scalar-background-accent: var(--accent-soft);
+    --scalar-color-1: var(--ink);
+    --scalar-color-2: var(--soft);
+    --scalar-color-3: var(--soft);
+    --scalar-color-accent: var(--accent);
+    --scalar-border-color: var(--line);
+    --scalar-button-1: var(--fill);
+    --scalar-button-1-hover: var(--fill);
+    --scalar-button-1-color: var(--on-fill);
+    --scalar-sidebar-background-1: var(--ground);
+    --scalar-sidebar-border-color: var(--line);
+    --scalar-sidebar-color-1: var(--ink);
+    --scalar-sidebar-color-2: var(--soft);
+    --scalar-sidebar-color-active: var(--accent);
+  }
+`
+
 const ApiReferenceReact = lazy(() =>
   import('@scalar/api-reference-react').then((mod) => ({ default: mod.ApiReferenceReact })),
 )
@@ -34,7 +58,8 @@ export default function SwaggerPage() {
         <ApiReferenceReact
           configuration={{
             content: openApiDocument,
-            theme: resolvedTheme === 'dark' ? 'purple' : 'default',
+            theme: 'default',
+            forceDarkModeState: resolvedTheme === 'dark' ? 'dark' : 'light',
             layout: 'modern',
             hideModels: false,
             authentication: { preferredSecurityScheme: 'ClerkAuth' },
@@ -44,7 +69,7 @@ export default function SwaggerPage() {
                 description: 'Mobile API Base URL',
               },
             ],
-            customCss: '.references-layout { font-family: inherit; }',
+            customCss: `${REFERENCE_COLORS} .references-layout { font-family: inherit; }`,
           }}
         />
       </Suspense>

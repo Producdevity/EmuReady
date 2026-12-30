@@ -9,6 +9,7 @@ import { PickerPicture } from './combobox/PickerPicture'
 import { PickerSurface } from './combobox/PickerSurface'
 import { type OptionSource, type SelectOption } from './combobox/types'
 import { usePickerState } from './combobox/usePickerState'
+import { usePreloadOptions } from './combobox/usePreloadOptions'
 
 interface Props<TOption extends SelectOption> extends PickerFieldProps {
   value: string | null | undefined
@@ -30,6 +31,7 @@ export function Autocomplete<TOption extends SelectOption>(props: Props<TOption>
   const knownOption = findKnownOption()
   const typedText = props.allowText && props.value && !knownOption ? props.value : null
   const selected: SelectOption | null = typedText ? { id: typedText, name: typedText } : knownOption
+  const preloadProps = usePreloadOptions(props.options)
   const picker = usePickerState({ defaultSearch: typedText ?? undefined, onClose: props.onBlur })
 
   function findKnownOption(): SelectOption | null {
@@ -66,6 +68,7 @@ export function Autocomplete<TOption extends SelectOption>(props: Props<TOption>
           open={picker.isOpen}
           onOpenChange={picker.onOpenChange}
           title={name}
+          isFullHeight={!Array.isArray(props.options)}
           searchFirst={picker.isOpenedByKeyboard || needsSearch(props.options)}
           trigger={
             <PickerTrigger
@@ -85,6 +88,7 @@ export function Autocomplete<TOption extends SelectOption>(props: Props<TOption>
               disabled={props.disabled}
               onBlur={picker.isOpen ? undefined : props.onBlur}
               {...picker.triggerProps}
+              {...preloadProps}
               aria-label={props['aria-label']}
               aria-required={props['aria-required']}
               aria-invalid={props['aria-invalid']}

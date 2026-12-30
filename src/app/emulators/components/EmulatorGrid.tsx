@@ -9,7 +9,7 @@ interface Props {
 
 export function EmulatorGrid(props: Props) {
   return (
-    <ul className="grid grid-cols-1 gap-3 sm:grid-cols-2 desk:grid-cols-3 desk:gap-4 xl:grid-cols-4">
+    <ul className="grid auto-rows-fr grid-cols-1 gap-3 sm:grid-cols-2 desk:grid-cols-3 desk:gap-4 xl:grid-cols-4">
       {props.emulators.map((emulator) => (
         <li key={emulator.id} className="flex flex-col">
           <EmulatorTile
@@ -18,7 +18,6 @@ export function EmulatorGrid(props: Props) {
             systems={props.systems
               .filter((system) => emulator.systemIds.includes(system.id))
               .map((system) => system.name)}
-            reportCount={emulator.reportCount}
           />
           <EmulatorReportLinks emulator={emulator} />
         </li>

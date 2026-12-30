@@ -1,7 +1,7 @@
 'use client'
 
-import { type SubmitEvent, useId, useState } from 'react'
-import { Button, Modal, Select, TextArea } from '@/components/ui'
+import { type SubmitEvent, useState } from 'react'
+import { Button, FormField, Modal, Select, TextArea } from '@/components/ui'
 import { USER_FLAG_REASONS } from '@/features/users/flag/client/flag-reasons'
 import { FLAG_TEXT_LIMIT } from '@/features/users/flag/shared/user-flag.schemas'
 import { api } from '@/lib/api'
@@ -22,7 +22,6 @@ const choices = [
 
 export function UserFlagReviewDialog(props: Props) {
   const { flag, onClose } = props
-  const id = useId()
   const [status, setStatus] = useState<(typeof choices)[number]['value']>(ReportStatus.UNDER_REVIEW)
   const [reviewNotes, setReviewNotes] = useState(flag.reviewNotes ?? '')
   const utils = api.useUtils()
@@ -54,20 +53,19 @@ export function UserFlagReviewDialog(props: Props) {
           <p className="whitespace-pre-wrap wrap-anywhere text-sm">{flag.description}</p>
         )}
         <Select label="New status" options={choices} value={status} onChange={setStatus} />
-        <div>
-          <label htmlFor={id} className="mb-1 block text-sm font-medium">
-            Review notes
-          </label>
-          <TextArea
-            id={id}
-            rows={4}
-            maxLength={FLAG_TEXT_LIMIT}
-            value={reviewNotes}
-            onChange={(event) => setReviewNotes(event.target.value)}
-          />
-        </div>
+        <FormField label="Review notes">
+          {(control) => (
+            <TextArea
+              {...control}
+              rows={4}
+              maxLength={FLAG_TEXT_LIMIT}
+              value={reviewNotes}
+              onChange={(event) => setReviewNotes(event.target.value)}
+            />
+          )}
+        </FormField>
         {update.error && (
-          <p role="alert" className="text-sm text-red-600 dark:text-red-400">
+          <p role="alert" className="text-sm text-danger">
             {getErrorMessage(update.error)}
           </p>
         )}

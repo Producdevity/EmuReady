@@ -6,6 +6,7 @@ import { LoadMoreMarker } from './LoadMoreMarker'
 import { mergeOptions } from './option-helpers'
 import { PickerOption } from './PickerOption'
 import { type PickerPanelProps } from './PickerPanel'
+import { PickerSkeleton } from './PickerSkeleton'
 import { PickerStatus } from './PickerStatus'
 import { type SelectOption, type OptionResults } from './types'
 
@@ -41,14 +42,11 @@ export function PickerContent<TOption extends SelectOption>(
   // Found by key, because rows move when the name of a selected option loads late.
   const chosenIndex =
     active?.search === props.search ? rows.findIndex((row) => row.key === active.key) : -1
-  const defaultIndex = text && isCurrent(rows[0]) ? 0 : -1
+  const isTextTooEarly = results.isLoading && rows[0]?.kind === 'text'
+  const defaultIndex = text && rows.length > 0 && !isTextTooEarly ? 0 : -1
   const activeIndex = chosenIndex >= 0 ? chosenIndex : defaultIndex
   const getRowId = (index: number) => `${listId}-${index}`
   const activeRowId = activeIndex >= 0 ? getRowId(activeIndex) : undefined
-
-  function isCurrent(row: Row<TOption> | undefined) {
-    return row?.kind === 'option' ? results.isCurrent(row.option) : row !== undefined
-  }
 
   function activate(index: number) {
     const target = rows[index]
@@ -77,7 +75,7 @@ export function PickerContent<TOption extends SelectOption>(
     } else if (event.key === 'Enter') {
       event.preventDefault()
       const row = rows[activeIndex]
-      if (row && isCurrent(row)) pick(row)
+      if (row) pick(row)
     }
   }
 
@@ -158,6 +156,7 @@ export function PickerContent<TOption extends SelectOption>(
             />
           ))}
         </div>
+        {results.isLoading && rows.length === 0 && <PickerSkeleton />}
         <PickerStatus
           results={results}
           isEmpty={rows.length === 0}
