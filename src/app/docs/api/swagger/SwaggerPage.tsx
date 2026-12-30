@@ -38,7 +38,7 @@ const ApiReferenceReact = lazy(() =>
 )
 
 export default function SwaggerPage() {
-  const colorMode = useTheme().resolvedTheme === 'dark' ? 'dark' : 'light'
+  const { resolvedTheme } = useTheme()
   const isMounted = useMounted()
 
   if (!isMounted) return <PageSkeletonLoading />
@@ -56,12 +56,10 @@ export default function SwaggerPage() {
     >
       <Suspense fallback={<PageSkeletonLoading />}>
         <ApiReferenceReact
-          // The reference reads the color mode only when it is created.
-          key={colorMode}
           configuration={{
             content: openApiDocument,
             theme: 'default',
-            forceDarkModeState: colorMode,
+            forceDarkModeState: resolvedTheme === 'dark' ? 'dark' : 'light',
             layout: 'modern',
             hideModels: false,
             authentication: { preferredSecurityScheme: 'ClerkAuth' },
