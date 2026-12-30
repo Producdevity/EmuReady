@@ -22,7 +22,7 @@ async function openDialog() {
     flag,
     reason: screen.getByRole('combobox', { name: 'Reason' }),
     details: screen.getByRole('textbox', { name: /Additional details/ }),
-    submit: screen.getByRole('button', { name: 'Submit flag' }),
+    submit: screen.getByRole('button', { name: 'Flag user' }),
   }
 }
 

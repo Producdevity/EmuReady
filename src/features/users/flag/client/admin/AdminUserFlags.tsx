@@ -55,7 +55,7 @@ export function AdminUserFlags(props: Props) {
     <>
       {flags.data.flags.length === 0 ? (
         <Card>
-          <EmptyState title="No user flags.">
+          <EmptyState title="No user flags">
             {pagination.page > 1 && (
               <Button variant="secondary" onClick={() => props.onPageChange(1)}>
                 Back to first page

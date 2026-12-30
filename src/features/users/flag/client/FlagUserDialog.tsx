@@ -52,17 +52,17 @@ export function FlagUserDialog(props: Props) {
   return (
     <Modal
       isOpen
-      title="Flag user"
+      title={`Flag ${props.userName || 'user'}`}
       onClose={() => {
         if (!flag.isPending) props.onClose()
       }}
     >
       <form className="space-y-4" onSubmit={submit}>
-        <p>Why are you flagging {props.userName || 'this user'}?</p>
+        <p className="text-soft">Moderators review the reason and the details.</p>
         <Select label="Reason" options={USER_FLAG_OPTIONS} value={reason} onChange={setReason} />
         <FormField
           label="Additional details"
-          note={isRequired ? 'required' : undefined}
+          note={isRequired ? 'required' : 'optional'}
           hint={`${description.length}/${FLAG_TEXT_LIMIT} characters`}
           isRequired={isRequired}
         >
@@ -74,7 +74,6 @@ export function FlagUserDialog(props: Props) {
               rows={4}
               maxLength={FLAG_TEXT_LIMIT}
               required={isRequired}
-              placeholder="What should moderators know?"
             />
           )}
         </FormField>
@@ -88,7 +87,7 @@ export function FlagUserDialog(props: Props) {
             Cancel
           </Button>
           <Button type="submit" variant="danger" isLoading={flag.isPending}>
-            Submit flag
+            Flag user
           </Button>
         </div>
       </form>
