@@ -28,7 +28,7 @@ export function DeviceCard(props: Props) {
       <span>
         <span className="flex flex-wrap items-center gap-x-2 font-semibold wrap-anywhere">
           <span>{name}</span>
-          {props.isOwn && <Badge className="text-accent">My device</Badge>}
+          {props.isOwn && <Badge className="text-accent">Your device</Badge>}
         </span>
         <span className="block text-sm text-soft">{chip?.name ?? 'Chip not known'}</span>
       </span>

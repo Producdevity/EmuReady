@@ -4,7 +4,12 @@ import { createApiWrapper } from '@/test/api'
 import { ReportComparison } from './ReportComparison'
 import { useOwnDevice } from './useOwnDevice'
 
-const myDevices = vi.hoisted(() => ({ devices: [] as { id: string; name: string }[] }))
+interface Own {
+  id: string
+  name: string
+}
+
+const myDevices = vi.hoisted(() => ({ devices: [] as Own[], chosenDevice: null as Own | null }))
 vi.mock('@/hooks/useMyDevices', () => ({ useMyDevices: () => myDevices }))
 
 const device = { id: 'odin', soc: { id: 'sd8g2' } }
@@ -47,6 +52,7 @@ function show() {
 
 beforeEach(() => {
   myDevices.devices = []
+  myDevices.chosenDevice = null
   readDevices.mockClear()
 })
 
@@ -59,26 +65,38 @@ it('shows the reports on the device of the report', async () => {
   expect(screen.getAllByRole('link')).toHaveLength(1)
 })
 
-it('needs one row when the report is about my device', async () => {
+it('needs one row when the report is about an own device', async () => {
   myDevices.devices = [
     { id: 'thor', name: 'AYN Thor' },
     { id: 'odin', name: 'AYN Odin 2' },
   ]
   show()
 
-  expect(await screen.findByRole('link')).toHaveTextContent('Perfect on my device')
+  expect(await screen.findByRole('link')).toHaveTextContent('Perfect on your device')
   expect(screen.getByText('Match: device')).toBeInTheDocument()
 })
 
-it('compares with my device that has the same chip', async () => {
+it('compares with the own device that has the same chip', async () => {
   myDevices.devices = [
     { id: 'pocket', name: 'Retroid Pocket 5' },
     { id: 'thor', name: 'AYN Thor' },
   ]
   show()
 
-  const link = await screen.findByRole('link', { name: /On my AYN Thor/ })
+  const link = await screen.findByRole('link', { name: /On your AYN Thor/ })
   expect(link).toHaveTextContent('No reports')
   expect(screen.getByText('Match: chip')).toBeInTheDocument()
   expect(readDevices).toHaveBeenCalledOnce()
+})
+
+it('compares with the chosen device when no own device has the same chip', async () => {
+  myDevices.devices = [
+    { id: 'pocket', name: 'Retroid Pocket 5' },
+    { id: 'classic', name: 'Retroid Pocket Classic' },
+  ]
+  myDevices.chosenDevice = myDevices.devices[1] ?? null
+  show()
+
+  expect(await screen.findByRole('link', { name: /On your Retroid Pocket Classic/ })).toBeVisible()
+  expect(screen.getByText('Match: none')).toBeInTheDocument()
 })

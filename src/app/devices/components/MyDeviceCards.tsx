@@ -24,15 +24,15 @@ export function MyDeviceCards(props: Props) {
         </div>
       ) : (
         <Section
-          title={devices.length === 1 ? 'My device' : 'My devices'}
+          title={devices.length === 1 ? 'Your device' : 'Your devices'}
           actions={
             <Button
               variant="link"
-              aria-label="Change my devices"
+              aria-label="Edit your devices"
               onClick={() => setIsChoosing(true)}
               className="-my-2 px-0"
             >
-              Change
+              Edit
             </Button>
           }
         >

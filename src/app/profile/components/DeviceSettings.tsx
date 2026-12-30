@@ -65,7 +65,7 @@ export function DeviceSettings() {
   return (
     <div className="space-y-7">
       <HardwareList
-        title="My devices"
+        title="Your devices"
         icon={Gamepad}
         addLabel="Add device"
         searchPlaceholder="Search devices"
@@ -75,7 +75,7 @@ export function DeviceSettings() {
         onSave={(deviceIds) => settled(saveDevices.mutateAsync({ deviceIds }))}
       />
       <HardwareList
-        title="My chips"
+        title="Your chips"
         icon={Cpu}
         addLabel="Add chip"
         searchPlaceholder="Search chips"
@@ -88,12 +88,12 @@ export function DeviceSettings() {
       <Section title="Games and Reports">
         <List>
           <SwitchRow
-            label="Start with my devices as filter"
+            label="Start with your devices as filter"
             checked={preferences.defaultToUserDevices}
             onChange={(defaultToUserDevices) => change({ defaultToUserDevices })}
           />
           <SwitchRow
-            label="Start with my chips as filter"
+            label="Start with your chips as filter"
             checked={preferences.defaultToUserSocs}
             onChange={(defaultToUserSocs) => change({ defaultToUserSocs })}
           />

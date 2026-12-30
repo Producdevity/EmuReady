@@ -36,7 +36,7 @@ export function PcRows(props: Props) {
       />
       {myGraphics.length > 0 && (
         <FilterSwitch
-          label="My PC"
+          label="Your PC"
           detail={joinNames(myGraphics.map((card) => card.name))}
           checked={isMineOn}
           onChange={controls.toggleMine}

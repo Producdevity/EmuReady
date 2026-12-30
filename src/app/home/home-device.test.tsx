@@ -1,4 +1,4 @@
-import { render, screen } from '@testing-library/react'
+import { render, screen, waitFor, within } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
 import { type PropsWithChildren } from 'react'
 import { beforeEach, expect, it, vi } from 'vitest'
@@ -7,6 +7,7 @@ import storageKeys from '@/data/storageKeys'
 import { createApiWrapper } from '@/test/api'
 import { UrlProvider } from '@/test/navigation'
 import { HomeGames } from './components/HomeGames'
+import { HomeNewestReports } from './components/HomeNewestReports'
 import { HomeRatings } from './components/HomeRatings'
 import { HomeStart } from './components/HomeStart'
 import type * as Clerk from '@clerk/nextjs'
@@ -44,8 +45,22 @@ const celeste = {
   reportCount: 65,
 }
 
+const report = {
+  id: 'report',
+  createdAt: new Date(2024, 0, 11),
+  game: { title: 'Hades', imageUrl: null, system: { name: 'Nintendo Switch', id: 'switch' } },
+  device: deck,
+  emulator: { name: 'Eden', id: 'eden' },
+  performance: { id: 1, label: 'Perfect', rank: 1 },
+  author: null,
+  successRate: 1,
+  voteCount: 0,
+  _count: { comments: 0 },
+}
+
 const readGames = vi.fn<(input: unknown) => unknown>()
 let ownDevices = [odin]
+const readReports = vi.fn<(input: unknown) => unknown>()
 const readRatings = vi.fn<(input: unknown) => unknown>()
 
 const idOf = (input: unknown) => z.object({ id: z.string() }).parse(input).id
@@ -76,6 +91,17 @@ function renderHome(path = '/') {
       thisWeek: [],
     }),
     'devices.byId': (input) => [odin, deck].find(({ id }) => id === idOf(input)),
+    'devices.getByIds': () => [odin, deck],
+    'reportBrowse.options': () =>
+      [odin, deck].map((device) => ({
+        id: device.id,
+        name: `AYN ${device.modelName}`,
+        detail: null,
+        group: 'AYN',
+        ratings: [1],
+      })),
+    'reports.featured': () => [],
+    'listings.get': readReports,
     'userPreferences.get': () => ({
       devicePreferences: ownDevices.map((device) => ({ deviceId: device.id, device })),
     }),
@@ -85,6 +111,7 @@ function renderHome(path = '/') {
       <HomeStart />
       <HomeRatings />
       <HomeGames />
+      <HomeNewestReports />
     </>,
     {
       wrapper: (props: PropsWithChildren) => (
@@ -108,6 +135,7 @@ beforeEach(() => {
   readGames
     .mockReset()
     .mockReturnValue({ scope: 'device', hardwareName: 'AYN Thor', games: [celeste] })
+  readReports.mockReset().mockReturnValue({ listings: [report] })
   ownDevices = [odin]
 })
 
@@ -124,8 +152,35 @@ it('lets a new visitor choose a device and answers for all devices until then', 
   ).toBeVisible()
   expect(screen.getByRole('link', { name: /Celeste/ })).toHaveTextContent('Perfect, 65 reports')
 
+  expect(screen.getByRole('link', { name: 'View PC Reports' })).toHaveAttribute(
+    'href',
+    '/pc-listings',
+  )
+})
+
+it('adds the pressed device and shows it', async () => {
+  renderHome()
   await userEvent.click(await screen.findByRole('button', { name: /AYN Thor/ }))
-  expect(replace).toHaveBeenCalledWith(`/?deviceId=${deck.id}`, { scroll: false })
+
+  const title = await screen.findByRole('heading', { level: 1, name: 'AYN Thor' })
+  await waitFor(() => expect(within(title).getByRole('button')).toHaveFocus())
+  expect(window.localStorage.getItem(storageKeys.reportFilters.myDevices)).toBe(
+    JSON.stringify([{ id: deck.id, name: 'AYN Thor' }]),
+  )
+  expect(replace).not.toHaveBeenCalled()
+})
+
+it('lets a visitor tick several devices in one go', async () => {
+  renderHome()
+  await userEvent.click(await screen.findByRole('button', { name: 'Choose another device' }))
+
+  const dialog = await screen.findByRole('dialog', { name: 'Your devices' })
+  await userEvent.click(await within(dialog).findByRole('checkbox', { name: /Thor/ }))
+  await userEvent.click(within(dialog).getByRole('checkbox', { name: /Odin 2/ }))
+  await userEvent.click(within(dialog).getByRole('button', { name: 'Done' }))
+
+  const title = await screen.findByRole('heading', { level: 1, name: 'AYN Thor' })
+  expect(within(title).getByRole('button')).toHaveFocus()
 })
 
 it('starts with the device saved in the profile', async () => {
@@ -139,40 +194,73 @@ it('starts with the device saved in the profile', async () => {
   )
   expect(readRatings).toHaveBeenLastCalledWith({ deviceId: odin.id })
   expect(readRatings).not.toHaveBeenCalledWith({})
-
-  await userEvent.click(screen.getByRole('button', { name: 'Another device' }))
-  expect(replace).toHaveBeenCalledWith('/?deviceId=all', { scroll: false })
+  expect(await screen.findByRole('region', { name: 'New reports for your device' })).toBeVisible()
+  expect(screen.getByRole('link', { name: 'View reports for your device' })).toBeVisible()
+  expect(screen.getByRole('link', { name: 'View all PC Reports' })).toBeVisible()
 })
 
-it('remembers the device of a visitor without an account', async () => {
-  renderHome(`/?deviceId=${deck.id}`)
-
-  await userEvent.click(await screen.findByRole('button', { name: 'Save as my device' }))
-
-  expect(await screen.findByRole('heading', { level: 1, name: 'AYN Thor' })).toBeVisible()
-  expect(window.localStorage.getItem(storageKeys.reportFilters.myDevices)).toBe(
-    JSON.stringify([{ id: deck.id, name: 'AYN Thor' }]),
-  )
-})
-
-it('switches between the devices of the viewer', async () => {
+it('switches between the own devices and remembers the choice', async () => {
   user.isSignedIn = true
   ownDevices = [odin, deck]
   renderHome()
 
-  await userEvent.click(await screen.findByRole('radio', { name: 'AYN Thor' }))
-  expect(replace).toHaveBeenCalledWith(`/?deviceId=${deck.id}`, { scroll: false })
+  await userEvent.click(await screen.findByRole('button', { name: 'AYN Odin 2' }))
+  expect(await screen.findByRole('option', { name: 'AYN Odin 2', selected: true })).toBeVisible()
+  await userEvent.click(screen.getByRole('option', { name: 'AYN Thor' }))
+
+  expect(await screen.findByRole('heading', { level: 1, name: 'AYN Thor' })).toBeVisible()
+  expect(window.localStorage.getItem(storageKeys.reportFilters.chosenDevice)).toBe(
+    JSON.stringify(deck.id),
+  )
 })
 
-it('prefers the device in the address and leads back to the own one', async () => {
+it('returns to the page for visitors when the last device is removed', async () => {
+  window.localStorage.setItem(
+    storageKeys.reportFilters.myDevices,
+    JSON.stringify([{ id: deck.id, name: 'AYN Thor' }]),
+  )
+  renderHome()
+
+  await userEvent.click(await screen.findByRole('button', { name: 'AYN Thor' }))
+  await screen.findByRole('listbox', { name: 'Your device' })
+  await userEvent.tab()
+  expect(screen.getByRole('button', { name: 'Edit your devices' })).toHaveFocus()
+  await userEvent.keyboard('{Enter}')
+  const dialog = await screen.findByRole('dialog', { name: 'Your devices' })
+  await userEvent.click(await within(dialog).findByRole('checkbox', { name: /Thor/ }))
+  await userEvent.click(within(dialog).getByRole('button', { name: 'Done' }))
+
+  expect(await screen.findByRole('heading', { name: 'Choose your device' })).toBeVisible()
+  expect(screen.getByRole('button', { name: 'Choose another device' })).toHaveFocus()
+})
+
+it('shows the device in the address without adding it', async () => {
   user.isSignedIn = true
   renderHome(`/?deviceId=${deck.id}`)
 
-  expect(await screen.findByRole('heading', { level: 2, name: 'AYN Thor' })).toBeVisible()
-  expect(await screen.findByRole('button', { name: /AYN Thor/, pressed: true })).toBeVisible()
+  await userEvent.click(await screen.findByRole('button', { name: 'AYN Thor' }))
+  expect(await screen.findByRole('region', { name: 'New reports on AYN Thor' })).toBeVisible()
+  expect(screen.getByRole('link', { name: 'View reports on AYN Thor' })).toBeVisible()
+  expect(window.localStorage.getItem(storageKeys.reportFilters.chosenDevice)).toBeNull()
 
-  await userEvent.click(await screen.findByRole('button', { name: 'Back to AYN Odin 2' }))
-  expect(replace).toHaveBeenCalledWith(`/?deviceId=${odin.id}`, { scroll: false })
+  await userEvent.click(await screen.findByRole('option', { name: 'AYN Odin 2' }))
+  expect(replace).toHaveBeenCalledWith('/', { scroll: false })
+})
+
+it('shows the page for visitors when the address asks for all devices', async () => {
+  user.isSignedIn = true
+  renderHome('/?deviceId=all')
+
+  expect(await screen.findByRole('heading', { name: 'Choose your device' })).toBeVisible()
+})
+
+it('keeps the way to PC Reports when the device has no reports', async () => {
+  readReports.mockReturnValue({ listings: [] })
+  user.isSignedIn = true
+  renderHome()
+
+  expect(await screen.findByRole('region', { name: 'Newest reports' })).toBeVisible()
+  expect(screen.getByRole('link', { name: 'View all PC Reports' })).toBeVisible()
 })
 
 it('keeps the empty board when a device has no reports', async () => {

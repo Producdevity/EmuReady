@@ -32,6 +32,7 @@ const ALL_REPORTS = ReportFiltersSchema.parse({ type: 'handheld' })
 
 interface Props {
   myDevices: MyDevices
+  onCloseAutoFocus: (event: Event) => void
 }
 
 export function MyDevicesPicker(props: Props) {
@@ -117,12 +118,13 @@ export function MyDevicesPicker(props: Props) {
 
   return (
     <DialogSurface
+      onCloseAutoFocus={props.onCloseAutoFocus}
       className={cn(dialogPanelClassName, 'flex h-190 max-w-155 flex-col overflow-hidden')}
     >
       <header className="grid grid-cols-1 shrink-0 gap-3.5 px-4 pt-4 pb-3">
         <div>
           <div className="flex items-center justify-between gap-3">
-            <DialogTitle>My devices</DialogTitle>
+            <DialogTitle>Your devices</DialogTitle>
             <DialogClose aria-label="Close" className={dialogCloseClassName}>
               <X aria-hidden />
             </DialogClose>

@@ -77,7 +77,7 @@ it('links a row to the report and its author', () => {
   )
   expect(screen.getByRole('link', { name: 'Marlow' })).toHaveAttribute('href', '/users/user-1')
   expect(screen.getByText('AYN Odin 2')).toBeInTheDocument()
-  expect(screen.getByText('My device')).toBeInTheDocument()
+  expect(screen.getByText('Your device')).toBeInTheDocument()
 })
 
 it('reads the filters from the address and starts a changed filter at page one', () => {
@@ -122,8 +122,8 @@ it('shows the reports for the own device and chip', () => {
     expect.objectContaining({ isOwnHardware: true }),
     expect.anything(),
   )
-  expect(screen.getByText('No reports for my device')).toBeInTheDocument()
-  expect(screen.getByRole('button', { name: 'My device and chip' })).toHaveAttribute(
+  expect(screen.getByText('No reports for your device')).toBeInTheDocument()
+  expect(screen.getByRole('button', { name: 'Your device and chip' })).toHaveAttribute(
     'aria-pressed',
     'true',
   )
@@ -135,7 +135,7 @@ it('links to the devices of the profile when none is saved', () => {
   mocks.ownDeviceIds = []
   render(<FeedPage />)
 
-  expect(screen.getByRole('link', { name: 'Add my device' })).toHaveAttribute(
+  expect(screen.getByRole('link', { name: 'Add your device' })).toHaveAttribute(
     'href',
     '/profile?tab=devices',
   )

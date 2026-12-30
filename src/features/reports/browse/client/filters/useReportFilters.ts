@@ -92,7 +92,7 @@ export function useReportFilters(options: Options) {
     if (addsHardware && filters.type === 'handheld') replaceFilters({ ...filters, ...start })
   })
 
-  // My devices can also be changed in the header. A list that shows them then follows.
+  // A list that shows the own devices follows when they change.
   const shownDeviceIds = useRef(mine.deviceIds)
   useEffect(() => {
     const before = { ...mine, deviceIds: shownDeviceIds.current }

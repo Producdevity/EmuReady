@@ -136,12 +136,12 @@ describe('games list', () => {
       expect(lastInput().filters).toMatchObject({ deviceIds, socIds })
     })
 
-    it('saves the My device switch in the profile', async () => {
+    it('saves the Your device switch in the profile', async () => {
       const user = userEvent.setup()
       save({ defaultToUserDevices: true })
       openPage()
 
-      await user.click(await screen.findByRole('switch', { name: /My device/ }))
+      await user.click(await screen.findByRole('switch', { name: /Your device/ }))
 
       await waitFor(() =>
         expect(saveSettings).toHaveBeenCalledWith({ defaultToUserDevices: false }),

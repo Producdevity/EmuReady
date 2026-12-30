@@ -7,6 +7,7 @@ interface Props {
   id: string
   name: string
   description?: string
+  detail?: string | null
   picture?: OptionPicture
   position: number
   /** -1 while more options can be loaded. */
@@ -21,13 +22,14 @@ interface Props {
 export function PickerOption(props: Props) {
   const nameId = `${props.id}-name`
   const descriptionId = `${props.id}-description`
+  const detailId = `${props.id}-detail`
 
   return (
     <div
       id={props.id}
       role="option"
       aria-labelledby={nameId}
-      aria-describedby={props.description ? descriptionId : undefined}
+      aria-describedby={props.description ? descriptionId : props.detail ? detailId : undefined}
       aria-selected={props.isSelected}
       aria-posinset={props.position}
       aria-setsize={props.total}
@@ -68,6 +70,14 @@ export function PickerOption(props: Props) {
           </span>
         )}
       </span>
+      {props.detail && (
+        <span
+          id={detailId}
+          className="max-w-1/2 text-right text-sm leading-4.5 font-normal text-soft"
+        >
+          {props.detail}
+        </span>
+      )}
       {!props.multiple && props.isSelected && (
         <Check aria-hidden className="size-4 shrink-0" strokeWidth={2.5} />
       )}

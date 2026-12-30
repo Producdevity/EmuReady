@@ -1,5 +1,5 @@
 import { ChevronRight } from 'lucide-react'
-import { Skeleton } from '@/components/ui'
+import { Button, Skeleton } from '@/components/ui'
 import { type ActiveGroup } from '@/features/reports/browse/client/filters/active-filters'
 import { type FilterSummary } from '@/features/reports/browse/client/filters/useFilterSummary'
 import { type ReportFilterControls } from '@/features/reports/browse/client/filters/useReportFilters'
@@ -14,7 +14,8 @@ interface Props {
   summary: FilterSummary
   panels: FilterPanels
   groups: ActiveGroup[]
-  onChooseMyDevice: () => void
+  onChooseDevices: () => void
+  onEditDevices: () => void
 }
 
 export function HandheldRows(props: Props) {
@@ -41,7 +42,7 @@ export function HandheldRows(props: Props) {
       {controls.hasNoDevices && (
         <button
           type="button"
-          onClick={props.onChooseMyDevice}
+          onClick={props.onChooseDevices}
           className="flex min-h-12.5 w-full cursor-pointer items-center py-2 pl-5 text-left focus-visible:-outline-offset-3"
         >
           <span className="min-w-0 flex-1">
@@ -60,12 +61,22 @@ export function HandheldRows(props: Props) {
         </div>
       )}
       {myDevices.devices.length > 0 && (
-        <FilterSwitch
-          label={getMyDeviceLabel(myDevices.devices.length, isMineOn, hasOtherDevices)}
-          detail={getDeviceNames(myDevices.devices)}
-          checked={isMineOn}
-          onChange={controls.toggleMine}
-        />
+        <div>
+          <FilterSwitch
+            label={getOwnDeviceLabel(myDevices.devices.length, isMineOn, hasOtherDevices)}
+            detail={getDeviceNames(myDevices.devices)}
+            checked={isMineOn}
+            onChange={controls.toggleMine}
+          />
+          <Button
+            variant="link"
+            size="sm"
+            onClick={props.onEditDevices}
+            className="-mt-2 mb-1 ml-1.5"
+          >
+            Edit your devices
+          </Button>
+        </div>
       )}
       <FilterSwitch
         label="Include the same chip"
@@ -83,8 +94,8 @@ export function HandheldRows(props: Props) {
   )
 }
 
-function getMyDeviceLabel(owned: number, isOn: boolean, hasOthers: boolean) {
-  const label = owned === 1 ? 'My device' : 'My devices'
+function getOwnDeviceLabel(owned: number, isOn: boolean, hasOthers: boolean) {
+  const label = owned === 1 ? 'Your device' : 'Your devices'
   return hasOthers && !isOn ? `Only ${label.toLowerCase()}` : label
 }
 

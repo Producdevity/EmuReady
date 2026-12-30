@@ -30,7 +30,7 @@ export function HandheldSection(props: Props) {
       binding={binding}
       device={props.device}
       origin={
-        myDevices.some((mine) => mine.deviceId === props.device?.id) ? 'My device.' : undefined
+        myDevices.some((mine) => mine.deviceId === props.device?.id) ? 'Your device.' : undefined
       }
       onChange={props.onChange}
     />

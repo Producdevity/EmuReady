@@ -1,6 +1,6 @@
 import { useGameReportsBrowser } from '@/features/reports/browse/client/reports/useGameReportsBrowser'
 import { useGameFacets } from '@/features/reports/game-reports/client/useGameFacets'
-import { useMyGameDevices } from '@/features/reports/game-reports/client/useMyGameDevices'
+import { useStartsWithMine } from '@/features/reports/game-reports/client/useStartsWithMine'
 import { type useFirstPage } from '@/hooks/useFirstPage'
 import { type FirstGamePage } from '@/types/first-pages'
 
@@ -9,7 +9,7 @@ export function useGameReports(
   first?: ReturnType<typeof useFirstPage<FirstGamePage>>,
 ) {
   const { facets, defaultType } = useGameFacets(gameId, first?.page?.facets)
-  const { startsWithMine } = useMyGameDevices(facets)
+  const startsWithMine = useStartsWithMine(facets)
   const browser = useGameReportsBrowser({ gameId, defaultType, startsWithMine, first })
 
   return {

@@ -22,6 +22,11 @@ const SETTINGS_FIELDS = {
   followedGamesVisible: true,
 } satisfies Prisma.UserSettingsSelect
 
+const DEVICES_BY_NAME = [
+  { device: { brand: { name: 'asc' } } },
+  { device: { modelName: 'asc' } },
+] satisfies Prisma.UserDevicePreferenceOrderByWithRelationInput[]
+
 export class UserPreferencesRepository extends BaseRepository {
   constructor(protected override readonly prisma: PrismaClient) {
     super(prisma)
@@ -35,6 +40,7 @@ export class UserPreferencesRepository extends BaseRepository {
         select: SETTINGS_FIELDS,
       },
       devicePreferences: {
+        orderBy: DEVICES_BY_NAME,
         select: {
           id: true,
           deviceId: true,
@@ -251,6 +257,7 @@ export class UserPreferencesRepository extends BaseRepository {
 
         return tx.userDevicePreference.findMany({
           where: { userId },
+          orderBy: DEVICES_BY_NAME,
           include: UserPreferencesRepository.includes.deviceWithRelations,
         })
       })

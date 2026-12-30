@@ -52,12 +52,12 @@ export const NOTIFICATION_SWITCH_GROUPS: NotificationSwitchGroup[] = [
       },
       {
         type: NotificationType.NEW_DEVICE_LISTING,
-        label: 'Handheld Reports for my devices',
+        label: 'Handheld Reports for your devices',
         subject: 'devices',
       },
       {
         type: NotificationType.NEW_SOC_LISTING,
-        label: 'Handheld Reports for devices with my chips',
+        label: 'Handheld Reports for devices with your chips',
         subject: 'chips',
       },
     ],

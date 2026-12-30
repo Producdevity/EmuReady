@@ -2,7 +2,7 @@
 
 import Link from 'next/link'
 import { useState } from 'react'
-import { useHomeDevice } from '@/app/home/useHomeDevice'
+import { type HomeDevice, useHomeDevice } from '@/app/home/useHomeDevice'
 import { ReportDate } from '@/components/listings/ReportDate'
 import {
   Cover,
@@ -31,19 +31,26 @@ const KIND_OPTIONS = [
 ] as const
 
 export function HomeNewestReports() {
-  const [reportType, setReportType] = useState<ListingType | 'all'>('all')
-  const { device, isPending } = useHomeDevice()
-  const featured = api.reports.featured.useQuery(undefined, { enabled: reportType === 'all' })
-  const handheldQuery = api.listings.get.useQuery(
-    { limit: REPORT_COUNT, ...(device && { deviceIds: [device.id] }) },
-    { enabled: reportType === 'handheld' && !isPending },
+  const [chosenType, setChosenType] = useState<ListingType | 'all'>('all')
+  const { device: homeDevice, isOwnDevice } = useHomeDevice()
+  const deviceQuery = api.listings.get.useQuery(
+    { limit: REPORT_COUNT, deviceIds: homeDevice ? [homeDevice.id] : [] },
+    { enabled: homeDevice !== null },
   )
+  // A device without reports gets the reports of all devices.
+  const device = deviceQuery.data?.listings.length === 0 ? null : homeDevice
+  const reportType = device ? 'handheld' : chosenType
+  const featured = api.reports.featured.useQuery(undefined, { enabled: reportType === 'all' })
+  const allHandheldQuery = api.listings.get.useQuery(
+    { limit: REPORT_COUNT },
+    { enabled: reportType === 'handheld' && !device },
+  )
+  const handheldQuery = device ? deviceQuery : allHandheldQuery
   const pcQuery = api.pcListings.get.useQuery(
     { limit: REPORT_COUNT },
     { enabled: reportType === 'pc' },
   )
 
-  const chosenDevice = reportType === 'handheld' ? device : null
   const query =
     reportType === 'all' ? featured : reportType === 'handheld' ? handheldQuery : pcQuery
   const reports =
@@ -57,16 +64,18 @@ export function HomeNewestReports() {
         : pcQuery.data?.pcListings.map((report) => ({ ...report, reportType: 'pc' as const }))
   return (
     <Section
-      title={chosenDevice ? `New reports on ${chosenDevice.name}` : 'Newest reports'}
+      title={device ? `New reports ${deviceText(device, isOwnDevice)}` : 'Newest reports'}
       actions={
-        <SegmentedControl
-          label="Kind of report"
-          size="sm"
-          options={KIND_OPTIONS}
-          value={reportType}
-          onChange={setReportType}
-          className="max-sm:grid max-sm:basis-full sm:-my-1.5"
-        />
+        !device && (
+          <SegmentedControl
+            label="Kind of report"
+            size="sm"
+            options={KIND_OPTIONS}
+            value={reportType}
+            onChange={setChosenType}
+            className="max-sm:grid max-sm:basis-full sm:-my-1.5"
+          />
+        )
       }
     >
       {query.isPending ? (
@@ -115,7 +124,7 @@ export function HomeNewestReports() {
                       {', '}
                     </>
                   ) : (
-                    !chosenDevice && (
+                    !device && (
                       <>
                         <Link
                           className="hover:underline"
@@ -182,28 +191,35 @@ export function HomeNewestReports() {
       ) : (
         <EmptyState
           title={
-            chosenDevice
-              ? 'No reports for this device yet'
-              : reportType === 'all'
-                ? 'No reports yet'
-                : `No ${REPORT_KINDS[reportType].label}s yet`
+            reportType === 'all' ? 'No reports yet' : `No ${REPORT_KINDS[reportType].label}s yet`
           }
           className="py-8"
         />
       )}
       <div className="mt-3.5 flex flex-wrap gap-4">
-        {ListingType.options.map((type) => (
-          <Link
-            key={type}
-            className="font-semibold text-accent hover:underline"
-            href={
-              type === 'handheld' && chosenDevice
-                ? filteredReportsHref(type, 'device', chosenDevice.id)
-                : REPORT_KINDS[type].path
-            }
-          >{`View all ${REPORT_KINDS[type].label}s`}</Link>
-        ))}
+        {ListingType.options.map((type) => {
+          const linkedDevice = type === 'handheld' ? device : null
+          return (
+            <Link
+              key={type}
+              className="font-semibold text-accent hover:underline"
+              href={
+                linkedDevice
+                  ? filteredReportsHref(type, 'device', linkedDevice.id)
+                  : REPORT_KINDS[type].path
+              }
+            >
+              {linkedDevice
+                ? `View reports ${deviceText(linkedDevice, isOwnDevice)}`
+                : `View all ${REPORT_KINDS[type].label}s`}
+            </Link>
+          )
+        })}
       </div>
     </Section>
   )
+}
+
+function deviceText(device: HomeDevice, isOwnDevice: boolean): string {
+  return isOwnDevice ? 'for your device' : `on ${device.name}`
 }

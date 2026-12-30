@@ -12,7 +12,7 @@ export function EmulatorsSkeleton() {
       </div>
       <div className="mt-4 mb-4.5 flex flex-wrap gap-3 desk:mt-6 desk:mb-7">
         <Skeleton className="h-11.5 flex-[1_1_18rem] rounded-track desk:mr-auto desk:max-w-56" />
-        <Skeleton className="h-11.5 flex-[1_1_18rem] rounded-track desk:max-w-72" />
+        <Skeleton className="h-11.5 flex-[1_1_18rem] rounded-track desk:max-w-56" />
       </div>
       <div className="grid grid-cols-1 items-start gap-x-7 gap-y-2 desk:grid-cols-[14rem_minmax(0,1fr)] xl:grid-cols-[14.75rem_minmax(0,1fr)] xl:gap-x-10">
         <Skeleton className="h-11 rounded-control desk:h-120" />

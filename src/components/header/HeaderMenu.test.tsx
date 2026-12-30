@@ -14,15 +14,6 @@ vi.mock('@clerk/nextjs', () => ({
 }))
 vi.mock('next/navigation', () => ({ usePathname: () => '/games/some-game' }))
 vi.mock('@/lib/analytics', () => ({ trackEvent }))
-vi.mock('@/hooks/useMyDevices', () => ({
-  useMyDevices: () => ({
-    isPending: false,
-    devices: [
-      { id: 'odin', name: 'AYN Odin 2' },
-      { id: 'deck', name: 'Valve Steam Deck' },
-    ],
-  }),
-}))
 
 beforeEach(() => {
   vi.clearAllMocks()
@@ -80,12 +71,4 @@ it('closes and tracks the click when a page is chosen', () => {
     nav_location: 'main_nav',
   })
   expect(screen.queryByRole('dialog')).not.toBeInTheDocument()
-})
-
-it('names the saved devices', () => {
-  const menu = openMenu()
-
-  expect(
-    menu.getByRole('button', { name: /^My devices ?AYN Odin 2 and 1 more$/ }),
-  ).toBeInTheDocument()
 })

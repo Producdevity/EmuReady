@@ -75,7 +75,7 @@ export function EmulatorDevices(props: Props) {
             title={
               <span className="flex flex-wrap items-center gap-x-2">
                 <span>{row.name}</span>
-                {row.id === onDevice?.id && <Badge className="text-accent">My device</Badge>}
+                {row.id === onDevice?.id && <Badge className="text-accent">Your device</Badge>}
               </span>
             }
             detail={row.detail}

@@ -3,6 +3,7 @@ import { type PropsWithChildren } from 'react'
 import { beforeEach, describe, expect, it, vi } from 'vitest'
 import { ReportList } from '@/app/listings/ReportList'
 import { CACHE_DURATIONS } from '@/data/constants'
+import storageKeys from '@/data/storageKeys'
 import {
   BrowseReportsInputSchema,
   GetReportSummarySchema,
@@ -13,6 +14,7 @@ import { type GameReportFacets } from '@/features/reports/game-reports/shared/ga
 import { type ApiAnswers, createApiWrapper, createTestQueryClient } from '@/test/api'
 import { UrlProvider } from '@/test/navigation'
 import { getAnswerFilters } from './answer-filters'
+import { GameDeviceButton } from './components/GameDeviceButton'
 import { useGameReports } from './useGameReports'
 import type * as Clerk from '@clerk/nextjs'
 
@@ -120,6 +122,7 @@ function TestPage() {
   const { browser, isUntested } = useGameReports(gameId)
   return (
     <>
+      <GameDeviceButton browser={browser} />
       <GameAnswer gameId={gameId} filters={getAnswerFilters(browser)} />
       {isUntested ? 'No reports yet.' : <ReportList browser={browser} isEmbedded />}
     </>
@@ -285,6 +288,7 @@ describe('the reports of a game', () => {
 describe('GameAnswer', () => {
   beforeEach(() => {
     user.isSignedIn = false
+    window.localStorage.clear()
   })
 
   const page = {
@@ -323,17 +327,11 @@ describe('GameAnswer', () => {
     await waitFor(() => expect(window.location.search).not.toContain('deviceIds'))
   })
 
-  it('asks for the saved device with the most reports and says when it has none', async () => {
-    user.isSignedIn = true
-    const read = vi.fn((_input: unknown) =>
-      answer({
-        scope: 'chip',
-        emulator: { ...answer().emulator, scope: 'all', isBest: false },
-      }),
-    )
-    renderGameReports({
+  describe('with two saved devices', () => {
+    const saved = {
       ...page,
-      'gameReports.answer': read,
+      'devices.getByIds': () => [],
+      'users.me': () => null,
       'userPreferences.get': () => ({
         devicePreferences: [
           { device: { id: deckId, modelName: 'Steam Deck', brand: { name: 'Valve' } } },
@@ -343,15 +341,62 @@ describe('GameAnswer', () => {
         defaultToUserDevices: false,
         defaultToUserSocs: false,
       }),
+    }
+
+    beforeEach(() => {
+      user.isSignedIn = true
+      window.localStorage.setItem(storageKeys.reportFilters.chosenDevice, JSON.stringify(deckId))
     })
 
-    expect(
-      await screen.findByRole('heading', { name: 'On Snapdragon 8 Gen 2, the same chip' }),
-    ).toBeVisible()
-    expect(screen.getByText('No reports on AYN Odin 2.')).toBeVisible()
-    expect(
-      screen.getByRole('heading', { name: 'Most reported emulator on all devices' }),
-    ).toBeVisible()
-    expect(read).toHaveBeenCalledExactlyOnceWith({ gameId, type: 'handheld', deviceId: odinId })
+    it('asks for the chosen device, also when the other one has more reports', async () => {
+      const read = vi.fn((_input: unknown) =>
+        answer({
+          device: { id: deckId, name: 'Valve Steam Deck', chip: 'Snapdragon 8 Gen 2' },
+          scope: 'chip',
+          emulator: { ...answer().emulator, scope: 'all', isBest: false },
+        }),
+      )
+      renderGameReports({ ...saved, 'gameReports.answer': read })
+
+      expect(
+        await screen.findByRole('heading', { name: 'On Snapdragon 8 Gen 2, the same chip' }),
+      ).toBeVisible()
+      expect(screen.getByText('No reports on Valve Steam Deck.')).toBeVisible()
+      expect(
+        screen.getByRole('heading', { name: 'Most reported emulator on all devices' }),
+      ).toBeVisible()
+      expect(read).toHaveBeenCalledExactlyOnceWith({ gameId, type: 'handheld', deviceId: deckId })
+    })
+
+    it('changes the device without touching a list of all reports', async () => {
+      const read = vi.fn((_input: unknown) => answer())
+      renderGameReports({ ...saved, 'gameReports.answer': read })
+
+      fireEvent.click(await screen.findByRole('button', { name: 'Results from Valve Steam Deck' }))
+      fireEvent.click(await screen.findByRole('option', { name: 'AYN Odin 2' }))
+
+      await waitFor(() =>
+        expect(read).toHaveBeenLastCalledWith({ gameId, type: 'handheld', deviceId: odinId }),
+      )
+      expect(window.location.search).not.toContain('deviceIds')
+    })
+
+    it('moves the filter along when the list shows one device', async () => {
+      renderGameReports({ ...saved, 'gameReports.answer': () => answer() }, `?deviceIds=${odinId}`)
+
+      fireEvent.click(await screen.findByRole('button', { name: 'Results from AYN Odin 2' }))
+      fireEvent.click(await screen.findByRole('option', { name: 'Valve Steam Deck' }))
+
+      await waitFor(() =>
+        expect(new URLSearchParams(window.location.search).get('deviceIds')).toBe(deckId),
+      )
+    })
+  })
+
+  it('has no device button for PC Reports', async () => {
+    renderGameReports({ 'gameReports.facets': () => facets(4, 4) }, '?reports=pc')
+
+    expect(await screen.findAllByRole('tab', { name: /PC/, selected: true })).not.toHaveLength(0)
+    expect(screen.queryByRole('button', { name: 'Choose your device' })).toBeNull()
   })
 })

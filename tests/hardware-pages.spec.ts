@@ -52,7 +52,7 @@ for (const { list, title, search, request } of KINDS) {
         await page.goto(path)
         // The button knows the device of the reader, so the page has started.
         await expect(
-          page.getByRole('button', { name: /choose.*device|set as my/i }).first(),
+          page.getByRole('button', { name: /choose.*device|set as your/i }).first(),
         ).toBeEnabled()
         await page.waitForLoadState('networkidle')
       }
@@ -145,12 +145,12 @@ test('a brand is opened with the keyboard', async ({ page }) => {
 test('the chosen device stays on its page and in the list', async ({ page }) => {
   await openFirstDetail(page, '/devices')
   const name = (await page.getByRole('heading', { level: 1 }).textContent()) ?? ''
-  await page.getByRole('button', { name: 'Set as my device' }).click()
-  await expect(page.getByRole('button', { name: 'My device', pressed: true })).toBeVisible()
+  await page.getByRole('button', { name: 'Set as your device' }).click()
+  await expect(page.getByRole('button', { name: 'Your device', pressed: true })).toBeVisible()
 
   await page.goto('/devices')
   await expect(
-    page.getByRole('region', { name: 'My device' }).getByRole('link', { name }),
+    page.getByRole('region', { name: 'Your device' }).getByRole('link', { name }),
   ).toBeVisible()
 })
 
@@ -179,26 +179,31 @@ test('the emulators of a system are reached with the keyboard', async ({ page })
   await expect(page.locator(`[id="${anchor.slice(1)}"]`)).toBeInViewport()
 })
 
-test('the emulators change between the results of my device and of all devices', async ({
+test('the emulators change between the results of the own device and of all devices', async ({
   page,
 }) => {
   await openFirstDetail(page, '/devices')
-  await page.getByRole('button', { name: 'Set as my device' }).click()
-  await expect(page.getByRole('button', { name: 'My device', pressed: true })).toBeVisible()
+  const name = (await page.getByRole('heading', { level: 1 }).textContent()) ?? ''
+  await page.getByRole('button', { name: 'Set as your device' }).click()
+  await expect(page.getByRole('button', { name: 'Your device', pressed: true })).toBeVisible()
 
   await page.goto('/emulators')
-  const results = page.getByRole('radiogroup', { name: 'Results from' })
-  const [ofDevice, ofAll] = [results.getByRole('radio').first(), results.getByRole('radio').last()]
-  await expect(ofDevice).toBeChecked()
-  await ofDevice.press('ArrowRight')
-  await expect(ofAll).toBeChecked()
+  const ofDevice = page.getByRole('button', { name: `Results from ${name}` })
+  const ofAll = page.getByRole('button', { name: 'Results from All devices' })
+  const devices = page.getByRole('listbox', { name: 'Your device' })
+  await ofDevice.press('Enter')
+  await devices.press('End')
+  await devices.press('Enter')
+  await expect(ofAll).toBeFocused()
 
-  const main = page.getByRole('main')
+  const systems = page.getByRole('main').getByRole('region')
   await page.waitForLoadState('networkidle')
-  const allResults = await main.innerText()
-  await ofAll.press('ArrowLeft')
-  await expect(ofDevice).toBeChecked()
-  await expect.poll(() => main.innerText()).not.toBe(allResults)
+  const allResults = await systems.allInnerTexts()
+  await ofAll.press('Enter')
+  await devices.press('Home')
+  await devices.press('Enter')
+  await expect(ofDevice).toBeFocused()
+  await expect.poll(() => systems.allInnerTexts()).not.toEqual(allResults)
 })
 
 test('two devices are compared with the keyboard', async ({ page }) => {

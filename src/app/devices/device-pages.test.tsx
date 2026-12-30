@@ -172,10 +172,10 @@ describe('the list of devices', () => {
     ownOdin()
     renderPage(list, '/devices')
 
-    const own = await screen.findByRole('region', { name: 'My device' })
+    const own = await screen.findByRole('region', { name: 'Your device' })
     expect(await within(own).findByText('12 reports')).toBeVisible()
     expect(within(own).getByRole('link')).toHaveTextContent('Switch75%')
-    expect(within(own).getByRole('button', { name: 'Change my devices' })).toBeVisible()
+    expect(within(own).getByRole('button', { name: 'Edit your devices' })).toBeVisible()
   })
 
   it('opens a brand from the list beside the devices', async () => {
@@ -323,16 +323,16 @@ describe('the page of a device', () => {
     expect(within(systems).queryByText('Thor')).toBeNull()
   })
 
-  it('becomes one of my devices and can be removed', async () => {
+  it('becomes an own device and can be removed', async () => {
     renderPage(detail, '/devices/ayn-odin-2')
 
-    await userEvent.click(await screen.findByRole('button', { name: 'Set as my device' }))
-    const button = await screen.findByRole('button', { name: 'My device', pressed: true })
+    await userEvent.click(await screen.findByRole('button', { name: 'Set as your device' }))
+    const button = await screen.findByRole('button', { name: 'Your device', pressed: true })
     expect(window.localStorage.getItem(storageKeys.reportFilters.myDevices)).toContain(odin.id)
 
     await userEvent.click(button)
     await waitFor(() =>
-      expect(screen.getByRole('button', { name: 'Set as my device' })).toBeVisible(),
+      expect(screen.getByRole('button', { name: 'Set as your device' })).toBeVisible(),
     )
   })
 

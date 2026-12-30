@@ -9,6 +9,7 @@ import { type FirstGamePage } from '@/types/first-pages'
 import getGameImageUrl from '@/utils/images/getGameImageUrl'
 import { FollowGameButton } from './FollowGameButton'
 import { type Game, type Viewer } from './game'
+import { GameDeviceButton } from './GameDeviceButton'
 import { GameHeadingLayout } from './GameHeadingLayout'
 
 const GameMenu = dynamic(() => import('./GameMenu').then((mod) => mod.GameMenu))
@@ -51,6 +52,7 @@ export function GameHeading(props: Props) {
           </span>
         </>
       }
+      device={browser.type === 'handheld' && <GameDeviceButton browser={browser} />}
       actions={
         <>
           <AddGameReportButton gameId={game.id} type={browser.type} />

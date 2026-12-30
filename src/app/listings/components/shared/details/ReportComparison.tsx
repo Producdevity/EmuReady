@@ -20,14 +20,14 @@ export function ReportComparison(props: Props) {
       <ReportComparisonRow
         gameId={gameId}
         deviceId={deviceId}
-        place={own.match === 'device' ? 'my device' : 'this device'}
+        place={own.match === 'device' ? 'your device' : 'this device'}
         sentRatings={props.sentRatings}
       />
       {own.other && (
         <ReportComparisonRow
           gameId={gameId}
           deviceId={own.other.id}
-          place={`my ${own.other.name}`}
+          place={`your ${own.other.name}`}
           isShownWithoutReports
         />
       )}
