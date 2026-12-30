@@ -24,9 +24,10 @@ export function DeviceButton(props: Props) {
   const buttonRef = useRef<HTMLButtonElement>(null)
   const name =
     value === ALL_DEVICES.value
-      ? ALL_DEVICES.label
+      ? devices.length > 0
+        ? ALL_DEVICES.label
+        : undefined
       : (devices.find((device) => device.id === value)?.name ?? props.name)
-  const shownName = devices.length > 0 ? name : undefined
 
   return (
     <>
@@ -42,13 +43,13 @@ export function DeviceButton(props: Props) {
             ref={buttonRef}
             variant="secondary"
             icon={Gamepad2}
-            aria-label={shownName && `Results from ${shownName}`}
+            aria-label={name && `Results from ${name}`}
             className={cn('h-auto min-h-11.5 max-w-full py-2', props.className)}
           >
             <span className="min-w-0 text-left leading-tight whitespace-normal wrap-anywhere">
-              {shownName ?? 'Choose your device'}
+              {name ?? 'Choose your device'}
             </span>
-            {shownName && <ChevronDown aria-hidden className="size-4.5" />}
+            {devices.length > 0 && <ChevronDown aria-hidden className="size-4.5" />}
           </Button>
         }
       />

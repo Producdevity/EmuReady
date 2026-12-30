@@ -146,7 +146,7 @@ function renderGameReports(answers: ApiAnswers, search = '', queryClient = appQu
       },
       'reportBrowse.optionTotals': () => ({ options: {}, memorySizes: [] }),
       'reportBrowse.filterChanges': () => [],
-      'reportBrowse.selectedOptions': () => ({ options: {}, settings: [] }),
+      'reportBrowse.selected': () => ({ options: {}, settings: [] }),
       ...answers,
     },
     queryClient,
@@ -213,7 +213,7 @@ describe('the reports of a game', () => {
     renderGameReports({
       'gameReports.facets': () => facets(10, 0),
       'reportBrowse.reports': list,
-      'reportBrowse.selectedOptions': () => ({
+      'reportBrowse.selected': () => ({
         options: { socIds: [{ id: snapdragonId, name: 'Snapdragon 8 Gen 2', detail: null }] },
         settings: [],
       }),
@@ -293,7 +293,7 @@ describe('GameAnswer', () => {
 
   const page = {
     'gameReports.facets': () => facets(10, 0),
-    'reportBrowse.selectedOptions': () => ({
+    'reportBrowse.selected': () => ({
       options: {
         deviceIds: [{ id: odinId, name: 'AYN Odin 2', detail: null }],
         emulatorIds: [{ id: edenId, name: 'Eden', detail: null }],
@@ -316,6 +316,7 @@ describe('GameAnswer', () => {
       '/listings/00000000-0000-4000-d000-000000000001',
     )
     expect(read).toHaveBeenCalledWith({ gameId, type: 'handheld', deviceId: odinId })
+    expect(await screen.findByRole('button', { name: 'Results from AYN Odin 2' })).toBeVisible()
 
     fireEvent.click(screen.getByRole('button', { name: 'Show only Eden' }))
     await waitFor(() =>

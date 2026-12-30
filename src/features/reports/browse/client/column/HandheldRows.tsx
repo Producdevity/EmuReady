@@ -1,4 +1,5 @@
 import { ChevronRight } from 'lucide-react'
+import { type RefObject } from 'react'
 import { Button, Skeleton } from '@/components/ui'
 import { type ActiveGroup } from '@/features/reports/browse/client/filters/active-filters'
 import { type FilterSummary } from '@/features/reports/browse/client/filters/useFilterSummary'
@@ -16,6 +17,8 @@ interface Props {
   groups: ActiveGroup[]
   onChooseDevices: () => void
   onEditDevices: () => void
+  /** The button that opens the device window. There is only one at a time. */
+  devicesButtonRef: RefObject<HTMLButtonElement | null>
 }
 
 export function HandheldRows(props: Props) {
@@ -41,6 +44,7 @@ export function HandheldRows(props: Props) {
       />
       {controls.hasNoDevices && (
         <button
+          ref={props.devicesButtonRef}
           type="button"
           onClick={props.onChooseDevices}
           className="flex min-h-12.5 w-full cursor-pointer items-center py-2 pl-5 text-left focus-visible:-outline-offset-3"
@@ -69,6 +73,7 @@ export function HandheldRows(props: Props) {
             onChange={controls.toggleMine}
           />
           <Button
+            ref={props.devicesButtonRef}
             variant="link"
             size="sm"
             onClick={props.onEditDevices}

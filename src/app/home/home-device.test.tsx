@@ -259,6 +259,7 @@ it('keeps the way to PC Reports when the device has no reports', async () => {
   user.isSignedIn = true
   renderHome()
 
+  await screen.findByRole('heading', { level: 1, name: 'AYN Odin 2' })
   expect(await screen.findByRole('region', { name: 'Newest reports' })).toBeVisible()
   expect(screen.getByRole('link', { name: 'View all PC Reports' })).toBeVisible()
 })
