@@ -1,5 +1,6 @@
 import axios, { AxiosError, AxiosHeaders, type AxiosResponse } from 'axios'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
+import { APP_ERROR_CODES } from '@/lib/errors'
 import { IGDBPlatformCategory } from '@/types/igdb'
 import {
   buildGamesSearchQuery,
@@ -48,6 +49,17 @@ describe('buildGamesSearchQuery', () => {
     expect(query).toContain('platforms = [130]')
     expect(query).toContain(`game_type = (${DEFAULT_ALLOWED_GAME_TYPES.join(',')})`)
     expect(query.trim().endsWith('limit 20;')).toBe(true)
+  })
+
+  it('looks for games on any of several platforms', () => {
+    const query = buildGamesSearchQuery({
+      query: 'Metroid Prime',
+      platformId: [21, 5],
+      limit: 20,
+      includeAllCategories: false,
+    })
+
+    expect(query).toContain('platforms = (21,5)')
   })
 
   it('escapes double quotes in the query term', () => {
@@ -204,7 +216,10 @@ describe('IGDB responses', () => {
   it('maps a rate limit to TOO_MANY_REQUESTS', async () => {
     respondWith(igdbError(429))
 
-    await expect(searchGames('Zelda')).rejects.toMatchObject({ kind: 'TOO_MANY_REQUESTS' })
+    await expect(searchGames('Zelda')).rejects.toMatchObject({
+      kind: 'TOO_MANY_REQUESTS',
+      details: { code: APP_ERROR_CODES.IGDB_BUSY },
+    })
   })
 
   it('retries once after a rejected token, then fails', async () => {

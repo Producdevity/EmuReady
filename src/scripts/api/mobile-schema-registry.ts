@@ -1,5 +1,6 @@
 import { z } from 'zod'
 import * as driverVersionSchemas from '@/features/custom-fields/driver/shared/driver-version.schemas'
+import * as igdbGameSchemas from '@/features/games/catalog/shared/igdb-game.schemas'
 import * as titleMatchSchemas from '@/features/games/title-match/shared/title-match.schemas'
 import * as githubReleaseSchemas from '@/features/github-releases/shared/github-release.schemas'
 import * as cpuSchemas from '@/features/hardware/cpu/shared/cpu.schemas'
@@ -53,6 +54,7 @@ const schemaModules: Record<string, Record<string, unknown>> = {
   '@/features/custom-fields/driver/shared/driver-version.schemas': driverVersionSchemas,
   '@/features/github-releases/shared/github-release.schemas': githubReleaseSchemas,
   '@/features/reports/games/shared/browse-games.schemas': browseGamesSchemas,
+  '@/features/games/catalog/shared/igdb-game.schemas': igdbGameSchemas,
   '@/features/games/title-match/shared/title-match.schemas': titleMatchSchemas,
   '@/features/hardware/cpu/shared/cpu.schemas': cpuSchemas,
   '@/features/hardware/device/recognition/shared/device-recognition.schemas':

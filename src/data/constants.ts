@@ -91,7 +91,7 @@ export type PlatformKey =
   | 'nintendo_gb'
   | 'nintendo_gba'
   | 'nintendo_gbc'
-  | 'nintendo_n64'
+  | 'nintendo_64'
   | 'nintendo_nes'
   | 'nintendo_snes'
   | 'nintendo_switch'
@@ -128,7 +128,7 @@ export const PLATFORM_MAPPINGS: PlatformMappings = {
     nintendo_gb: 4,
     nintendo_gba: 5,
     nintendo_gbc: 41,
-    nintendo_n64: 3,
+    nintendo_64: 3,
     nintendo_nes: 7,
     nintendo_snes: 6,
     nintendo_switch: 4971,
@@ -162,7 +162,7 @@ export const PLATFORM_MAPPINGS: PlatformMappings = {
     nintendo_gb: 33,
     nintendo_gba: 24,
     nintendo_gbc: 22,
-    nintendo_n64: 4,
+    nintendo_64: 4,
     nintendo_nes: 18,
     nintendo_snes: 19,
     nintendo_switch: 130,
@@ -196,7 +196,7 @@ export const PLATFORM_MAPPINGS: PlatformMappings = {
     nintendo_gb: 26,
     nintendo_gba: 24,
     nintendo_gbc: 43,
-    nintendo_n64: 83,
+    nintendo_64: 83,
     nintendo_nes: 49,
     nintendo_snes: 79,
     nintendo_switch: 7,

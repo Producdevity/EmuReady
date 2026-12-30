@@ -33,6 +33,17 @@ async function openFirstDetail(page: Page, list: string) {
   return href
 }
 
+async function expectToFitEveryWidth(page: Page) {
+  for (const width of WIDTHS) {
+    await page.setViewportSize({ width, height: 900 })
+    await expect
+      .poll(() => page.evaluate(() => document.documentElement.scrollWidth), {
+        message: `${page.url()} at ${width} px`,
+      })
+      .toBeLessThanOrEqual(width)
+  }
+}
+
 for (const { list, title, search, request } of KINDS) {
   test.describe(title, () => {
     test('come with the page, before its scripts run', async ({ page }) => {
@@ -101,14 +112,7 @@ for (const { list, title, search, request } of KINDS) {
       for (const path of [list, detail]) {
         await page.goto(path)
         await expect(page.getByRole('heading', { level: 1 })).toHaveCount(1)
-        for (const width of WIDTHS) {
-          await page.setViewportSize({ width, height: 900 })
-          await expect
-            .poll(() => page.evaluate(() => document.documentElement.scrollWidth), {
-              message: `${path} at ${width} px`,
-            })
-            .toBeLessThanOrEqual(width)
-        }
+        await expectToFitEveryWidth(page)
         const main = page.getByRole('main')
         for (const role of ['button', 'link', 'radio'] as const) {
           for (const control of await main.getByRole(role).all()) {
@@ -119,6 +123,15 @@ for (const { list, title, search, request } of KINDS) {
     })
   })
 }
+
+test('an emulator with Handheld and PC Reports fits every width', async ({ page }) => {
+  await page.goto('/emulators/eden')
+  const main = page.getByRole('main')
+  await expect(main.getByRole('link', { name: 'View Handheld Reports' })).toBeVisible()
+  await expect(main.getByRole('link', { name: 'View PC Reports' })).toBeVisible()
+
+  await expectToFitEveryWidth(page)
+})
 
 test('emulators are listed by system or by name', async ({ page }) => {
   await page.goto('/emulators')

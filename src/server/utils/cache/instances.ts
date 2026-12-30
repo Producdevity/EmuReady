@@ -1,5 +1,6 @@
 import { LRUCache } from 'lru-cache'
 import { CACHE_DURATIONS } from '@/data/constants'
+import type { IgdbSearchResult } from '@/features/games/catalog/server/igdb-game.service'
 import type { GameAnswer } from '@/features/reports/game-reports/shared/game-answer.schemas'
 import type {
   BrowsedGame,
@@ -77,6 +78,12 @@ export const tgdbImageUrlsCache = new LRUCache<
 export const tgdbGameImagesCache = new LRUCache<string, Record<string, GameImageOption[]>>({
   ttl: CACHE_DURATIONS.LONG,
   max: 100,
+})
+
+/** By systems and search text. The games of one search, for every user. */
+export const igdbSearchCache = new LRUCache<string, readonly IgdbSearchResult[]>({
+  ttl: CACHE_DURATIONS.EXTRA_LONG,
+  max: 500,
 })
 
 export const steamBatchQueryCache = new LRUCache<string, BatchBySteamAppIdsResponse>({

@@ -1,6 +1,6 @@
 import axios from 'axios'
 import * as z from 'zod'
-import { AppError } from '@/lib/errors'
+import { APP_ERROR_CODES, AppError } from '@/lib/errors'
 import { logger } from '@/lib/logger'
 import {
   IGDB_ADULT_THEME_IDS,
@@ -9,6 +9,7 @@ import {
   IGDBPlatformSchema,
 } from '@/types/igdb'
 import getErrorMessage from '@/utils/getErrorMessage'
+import { ms } from '@/utils/time'
 import type {
   IGDBGame,
   IGDBPlatform,
@@ -19,6 +20,7 @@ import type {
 
 const IGDB_BASE_URL = 'https://api.igdb.com/v4'
 const IGDB_IMAGE_BASE_URL = 'https://images.igdb.com/igdb/image/upload'
+const IGDB_TIMEOUT = ms.seconds(10)
 
 export const DEFAULT_ALLOWED_GAME_TYPES = [
   IGDBGameCategory.MAIN_GAME,
@@ -56,7 +58,7 @@ const GAME_FIELDS = [
 
 interface BuildGamesSearchQueryOptions {
   query: string
-  platformId?: number | null
+  platformId?: number | readonly number[] | null
   limit: number
   includeAllCategories: boolean
 }
@@ -71,8 +73,10 @@ export function buildGamesSearchQuery(options: BuildGamesSearchQueryOptions): st
 
   const whereConditions: string[] = []
 
-  if (options.platformId) {
+  if (typeof options.platformId === 'number') {
     whereConditions.push(`platforms = [${options.platformId}]`)
+  } else if (options.platformId) {
+    whereConditions.push(`platforms = (${options.platformId.join(',')})`)
   }
 
   if (!options.includeAllCategories) {
@@ -127,6 +131,7 @@ async function getAccessToken(): Promise<string> {
         client_secret: getClientSecret(),
         grant_type: 'client_credentials',
       },
+      timeout: IGDB_TIMEOUT,
     })
     data = response.data
   } catch (error) {
@@ -160,6 +165,7 @@ async function postToIgdb(
         Authorization: `Bearer ${token}`,
         'Content-Type': 'text/plain',
       },
+      timeout: IGDB_TIMEOUT,
     })
 
     return response.data
@@ -179,7 +185,11 @@ async function postToIgdb(
         payload: error.response?.data,
       })
 
-      if (status === 429) return AppError.tooManyRequests('IGDB rate limit reached.')
+      if (status === 429) {
+        return AppError.tooManyRequests('IGDB rate limit reached.', {
+          code: APP_ERROR_CODES.IGDB_BUSY,
+        })
+      }
 
       return AppError.internalError(
         `IGDB API error on ${endpoint}: ${status ?? 'no response'} ${error.response?.statusText ?? ''}`.trim(),
@@ -276,7 +286,7 @@ export function extractGameImages(game: IGDBGame): {
 
 export async function searchGames(
   query: string,
-  platformId?: number | null,
+  platformId?: number | readonly number[] | null,
   limit = 20,
   includeAllCategories = false,
 ): Promise<IGDBSearchResponse> {
