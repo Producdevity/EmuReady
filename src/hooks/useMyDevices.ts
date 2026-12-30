@@ -114,7 +114,7 @@ export function useMyDevices() {
         ? preferences.socPreferences.map((preference) => preference.socId)
         : NO_IDS,
     isSaving: saveMutation.isPending,
-    save: async (next: MyDevice[], nextChosenId = chosenDevice?.id ?? null) => {
+    save: async (next: MyDevice[], nextChosenId = chosenDevice?.id ?? chosenId) => {
       // While the list of the account is not loaded, `next` only holds what was just added.
       const isListUnknown = isSignedIn === true && !preferences
       const before = isListUnknown ? await loadAccountDevices() : saved
