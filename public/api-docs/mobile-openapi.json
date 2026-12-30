@@ -21676,29 +21676,32 @@
                         "data": {
                           "json": {
                             "game": {
-                              "id": "example",
-                              "title": "example",
-                              "normalizedTitle": null,
-                              "systemId": "example",
+                              "id": "00000000-0000-4000-8000-000000000001",
+                              "title": "Metroid Prime: Hunters",
+                              "normalizedTitle": "metroid prime: hunters",
+                              "systemId": "00000000-0000-4000-8000-000000000002",
                               "imageUrl": null,
                               "boxartUrl": null,
                               "bannerUrl": null,
                               "tgdbGameId": null,
+                              "metadata": {
+                                "igdbId": 1234
+                              },
                               "isErotic": false,
                               "ageRating": null,
                               "status": "PENDING",
                               "createdAt": "2026-01-31T12:00:00.000Z",
                               "system": {
-                                "id": "example",
-                                "name": "example",
-                                "key": null
+                                "id": "00000000-0000-4000-8000-000000000002",
+                                "name": "Nintendo DS",
+                                "key": "nintendo_ds"
                               },
                               "_count": {
-                                "listings": 1,
-                                "pcListings": 1
+                                "listings": 0,
+                                "pcListings": 0
                               }
                             },
-                            "created": false
+                            "created": true
                           }
                         }
                       }

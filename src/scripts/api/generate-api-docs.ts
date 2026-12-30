@@ -3,6 +3,7 @@
 import { mkdirSync, readdirSync, readFileSync, writeFileSync } from 'fs'
 import { join } from 'path'
 import * as z from 'zod'
+import { AddedIgdbGameSchema } from '@/features/games/catalog/shared/igdb-game.schemas'
 import { GitHubReleaseResultSchema } from '@/features/github-releases/shared/github-release.schemas'
 import {
   HandheldFilterCountsSchema,
@@ -80,6 +81,31 @@ function getResponseExampleOverride(outputSchemaName: string | undefined): unkno
         counts: { 1: 2, 2: 1, 3: 0, 4: 0, 5: 0, 6: 0, 7: 0, 8: 0 },
       },
     ])
+  if (outputSchemaName === 'AddedIgdbGameSchema')
+    return AddedIgdbGameSchema.parse({
+      created: true,
+      game: {
+        id: SAMPLE_UUID,
+        title: 'Metroid Prime: Hunters',
+        normalizedTitle: 'metroid prime: hunters',
+        systemId: '00000000-0000-4000-8000-000000000002',
+        imageUrl: null,
+        boxartUrl: null,
+        bannerUrl: null,
+        tgdbGameId: null,
+        metadata: { igdbId: 1234 },
+        isErotic: false,
+        ageRating: null,
+        status: ApprovalStatus.PENDING,
+        createdAt: new Date('2026-01-31T12:00:00.000Z'),
+        system: {
+          id: '00000000-0000-4000-8000-000000000002',
+          name: 'Nintendo DS',
+          key: 'nintendo_ds',
+        },
+        _count: { listings: 0, pcListings: 0 },
+      },
+    })
   const ratings = [3, 1, 0, 0, 0, 0, 0, 0]
   const byId = { [SAMPLE_UUID]: ratings }
   if (outputSchemaName === 'HandheldFilterCountsSchema')

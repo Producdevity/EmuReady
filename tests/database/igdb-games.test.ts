@@ -228,6 +228,18 @@ describe('searchIgdb', () => {
     expect(games[0].existing?.id).toBe(known.id)
   })
 
+  it('gives a year for a release at the start of 1970, and none without a date', async () => {
+    const { caller } = await signIn()
+    respondWith([
+      { ...igdbGame('First second'), first_release_date: 0 },
+      { ...igdbGame('No date'), first_release_date: undefined },
+    ])
+
+    const { games } = await caller.searchIgdb({ query: 'Years', systemId: ds.id })
+
+    expect(games.map(({ year }) => year)).toEqual([1970, null])
+  })
+
   it('prefers a game that can be used over a rejected one', async () => {
     const { caller } = await signIn()
     const game = igdbGame('Submitted twice')

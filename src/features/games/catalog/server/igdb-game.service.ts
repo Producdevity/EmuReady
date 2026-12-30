@@ -18,6 +18,7 @@ import { ApprovalStatus, type PrismaClient } from '@orm/client'
 import { type FoundIgdbGame, GameCatalogRepository } from './game-catalog.repository'
 import { createGameCatalogService, type GameCatalogService } from './game-catalog.service'
 import { gameTitleKey } from './game-title-key'
+import { bestMatch, type WantedGame } from './igdb-game-match'
 
 const SEARCH_RESULTS = 20
 
@@ -30,12 +31,6 @@ export interface IgdbSearchResult extends Pick<
 > {
   isErotic: boolean
   platformIds: readonly number[]
-}
-
-interface WantedGame {
-  igdbId: number
-  title?: string
-  systemId: string
 }
 
 export class IgdbGameService {
@@ -165,23 +160,18 @@ export class IgdbGameService {
       titleKeys: [...new Set(keys.filter(Boolean))],
     })
 
-    return wanted.map(({ igdbId, title, systemId }, index) => {
+    return wanted.map((game, index) => {
+      const { igdbId, title, systemId } = game
       const matches = found.filter(
-        (game) =>
-          game.systemId === systemId &&
-          (game.igdbId === igdbId ||
-            game.title === title ||
-            (game.igdbId === null && keys[index] !== '' && game.titleKey === keys[index])),
+        (row) =>
+          row.systemId === systemId &&
+          (row.igdbId === igdbId ||
+            row.title === title ||
+            (row.igdbId === null && keys[index] !== '' && row.titleKey === keys[index])),
       )
-      return matches.sort((a, b) => rank(a, igdbId) - rank(b, igdbId))[0] ?? null
+      return bestMatch(matches, game)
     })
   }
-}
-
-/** A game that can be used comes before a rejected one, then the same IGDB game before a same title. */
-function rank(game: FoundIgdbGame, igdbId: number): number {
-  const isRejected = game.status === ApprovalStatus.REJECTED
-  return Number(isRejected) * 2 + Number(game.igdbId !== igdbId)
 }
 
 async function searchIgdb(
@@ -206,9 +196,10 @@ function toSearchResult(game: IGDBGame): IgdbSearchResult {
   return {
     igdbId: game.id,
     title: game.name,
-    year: game.first_release_date
-      ? new Date(ms.seconds(game.first_release_date)).getUTCFullYear()
-      : null,
+    year:
+      game.first_release_date === undefined
+        ? null
+        : new Date(ms.seconds(game.first_release_date)).getUTCFullYear(),
     coverUrl: igdb.extractGameImages(game).imageUrl,
     isErotic: igdb.isAdultContent(game),
     platformIds: game.platforms?.map((platform) => platform.id) ?? [],
