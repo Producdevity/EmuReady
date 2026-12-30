@@ -46,12 +46,16 @@ export function HandheldRows(props: Props) {
         <button
           ref={props.devicesButtonRef}
           type="button"
-          onClick={props.onChooseDevices}
+          onClick={myDevices.loadError ? props.onEditDevices : props.onChooseDevices}
           className="flex min-h-12.5 w-full cursor-pointer items-center py-2 pl-5 text-left focus-visible:-outline-offset-3"
         >
           <span className="min-w-0 flex-1">
-            <span className="block text-[0.9375rem] leading-5 font-medium">Choose your device</span>
-            <span className="block text-sm leading-5 text-soft">Used on every page</span>
+            <span className="block text-[0.9375rem] leading-5 font-medium">
+              {myDevices.loadError ? 'Your devices' : 'Choose your device'}
+            </span>
+            <span className="block text-sm leading-5 text-soft">
+              {myDevices.loadError ? 'Could not be loaded' : 'Used on every page'}
+            </span>
           </span>
           <span className="-my-2 grid size-11.5 shrink-0 place-items-center text-soft">
             <ChevronRight aria-hidden className="size-4.5" />
