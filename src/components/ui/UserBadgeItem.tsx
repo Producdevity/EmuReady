@@ -28,7 +28,7 @@ export function UserBadgeItem(props: Props) {
     >
       <div
         className={cn(
-          'rounded-full flex items-center justify-center text-white font-bold',
+          'rounded-full flex items-center justify-center text-on-fill font-bold',
           config.circle,
         )}
         style={{ backgroundColor: getBadgeColor(props.color) }}

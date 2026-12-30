@@ -39,7 +39,7 @@ export function VerifyPlayPurchaseDialog(props: Props) {
       title="Verify Google Play purchase"
     >
       <form onSubmit={submit}>
-        <label htmlFor={fieldId} className="font-semibold">
+        <label htmlFor={fieldId} className="font-medium">
           Order number
         </label>
         <Input

@@ -7,7 +7,9 @@ import {
   EmptyState,
   Badge,
   Button,
-  LoadingSpinner,
+  List,
+  ListSkeleton,
+  LoadError,
   LocalizedDate,
   Pagination,
 } from '@/components/ui'
@@ -15,7 +17,6 @@ import { USER_FLAG_REASONS } from '@/features/users/flag/client/flag-reasons'
 import { type UserFlagQuery } from '@/features/users/flag/shared/user-flag.schemas'
 import { api } from '@/lib/api'
 import { type RouterOutput } from '@/types/trpc'
-import getErrorMessage from '@/utils/getErrorMessage'
 import { ReportStatus } from '@orm'
 import { UserFlagReviewDialog } from './UserFlagReviewDialog'
 
@@ -37,14 +38,23 @@ const statuses = {
 export function AdminUserFlags(props: Props) {
   const flags = api.userFlags.get.useQuery(props.query)
   const [selected, setSelected] = useState<Flag | null>(null)
-  if (flags.isPending) return <LoadingSpinner />
-  if (flags.isError) return <p role="alert">{getErrorMessage(flags.error)}</p>
+  if (flags.isPending) return <ListSkeleton rows={5} />
+  if (flags.isError) {
+    return (
+      <LoadError
+        title="The user flags could not be loaded"
+        error={flags.error}
+        onRetry={() => flags.refetch()}
+        isRetrying={flags.isRefetching}
+      />
+    )
+  }
   const { pagination } = flags.data
 
   return (
     <>
-      <Card>
-        {flags.data.flags.length === 0 && (
+      {flags.data.flags.length === 0 ? (
+        <Card>
           <EmptyState title="No user flags.">
             {pagination.page > 1 && (
               <Button variant="secondary" onClick={() => props.onPageChange(1)}>
@@ -52,8 +62,9 @@ export function AdminUserFlags(props: Props) {
               </Button>
             )}
           </EmptyState>
-        )}
-        <ul className="divide-y divide-line">
+        </Card>
+      ) : (
+        <List>
           {flags.data.flags.map((flag) => {
             const open =
               flag.status === ReportStatus.PENDING || flag.status === ReportStatus.UNDER_REVIEW
@@ -101,8 +112,8 @@ export function AdminUserFlags(props: Props) {
               </li>
             )
           })}
-        </ul>
-      </Card>
+        </List>
+      )}
       {pagination.pages > 1 && (
         <Pagination
           page={pagination.page}

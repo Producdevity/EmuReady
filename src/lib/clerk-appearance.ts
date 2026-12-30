@@ -21,4 +21,27 @@ export const clerkAppearance: ComponentProps<typeof ClerkProvider>['appearance']
     borderRadius: '0.875rem',
     fontFamily: 'inherit',
   },
+  elements: {
+    formButtonPrimary: {
+      height: '2.875rem',
+      border: 0,
+      borderRadius: 'var(--button-corner)',
+      background: 'var(--main-face)',
+      fontSize: '1rem',
+      fontWeight: 600,
+      '&&&': { boxShadow: 'var(--main-rim), var(--button-around)' },
+      '&:focus-visible': { outline: '3px solid var(--ink)', outlineOffset: '3px' },
+      '&::before, &::after': { display: 'none' },
+    },
+    formFieldInput: {
+      height: '3rem',
+      maxHeight: 'none',
+      borderRadius: 'var(--input-corner)',
+      paddingInline: '1rem',
+      fontSize: '1rem',
+      '&:not(:focus)': {
+        boxShadow: 'inset 3px 3px 7px var(--sunken-shade), inset -3px -3px 6px var(--sunken-light)',
+      },
+    },
+  },
 }

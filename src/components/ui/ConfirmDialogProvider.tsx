@@ -92,7 +92,7 @@ export function ConfirmDialogProvider(props: PropsWithChildren) {
             )}
           </AlertDialogHeader>
           {options.details && options.details.length > 0 && (
-            <dl className="grid gap-2 rounded-lg bg-well p-4 text-sm">
+            <dl className="grid gap-2 rounded-field bg-well p-4 text-sm shadow-sunken">
               {options.details.map((detail, index) => (
                 <div
                   key={`${detail.label}-${index}`}

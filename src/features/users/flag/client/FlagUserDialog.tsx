@@ -1,7 +1,7 @@
 'use client'
 
-import { type SubmitEvent, useId, useState } from 'react'
-import { Button, Modal, Select, TextArea } from '@/components/ui'
+import { type SubmitEvent, useState } from 'react'
+import { Button, FormField, Modal, Select, TextArea } from '@/components/ui'
 import {
   CreateUserFlagSchema,
   FLAG_TEXT_LIMIT,
@@ -19,7 +19,6 @@ interface Props {
 }
 
 export function FlagUserDialog(props: Props) {
-  const id = useId()
   const [reason, setReason] = useState<UserFlagReason>(UserFlagReason.SPAM)
   const [description, setDescription] = useState('')
   const [error, setError] = useState('')
@@ -27,7 +26,7 @@ export function FlagUserDialog(props: Props) {
   const flag = api.userFlags.create.useMutation({
     onSuccess: () => utils.userFlags.invalidate(),
   })
-  const required = reason === UserFlagReason.OTHER
+  const isRequired = reason === UserFlagReason.OTHER
 
   async function submit(event: SubmitEvent) {
     event.preventDefault()
@@ -59,28 +58,28 @@ export function FlagUserDialog(props: Props) {
       }}
     >
       <form className="space-y-4" onSubmit={submit}>
-        <p className="text-sm">Why are you flagging {props.userName || 'this user'}?</p>
+        <p>Why are you flagging {props.userName || 'this user'}?</p>
         <Select label="Reason" options={USER_FLAG_OPTIONS} value={reason} onChange={setReason} />
-        <div>
-          <label htmlFor={id} className="mb-1 block text-sm font-medium">
-            {required ? 'Additional details (required)' : 'Additional details'}
-          </label>
-          <TextArea
-            id={id}
-            value={description}
-            onChange={(event) => setDescription(event.target.value)}
-            rows={4}
-            maxLength={FLAG_TEXT_LIMIT}
-            required={required}
-            aria-describedby={`${id}-count`}
-            placeholder="What should moderators know?"
-          />
-          <p id={`${id}-count`} className="mt-1 text-xs text-gray-500 dark:text-gray-400">
-            {description.length}/{FLAG_TEXT_LIMIT} characters
-          </p>
-        </div>
+        <FormField
+          label="Additional details"
+          note={isRequired ? 'required' : undefined}
+          hint={`${description.length}/${FLAG_TEXT_LIMIT} characters`}
+          isRequired={isRequired}
+        >
+          {(control) => (
+            <TextArea
+              {...control}
+              value={description}
+              onChange={(event) => setDescription(event.target.value)}
+              rows={4}
+              maxLength={FLAG_TEXT_LIMIT}
+              required={isRequired}
+              placeholder="What should moderators know?"
+            />
+          )}
+        </FormField>
         {error && (
-          <p role="alert" className="text-sm text-red-600 dark:text-red-400">
+          <p role="alert" className="text-sm text-danger">
             {error}
           </p>
         )}
