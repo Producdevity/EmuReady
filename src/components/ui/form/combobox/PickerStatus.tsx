@@ -33,7 +33,7 @@ function getMessage(props: Props): ReactNode {
   if (results.requiredSearchLength) {
     return <p>{`Type at least ${results.requiredSearchLength} characters to search`}</p>
   }
-  if (results.isLoading) return <p>Loading...</p>
+  if (results.isLoading) return <p className="sr-only">Loading...</p>
   if (!props.isEmpty || results.hasError) return null
   return props.emptyMessage ?? <p>No results found.</p>
 }

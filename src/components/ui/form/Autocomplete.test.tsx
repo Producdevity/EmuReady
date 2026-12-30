@@ -12,6 +12,7 @@ import userEvent from '@testing-library/user-event'
 import { type ComponentProps, StrictMode, useState } from 'react'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import { Dialog, DialogContent, DialogTitle } from '@/components/ui/Dialog'
+import { CACHE_DURATIONS } from '@/data/constants'
 import { mockListEnd } from '@/test/list-end'
 import { Autocomplete } from './Autocomplete'
 import {
@@ -47,7 +48,9 @@ function Harness(props: Partial<AutocompleteProps>) {
 }
 
 function mount(props: Partial<AutocompleteProps> = {}) {
-  const queryClient = new QueryClient({ defaultOptions: { queries: { retry: false } } })
+  const queryClient = new QueryClient({
+    defaultOptions: { queries: { retry: false, staleTime: CACHE_DURATIONS.SHORT } },
+  })
   const onChange = vi.fn()
   render(
     <QueryClientProvider client={queryClient}>
@@ -442,7 +445,7 @@ describe('Autocomplete with a server list', () => {
     }
   }
 
-  it('loads nothing until it is opened', async () => {
+  it('loads nothing until the field is used', async () => {
     const { load, user } = mountRemote(async () => pages.all)
     await act(() => vi.advanceTimersByTimeAsync(1000))
     expect(load).not.toHaveBeenCalled()
@@ -461,25 +464,49 @@ describe('Autocomplete with a server list', () => {
       await act(() => vi.advanceTimersByTimeAsync(100))
     }
     expect(load).not.toHaveBeenCalled()
-    await waitFor(() => expect(getOptionNames()).toEqual(['Cherry']))
-    expect(load).toHaveBeenCalledExactlyOnceWith({ search: 'che', limit: 50, offset: 0 })
+    await waitFor(() =>
+      expect(load).toHaveBeenCalledExactlyOnceWith({ search: 'che', limit: 50, offset: 0 }),
+    )
+    expect(getOptionNames()).toEqual(['Cherry'])
   })
 
-  it('does not pick from the previous results while a search is running', async () => {
+  it('narrows the loaded options at once and picks from them while a search is running', async () => {
     const { requests, loadPage } = deferredPages()
     const { onChange, user } = mountRemote(loadPage)
     const search = await openWithMouse(user)
     await act(async () => requests[''].resolve(pages.all))
 
-    fireEvent.change(search, { target: { value: 'cherry' } })
-    await user.keyboard('{Enter}')
-    await act(() => vi.advanceTimersByTimeAsync(300))
+    fireEvent.change(search, { target: { value: 'kiwi' } })
+    expect(getOptionNames()).toEqual([])
     await user.keyboard('{Enter}')
     expect(onChange).not.toHaveBeenCalled()
 
-    await act(async () => requests.cherry.resolve(pages.cherry))
+    fireEvent.change(search, { target: { value: 'cherry' } })
+    expect(getOptionNames()).toEqual(['Cherry'])
+    expect(requests.cherry).toBeUndefined()
     await user.keyboard('{Enter}')
     expect(onChange).toHaveBeenCalledExactlyOnceWith('3', fruits[2])
+  })
+
+  it('shows an earlier search again without waiting', async () => {
+    const { user } = mountRemote(async (input) => (input.search ? pages.cherry : pages.all))
+    const search = await openWithMouse(user)
+    await screen.findByRole('option', { name: 'Apple' })
+    fireEvent.change(search, { target: { value: 'cherry' } })
+    await act(() => vi.advanceTimersByTimeAsync(300))
+    fireEvent.change(search, { target: { value: '' } })
+    expect(getOptionNames()).toHaveLength(fruits.length)
+    expect(screen.getByRole('listbox')).toHaveAttribute('aria-busy', 'false')
+  })
+
+  it('loads the first page once when the pointer reaches the field', async () => {
+    const { load, user } = mountRemote(async () => pages.all)
+    await user.hover(getField())
+    expect(load).toHaveBeenCalledOnce()
+    await settle()
+    await openWithMouse(user)
+    expect(getOptionNames()).toHaveLength(fruits.length)
+    expect(load).toHaveBeenCalledOnce()
   })
 
   it.each(['resolves', 'fails'] as const)(

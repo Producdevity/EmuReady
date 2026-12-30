@@ -70,9 +70,10 @@ The mobile app (`Producdevity/EmuReadyAppClosed`, usually checked out next to th
   sheet only show them. A new list uses `BrowseLayout`.
 - Report a filter change once, through `filterAnalytics`, with the names of the chosen values.
 - Large lists never load at once. Give `Autocomplete` or `MultiSelect` a `RemoteOptions` hook, such
-  as `useDeviceOptions`. The picker loads the first page when it opens or the search changes, and
-  the next one near the end of the list. Pass the current choice through `selectedOption` or
-  `selectedOptions`, so it stays visible when it is not on a loaded page.
+  as `useDeviceOptions`. The picker loads the first page when the pointer or the focus reaches the
+  field, searches the server when the text changes, and loads the next page near the end of the
+  list. Pass the current choice through `selectedOption` or `selectedOptions`, so it stays visible
+  when it is not on a loaded page.
 
 ## Analytics and monitoring
 

@@ -36,7 +36,10 @@ export function PickerOption(props: Props) {
       onMouseMove={props.isActive ? undefined : props.onHover}
       onClick={props.onPick}
       className={cn(
-        'flex min-h-10 cursor-pointer items-center gap-3 rounded-lg px-3 py-2 text-[0.9375rem] font-medium select-none [contain-intrinsic-size:auto_2.5rem] [content-visibility:auto] max-sm:min-h-12 max-sm:text-base pointer-coarse:min-h-12 pointer-coarse:text-base',
+        'flex min-h-10 cursor-pointer items-center gap-3 rounded-lg px-3 py-2 text-[0.9375rem] leading-5 font-medium select-none [content-visibility:auto] max-sm:min-h-12 max-sm:text-base max-sm:leading-5 pointer-coarse:min-h-12 pointer-coarse:text-base pointer-coarse:leading-5',
+        props.description
+          ? '[contain-intrinsic-size:auto_2.375rem]'
+          : '[contain-intrinsic-size:auto_1.5rem]',
         props.isActive && 'bg-accent-soft',
         props.isSelected && 'text-accent',
       )}
@@ -55,23 +58,18 @@ export function PickerOption(props: Props) {
         </span>
       )}
       {props.picture && <PickerPicture name={props.name} picture={props.picture} />}
-      <span id={nameId} className="min-w-0 flex-1 break-words">
-        {props.name}
-      </span>
-      {props.description && (
-        <span
-          id={descriptionId}
-          className="max-w-1/2 text-right text-sm font-normal break-words text-soft"
-        >
-          {props.description}
+      <span className="min-w-0 flex-1 break-words">
+        <span id={nameId} className="block">
+          {props.name}
         </span>
-      )}
-      {!props.multiple && (
-        <Check
-          aria-hidden
-          className={cn('size-4 shrink-0', !props.isSelected && 'invisible')}
-          strokeWidth={2.5}
-        />
+        {props.description && (
+          <span id={descriptionId} className="block text-sm leading-4.5 font-normal text-soft">
+            {props.description}
+          </span>
+        )}
+      </span>
+      {!props.multiple && props.isSelected && (
+        <Check aria-hidden className="size-4 shrink-0" strokeWidth={2.5} />
       )}
     </div>
   )
