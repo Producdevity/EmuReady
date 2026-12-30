@@ -101,7 +101,7 @@ it('accepts a typed driver while the list is still loading', async () => {
   const user = mount()
   await user.click(getField())
   expect(screen.getByRole('option', { name: 'Default System Driver' })).toBeInTheDocument()
-  await user.keyboard('Custom GPU driver{Enter}')
+  await user.keyboard('Custom GPU driver{ArrowDown}{Enter}')
   await expectSubmitted(user, 'Custom GPU driver')
 })
 

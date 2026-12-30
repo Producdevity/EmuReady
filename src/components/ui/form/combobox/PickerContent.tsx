@@ -42,7 +42,8 @@ export function PickerContent<TOption extends SelectOption>(
   // Found by key, because rows move when the name of a selected option loads late.
   const chosenIndex =
     active?.search === props.search ? rows.findIndex((row) => row.key === active.key) : -1
-  const defaultIndex = text && rows.length > 0 ? 0 : -1
+  const isTextTooEarly = results.isLoading && rows[0]?.kind === 'text'
+  const defaultIndex = text && rows.length > 0 && !isTextTooEarly ? 0 : -1
   const activeIndex = chosenIndex >= 0 ? chosenIndex : defaultIndex
   const getRowId = (index: number) => `${listId}-${index}`
   const activeRowId = activeIndex >= 0 ? getRowId(activeIndex) : undefined

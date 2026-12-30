@@ -1,5 +1,6 @@
 import { render, screen, waitFor } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
+import { TRPCClientError } from '@trpc/client'
 import { expect, it, vi } from 'vitest'
 import { createApiWrapper } from '@/test/api'
 import { pickChoice } from '@/test/choices'
@@ -64,4 +65,27 @@ it('does not offer to reopen closed flags', async () => {
   mount(true, ReportStatus.RESOLVED)
   expect(await screen.findByText('Resolved')).toBeVisible()
   expect(screen.queryByRole('button', { name: 'Review flag' })).not.toBeInTheDocument()
+})
+
+it('tells screen readers that the flags are loading', async () => {
+  mount(false)
+  expect(screen.getByText('Loading user flags')).toHaveRole('status')
+  expect(await screen.findByRole('link', { name: 'Ada' })).toBeVisible()
+  expect(screen.queryByText('Loading user flags')).not.toBeInTheDocument()
+})
+
+it('shows why the server refused', async () => {
+  const message = 'You need the following permissions: view_user_bans'
+  const refusal = { error: { code: -32003, message, data: { code: 'FORBIDDEN' } } }
+  render(
+    <AdminUserFlags query={{ page: 1, limit: 20 }} canManage={false} onPageChange={vi.fn()} />,
+    {
+      wrapper: createApiWrapper({
+        'userFlags.get': () => {
+          throw TRPCClientError.from(refusal)
+        },
+      }),
+    },
+  )
+  expect(await screen.findByRole('alert')).toHaveTextContent(message)
 })

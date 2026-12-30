@@ -34,13 +34,16 @@ export const clerkAppearance: ComponentProps<typeof ClerkProvider>['appearance']
       '&::before, &::after': { display: 'none' },
     },
     formFieldInput: {
-      height: '3rem',
-      maxHeight: 'none',
-      borderRadius: 'var(--input-corner)',
-      paddingInline: '1rem',
-      fontSize: '1rem',
-      '&:not(:focus)': {
-        boxShadow: 'inset 3px 3px 7px var(--sunken-shade), inset -3px -3px 6px var(--sunken-light)',
+      '&:not([type="checkbox"], [type="radio"])': {
+        height: '3rem',
+        maxHeight: 'none',
+        borderRadius: 'var(--input-corner)',
+        paddingInline: '1rem',
+        fontSize: '1rem',
+        '&:not(:focus)': {
+          boxShadow:
+            'inset 3px 3px 7px var(--sunken-shade), inset -3px -3px 6px var(--sunken-light)',
+        },
       },
     },
   },

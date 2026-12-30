@@ -39,7 +39,7 @@ export function HomeEmulators() {
         <div className={gridClassName}>
           {Array.from({ length: 8 }, (_, index) => (
             <div key={index} className="@container">
-              <Skeleton className="mb-13 h-23.5 rounded-list @min-[19rem]:mb-7 @xs:h-19" />
+              <Skeleton className="mb-13 h-23.5 rounded-list @min-[19rem]:mb-7 @max-[19rem]:pointer-coarse:mb-22 @min-[21rem]:h-19" />
             </div>
           ))}
         </div>

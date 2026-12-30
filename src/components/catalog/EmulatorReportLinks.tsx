@@ -11,13 +11,16 @@ interface Props {
 function EmulatorReportLinks(props: Props) {
   return (
     <div className="@container">
-      <ul className="mt-2 flex flex-col gap-x-4 gap-y-1 px-1 text-sm font-semibold @min-[19rem]:flex-row">
+      <ul className="mt-2 flex flex-col gap-x-4 gap-y-1 px-1 text-sm font-semibold @min-[19rem]:flex-row @max-[19rem]:pointer-coarse:mt-0 @max-[19rem]:pointer-coarse:gap-y-0">
         {ListingType.options.map((kind) => {
           const { listings, pcListings } = props.emulator._count
           const count = kind === 'pc' ? pcListings : listings
           const { label } = REPORT_KINDS[kind]
           return (
-            <li key={kind}>
+            <li
+              key={kind}
+              className="@max-[19rem]:pointer-coarse:flex @max-[19rem]:pointer-coarse:min-h-11 @max-[19rem]:pointer-coarse:items-center"
+            >
               {count > 0 ? (
                 <Link
                   href={filteredReportsHref(kind, 'emulator', props.emulator.id)}

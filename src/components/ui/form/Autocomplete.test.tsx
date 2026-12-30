@@ -621,6 +621,33 @@ describe('Autocomplete with a server list', () => {
     expect(onChange).toHaveBeenCalledExactlyOnceWith('none', { id: 'none', name: 'None' })
   })
 
+  it('does not use the typed text with Enter while a search is running', async () => {
+    const { requests, loadPage } = deferredPages()
+    const { onChange, user } = mountRemote(loadPage, {}, { allowText: true })
+    const search = await openWithMouse(user)
+    await act(async () => requests[''].resolve(pages.all))
+    fireEvent.change(search, { target: { value: 'cherr' } })
+    expect(getOptionNames()).toEqual(['Cherry', 'Use "cherr"'])
+    fireEvent.change(search, { target: { value: 'kiwi' } })
+    expect(getOptionNames()).toEqual(['Use "kiwi"'])
+    await user.keyboard('{Enter}')
+    expect(onChange).not.toHaveBeenCalled()
+    await user.keyboard('{ArrowDown}{Enter}')
+    expect(onChange).toHaveBeenCalledExactlyOnceWith('kiwi', null)
+  })
+
+  it('uses the typed text with Enter once the search found nothing', async () => {
+    const { requests, loadPage } = deferredPages()
+    const { onChange, user } = mountRemote(loadPage, {}, { allowText: true })
+    const search = await openWithMouse(user)
+    await act(async () => requests[''].resolve(pages.all))
+    fireEvent.change(search, { target: { value: 'kiwi' } })
+    await waitFor(() => expect(requests).toHaveProperty('kiwi'))
+    await act(async () => requests.kiwi.resolve({ options: [], hasMore: false }))
+    await user.keyboard('{Enter}')
+    expect(onChange).toHaveBeenCalledExactlyOnceWith('kiwi', null)
+  })
+
   it('shows a notice from the server under the list', async () => {
     const { user } = mountRemote(async () => ({ ...pages.all, notice: 'Some fruit is missing.' }))
     await openWithMouse(user)
