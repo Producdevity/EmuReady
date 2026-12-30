@@ -69,9 +69,9 @@ export function PickerSurface(props: Props) {
             left: EDGE_SPACE,
           }}
           onOpenAutoFocus={handleOpenAutoFocus}
-          // Its height is the room a side needs to be used. The list itself can be higher.
+          // Its height is the room a side needs: the search and four rows. The list itself can be higher.
           className={cn(
-            'flex max-h-[min(18rem,30dvh)] max-w-[calc(100vw-1rem)] flex-col outline-hidden data-[side=top]:justify-end',
+            'flex max-h-72 max-w-[calc(100vw-1rem)] flex-col outline-hidden data-[side=top]:justify-end',
             popoverMotionClassName,
             props.isShort
               ? 'w-max min-w-(--radix-popover-trigger-width)'
