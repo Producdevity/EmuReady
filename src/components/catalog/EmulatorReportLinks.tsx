@@ -19,7 +19,7 @@ function EmulatorReportLinks(props: Props) {
           return (
             <li
               key={kind}
-              className="@max-[19rem]:pointer-coarse:flex @max-[19rem]:pointer-coarse:min-h-11 @max-[19rem]:pointer-coarse:items-center"
+              className="@max-[19rem]:pointer-coarse:flex @max-[19rem]:pointer-coarse:min-h-[44px] @max-[19rem]:pointer-coarse:items-center"
             >
               {count > 0 ? (
                 <Link

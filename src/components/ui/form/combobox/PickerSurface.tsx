@@ -1,7 +1,7 @@
 'use client'
 
 import * as PopoverPrimitive from '@radix-ui/react-popover'
-import { type ReactElement, type ReactNode } from 'react'
+import { type ReactElement, type ReactNode, useEffect, useRef, useState } from 'react'
 import { BottomSheet } from '@/components/ui/BottomSheet'
 import { Dialog, DialogTrigger, useIsInsideDialog } from '@/components/ui/Dialog'
 import { FullScreenDialog } from '@/components/ui/FullScreenDialog'
@@ -31,6 +31,16 @@ export function PickerSurface(props: Props) {
   const isPhone = useMediaQuery(PHONE_QUERY)
   const isTouch = useMediaQuery(TOUCH_QUERY)
   const isInsideDialog = useIsInsideDialog()
+  const [opening, setOpening] = useState({ isOpen: props.open, count: 0 })
+  const isOpenRef = useRef(props.open)
+
+  if (opening.isOpen !== props.open) {
+    setOpening({ isOpen: props.open, count: opening.count + (props.open ? 1 : 0) })
+  }
+
+  useEffect(() => {
+    isOpenRef.current = props.open
+  }, [props.open])
 
   function handleOpenAutoFocus(event: Event) {
     if (props.isShort) focusList(event)
@@ -59,6 +69,7 @@ export function PickerSurface(props: Props) {
       <PopoverPrimitive.Trigger asChild>{props.trigger}</PopoverPrimitive.Trigger>
       <PopoverPrimitive.Portal>
         <PopoverPrimitive.Content
+          key={opening.count}
           aria-label={props.title}
           align="start"
           sideOffset={8}
@@ -69,6 +80,10 @@ export function PickerSurface(props: Props) {
             left: EDGE_SPACE,
           }}
           onOpenAutoFocus={handleOpenAutoFocus}
+          onCloseAutoFocus={(event) => {
+            // Opened again while it was closing: the new list has the focus.
+            if (isOpenRef.current) event.preventDefault()
+          }}
           // Its height is the room a side needs: the search and four rows. The list itself can be higher.
           className={cn(
             'flex max-h-72 max-w-[calc(100vw-1rem)] flex-col outline-hidden data-[side=top]:justify-end',
