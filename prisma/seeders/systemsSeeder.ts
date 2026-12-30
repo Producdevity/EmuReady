@@ -40,7 +40,7 @@ const systems: SystemData[] = [
   {
     name: 'Nintendo 64',
     key: 'nintendo_64',
-    tgdbPlatformId: PLATFORM_MAPPINGS.tgdb.nintendo_n64 ?? undefined,
+    tgdbPlatformId: PLATFORM_MAPPINGS.tgdb.nintendo_64 ?? undefined,
   },
   {
     name: 'Nintendo DS',

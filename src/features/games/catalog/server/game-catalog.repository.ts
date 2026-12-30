@@ -1,5 +1,6 @@
 import { type z } from 'zod'
 import { type GetPendingGamesSchema, type UpdateGameSchema } from '@/schemas/game'
+import { mobileGameSelect } from '@/server/persistence/mobile-game.prisma'
 import {
   PrismaWriteRepository,
   type PrismaRepositoryClient,
@@ -7,15 +8,16 @@ import {
 import { NOT_DELETED } from '@/server/persistence/soft-delete.prisma'
 import { type ResolvedPagination } from '@/server/utils/pagination'
 import { normalizeString } from '@/utils/text'
-import { ApprovalStatus, type Prisma } from '@orm/client'
+import { ApprovalStatus, Prisma } from '@orm/client'
+import { findGamesForIgdb } from '@orm/sql'
 import { translateGameWriteError, type GameWriteContext } from './persistence/game-catalog.errors'
 import {
   GAME_CONFLICT_SELECT,
-  GAME_CREATED_SELECT,
   GAME_DELETE_GUARD_SELECT,
   GAME_FOR_UPDATE_SELECT,
   GAME_ID_SELECT,
   GAME_NAME_LOOKUP_SELECT,
+  GAME_STATUS_SELECT,
   GAME_TGDB_LOOKUP_SELECT,
   GAME_UPDATE_SELECT,
   gamesByTgdbIdsWhere,
@@ -23,6 +25,7 @@ import {
   PENDING_GAME_SELECT,
   pendingGamesOrderBy,
   pendingGamesWhere,
+  SYSTEM_KEY_SELECT,
   SYSTEM_NAME_SELECT,
   type GameNameLookupViewer,
   type GameTitleIdentity,
@@ -38,6 +41,14 @@ export type PendingGamesQuery = Pick<
 > & {
   pagination: ResolvedPagination
 }
+
+export interface IgdbGamesQuery {
+  systemIds: string[]
+  igdbIds: number[]
+  titleKeys: string[]
+}
+
+export type FoundIgdbGame = Awaited<ReturnType<GameCatalogRepository['findForIgdb']>>[number]
 
 export class GameCatalogRepository extends PrismaWriteRepository<GameWriteContext> {
   constructor(prisma: PrismaRepositoryClient) {
@@ -59,6 +70,30 @@ export class GameCatalogRepository extends PrismaWriteRepository<GameWriteContex
     return this.prisma.game.findMany({
       where: gamesByTitleAndSystemWhere(games, viewer),
       select: GAME_NAME_LOOKUP_SELECT,
+    })
+  }
+
+  listSystems(systemId: string | undefined) {
+    return this.prisma.system.findMany({
+      where: { id: systemId },
+      select: SYSTEM_KEY_SELECT,
+      orderBy: { name: Prisma.SortOrder.asc },
+    })
+  }
+
+  findForIgdb(query: IgdbGamesQuery) {
+    return this.prisma.$queryRawTyped(findGamesForIgdb({ ...query }))
+  }
+
+  findForMobile(id: string) {
+    return this.prisma.game.findUnique({ where: { id }, select: mobileGameSelect() })
+  }
+
+  listSubmittedBy(userId: string) {
+    return this.prisma.game.findMany({
+      where: { submittedBy: userId },
+      select: GAME_STATUS_SELECT,
+      orderBy: { id: Prisma.SortOrder.asc },
     })
   }
 
@@ -89,7 +124,7 @@ export class GameCatalogRepository extends PrismaWriteRepository<GameWriteContex
     data: Prisma.GameUncheckedCreateInput,
     context: { title: string; systemName: string },
   ) {
-    return this.executeWrite(() => this.prisma.game.create({ data, select: GAME_CREATED_SELECT }), {
+    return this.executeWrite(() => this.prisma.game.create({ data, select: GAME_STATUS_SELECT }), {
       action: 'create',
       ...context,
     })
@@ -115,7 +150,9 @@ export class GameCatalogRepository extends PrismaWriteRepository<GameWriteContex
 
   async submissionCounts(userId: string) {
     const [gamesCount, listingsCount, pcListingsCount] = await Promise.all([
-      this.prisma.game.count({ where: { submittedBy: userId } }),
+      this.prisma.game.count({
+        where: { submittedBy: userId, status: { not: ApprovalStatus.REJECTED } },
+      }),
       this.prisma.listing.count({ where: { authorId: userId, ...NOT_DELETED } }),
       this.prisma.pcListing.count({ where: { authorId: userId, ...NOT_DELETED } }),
     ])

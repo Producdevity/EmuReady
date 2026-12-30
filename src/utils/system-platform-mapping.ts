@@ -67,7 +67,7 @@ export function systemNameToPlatformKey(systemName: string): PlatformKey | null 
     return 'nintendo_gamecube'
   }
   if (normalized.includes('nintendo 64') || normalized === 'n64') {
-    return 'nintendo_n64'
+    return 'nintendo_64'
   }
   if (
     normalized.includes('super nintendo') ||

@@ -33,7 +33,7 @@ export const GAME_DELETE_GUARD_SELECT = {
   _count: { select: { listings: true, pcListings: true } },
 } satisfies Prisma.GameSelect
 
-export const GAME_CREATED_SELECT = { id: true, status: true } satisfies Prisma.GameSelect
+export const GAME_STATUS_SELECT = { id: true, status: true } satisfies Prisma.GameSelect
 
 export const GAME_TGDB_LOOKUP_SELECT = {
   id: true,
@@ -65,6 +65,11 @@ export const PENDING_GAME_SELECT = {
 } satisfies Prisma.GameSelect
 
 export const SYSTEM_NAME_SELECT = { id: true, name: true } satisfies Prisma.SystemSelect
+
+export const SYSTEM_KEY_SELECT = {
+  ...SYSTEM_NAME_SELECT,
+  key: true,
+} satisfies Prisma.SystemSelect
 
 export type GameTitleIdentity = Pick<Game, 'title' | 'systemId'>
 

@@ -61,6 +61,12 @@ describe('requested mobile and fantasy-console platforms', () => {
     },
   )
 
+  it('knows the Nintendo 64 by its key and its name', () => {
+    expect(getIGDBPlatformId({ key: 'nintendo_64', name: 'Nintendo 64' })).toBe(4)
+    expect(getPlatformId('tgdb', 'nintendo_64')).toBe(3)
+    expect(systemNameToPlatformKey('Nintendo 64')).toBe('nintendo_64')
+  })
+
   it('retains desktop Windows provider mappings', () => {
     expect(getIGDBPlatformId('Microsoft Windows')).toBe(6)
   })

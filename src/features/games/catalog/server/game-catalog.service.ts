@@ -11,7 +11,7 @@ import {
   type UpdateGameSchema,
 } from '@/schemas/game'
 import { createGameMetadata, getTgdbGameId } from '@/schemas/gameMetadata'
-import { requireUserActor, type Actor } from '@/server/auth/actor'
+import { requireUserActor, type Actor, type UserActor } from '@/server/auth/actor'
 import {
   invalidateGame,
   invalidateListPages,
@@ -27,9 +27,21 @@ import { SpamCheckService } from '@/server/utils/spam-check'
 import { submissionBalance } from '@/server/utils/submission-balance'
 import { roleIncludesRole } from '@/utils/permission-system'
 import { normalizeString } from '@/utils/text'
-import { ApprovalStatus, Role, type PrismaClient } from '@orm/client'
+import { ApprovalStatus, type Prisma, Role, type PrismaClient } from '@orm/client'
 import { GameCatalogRepository, type GameUpdate } from './game-catalog.repository'
 import { type GameNameLookupViewer } from './persistence/game-catalog.prisma'
+
+type NewGame = Pick<
+  Prisma.GameUncheckedCreateInput,
+  | 'title'
+  | 'systemId'
+  | 'imageUrl'
+  | 'boxartUrl'
+  | 'bannerUrl'
+  | 'tgdbGameId'
+  | 'isErotic'
+  | 'metadata'
+>
 
 type ExistingGame = NonNullable<Awaited<ReturnType<GameCatalogRepository['findForUpdate']>>>
 
@@ -96,17 +108,7 @@ export class GameCatalogService {
     const system = await this.repository.findSystem(gameInput.systemId)
     if (!system) return ResourceError.system.notFound()
 
-    const isAuthorOrHigher = roleIncludesRole(user.role, Role.AUTHOR)
-    if (!isAuthorOrHigher) {
-      const balance = submissionBalance(await this.repository.submissionCounts(user.userId))
-      if (!balance.canSubmitGame) {
-        return ResourceError.game.submissionLimitExceeded(
-          balance.gamesCount,
-          balance.totalListingsCount,
-          balance.buffer,
-        )
-      }
-    }
+    await this.assertCanSubmit(user)
 
     const existing = await this.repository.findIdByTitleAndSystem(
       gameInput.title,
@@ -132,33 +134,60 @@ export class GameCatalogService {
       ...(input.igdbGameId && { igdbId: input.igdbGameId }),
     })
 
+    const created = await this.submit(
+      user,
+      { ...gameInput, metadata: Object.keys(metadata).length > 0 ? metadata : undefined },
+      system.name,
+    )
+
+    return { id: created.id }
+  }
+
+  async submissionBalance(user: UserActor) {
+    const balance = submissionBalance(await this.repository.submissionCounts(user.userId))
+    return roleIncludesRole(user.role, Role.AUTHOR)
+      ? { ...balance, canSubmitGame: true, reportsNeeded: 0 }
+      : balance
+  }
+
+  async assertCanSubmit(user: UserActor) {
+    const balance = await this.submissionBalance(user)
+    if (balance.canSubmitGame) return
+    return ResourceError.game.submissionLimitExceeded(
+      balance.gamesCount,
+      balance.totalListingsCount,
+      balance.buffer,
+    )
+  }
+
+  async submit(user: UserActor, game: NewGame, systemName: string) {
+    const isApproved = roleIncludesRole(user.role, Role.AUTHOR)
     const created = await this.repository.createSubmitted(
       {
-        ...gameInput,
-        normalizedTitle: normalizeString(gameInput.title),
-        metadata: Object.keys(metadata).length > 0 ? metadata : undefined,
-        status: isAuthorOrHigher ? ApprovalStatus.APPROVED : ApprovalStatus.PENDING,
+        ...game,
+        normalizedTitle: normalizeString(game.title),
+        status: isApproved ? ApprovalStatus.APPROVED : ApprovalStatus.PENDING,
         submittedBy: user.userId,
         submittedAt: new Date(),
-        ...(isAuthorOrHigher && { approvedBy: user.userId, approvedAt: new Date() }),
+        ...(isApproved && { approvedBy: user.userId, approvedAt: new Date() }),
       },
-      { title: gameInput.title, systemName: system.name },
+      { title: game.title, systemName },
     )
 
     gameStatsCache.delete(GAME_STATS_CACHE_KEY)
 
-    if (created.status === ApprovalStatus.APPROVED) {
+    if (isApproved) {
       Promise.all([
         invalidateListPages(),
         invalidateSitemap(),
         revalidateByTag('games'),
-        revalidateByTag(`system-${gameInput.systemId}`),
+        revalidateByTag(`system-${game.systemId}`),
       ]).catch((error) => {
         logger.error('[GameCatalog] Cache invalidation failed:', error)
       })
     }
 
-    return { id: created.id }
+    return created
   }
 
   async update(actor: Actor, input: z.output<typeof UpdateGameSchema>) {

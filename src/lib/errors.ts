@@ -24,7 +24,9 @@ export const ERROR_CODES = {
 
 export const APP_ERROR_CODES = {
   GAME_ALREADY_EXISTS: 'GAME_ALREADY_EXISTS',
+  GAME_REJECTED: 'GAME_REJECTED',
   GAME_SUBMISSION_LIMIT_EXCEEDED: 'GAME_SUBMISSION_LIMIT_EXCEEDED',
+  IGDB_BUSY: 'IGDB_BUSY',
   HUMAN_VERIFICATION_FAILED: HUMAN_VERIFICATION_ERROR_CODES.FAILED,
   HUMAN_VERIFICATION_REQUIRED: HUMAN_VERIFICATION_ERROR_CODES.REQUIRED,
   HUMAN_VERIFICATION_UNAVAILABLE: HUMAN_VERIFICATION_ERROR_CODES.UNAVAILABLE,
@@ -186,10 +188,11 @@ export class AppError {
     throw new DomainError({ kind: ERROR_CODES.BAD_REQUEST, message })
   }
 
-  static tooManyRequests(message?: string): never {
+  static tooManyRequests(message?: string, details?: Record<string, unknown>): never {
     throw new DomainError({
       kind: ERROR_CODES.TOO_MANY_REQUESTS,
       message: message ?? ERROR_MESSAGES.TOO_MANY_REQUESTS,
+      details,
     })
   }
 
@@ -334,6 +337,11 @@ export class ResourceError {
         existingGameId,
         existingGameTitle: title,
         systemName,
+      }),
+    rejected: (gameId: string) =>
+      AppError.conflict('This game was not approved', {
+        code: APP_ERROR_CODES.GAME_REJECTED,
+        gameId,
       }),
     alreadyProcessed: () => AppError.badRequest('Game has already been processed'),
     canOnlyEditOwn: () => AppError.forbidden('You can only edit your own games'),

@@ -1,4 +1,13 @@
 import { PAGINATION } from '@/data/constants'
+import { createIgdbGameService } from '@/features/games/catalog/server/igdb-game.service'
+import {
+  AddedGamesSchema,
+  AddedIgdbGameSchema,
+  AddIgdbGameSchema,
+  GameSubmissionBalanceSchema,
+  IgdbGameRowsSchema,
+  SearchIgdbGamesSchema,
+} from '@/features/games/catalog/shared/igdb-game.schemas'
 import { createTitleMatchService } from '@/features/games/title-match/server/title-match.service'
 import {
   MatchTitlesSchema,
@@ -46,7 +55,12 @@ import {
   BatchBySteamAppIdsSchema,
   BatchBySteamAppIdsResponseSchema,
 } from '@/schemas/mobile'
-import { createMobileTRPCRouter, mobilePublicProcedure } from '@/server/api/mobileContext'
+import {
+  createMobileTRPCRouter,
+  mobileProtectedProcedure,
+  mobilePublicProcedure,
+} from '@/server/api/mobileContext'
+import { createActorFromSession } from '@/server/auth/actor'
 import { canSeeAdultGames } from '@/server/policies/game-visibility.policy'
 import { GamesRepository } from '@/server/repositories/games.repository'
 import { lookupGamesBySteamAppIds } from '@/server/services/steam-batch-lookup.service'
@@ -171,6 +185,44 @@ export const mobileGamesRouter = createMobileTRPCRouter({
         input.entries,
         ctx.session?.user?.showNsfw === true,
       ),
+    ),
+
+  /**
+   * Games on IGDB with this title, and which of them EmuReady already has
+   */
+  searchIgdb: mobileProtectedProcedure
+    .input(SearchIgdbGamesSchema)
+    .output(IgdbGameRowsSchema)
+    .query(({ ctx, input }) =>
+      createIgdbGameService(ctx.prisma).search(createActorFromSession(ctx.session), input),
+    ),
+
+  /**
+   * Add a game from IGDB. A game that EmuReady already has is returned as it is
+   */
+  addFromIgdb: mobileProtectedProcedure
+    .input(AddIgdbGameSchema)
+    .output(AddedIgdbGameSchema)
+    .mutation(({ ctx, input }) =>
+      createIgdbGameService(ctx.prisma).add(createActorFromSession(ctx.session), input),
+    ),
+
+  /**
+   * Whether the signed-in user can add a game, and how many reports they need before that
+   */
+  submissionBalance: mobileProtectedProcedure
+    .output(GameSubmissionBalanceSchema)
+    .query(({ ctx }) =>
+      createIgdbGameService(ctx.prisma).submissionBalance(createActorFromSession(ctx.session)),
+    ),
+
+  /**
+   * The games the signed-in user added, with their approval status
+   */
+  addedByMe: mobileProtectedProcedure
+    .output(AddedGamesSchema)
+    .query(({ ctx }) =>
+      createIgdbGameService(ctx.prisma).addedByMe(createActorFromSession(ctx.session)),
     ),
 
   /**
