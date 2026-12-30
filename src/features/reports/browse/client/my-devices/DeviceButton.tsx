@@ -47,7 +47,7 @@ export function DeviceButton(props: Props) {
             className={cn('h-auto min-h-11.5 max-w-full py-2', props.className)}
           >
             <span className="min-w-0 text-left leading-tight whitespace-normal wrap-anywhere">
-              {name ?? 'Choose your device'}
+              {name ?? (myDevices.loadError ? 'Your devices' : 'Choose your device')}
             </span>
             {devices.length > 0 && <ChevronDown aria-hidden className="size-4.5" />}
           </Button>

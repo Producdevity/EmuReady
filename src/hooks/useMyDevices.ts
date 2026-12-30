@@ -78,7 +78,7 @@ export function useMyDevices() {
     try {
       return toDevices(await utils.userPreferences.get.ensureData())
     } catch (error) {
-      toast.error(getErrorMessage(error))
+      toast.error(getErrorMessage(error, 'Your devices could not be loaded'))
       throw error
     }
   }
@@ -99,6 +99,8 @@ export function useMyDevices() {
   return {
     isSignedIn: isSignedIn === true,
     isPending,
+    loadError: preferencesQuery.isLoadingError ? preferencesQuery.error : null,
+    reload: () => void preferencesQuery.refetch(),
     /** What the server sent for everyone stays until an account turns out to have devices. */
     keepsServerRows: !isPending || (browser.isHydrated && browser.devices.length === 0),
     devices,

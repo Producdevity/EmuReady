@@ -1,6 +1,7 @@
 import { useState } from 'react'
 import { Button, Section } from '@/components/ui'
 import { MyDevicesDialog } from '@/features/reports/browse/client/my-devices/MyDevicesDialog'
+import { MyDevicesError } from '@/features/reports/browse/client/my-devices/MyDevicesError'
 import { type MyDevices } from '@/hooks/useMyDevices'
 import { MyDeviceCard } from './MyDeviceCard'
 
@@ -11,6 +12,8 @@ interface Props {
 export function MyDeviceCards(props: Props) {
   const { devices } = props.myDevices
   const [isChoosing, setIsChoosing] = useState(false)
+
+  if (props.myDevices.loadError) return <MyDevicesError myDevices={props.myDevices} />
 
   return (
     <>

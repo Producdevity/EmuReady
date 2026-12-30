@@ -1,4 +1,4 @@
-import { render, screen, waitFor, within } from '@testing-library/react'
+import { act, render, screen, waitFor, within } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
 import { type PropsWithChildren } from 'react'
 import { beforeEach, expect, it, vi } from 'vitest'
@@ -60,6 +60,8 @@ const report = {
 
 const readGames = vi.fn<(input: unknown) => unknown>()
 let ownDevices = [odin]
+const readPreferences = vi.fn<() => Promise<void> | void>()
+const saveDevices = vi.fn<(input: unknown) => unknown>()
 const readReports = vi.fn<(input: unknown) => unknown>()
 const readRatings = vi.fn<(input: unknown) => unknown>()
 
@@ -102,9 +104,11 @@ function renderHome(path = '/') {
       })),
     'reports.featured': () => [],
     'listings.get': readReports,
-    'userPreferences.get': () => ({
-      devicePreferences: ownDevices.map((device) => ({ deviceId: device.id, device })),
-    }),
+    'userPreferences.get': async () => {
+      await readPreferences()
+      return { devicePreferences: ownDevices.map((device) => ({ deviceId: device.id, device })) }
+    },
+    'userPreferences.bulkUpdateDevices': saveDevices,
   })
   return render(
     <>
@@ -137,6 +141,8 @@ beforeEach(() => {
     .mockReturnValue({ scope: 'device', hardwareName: 'AYN Thor', games: [celeste] })
   readReports.mockReset().mockReturnValue({ listings: [report] })
   ownDevices = [odin]
+  readPreferences.mockReset()
+  saveDevices.mockReset().mockReturnValue([])
 })
 
 it('lets a new visitor choose a device and answers for all devices until then', async () => {
@@ -270,4 +276,63 @@ it('keeps the empty board when a device has no reports', async () => {
 
   expect(await screen.findByText('No reports for this device yet.')).toBeVisible()
   expect(screen.getByRole('figure')).toBeVisible()
+})
+
+it('offers to load the devices of the account again and saves nothing until then', async () => {
+  const pointer = userEvent.setup()
+  user.isSignedIn = true
+  readPreferences.mockRejectedValueOnce(new Error('Offline'))
+  renderHome()
+
+  expect(await screen.findByText('Your devices could not be loaded')).toBeVisible()
+  expect(screen.queryByRole('button', { name: /Thor/ })).toBeNull()
+  expect(screen.getByRole('link', { name: 'View PC Reports' })).toBeVisible()
+
+  await pointer.click(screen.getByRole('button', { name: 'Try again' }))
+  expect(await screen.findByRole('heading', { level: 1, name: 'AYN Odin 2' })).toBeVisible()
+  expect(saveDevices).not.toHaveBeenCalled()
+})
+
+it('saves nothing when a device is pressed and the ones of the account cannot be loaded', async () => {
+  const pointer = userEvent.setup()
+  const loading = Promise.withResolvers<void>()
+  user.isSignedIn = true
+  readPreferences.mockReturnValue(loading.promise)
+  renderHome('/?deviceId=all')
+
+  await pointer.click(await screen.findByRole('button', { name: /Thor/ }))
+  await act(async () => loading.reject(new Error('Offline')))
+
+  expect(saveDevices).not.toHaveBeenCalled()
+  expect(await screen.findByText('Your devices could not be loaded')).toBeVisible()
+})
+
+it('keeps the devices of the account when the window was opened before they were loaded', async () => {
+  const pointer = userEvent.setup()
+  const loading = Promise.withResolvers<void>()
+  user.isSignedIn = true
+  readPreferences.mockReturnValue(loading.promise)
+  renderHome('/?deviceId=all')
+
+  await pointer.click(await screen.findByRole('button', { name: 'Choose another device' }))
+  const dialog = await screen.findByRole('dialog', { name: 'Your devices' })
+  await act(async () => loading.resolve())
+
+  await pointer.click(await within(dialog).findByRole('checkbox', { name: /Thor/ }))
+  await waitFor(() => expect(saveDevices).toHaveBeenCalledWith({ deviceIds: [odin.id, deck.id] }))
+})
+
+it('offers to load the devices again in the device window', async () => {
+  const pointer = userEvent.setup()
+  user.isSignedIn = true
+  readPreferences.mockRejectedValueOnce(new Error('Offline'))
+  renderHome(`/?deviceId=${deck.id}`)
+
+  const title = await screen.findByRole('heading', { level: 1, name: 'AYN Thor' })
+  await pointer.click(within(title).getByRole('button'))
+  const dialog = await screen.findByRole('dialog', { name: 'Your devices' })
+  expect(await within(dialog).findByText('Your devices could not be loaded')).toBeVisible()
+
+  await pointer.click(within(dialog).getByRole('button', { name: 'Try again' }))
+  expect(await within(dialog).findByRole('checkbox', { name: /Odin 2/ })).toBeChecked()
 })
