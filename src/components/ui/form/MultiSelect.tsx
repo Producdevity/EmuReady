@@ -9,6 +9,7 @@ import { PickerPanel } from './combobox/PickerPanel'
 import { PickerSurface } from './combobox/PickerSurface'
 import { type OptionSource, type SelectOption } from './combobox/types'
 import { usePickerState } from './combobox/usePickerState'
+import { usePreloadOptions } from './combobox/usePreloadOptions'
 
 interface Props<TOption extends SelectOption> extends Omit<PickerFieldProps, 'aria-label'> {
   label: string
@@ -26,6 +27,7 @@ export function MultiSelect<TOption extends SelectOption>(props: Props<TOption>)
   const doneRef = useRef<HTMLButtonElement>(null)
   // A server list only names the current choices, and a page only has the latest search.
   const [usedOptions, setUsedOptions] = useState<SelectOption[]>([])
+  const preloadProps = usePreloadOptions(props.options)
   const picker = usePickerState({ onClose: props.onBlur })
 
   const knownOptions = new Map(
@@ -72,6 +74,7 @@ export function MultiSelect<TOption extends SelectOption>(props: Props<TOption>)
           open={picker.isOpen}
           onOpenChange={picker.onOpenChange}
           title={props.label}
+          isFullHeight={!Array.isArray(props.options)}
           searchFirst={picker.isOpenedByKeyboard || needsSearch(props.options)}
           trigger={
             <PickerTrigger
@@ -84,6 +87,7 @@ export function MultiSelect<TOption extends SelectOption>(props: Props<TOption>)
               disabled={props.disabled}
               onBlur={picker.isOpen ? undefined : props.onBlur}
               {...picker.triggerProps}
+              {...preloadProps}
               aria-required={props['aria-required']}
               aria-invalid={props['aria-invalid']}
               aria-describedby={props['aria-describedby']}

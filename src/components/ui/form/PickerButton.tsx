@@ -7,6 +7,7 @@ import { PickerPanel } from './combobox/PickerPanel'
 import { PickerSurface } from './combobox/PickerSurface'
 import { type OptionSource, type SelectOption } from './combobox/types'
 import { usePickerState } from './combobox/usePickerState'
+import { usePreloadOptions } from './combobox/usePreloadOptions'
 
 interface Props {
   label: string
@@ -18,6 +19,7 @@ interface Props {
 }
 
 export function PickerButton(props: Props) {
+  const preloadProps = usePreloadOptions(props.options)
   const picker = usePickerState({})
 
   function handlePick(option: SelectOption) {
@@ -30,9 +32,10 @@ export function PickerButton(props: Props) {
       open={picker.isOpen}
       onOpenChange={picker.onOpenChange}
       title={props.label}
+      isFullHeight={!Array.isArray(props.options)}
       searchFirst={needsSearch(props.options)}
       trigger={
-        <Button variant="secondary" size="sm" icon={props.icon}>
+        <Button variant="secondary" size="sm" icon={props.icon} {...preloadProps}>
           {props.label}
         </Button>
       }

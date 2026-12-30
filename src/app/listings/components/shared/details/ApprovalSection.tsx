@@ -24,7 +24,9 @@ export function ApprovalSection(props: Props) {
         )}
         {processedAt && <LocalizedDate date={processedAt} format="timeAgo" />}
       </div>
-      {processedNotes && <p className="rounded-xl bg-well px-4 py-3">{processedNotes}</p>}
+      {processedNotes && (
+        <p className="rounded-field bg-well px-4 py-3 shadow-sunken">{processedNotes}</p>
+      )}
       {status === ApprovalStatus.PENDING && <p className="text-soft">Not yet reviewed</p>}
     </div>
   )

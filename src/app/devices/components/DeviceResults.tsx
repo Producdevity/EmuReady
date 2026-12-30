@@ -38,7 +38,10 @@ export function DeviceResults(props: Props) {
               formatCountLabel('report', list.reportCount),
             ].join(', ')}
       </p>
-      <ul ref={listRef} className="grid grid-cols-1 gap-3 sm:grid-cols-2 desk:gap-4 xl:grid-cols-3">
+      <ul
+        ref={listRef}
+        className="grid auto-rows-fr grid-cols-1 gap-3 sm:grid-cols-2 desk:gap-4 xl:grid-cols-3"
+      >
         {list.devices.map((device) => (
           <li key={device.id} data-item={device.id}>
             <DeviceCard

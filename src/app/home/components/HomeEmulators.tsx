@@ -8,7 +8,8 @@ import { trackEvent } from '@/lib/analytics'
 import { api } from '@/lib/api'
 import { emulatorHref } from '@/utils/catalog-address'
 
-const gridClassName = 'grid grid-cols-1 gap-3 sm:grid-cols-2 desk:grid-cols-4 desk:gap-4'
+const gridClassName =
+  'grid auto-rows-fr grid-cols-1 gap-3 sm:grid-cols-2 desk:grid-cols-4 desk:gap-4'
 
 export function HomeEmulators() {
   const statisticsQuery = api.listings.statistics.useQuery()
@@ -37,7 +38,9 @@ export function HomeEmulators() {
       {emulatorsQuery.isPending ? (
         <div className={gridClassName}>
           {Array.from({ length: 8 }, (_, index) => (
-            <Skeleton key={index} className="h-19 rounded-list" />
+            <div key={index} className="@container">
+              <Skeleton className="mb-13 h-23.5 rounded-list @min-[19rem]:mb-7 @max-[19rem]:pointer-coarse:mb-22 @min-[21rem]:h-19" />
+            </div>
           ))}
         </div>
       ) : emulators.length > 0 ? (
@@ -48,7 +51,6 @@ export function HomeEmulators() {
                 emulator={emulator}
                 href={emulatorHref(emulator)}
                 systems={emulator.systems}
-                reportCount={emulator.listingCount}
                 onClick={() =>
                   trackEvent('select_content', {
                     content_type: 'emulator',

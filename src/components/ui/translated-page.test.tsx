@@ -12,7 +12,6 @@ function optionResults(changes: Partial<OptionResults<SelectOption>>): OptionRes
     options: [],
     hasMore: false,
     loadMore: vi.fn(),
-    isCurrent: () => true,
     isLoading: false,
     hasError: false,
     retry: vi.fn(),
