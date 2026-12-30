@@ -24,6 +24,7 @@ const pocket = { id: '00000000-0000-4000-a000-000000000003', name: 'Retroid Pock
 
 const accounts = new Map<string, string[]>()
 const addDevices = vi.fn<(input: unknown) => void>()
+const readPreferences = vi.fn<() => void>()
 
 function toPreferences() {
   const ids = accounts.get(session.user?.id ?? '') ?? []
@@ -48,10 +49,10 @@ function visit(userId: string | null) {
   session.user = userId ? { id: userId } : null
   session.isSignedIn = userId !== null
   const Api = createApiWrapper({
-    'userPreferences.get': () => ({
-      defaultToUserDevices: false,
-      devicePreferences: toPreferences(),
-    }),
+    'userPreferences.get': () => {
+      readPreferences()
+      return { defaultToUserDevices: false, devicePreferences: toPreferences() }
+    },
     'userPreferences.addDevices': (input) => {
       addDevices(input)
       const saved = accounts.get(session.user?.id ?? '') ?? []
@@ -79,6 +80,7 @@ beforeEach(() => {
   window.localStorage.clear()
   accounts.clear()
   addDevices.mockReset()
+  readPreferences.mockReset()
 })
 
 async function chooseSignedOut() {
@@ -174,4 +176,36 @@ it('does not add a device that was removed after an error', async () => {
   const second = visit('first')
   await waitFor(() => expect(second.result.current.devices).toEqual([deck]))
   expect(addDevices).toHaveBeenCalledOnce()
+})
+
+it('changes nothing in the account until its devices are loaded', async () => {
+  accounts.set('first', [odin.id])
+  await chooseSignedOut()
+  readPreferences.mockImplementationOnce(() => {
+    throw new Error('Offline')
+  })
+
+  const { result } = visit('first')
+  await waitFor(() => expect(result.current.loadError).not.toBeNull())
+  expect(result.current.devices).toEqual([pocket, deck])
+  expect(addDevices).not.toHaveBeenCalled()
+  expect(accounts.get('first')).toEqual([odin.id])
+
+  act(() => result.current.reload())
+  await waitFor(() => expect(accounts.get('first')).toEqual([odin.id, deck.id, pocket.id]))
+})
+
+it('keeps the devices of the account when one is added before they are loaded', async () => {
+  accounts.set('first', [odin.id])
+  window.localStorage.setItem(storageKeys.reportFilters.myDevices, JSON.stringify([deck]))
+  readPreferences.mockImplementationOnce(() => {
+    throw new Error('Offline')
+  })
+
+  const { result } = visit('first')
+  await waitFor(() => expect(result.current.loadError).not.toBeNull())
+  await act(() => result.current.save([deck, pocket], pocket.id))
+
+  expect(accounts.get('first')?.toSorted()).toEqual([deck.id, odin.id, pocket.id])
+  expect(result.current.chosenDevice).toEqual(pocket)
 })
