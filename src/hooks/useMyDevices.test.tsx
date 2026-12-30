@@ -138,3 +138,15 @@ it('keeps a device chosen while the list is being saved', async () => {
   })
   expect(result.current.chosenDevice).toEqual(deck)
 })
+
+it('keeps the choice when the devices of the account are loaded by saving', async () => {
+  user.isSignedIn = true
+  window.localStorage.setItem(storageKeys.reportFilters.chosenDevice, JSON.stringify(deck.id))
+  readPreferences.mockRejectedValueOnce(new Error('Offline'))
+  const { result } = renderDevices()
+  await waitFor(() => expect(result.current.loadError).not.toBeNull())
+
+  await act(() => result.current.save([pocket]))
+  await waitFor(() => expect(result.current.devices).toEqual([odin, pocket, deck]))
+  expect(result.current.chosenDevice).toEqual(deck)
+})
