@@ -9,7 +9,7 @@ FROM "Game" AS g
 CROSS JOIN LATERAL (
   SELECT regexp_replace(
     coalesce(g."normalizedTitle", lower(normalize(g.title, NFD))),
-    '[\u0300-\u036f -*,-/:-`{-±´-¸»¿×÷\u2000-\u206f\u20a0-\u214f\u2190-\u245f\u2500-\u2bff\u3000-\u3004\u3008-\u3030]+',
+    '[\u0300-\u036f -*,-/:-`{-±´-¸»¿×÷\u2000-\u206f\u20a0-\u214f\u2190-\u245f\u2500-\u2775\u2794-\u2bff\u3000-\u3004\u3008-\u3020\u3030]+',
     '',
     'g'
   ) AS key

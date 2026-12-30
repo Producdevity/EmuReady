@@ -1,5 +1,6 @@
 import axios, { AxiosError, AxiosHeaders, type AxiosResponse } from 'axios'
 import { afterAll, beforeAll, beforeEach, describe, expect, it, vi } from 'vitest'
+import { GameCatalogRepository } from '@/features/games/catalog/server/game-catalog.repository'
 import { igdbRequestLimit } from '@/features/games/catalog/server/igdb-game.service'
 import { APP_ERROR_CODES } from '@/lib/errors'
 import { mobileGamesRouter } from '@/server/api/routers/mobile/games'
@@ -203,14 +204,16 @@ describe('searchIgdb', () => {
     const { caller } = await signIn()
     const second = igdbGame('Puyo!!')
     const numeral = igdbGame('Fantasy Ⅲ')
-    respondWith([second, numeral])
+    const circled = igdbGame('Quest ❷')
+    respondWith([second, numeral, circled])
     await knownGame('Puyo', { metadata: { igdbId: igdbGame('Puyo').id } })
     await knownGame('Fantasy Ⅱ')
+    await knownGame('Quest ❶')
 
     const { games } = await caller.searchIgdb({ query: 'Almost', systemId: ds.id })
     const added = await caller.addFromIgdb({ igdbId: second.id, systemId: ds.id })
 
-    expect(games.map(({ existing }) => existing)).toEqual([null, null])
+    expect(games.map(({ existing }) => existing)).toEqual([null, null, null])
     expect(added.created).toBe(true)
   })
 
@@ -461,6 +464,24 @@ describe('the limit for added games', () => {
       created: false,
       game: { id: known.id },
     })
+  })
+
+  it('returns the game when the same request took the last place just before', async () => {
+    const { user, caller } = await signIn()
+    const game = igdbGame('Last place')
+    await submittedGames(user.id, BUFFER - 1, ApprovalStatus.PENDING)
+    respondWith([game])
+    const counts = vi.spyOn(GameCatalogRepository.prototype, 'submissionCounts')
+    const first = Promise.withResolvers<{ id: string }>()
+    counts.mockImplementationOnce(async function (this: GameCatalogRepository, userId) {
+      first.resolve(await knownGame('Last place', { submittedBy: user.id }))
+      return this.submissionCounts(userId)
+    })
+
+    const answer = await caller.addFromIgdb({ igdbId: game.id, systemId: ds.id })
+
+    expect(answer).toMatchObject({ created: false, game: { id: (await first.promise).id } })
+    counts.mockRestore()
   })
 
   it('does not count rejected games, and makes room for each report', async () => {

@@ -3,7 +3,7 @@ import {
   type IgdbGameRow,
   type SearchIgdbGamesInput,
 } from '@/features/games/catalog/shared/igdb-game.schemas'
-import { DomainError, ERROR_CODES, ResourceError } from '@/lib/errors'
+import { DomainError, ResourceError } from '@/lib/errors'
 import { createGameMetadata } from '@/schemas/gameMetadata'
 import { requireUserActor, type Actor } from '@/server/auth/actor'
 import * as igdb from '@/server/igdb'
@@ -104,9 +104,8 @@ export class IgdbGameService {
     const sameTitle = await this.findOne(wanted)
     if (sameTitle) return this.useExisting(sameTitle, showAdultGames)
 
-    await this.catalog.assertCanSubmit(user)
-
     try {
+      await this.catalog.assertCanSubmit(user)
       const { id } = await this.catalog.submit(
         user,
         {
@@ -120,7 +119,7 @@ export class IgdbGameService {
       )
       return { game: await this.readGame(id), created: true }
     } catch (error) {
-      if (!(error instanceof DomainError) || error.kind !== ERROR_CODES.CONFLICT) throw error
+      if (!(error instanceof DomainError)) throw error
       const addedMeanwhile = await this.findOne(wanted)
       if (!addedMeanwhile) throw error
       return this.useExisting(addedMeanwhile, showAdultGames)
