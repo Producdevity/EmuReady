@@ -8,8 +8,7 @@ import {
   type Procedure,
   PROCEDURES,
   SAMPLE_ID,
-  sampleOf,
-  toInputJsonSchema,
+  sampleInput,
 } from '@/test/procedures'
 import { PERMISSIONS, type PermissionKey, ROLE_HIERARCHY } from '@/utils/permission-system'
 import { Role } from '@orm'
@@ -72,10 +71,9 @@ function callersWithout(requirements: Requirement[]): (Caller | null)[] {
 
 async function isRefusedAs(userId: string, procedure: Procedure, caller: Caller | null) {
   const user = caller && { id: userId, email: null, name: null, showNsfw: false, ...caller }
-  const [schema] = procedure.inputs
   const context = { prisma, headers: new Headers(), session: user && { user } }
   try {
-    await callProcedure(procedure, context, schema && sampleOf(toInputJsonSchema(schema)))
+    await callProcedure(procedure, context, sampleInput(procedure))
     return false
   } catch (error) {
     return error instanceof TRPCError && REFUSALS.has(error.code)

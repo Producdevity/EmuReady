@@ -259,18 +259,22 @@ describe('account deletion against PostgreSQL', () => {
       requestId: 'request',
     }
     const removed = { metadata: null, ipAddress: null, userAgent: null, requestId: null }
-    const [asActor, asTarget, unrelated] = await db.auditLog.createManyAndReturn({
-      data: [
+    const [asActor, asTarget, unrelated] = await Promise.all(
+      [
         { actorId: leaving.id, targetUserId: staying.id },
         { actorId: staying.id, targetUserId: leaving.id },
         { actorId: staying.id, targetUserId: staying.id },
-      ].map((people) => ({
-        ...people,
-        ...details,
-        action: AuditAction.UPDATE,
-        entityType: AuditEntityType.USER,
-      })),
-    })
+      ].map((people) =>
+        db.auditLog.create({
+          data: {
+            ...people,
+            ...details,
+            action: AuditAction.UPDATE,
+            entityType: AuditEntityType.USER,
+          },
+        }),
+      ),
+    )
 
     await accounts.deleteAccount({ id: leaving.id })
 
