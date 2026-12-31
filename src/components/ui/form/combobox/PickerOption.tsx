@@ -78,8 +78,10 @@ export function PickerOption(props: Props) {
           {props.detail}
         </span>
       )}
-      {!props.multiple && props.isSelected && (
-        <Check aria-hidden className="size-4 shrink-0" strokeWidth={2.5} />
+      {!props.multiple && (
+        <span aria-hidden className="size-4 shrink-0">
+          {props.isSelected && <Check className="size-4" strokeWidth={2.5} />}
+        </span>
       )}
     </div>
   )
