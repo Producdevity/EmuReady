@@ -1093,6 +1093,27 @@ describe('report from a link', () => {
     expect(screen.getByRole('button', { name: 'Open draft' })).toBeVisible()
   })
 
+  it('offers a draft that replaced the one of the link', async () => {
+    const parts = { ...allParts, deviceId: fieldId(99) }
+    const linkPage = openLink(parts)
+    await expectGame()
+    fireEvent.change(getNote(), { target: { value: 'Runs well' } })
+    fireEvent.click(await screen.findByRole('button', { name: 'Discard draft' }))
+    linkPage.unmount()
+    setAddress({})
+    const plainPage = openPage('handheld')
+    fireEvent.change(await screen.findByRole('textbox', { name: 'Note' }), {
+      target: { value: 'Another report' },
+    })
+    await waitForLaterChanges()
+    plainPage.unmount()
+
+    openLink(parts)
+    await expectGame()
+    expect(getNote()).toHaveValue('')
+    expect(screen.getByRole('button', { name: 'Open draft' })).toBeVisible()
+  })
+
   it('offers a PC draft that has nothing to do with the link', async () => {
     setAddress({})
     const pcPage = openPage('pc')

@@ -44,8 +44,9 @@ export function useDraftSaving(params: Params) {
 
     if (hasContentToKeep()) {
       savedContent.current = content
-      const isSaved = store.save({ ...next, savedAt: new Date() })
-      if (isSaved) setDraftOfLink(params.reportType)
+      const draft = { ...next, savedAt: new Date() }
+      const isSaved = store.save(draft)
+      if (isSaved) setDraftOfLink(draft)
       setStatus(isSaved ? 'saved' : null)
     } else if (savedContent.current) {
       savedContent.current = null

@@ -1,6 +1,6 @@
 import * as z from 'zod'
 import storageKeys from '@/data/storageKeys'
-import { ListingType } from '@/schemas/common'
+import { type ListingType } from '@/schemas/common'
 import { type ReportDraft } from './report-draft.schemas'
 
 export const LINK_IDS = ['gameId', 'deviceId', 'cpuId', 'gpuId', 'emulatorId'] as const
@@ -22,8 +22,8 @@ export const MAX_LINK_CONFIG_LENGTH = 128 * 1024
 const KeptLinkSchema = z.object({
   ids: z.string(),
   config: z.string().nullable(),
-  /** The kind of report whose draft was last saved at this address. */
-  draftOf: ListingType.nullable(),
+  /** Time of the draft that was saved from this link. */
+  draftSavedAt: z.number().nullable(),
 })
 type KeptLink = z.infer<typeof KeptLinkSchema>
 
@@ -75,7 +75,7 @@ export function keepLinkConfig(): boolean {
     ids: getIdsKey(new URLSearchParams(search)),
     // One character over the limit is enough to refuse it later.
     config: config.slice(0, MAX_LINK_CONFIG_LENGTH + 1),
-    draftOf: null,
+    draftSavedAt: null,
   })
   window.history.replaceState(null, '', `${pathname}${search}`)
   return true
@@ -86,15 +86,19 @@ export function readLinkConfig(search: LinkSearch): string | null {
 }
 
 /** Whether a reload goes on with the draft instead of starting with the link. */
-export function continuesDraft(search: LinkSearch, reportType: ListingType): boolean {
-  return getAddressConfig() === null && readLink(search)?.draftOf === reportType
+export function continuesDraft(search: LinkSearch, draft: ReportDraft): boolean {
+  return getAddressConfig() === null && readLink(search)?.draftSavedAt === draft.savedAt.getTime()
 }
 
-export function setDraftOfLink(draftOf: ListingType): void {
+export function setDraftOfLink(draft: ReportDraft): void {
   const search = new URLSearchParams(window.location.search)
   const link = readLink(search)
   if (!link && !LINK_IDS.some((name) => getRequestedId(search, name))) return
-  keepLink({ ids: getIdsKey(search), config: link?.config ?? null, draftOf })
+  keepLink({
+    ids: getIdsKey(search),
+    config: link?.config ?? null,
+    draftSavedAt: draft.savedAt.getTime(),
+  })
 }
 
 function keepLink(link: KeptLink): void {

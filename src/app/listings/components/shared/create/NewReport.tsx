@@ -31,7 +31,7 @@ export function NewReport(props: Props) {
   }
   const [offered] = useState(() => {
     const draft = drafts[reportType]
-    if (!draft || continuesDraft(searchParams, reportType)) return null
+    if (!draft || continuesDraft(searchParams, draft)) return null
     return asksForOtherReport(searchParams, config, reportType, draft)
       ? { draft, reportType }
       : null
@@ -72,7 +72,7 @@ export function NewReport(props: Props) {
             variant="secondary"
             size="sm"
             onClick={() => {
-              setDraftOfLink(reportType)
+              setDraftOfLink(offered.draft)
               restart(offered.draft)
             }}
           >
