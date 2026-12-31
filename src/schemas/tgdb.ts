@@ -1,16 +1,23 @@
 import * as z from 'zod'
+import { refinePaginationOffset } from '@/schemas/pagination'
 import { TGDB_GAME_IMAGE_TYPES } from '@/types/tgdb'
+
+const TGDB_GAMES_PER_PAGE = 20
 
 export const SearchGameImagesSchema = z.object({
   query: z.string().min(1, 'Search query is required'),
   systemKey: z.string().nullable().optional(),
 })
 
-export const SearchGamesSchema = z.object({
-  query: z.string().min(1, 'Search query is required'),
-  systemKey: z.string().nullable().optional(),
-  page: z.number().min(1).default(1),
-})
+export const SearchGamesSchema = z
+  .object({
+    query: z.string().min(1, 'Search query is required'),
+    systemKey: z.string().nullable().optional(),
+    page: z.number().int().min(1).default(1),
+  })
+  .superRefine((input, context) =>
+    refinePaginationOffset({ page: input.page, limit: TGDB_GAMES_PER_PAGE }, context),
+  )
 
 export const GetGameImagesSchema = z.object({
   gameIds: z.array(z.number()).min(1, 'At least one game ID is required'),

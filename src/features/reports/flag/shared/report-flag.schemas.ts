@@ -47,12 +47,14 @@ export type FlagPageQuery = z.output<typeof FlagPageQuerySchema>
 
 export const FlaggedAuthorSchema = z.object({ userId: z.uuid() })
 
-export const AuthorFlagsQuerySchema = z.object({
-  userId: z.uuid(),
-  status: z.enum(ReportStatus).optional(),
-  page: z.number().int().min(1).default(1),
-  limit: z.number().int().min(1).max(50).default(10),
-})
+export const AuthorFlagsQuerySchema = z
+  .object({
+    userId: z.uuid(),
+    status: z.enum(ReportStatus).optional(),
+    page: z.number().int().min(1).default(1),
+    limit: z.number().int().min(1).max(50).default(10),
+  })
+  .superRefine(refinePaginationOffset)
 
 export const FlagCreatedSchema = z.object({ id: z.uuid() })
 
