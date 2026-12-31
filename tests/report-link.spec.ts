@@ -45,6 +45,10 @@ async function expectFilledIn(page: Page, hardware: Record<string, string>) {
   for (const [field, text] of Object.entries(hardware)) {
     await expect(getPicker(page, field)).toContainText(text)
   }
+  await expectDockedMode(page)
+}
+
+async function expectDockedMode(page: Page) {
   await expect(
     page.getByRole('radiogroup', { name: /^Docked Mode/ }).getByRole('radio', { name: 'On' }),
   ).toBeChecked()
@@ -63,7 +67,9 @@ async function expectAddress(page: Page, address: string) {
 test.describe('signed in', () => {
   test.use({ storageState: 'tests/.auth/user.json' })
 
-  test('Report link fills in a PC Report and sends nothing', async ({ page }) => {
+  test('Report link fills in a PC Report, keeps the draft through a reload and sends nothing', async ({
+    page,
+  }) => {
     const { cpu, gpu } = records
     const getCreatedCount = await countCreatedReports(page)
     const parameters = getParameters({ cpuId: cpu.id, gpuId: gpu.id })
@@ -71,6 +77,13 @@ test.describe('signed in', () => {
 
     await expectFilledIn(page, { Processor: cpu.modelName, 'Graphics card': gpu.modelName })
     await expectAddress(page, `/pc-listings/new?${parameters}`)
+
+    const note = page.getByRole('textbox', { name: 'Note', exact: true })
+    await note.fill('Runs well')
+    await expect(page.getByText('Draft saved in this browser.')).toBeVisible()
+    await page.reload()
+    await expect(note).toHaveValue('Runs well')
+    await expectDockedMode(page)
     expect(getCreatedCount()).toBe(0)
   })
 })
