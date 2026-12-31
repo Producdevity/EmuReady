@@ -5,6 +5,8 @@ import { SignedInt32Schema, SortDirectionSchema } from '@/schemas/common'
 import { PaginationResultSchema, refinePaginationOffset } from '@/schemas/pagination'
 import { ApprovalStatus } from '@orm'
 
+export const MAX_GAME_TITLE_LENGTH = 200
+
 export const GameSortField = z.enum([
   'title',
   'system.name',
@@ -74,8 +76,10 @@ const OptionalGameImageUrlSchema = z
   .optional()
   .transform((value) => (value === '' ? null : value))
 
+const GameTitleSchema = z.string().min(1).max(MAX_GAME_TITLE_LENGTH)
+
 export const CreateGameSchema = z.object({
-  title: z.string().min(1),
+  title: GameTitleSchema,
   systemId: z.uuid(),
   ...HumanVerificationFields,
   imageUrl: OptionalGameImageUrlSchema,
@@ -88,7 +92,7 @@ export const CreateGameSchema = z.object({
 
 export const UpdateGameSchema = z.object({
   id: z.uuid(),
-  title: z.string().min(1),
+  title: GameTitleSchema,
   systemId: z.uuid(),
   imageUrl: OptionalGameImageUrlSchema,
   boxartUrl: OptionalGameImageUrlSchema,

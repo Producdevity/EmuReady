@@ -1,14 +1,14 @@
 import * as z from 'zod'
+import { MAX_GAME_TITLE_LENGTH } from '@/schemas/game'
 
 export const MAX_MATCH_TITLES = 100
-export const MAX_MATCH_TITLE_LENGTH = 200
 export const MAX_TITLE_CANDIDATES = 10
 
 export const MatchTitlesSchema = z.object({
   entries: z
     .array(
       z.object({
-        title: z.string().trim().min(1).max(MAX_MATCH_TITLE_LENGTH),
+        title: z.string().trim().min(1).max(MAX_GAME_TITLE_LENGTH),
         systemId: z.uuid(),
       }),
     )

@@ -1,4 +1,5 @@
 import * as z from 'zod'
+import { MAX_GAME_TITLE_LENGTH } from '@/schemas/game'
 import { getGameImageUrlValidationError } from '@/utils/imageUrls'
 
 const imageUrlSchema = z
@@ -11,7 +12,10 @@ const imageUrlSchema = z
   .optional()
 
 const updateGameSchema = z.object({
-  title: z.string().min(1, 'Title is required'),
+  title: z
+    .string()
+    .min(1, 'Title is required')
+    .max(MAX_GAME_TITLE_LENGTH, `Title must be ${MAX_GAME_TITLE_LENGTH} characters or fewer`),
   systemId: z.uuid('Please select a system'),
   imageUrl: imageUrlSchema,
   boxartUrl: imageUrlSchema,

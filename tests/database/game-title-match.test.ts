@@ -2,10 +2,10 @@ import { NextRequest } from 'next/server'
 import { afterAll, beforeAll, describe, expect, it } from 'vitest'
 import { POST } from '@/app/api/mobile/trpc/[trpc]/route'
 import {
-  MAX_MATCH_TITLE_LENGTH,
   MAX_MATCH_TITLES,
   MAX_TITLE_CANDIDATES,
 } from '@/features/games/title-match/shared/title-match.schemas'
+import { MAX_GAME_TITLE_LENGTH } from '@/schemas/game'
 import { mobileGamesRouter } from '@/server/api/routers/mobile/games'
 import { normalizeString } from '@/utils/text'
 import { ApprovalStatus, type Prisma, ReportDeletionReason, Role } from '@orm/client'
@@ -234,7 +234,7 @@ describe('games.matchTitles', () => {
     await expect(
       visitor.matchTitles({ entries: Array.from({ length: MAX_MATCH_TITLES + 1 }, () => entry) }),
     ).rejects.toMatchObject({ code: 'BAD_REQUEST' })
-    await expect(candidatesFor('a'.repeat(MAX_MATCH_TITLE_LENGTH + 1))).rejects.toMatchObject({
+    await expect(candidatesFor('a'.repeat(MAX_GAME_TITLE_LENGTH + 1))).rejects.toMatchObject({
       code: 'BAD_REQUEST',
     })
   })
