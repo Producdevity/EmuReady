@@ -39,7 +39,7 @@ export const customFieldConfigs: EmulatorCustomFieldConfig[] = [
             type: CustomFieldType.RANGE,
             defaultValue: 1,
             rangeMin: 1,
-            rangeMax: 12,
+            rangeMax: 25,
             rangeUnit: 'x',
             rangeDecimals: 2,
           },
