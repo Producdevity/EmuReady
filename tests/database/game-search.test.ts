@@ -74,6 +74,7 @@ describe('games.search', () => {
     ['megablade', 'Mega-Blade', 'Megablade Deluxe'],
     ['fantasy 2', 'Fantasy II', 'Fantasy 20'],
     ['fantasy iii', 'Fantasy 3', 'Fantasy III Pixel'],
+    ['fantasy 10 2', 'Fantasy X-2', 'Fantasy 10 2 Deluxe'],
   ])('puts the whole title first for %s in any spelling', async (query, whole, longer) => {
     const wholeTitle = await createGame(`${prefix} ranked ${whole}`)
     const longerTitle = await createGame(`${prefix} ranked ${longer}`)

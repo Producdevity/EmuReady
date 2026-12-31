@@ -162,10 +162,17 @@ describe('BrowseGamesService.page', () => {
   it.each([
     ['spiderman', 'Spider-Man', 'Spiderman Deluxe'],
     ['fantasy 2', 'Fantasy II', 'Fantasy 20'],
+    ['fantasy 10 2', 'Fantasy X-2', 'Fantasy 10 2 Deluxe'],
   ])('puts the whole title first for %s in any spelling', async (search, whole, longer) => {
     repository.games.mockResolvedValueOnce([game(longer, PS2, 50, 1), game(whole, PS2, 1, 1)])
 
     expect((await browse({ search })).titles).toEqual([whole, longer])
+  })
+
+  it('finds no title of only signs for a zero', async () => {
+    repository.games.mockResolvedValueOnce([game('***', PS2, 1, 1), game('Zero 0', PS2, 1, 1)])
+
+    expect((await browse({ search: '0!' })).titles).toEqual(['Zero 0'])
   })
 
   it('goes through all games page by page', async () => {

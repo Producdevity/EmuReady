@@ -10,12 +10,7 @@ import {
 import { noRatings, addRating } from '@/features/reports/server/rating-counts'
 import { type PageRequest } from '@/schemas/pagination'
 import { type PrismaRepositoryClient } from '@/server/persistence/prisma.repository'
-import {
-  titleSpellings,
-  typedWords,
-  type TitleSpelling,
-  type TypedWord,
-} from '@/server/persistence/title-search'
+import { titlePatterns, typedWords, type TypedWord } from '@/server/persistence/title-search'
 import { browsedGamesCache, deviceRatingsCache } from '@/server/utils/cache/instances'
 import { paginationResult, resolvePagination } from '@/server/utils/pagination'
 import { inIdOrder } from '@/server/utils/report-ranking'
@@ -219,16 +214,14 @@ function ratedFirst(sort: GameSort): Order {
   }
 }
 
-function likeness({ searchTitle }: BrowsedGame, spellings: readonly TitleSpelling[]): number {
-  const title = searchTitle ?? ''
-  if (spellings.some(({ wholeTitle }) => title.endsWith(wholeTitle))) return 3
-  if (spellings.some(({ start }) => title.startsWith(start))) return 2
-  return spellings.some(({ start }) => title.includes(start)) ? 1 : 0
-}
-
 function bestMatchFirst(words: readonly TypedWord[]): Order {
-  const spellings = titleSpellings(words)
-  return (a, b) => likeness(b, spellings) - likeness(a, spellings) || byReports(a, b)
+  const { wholeTitle, start } = titlePatterns(words)
+  const closest = [wholeTitle, `^${start}`, start].map((pattern) => new RegExp(pattern))
+  const distance = ({ searchTitle }: BrowsedGame) => {
+    const match = closest.findIndex((pattern) => pattern.test(searchTitle ?? ''))
+    return match < 0 ? closest.length : match
+  }
+  return (a, b) => distance(a) - distance(b) || byReports(a, b)
 }
 
 export function createBrowseGamesService(prisma: PrismaRepositoryClient): BrowseGamesService {
