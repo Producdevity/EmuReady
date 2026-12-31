@@ -98,7 +98,6 @@ test('Report link keeps a Handheld Report through sign-in', async ({ page }) => 
   await expectAddress(page, address)
 
   await page.getByRole('main').getByRole('button', { name: 'Sign in', exact: true }).click()
-  // These input names are part of Clerk's public API.
   await page.locator('input[name="identifier"]').fill('user@emuready.com')
   await page.getByRole('button', { name: /^continue$/i }).click()
   await page.locator('input[name="password"]').fill('DevPassword123!')

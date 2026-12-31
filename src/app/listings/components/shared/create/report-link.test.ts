@@ -1,20 +1,7 @@
-import { afterEach, describe, expect, it, vi } from 'vitest'
-import {
-  decodeLinkConfig,
-  forgetLink,
-  getValidId,
-  keepLinkConfig,
-  MAX_LINK_CONFIG_LENGTH,
-  readLinkConfig,
-} from './report-link'
+import { describe, expect, it } from 'vitest'
+import { decodeLinkConfig, getValidId, MAX_LINK_CONFIG_LENGTH } from './report-link'
 
 const id = '0b8f2c4e-6a1d-4f3b-9c57-2e8d1a7f4b60'
-
-afterEach(() => {
-  vi.restoreAllMocks()
-  forgetLink()
-  window.history.replaceState(null, '', '/')
-})
 
 describe('decodeLinkConfig', () => {
   // Contains the characters that differ between base64 and base64url.
@@ -43,35 +30,6 @@ describe('decodeLinkConfig', () => {
     expect(() => decodeLinkConfig('A'.repeat(MAX_LINK_CONFIG_LENGTH + 1))).toThrow(
       'The settings in the link are too large.',
     )
-  })
-})
-
-describe('keepLinkConfig', () => {
-  it('keeps the configuration for the same link only', () => {
-    window.history.replaceState(null, '', `/listings/new?emulatorId=${id}#config=QUFB`)
-    expect(keepLinkConfig()).toBe(true)
-    expect(window.location.href).toMatch(`/listings/new?emulatorId=${id}`)
-    expect(window.location.hash).toBe('')
-    expect(readLinkConfig(new URLSearchParams({ emulatorId: id }))).toBe('QUFB')
-    expect(readLinkConfig(new URLSearchParams({ emulatorId: id, extra: '1' }))).toBe('QUFB')
-    expect(readLinkConfig(new URLSearchParams())).toBeNull()
-  })
-
-  it('leaves another fragment alone', () => {
-    window.history.replaceState(null, '', '/listings/new#/sso-callback?after=1')
-    expect(keepLinkConfig()).toBe(false)
-    expect(window.location.hash).toBe('#/sso-callback?after=1')
-  })
-
-  it('cleans the address also when the browser blocks storage', () => {
-    window.history.replaceState(null, '', `/listings/new?emulatorId=${id}#config=QUFB`)
-    vi.spyOn(Storage.prototype, 'setItem').mockImplementation(() => {
-      throw new DOMException('Blocked', 'SecurityError')
-    })
-    expect(keepLinkConfig()).toBe(true)
-    expect(window.location.hash).toBe('')
-    expect(readLinkConfig(new URLSearchParams({ emulatorId: id }))).toBe('QUFB')
-    expect(readLinkConfig(new URLSearchParams())).toBeNull()
   })
 })
 

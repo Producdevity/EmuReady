@@ -10,11 +10,12 @@ import {
   DialogFooter,
   DialogHeader,
   DialogTitle,
+  focusDialog,
   List,
   ListRow,
 } from '@/components/ui'
 import { formatCountLabel } from '@/utils/text'
-import { type ImportSummary } from './useConfigImport'
+import { type ImportSummary } from './config-import'
 
 interface Props {
   summary: ImportSummary
@@ -33,7 +34,7 @@ export function ConfigImportDialog(props: Props) {
 
   return (
     <Dialog open onOpenChange={props.onClose}>
-      <DialogContent onCloseAutoFocus={handleCloseFocus}>
+      <DialogContent onOpenAutoFocus={focusDialog} onCloseAutoFocus={handleCloseFocus}>
         <DialogHeader>
           <DialogTitle>{`${formatCountLabel('setting', summary.filled)} filled in`}</DialogTitle>
           <DialogDescription>{`From ${summary.source}`}</DialogDescription>

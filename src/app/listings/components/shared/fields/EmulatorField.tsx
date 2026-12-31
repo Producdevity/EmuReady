@@ -1,7 +1,6 @@
 'use client'
 
 import { Cpu } from 'lucide-react'
-import { useEffect, useEffectEvent } from 'react'
 import { type FieldBinding } from '@/app/listings/components/shared/field-binding'
 import { Autocomplete, Field, getFieldControlProps } from '@/components/ui'
 import {
@@ -9,7 +8,6 @@ import {
   useEmulatorOptions,
 } from '@/features/emulators/client/hooks/useEmulatorOptions'
 import { type GameChoice } from '@/features/games/client/hooks/useGameOptions'
-import { api } from '@/lib/api'
 import { env } from '@/lib/env'
 import { toEmulatorOption } from '@/utils/options'
 
@@ -17,25 +15,14 @@ interface Props {
   binding: FieldBinding<string>
   game: GameChoice | null
   emulator: EmulatorChoice | null
-  canFillIn: boolean
   onChange: (emulator: EmulatorChoice | null) => void
 }
 
 export function EmulatorField(props: Props) {
   const { game, emulator, binding } = props
   const options = useEmulatorOptions(game?.system.id)
-  const firstTwo = api.emulators.get.useQuery(
-    { systemId: game?.system.id, limit: 2 },
-    { enabled: game !== null && emulator === null },
-  ).data?.emulators
-  const onlyEmulator = game && firstTwo?.length === 1 ? firstTwo[0] : null
-
-  const fillIn = useEffectEvent(() => {
-    if (props.canFillIn && onlyEmulator && !emulator) props.onChange(onlyEmulator)
-  })
-  useEffect(() => {
-    fillIn()
-  }, [game?.id, onlyEmulator?.id])
+  const selectedOption = emulator && { ...toEmulatorOption(emulator), emulator }
+  const optionsWithoutGame = selectedOption ? [selectedOption] : []
 
   const field = {
     id: binding.field.name,
@@ -54,9 +41,9 @@ export function EmulatorField(props: Props) {
         aria-label="Emulator"
         ref={binding.field.ref}
         value={binding.field.value}
-        selectedOption={emulator && toEmulatorOption(emulator)}
+        selectedOption={selectedOption}
         onChange={(_, option) => props.onChange(option?.emulator ?? null)}
-        options={game ? options : []}
+        options={game ? options : optionsWithoutGame}
         leftIcon={<Cpu aria-hidden className="mx-1.5 size-5" />}
         placeholder={game ? 'Choose an emulator' : 'Choose a game first'}
         searchPlaceholder="Search emulators"

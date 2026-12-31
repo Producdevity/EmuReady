@@ -1,7 +1,12 @@
 import { act, fireEvent, render, screen, waitFor, within } from '@testing-library/react'
 import { getQueryKey } from '@trpc/react-query'
 import { beforeEach, describe, expect, it, vi } from 'vitest'
-import { AVERAGE_FPS_FIELD_NAME, EMULATOR_VERSION_FIELD_NAME } from '@/constants/customFields'
+import {
+  AVERAGE_FPS_FIELD_NAME,
+  DRIVER_VERSION_FIELD_NAME,
+  EMULATOR_VERSION_FIELD_NAME,
+} from '@/constants/customFields'
+import { REPORT_KINDS } from '@/data/report-kinds'
 import storageKeys from '@/data/storageKeys'
 import { createLastEmulatorSettings } from '@/features/reports/last-settings/shared/settings'
 import {
@@ -109,6 +114,7 @@ vi.mock('@/features/human-verification/client', () => ({
 let isViewerFailing = false
 let gameFailures = 0
 let settingsFailures = 0
+let driverLookup: Promise<null> | null = null
 let presets: object[] = []
 let lastReport: object | null = null
 let lastPcReport: object | null = null
@@ -163,6 +169,7 @@ function getAnswers(): ApiAnswers {
       return id === otherEmulator?.emulator.id ? otherEmulator.definitions : definitions
     },
     'performanceScales.get': () => performance,
+    'driverVersions.byFilename': () => driverLookup,
     'pcListings.presets.get': () => presets,
     'userPreferences.get': () => ({ devicePreferences: myDevices }),
     'listings.create': (input) => mocks.handheld(input as RouterInput['listings']['create']),
@@ -179,6 +186,7 @@ beforeEach(() => {
   isViewerFailing = false
   gameFailures = 0
   settingsFailures = 0
+  driverLookup = null
   mocks.isAuthLoaded = true
   mocks.search = `gameId=${game.id}`
   lastReport = null
@@ -222,7 +230,7 @@ async function showAllSettings() {
 
 async function prepareForm(kind: 'handheld' | 'pc') {
   const queryClient = createTestQueryClient()
-  openPage(kind, queryClient)
+  const { unmount } = openPage(kind, queryClient)
   await waitFor(() =>
     expect(screen.getByRole('combobox', { name: 'Game' })).toHaveTextContent(game.title),
   )
@@ -238,7 +246,7 @@ async function prepareForm(kind: 'handheld' | 'pc') {
   }
   fireEvent.click(await screen.findByRole('slider', { name: 'Rating' }))
   fireEvent.change(getNote(), { target: { value: 'Keep these report notes' } })
-  return { queryClient }
+  return { queryClient, unmount }
 }
 
 it('keeps the form when the account cannot be loaded again', async () => {
@@ -652,6 +660,16 @@ it('asks for the game before the emulator', async () => {
   expect(screen.getByText('Choose a game first.')).toBeInTheDocument()
 })
 
+it('fills in the only emulator for the system of a game that is chosen later', async () => {
+  mocks.search = ''
+  openPage('handheld')
+  await screen.findByRole('combobox', { name: 'Game' })
+  await chooseOption('Game', 'Test', /Test game/)
+  await waitFor(() =>
+    expect(screen.getByRole('combobox', { name: 'Emulator' })).toHaveTextContent(emulator.name),
+  )
+})
+
 it('lists what is missing, in the order of the page, with a way to each field', async () => {
   otherEmulator = { emulator: { ...emulator, id: fieldId(20), name: 'Other' }, definitions: [] }
   openPage('pc')
@@ -823,12 +841,37 @@ describe('drafts', () => {
     expect(screen.queryByRole('button', { name: 'Open draft' })).toBeNull()
   })
 
+  it('keeps an older draft when the new one could not be saved', async () => {
+    await writeDraft()
+    mocks.search = `gameId=${fieldId(39)}`
+    openPage('handheld')
+    await screen.findByRole('button', { name: 'Open draft' })
+    const warn = vi.spyOn(console, 'warn').mockImplementation(() => {})
+    const write = vi.spyOn(storage, 'setItem').mockImplementation(() => {
+      throw new DOMException('Full', 'QuotaExceededError')
+    })
+    fireEvent.change(getNote(), { target: { value: 'New' } })
+    await waitFor(() => expect(write).toHaveBeenCalled())
+    write.mockRestore()
+    warn.mockRestore()
+    fireEvent.change(getNote(), { target: { value: '' } })
+    await act(() => new Promise((resolve) => setTimeout(resolve, 400)))
+
+    expect(storage.getItem(`${storageKeys.newListing.draft}:${userId}:handheld`)).toContain(
+      'Half a report',
+    )
+  })
+
   it('is gone once the report is sent', async () => {
-    await prepareForm('handheld')
+    const { unmount } = await prepareForm('handheld')
     await screen.findByRole('button', { name: 'Discard draft' })
     fireEvent.click(screen.getByRole('button', { name: 'Submit report' }))
     await waitFor(() => expect(mocks.push).toHaveBeenCalled())
-    expect(storage.getItem(`${storageKeys.newListing.draft}:${userId}:handheld`)).toBe('null')
+    unmount()
+
+    openPage('handheld')
+    expect(await screen.findByRole('textbox', { name: 'Note' })).toHaveValue('')
+    expect(screen.queryByRole('button', { name: 'Discard draft' })).toBeNull()
   })
 })
 
@@ -844,14 +887,18 @@ describe('report from a link', () => {
     return { gameId: game.id, ...hardware[kind], emulatorId }
   }
 
-  function setAddress(parts: Record<string, string>, config?: string) {
+  function setAddress(parts: Record<string, string>, config?: string, kind: Kind = 'handheld') {
     mocks.search = new URLSearchParams(parts).toString()
     const fragment = config === undefined ? '' : `#config=${config}`
-    window.history.replaceState(null, '', `/listings/new?${mocks.search}${fragment}`)
+    window.history.replaceState(
+      null,
+      '',
+      `${REPORT_KINDS[kind].path}/new?${mocks.search}${fragment}`,
+    )
   }
 
   function openLink(parts: Record<string, string>, config?: string, kind: Kind = 'handheld') {
-    setAddress(parts, config)
+    setAddress(parts, config, kind)
     return openPage(kind)
   }
 
@@ -885,7 +932,7 @@ describe('report from a link', () => {
 
   describe.each(['handheld', 'pc'] as const)('%s', (kind) => {
     it('fills in all parts and sends them only when the reporter submits', async () => {
-      openLink(getAllParts(kind), encode(shaderCacheOff), kind)
+      const { unmount } = openLink(getAllParts(kind), encode(shaderCacheOff), kind)
       await closeSummary('1 setting filled in')
       await expectGame()
       expectHardware(kind)
@@ -910,8 +957,10 @@ describe('report from a link', () => {
           ]),
         }),
       )
-      expect(window.sessionStorage.length).toBe(0)
-      await waitForLaterChanges()
+      unmount()
+
+      openPage(kind)
+      await expectGame()
       expect(screen.queryByRole('dialog')).toBeNull()
     })
 
@@ -978,6 +1027,7 @@ describe('report from a link', () => {
   it('keeps the emulator and its settings for the game that is chosen later', async () => {
     openLink({ emulatorId }, encode(shaderCacheOff))
     await closeSummary('1 setting filled in')
+    expect(screen.getByRole('combobox', { name: 'Emulator' })).toHaveTextContent('Eden')
     await chooseOption('Game', 'Test', /Test game/)
     expect(screen.getByRole('combobox', { name: 'Emulator' })).toHaveTextContent('Eden')
     await showAllSettings()
@@ -1015,19 +1065,24 @@ describe('report from a link', () => {
     ).toBeInTheDocument()
   })
 
-  it('offers a draft and keeps it until the reporter fills in something', async () => {
+  it('offers a draft, and opens it after a reload once the reporter went on with it', async () => {
     const first = openLink(allParts)
     await expectGame()
     fireEvent.change(getNote(), { target: { value: 'Older note' } })
     await waitForLaterChanges()
     first.unmount()
 
-    openLink(allParts, encode(shaderCacheOff))
+    const second = openLink(allParts, encode(shaderCacheOff))
     await closeSummary('1 setting filled in')
     await waitForLaterChanges()
     expect(getNote()).toHaveValue('')
     fireEvent.click(screen.getByRole('button', { name: 'Open draft' }))
     expect(getNote()).toHaveValue('Older note')
+    await waitForLaterChanges()
+    second.unmount()
+
+    openPage('handheld')
+    await waitFor(() => expect(getNote()).toHaveValue('Older note'))
   })
 
   it('has the settings again after a reload, and later opens the draft with them', async () => {
@@ -1077,7 +1132,6 @@ describe('report from a link', () => {
   })
 
   it('offers the draft when the same parts are linked with other settings', async () => {
-    // The page starts at once when the account is already loaded.
     const queryClient = createTestQueryClient()
     setAddress(allParts, encode(shaderCacheOff))
     const first = openPage('handheld', queryClient)
@@ -1087,7 +1141,7 @@ describe('report from a link', () => {
     first.unmount()
 
     setAddress(allParts, encode(shaderCacheOn))
-    openPage('handheld', queryClient)
+    await act(async () => openPage('handheld', queryClient))
     await closeSummary('1 setting filled in')
     expect(getNote()).toHaveValue('')
     expect(screen.getByRole('button', { name: 'Open draft' })).toBeVisible()
@@ -1189,33 +1243,73 @@ describe('report from a link', () => {
     expect(screen.queryByRole('dialog')).toBeNull()
   })
 
-  it('opens the draft again after a reload when the reporter went on with it', async () => {
-    const first = openLink(allParts)
-    await expectGame()
-    fireEvent.change(getNote(), { target: { value: 'Older note' } })
+  it('tries the settings again after a reload and offers what was filled in without them', async () => {
+    settingsFailures = 1
+    const first = openLink(allParts, encode(shaderCacheOff))
+    await screen.findByText(/Reload the page to try again/)
+    fireEvent.change(getNote(), { target: { value: 'Runs well' } })
     await waitForLaterChanges()
     first.unmount()
 
-    const second = openLink(allParts, encode(shaderCacheOff))
+    openPage('handheld')
     await closeSummary('1 setting filled in')
     fireEvent.click(screen.getByRole('button', { name: 'Open draft' }))
+    expect(getNote()).toHaveValue('Runs well')
+  })
+
+  it('keeps a setting that was changed back to its default', async () => {
+    const first = openLink(allParts, encode(shaderCacheOff))
+    await closeSummary('1 setting filled in')
+    await showAllSettings()
+    fireEvent.click(getFeature('On'))
+    await waitForLaterChanges()
+    first.unmount()
+
+    const second = openPage('handheld')
+    await expectGame()
+    fireEvent.change(getNote(), { target: { value: 'Runs well' } })
+    await waitForLaterChanges()
+    fireEvent.change(getNote(), { target: { value: '' } })
     await waitForLaterChanges()
     second.unmount()
 
     openPage('handheld')
-    await waitFor(() => expect(getNote()).toHaveValue('Older note'))
+    await expectGame()
+    await showAllSettings()
+    expect(getFeature('On')).toBeChecked()
   })
 
   it('starts again when another configuration is opened on the same page', async () => {
     openLink(allParts, encode(shaderCacheOff))
     await closeSummary('1 setting filled in')
-    act(() => {
+    await act(async () => {
       setAddress(allParts, encode(shaderCacheOn))
       window.dispatchEvent(new HashChangeEvent('hashchange'))
     })
     await closeSummary('1 setting filled in')
     await showAllSettings()
     expect(getFeature('On')).toBeChecked()
+  })
+
+  it('takes no input until the driver of the link is known', async () => {
+    const lookup = Promise.withResolvers<null>()
+    driverLookup = lookup.promise
+    definitions[0].name = DRIVER_VERSION_FIELD_NAME
+    openLink(allParts, encode('[GpuDriver]\ndriver_path=turnip.zip\n'))
+    await waitForLaterChanges()
+    expect(screen.queryByRole('textbox', { name: 'Note' })).toBeNull()
+
+    await act(async () => lookup.resolve(null))
+    await closeSummary('1 setting filled in')
+    expect(getNote()).toBeVisible()
+  })
+
+  it('starts again when the address names other parts', async () => {
+    const view = openLink(allParts)
+    await expectGame()
+    setAddress({ gameId: fieldId(98) })
+    await act(async () => view.rerender(<AddReportPage />))
+    expect(await screen.findByText('Not filled in from the link: game.')).toBeInTheDocument()
   })
 
   it('says that a broken configuration was not read', async () => {

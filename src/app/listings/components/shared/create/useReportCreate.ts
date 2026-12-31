@@ -1,12 +1,13 @@
 'use client'
 
-import { useRouter, useSearchParams } from 'next/navigation'
+import { useRouter } from 'next/navigation'
 import { useRef, useState, useTransition } from 'react'
 import { useForm } from 'react-hook-form'
 import { type PcParts } from '@/app/listings/components/shared/fields/PcHardwareFields'
 import { reportFormResolver } from '@/app/listings/components/shared/reportFormResolver'
-import { supportsSystem, useReportTarget } from '@/app/listings/hooks/useReportTarget'
+import { useReportTarget } from '@/app/listings/hooks/useReportTarget'
 import { REPORT_KINDS, reportHref } from '@/data/report-kinds'
+import { type GameChoice } from '@/features/games/client/hooks/useGameOptions'
 import { type DeviceChoice } from '@/features/hardware/device/client/hooks/useDeviceOptions'
 import { useSubmitWithHumanVerification } from '@/features/human-verification/client'
 import {
@@ -23,38 +24,37 @@ import toast from '@/lib/toast'
 import { type ListingType } from '@/schemas/common'
 import { type CustomFieldDefinitionWithOptions } from '@/utils/custom-field-validation'
 import getErrorMessage from '@/utils/getErrorMessage'
+import { loadOnlyEmulator } from './only-emulator'
 import { type PcHardware } from './pc-hardware'
 import { type ReportDraft } from './report-draft.schemas'
-import { getValidId, type LinkId } from './report-link'
-import { getStart } from './report-start'
+import { getLastEmulator, startNew, startWithDraft } from './report-start'
 import { useDraftSaving } from './useDraftSaving'
 import { useEmulatorSettings } from './useEmulatorSettings'
-import { type LastReports } from './useLastReports'
-import { type ReportLink } from './useReportLink'
+import { type ReportSources } from './useReportSources'
 
 interface Params {
   reportType: ListingType
   userId: string
   draft: ReportDraft | null
-  lastReports: LastReports
-  link: ReportLink
-  /** Runs together with leaving the page, which can show this form again later. */
+  sources: ReportSources
   onCreated: () => void
 }
 
 export function useReportCreate(params: Params) {
-  const { reportType, draft, lastReports, link } = params
+  const { reportType, draft, sources } = params
   const { label } = REPORT_KINDS[reportType]
   const router = useRouter()
-  const searchParams = useSearchParams()
   const [isLeaving, startLeaving] = useTransition()
+  const utils = api.useUtils()
   const refreshLists = useRefreshReportLists()
   const submitWithHumanVerification = useSubmitWithHumanVerification()
   const analytics = useReportFormAnalytics(reportType)
   const createHandheld = api.listings.create.useMutation()
   const createPc = api.pcListings.create.useMutation()
-  const lastReport = lastReports[reportType]
-  const start = draft ?? getStart(lastReports, link)
+  const { lastReports } = sources
+  const [start] = useState(() =>
+    draft ? startWithDraft(draft, sources.link) : startNew(reportType, sources),
+  )
   const [device, setDevice] = useState(start.device)
   const [pcParts, setPcParts] = useState(start.pcParts)
 
@@ -75,20 +75,9 @@ export function useReportCreate(params: Params) {
     defaultValues: start.values,
   })
 
-  /** A part that the link names but could not fill in stays empty, so that the user notices it. */
-  function canFillIn(part: LinkId): boolean {
-    return draft !== null || !link.failed.includes(part)
-  }
-
-  const takesGameFromUrl = !draft && canFillIn('gameId')
-  const gameIdFromUrl = takesGameFromUrl ? getValidId(searchParams, 'gameId') : null
   const target = useReportTarget({
-    gameIdFromUrl,
-    initial: draft ?? { game: null, emulator: link.emulator },
-    getEmulatorFor: (game) => {
-      if (!canFillIn('emulatorId') || !lastReport) return null
-      return supportsSystem(lastReport.emulator, game.system.id) ? lastReport.emulator : null
-    },
+    initial: start,
+    getEmulatorFor: (game) => getLastEmulator(reportType, sources, game.system.id),
     onGameChange: (gameId) =>
       form.setValue('gameId', gameId, { shouldValidate: form.formState.isSubmitted }),
     onEmulatorChange: (emulatorId) => {
@@ -104,12 +93,20 @@ export function useReportCreate(params: Params) {
     reportType,
     lastReports,
     isDraft: draft !== null,
-    linkConfig: draft ? null : link.config,
-    linkEmulatorId: link.emulator?.id,
+    initial: start,
     onFieldsChange: (fields) => {
       settingFields.current = fields
     },
   })
+
+  async function chooseGame(game: GameChoice | null) {
+    target.selectGame(game)
+    if (!game || sources.link.failed.includes('emulatorId')) return
+
+    const onlyEmulator = await loadOnlyEmulator(utils, game.system.id)
+    const { gameId, emulatorId } = form.getValues()
+    if (gameId === game.id && !emulatorId) target.selectEmulator(onlyEmulator)
+  }
 
   function chooseDevice(next: DeviceChoice | null) {
     setDevice(next)
@@ -131,6 +128,7 @@ export function useReportCreate(params: Params) {
     reportType,
     userId: params.userId,
     openedDraft: draft,
+    lacksLinkSettings: sources.link.failed.includes('config'),
     choices: { game: target.game, emulator: target.emulator, device, pcParts },
     hasChangedSettings: settings.isChanged,
   })
@@ -162,8 +160,8 @@ export function useReportCreate(params: Params) {
     form,
     target,
     settings,
-    lastReport,
-    canFillIn,
+    lastReport: lastReports[reportType],
+    chooseGame,
     device,
     chooseDevice,
     pcParts,

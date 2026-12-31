@@ -330,7 +330,6 @@ export async function createPendingPcListingFixture(
   }
 }
 
-/** The records a link to a new report can name, with an emulator whose settings can be imported. */
 export async function getReportLinkRecords() {
   const prisma = createPrismaClient()
   const hardware = { select: { id: true, modelName: true }, orderBy: { id: 'asc' } } as const

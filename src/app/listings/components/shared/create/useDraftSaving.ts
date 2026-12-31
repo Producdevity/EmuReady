@@ -1,10 +1,11 @@
 'use client'
 
+import { useSearchParams } from 'next/navigation'
 import { useEffect, useEffectEvent, useRef, useState } from 'react'
 import { type ListingType } from '@/schemas/common'
+import { forgetLinkConfig, getLinkKey } from './link-storage'
 import { type CustomFieldAnswers, type NewReportForm } from './report-create.types'
 import { type ReportDraft } from './report-draft.schemas'
-import { forgetLink, setDraftOfLink } from './report-link'
 import { useReportDraft } from './useReportDraft'
 
 const SAVE_DELAY_MS = 300
@@ -14,12 +15,14 @@ interface Params {
   reportType: ListingType
   userId: string
   openedDraft: ReportDraft | null
+  lacksLinkSettings: boolean
   choices: Pick<ReportDraft, 'game' | 'emulator' | 'device' | 'pcParts'>
   hasChangedSettings: (answers: CustomFieldAnswers) => boolean
 }
 
 export function useDraftSaving(params: Params) {
   const { form, openedDraft } = params
+  const searchParams = useSearchParams()
   const store = useReportDraft(params.userId, params.reportType)
   const [status, setStatus] = useState<'opened' | 'saved' | null>(openedDraft && 'opened')
   const isFinished = useRef(false)
@@ -43,10 +46,9 @@ export function useDraftSaving(params: Params) {
     if (content === savedContent.current) return
 
     if (hasContentToKeep()) {
-      savedContent.current = content
-      const draft = { ...next, savedAt: new Date() }
-      const isSaved = store.save(draft)
-      if (isSaved) setDraftOfLink(draft)
+      const linkKey = params.lacksLinkSettings ? null : getLinkKey(searchParams)
+      const isSaved = store.save({ ...next, linkKey, savedAt: new Date() })
+      if (isSaved) savedContent.current = content
       setStatus(isSaved ? 'saved' : null)
     } else if (savedContent.current) {
       savedContent.current = null
@@ -76,11 +78,10 @@ export function useDraftSaving(params: Params) {
       isFinished.current = true
       store.clear()
     },
-    /** Forgets the draft, and what is still typed while the report is sent. */
     finish: () => {
       isFinished.current = true
       store.clear()
-      forgetLink()
+      forgetLinkConfig()
     },
     release: () => {
       if (!savedContent.current) return
@@ -90,7 +91,7 @@ export function useDraftSaving(params: Params) {
   }
 }
 
-function getContent(draft: Omit<ReportDraft, 'savedAt'>): string {
+function getContent(draft: Omit<ReportDraft, 'savedAt' | 'linkKey'>): string {
   const { game, emulator, device, pcParts, values } = draft
   return JSON.stringify([
     game?.id,

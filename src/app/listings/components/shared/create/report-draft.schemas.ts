@@ -9,6 +9,7 @@ const PcPartSchema = NamedSchema.extend({ badgeName: z.string().optional() }).nu
 export const ReportDraftSchema = z
   .object({
     savedAt: z.coerce.date(),
+    linkKey: z.string().nullish(),
     game: z
       .object({
         id: z.string(),

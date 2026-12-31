@@ -1,6 +1,6 @@
 import { type ListingType } from '@/schemas/common'
+import { type LinkPart } from './load-report-link'
 import { LINK_IDS_BY_KIND } from './report-link'
-import { type LinkPart } from './useReportLink'
 
 const PART_LABELS: Record<LinkPart, string> = {
   gameId: 'game',

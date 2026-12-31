@@ -7,7 +7,7 @@ const storageKeys = {
   reviewShortcuts: `${PREFIX}review_shortcuts`,
   newListing: {
     draft: `${PREFIX}new_report_draft`,
-    link: `${PREFIX}new_report_link`,
+    linkConfig: `${PREFIX}new_report_link_config`,
     lastUsedEmulatorSettings: `${PREFIX}last_used_emulator_settings`,
   },
   popups: {

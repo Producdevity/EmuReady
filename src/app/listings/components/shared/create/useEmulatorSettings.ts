@@ -5,16 +5,13 @@ import { useWatch } from 'react-hook-form'
 import { useEmulatorCustomFields } from '@/app/listings/hooks/useEmulatorCustomFields'
 import { isDetailField } from '@/constants/customFields'
 import { useLastEmulatorSettings } from '@/features/reports/last-settings/client/useLastEmulatorSettings'
-import {
-  createLastEmulatorSettings,
-  getReusableEmulatorSettings,
-} from '@/features/reports/last-settings/shared/settings'
 import { type ListingType } from '@/schemas/common'
 import { type CustomFieldDefinitionWithOptions } from '@/utils/custom-field-validation'
 import { getCustomFieldFormValues, hasAnswerPerField } from '@/utils/custom-fields'
+import { getLastSettings, type LastReports } from './last-reports'
 import { type CustomFieldAnswers, type NewReportForm } from './report-create.types'
+import { type ReportStart } from './report-start'
 import { useConfigImport } from './useConfigImport'
-import { type LastReports } from './useLastReports'
 
 interface Params {
   form: NewReportForm
@@ -23,8 +20,7 @@ interface Params {
   reportType: ListingType
   lastReports: LastReports
   isDraft: boolean
-  linkConfig: string | null
-  linkEmulatorId: string | undefined
+  initial: Pick<ReportStart, 'linkAnswers' | 'importSummary' | 'importError'>
   onFieldsChange: (fields: CustomFieldDefinitionWithOptions[]) => void
 }
 
@@ -44,15 +40,10 @@ export function useEmulatorSettings(params: Params) {
   const [source, setSource] = useState<Source>(
     params.isDraft ? DEFAULTS : { reportType, answers: [] },
   )
-
-  const [linkAnswers, setLinkAnswers] = useState<CustomFieldAnswers>([])
-  const pendingLinkConfig = useRef(params.linkConfig)
+  const [linkAnswers, setLinkAnswers] = useState(params.initial.linkAnswers)
 
   function getReportAnswers(kind: ListingType | null): CustomFieldAnswers {
-    const report = kind && lastReports[kind]
-    return report?.emulator.id === emulatorId
-      ? getReusableEmulatorSettings(createLastEmulatorSettings(report.answers), fields)
-      : []
+    return getLastSettings(kind && lastReports[kind], emulatorId, fields)
   }
 
   const sourceReport = source.reportType && lastReports[source.reportType]
@@ -86,6 +77,8 @@ export function useEmulatorSettings(params: Params) {
   const configImport = useConfigImport({
     emulatorName: params.emulatorName,
     fields,
+    initialSummary: params.initial.importSummary,
+    initialError: params.initial.importError,
     getAnswers,
     setAnswers,
   })
@@ -116,16 +109,6 @@ export function useEmulatorSettings(params: Params) {
   useEffect(() => {
     syncFields(fields)
   }, [fields])
-
-  const importLinkConfig = useEffectEvent(() => {
-    const config = pendingLinkConfig.current
-    if (config === null || !customFields.isReady || emulatorId !== params.linkEmulatorId) return
-    pendingLinkConfig.current = null
-    void configImport.importLink(config, setLinkAnswers)
-  })
-  useEffect(() => {
-    importLinkConfig()
-  }, [customFields.isReady, emulatorId])
 
   function fillInLast() {
     if (canFillInFromReport) {

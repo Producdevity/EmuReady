@@ -26,10 +26,9 @@ import { HandheldSection } from './HandheldSection'
 import { PcSection } from './PcSection'
 import { type ReportDraft } from './report-draft.schemas'
 import { ReportSetup } from './ReportSetup'
-import { type LastReports } from './useLastReports'
 import { useReportCreate } from './useReportCreate'
-import { type ReportLink } from './useReportLink'
 import { useReportSetup } from './useReportSetup'
+import { type ReportSources } from './useReportSources'
 
 const KIND_OPTIONS = [
   { value: 'handheld', label: REPORT_KINDS.handheld.label },
@@ -42,8 +41,7 @@ interface Props {
   isReviewed: boolean
   draft: ReportDraft | null
   drafts: Record<ListingType, ReportDraft | null>
-  lastReports: LastReports
-  link: ReportLink
+  sources: ReportSources
   onStart: (draft: ReportDraft | null) => void
   onCreated: () => void
 }
@@ -54,8 +52,7 @@ export function AddReportForm(props: Props) {
     reportType,
     userId: props.userId,
     draft,
-    lastReports: props.lastReports,
-    link: props.link,
+    sources: props.sources,
     onCreated: props.onCreated,
   })
   const { form, target, settings, draftSaving, device, pcParts } = report
@@ -90,17 +87,13 @@ export function AddReportForm(props: Props) {
               className="grid w-full"
             />
             <Card className="space-y-5">
-              <GameField binding={game} game={target.game} onChange={target.selectGame} />
+              <GameField binding={game} game={target.game} onChange={report.chooseGame} />
               {setup.summary ? (
                 <ReportSetup {...setup.summary} onChange={setup.open} />
               ) : (
                 <div className="grid grid-cols-1 items-start gap-5 sm:grid-cols-2">
                   {reportType === 'handheld' ? (
-                    <HandheldSection
-                      device={device}
-                      canFillIn={report.canFillIn('deviceId')}
-                      onChange={report.chooseDevice}
-                    />
+                    <HandheldSection device={device} onChange={report.chooseDevice} />
                   ) : (
                     <PcSection
                       parts={pcParts}
@@ -112,7 +105,6 @@ export function AddReportForm(props: Props) {
                     binding={emulator}
                     game={target.game}
                     emulator={target.emulator}
-                    canFillIn={report.canFillIn('emulatorId')}
                     onChange={target.selectEmulator}
                   />
                   <ReportDetailFields names={VERSION_FIELD_NAMES} settings={settings.fields} />

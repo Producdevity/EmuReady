@@ -1,17 +1,14 @@
-import { act, fireEvent, render, screen } from '@testing-library/react'
+import { act, renderHook } from '@testing-library/react'
 import { expect, it, vi } from 'vitest'
 import { type CustomFieldDefinitionWithOptions } from '@/utils/custom-field-validation'
 import { CustomFieldType } from '@orm'
 import { type CustomFieldAnswers } from './report-create.types'
 import { useConfigImport } from './useConfigImport'
+import type { ChangeEvent } from 'react'
 
 vi.mock('@/features/custom-fields/driver/client/hooks/useListedDriverValue', () => ({
   useListedDriverValue: () => async (value: string) => value,
 }))
-vi.mock('@/lib/toast', () => ({
-  default: { success: vi.fn(), info: vi.fn(), warning: vi.fn(), error: vi.fn() },
-}))
-
 function field(id: string, name: string): CustomFieldDefinitionWithOptions {
   return {
     id,
@@ -36,29 +33,76 @@ function field(id: string, name: string): CustomFieldDefinitionWithOptions {
 const CACHE = field('cache', 'disk_shader_cache')
 const ADDED = field('added', 'something_new')
 
-const setAnswers = vi.fn<(answers: CustomFieldAnswers) => void>()
-
-function Upload(props: { fields: CustomFieldDefinitionWithOptions[] }) {
-  const { upload } = useConfigImport({
-    emulatorName: 'Eden',
-    fields: props.fields,
-    getAnswers: () => [],
-    setAnswers,
-  })
-  return <input type="file" aria-label="Config" onChange={(event) => void upload(event)} />
+function configFile(name: string, text: string | Promise<string> = ''): File {
+  const file = new File([], name)
+  Object.defineProperty(file, 'text', { value: async () => text })
+  return file
 }
 
-it('fills in the fields the form has when the file has been read', async () => {
-  const reading = Promise.withResolvers<string>()
-  const file = new File([], 'config.ini')
-  Object.defineProperty(file, 'text', { value: () => reading.promise })
-  const { rerender } = render(<Upload fields={[CACHE]} />)
+function setup(emulatorName = 'Eden') {
+  let answers: CustomFieldAnswers = [CACHE, ADDED].map((entry) => ({
+    customFieldDefinitionId: entry.id,
+    value: null,
+  }))
+  const { result } = renderHook(() =>
+    useConfigImport({
+      emulatorName,
+      fields: [CACHE, ADDED],
+      initialSummary: null,
+      initialError: null,
+      getAnswers: () => answers,
+      setAnswers: (next) => {
+        answers = next
+      },
+    }),
+  )
+  function upload(file: File) {
+    const input = document.createElement('input')
+    Object.defineProperty(input, 'files', { value: [file] })
+    return act(async () => {
+      void result.current.upload({ target: input } as ChangeEvent<HTMLInputElement>)
+    })
+  }
+  return {
+    result,
+    upload,
+    getAnswer: (id: string) => answers.find((a) => a.customFieldDefinitionId === id)?.value,
+  }
+}
 
-  fireEvent.change(screen.getByLabelText('Config'), { target: { files: [file] } })
-  rerender(<Upload fields={[ADDED, CACHE]} />)
-  await act(async () => reading.resolve('[Renderer]\nuse_disk_shader_cache=true'))
+it.each([
+  ['Eden', '[Renderer]\nuse_disk_shader_cache=false', false],
+  ['Azahar', '[Renderer]\nuse_disk_shader_cache=true', true],
+])(
+  'fills in the settings of an %s file and leaves the others',
+  async (emulatorName, text, value) => {
+    const { result, upload, getAnswer } = setup(emulatorName)
+    await upload(configFile('Config.INI', text))
+    expect(getAnswer('cache')).toBe(value)
+    expect(getAnswer('added')).toBeNull()
+    expect(result.current.summary).toMatchObject({ source: 'Config.INI', filled: 1 })
+  },
+)
 
-  const answers = setAnswers.mock.calls[0]?.[0]
-  expect(answers?.map((answer) => answer.customFieldDefinitionId)).toEqual(['added', 'cache'])
-  expect(answers?.[1].value).toBe(true)
+it.each([
+  ['Eden', 'config.json', 'Choose a .ini file of Eden.'],
+  ['GameNative', 'config.ini', 'Choose a .json file of GameNative.'],
+])('refuses for %s the file %s', async (emulatorName, name, message) => {
+  const { result, upload } = setup(emulatorName)
+  await upload(configFile(name))
+  expect(result.current.error).toBe(message)
+  expect(result.current.summary).toBeNull()
+})
+
+it('shows nothing of an older file that fails after a newer one was read', async () => {
+  const { result, upload } = setup()
+  const older = Promise.withResolvers<string>()
+  await upload(configFile('older.ini', older.promise))
+  await upload(configFile('newer.ini', '[Renderer]\nuse_disk_shader_cache=true'))
+  expect(result.current.isImporting).toBe(true)
+
+  await act(async () => older.reject(new Error('Not readable')))
+  expect(result.current.isImporting).toBe(false)
+  expect(result.current.error).toBeNull()
+  expect(result.current.summary?.source).toBe('newer.ini')
 })
