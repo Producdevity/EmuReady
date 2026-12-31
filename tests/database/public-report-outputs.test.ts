@@ -101,29 +101,41 @@ describe('signed-out report reads match their output contracts', () => {
   })
 })
 
-it('features only the three newest Compatibility Reports across both kinds', async () => {
+it('features only the six newest Compatibility Reports across both kinds', async () => {
   const authorId = (await fixtures.createUser()).id
   const catalog = await fixtures.createReportCatalog()
   const gameId = (await fixtures.createGame()).id
   const deviceId = (await fixtures.createDevice()).id
   const cpuId = (await fixtures.createCpu()).id
   const time = Date.now()
+  const votes = { upvoteCount: 5, downvoteCount: 3, voteCount: 8 }
   const handheld = (index: number) =>
     fixtures.createListing(
       catalog,
       { gameId, deviceId },
-      { authorId, createdAt: new Date(time + index * 1000) },
+      { authorId, ...votes, createdAt: new Date(time + index * 1000) },
     )
   const pc = (index: number) =>
     fixtures.createPcListing(
       catalog,
       { gameId, cpuId },
-      { authorId, createdAt: new Date(time + index * 1000) },
+      { authorId, ...votes, createdAt: new Date(time + index * 1000) },
     )
   await handheld(1)
   const second = await pc(2)
   const third = await handheld(3)
-  const latest = await pc(4)
+  const fourth = await pc(4)
+  const fifth = await handheld(5)
+  const sixth = await pc(6)
+  const latest = await handheld(7)
   const featured = await reportsRouter.createCaller(signedOut).featured()
-  expect(featured.map(({ id }) => id)).toEqual([latest.id, third.id, second.id])
+  expect(featured).toMatchObject(Array(6).fill({ upvoteCount: 5, voteCount: 8 }))
+  expect(featured.map(({ id }) => id)).toEqual([
+    latest.id,
+    sixth.id,
+    fifth.id,
+    fourth.id,
+    third.id,
+    second.id,
+  ])
 })

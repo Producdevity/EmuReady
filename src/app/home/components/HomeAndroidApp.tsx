@@ -16,12 +16,14 @@ function trackDownload(appName: AnalyticsEventParams<'app_download_click'>['app_
 
 export function HomeAndroidApp() {
   return (
-    <Card>
-      <h2 className="text-section">EmuReady for Android</h2>
-      <p className="mt-2 text-soft">
-        Install emulators, manage ROMs and read reports on your device.
-      </p>
-      <div className="mt-5 flex flex-wrap gap-3">
+    <Card className="grid gap-x-10 gap-y-5 desk:grid-cols-[minmax(0,1fr)_auto] desk:items-center">
+      <div>
+        <h2 className="text-section">EmuReady for Android</h2>
+        <p className="mt-2 text-soft">
+          Install emulators, manage ROMs and read reports on your device.
+        </p>
+      </div>
+      <div className="flex flex-wrap gap-3 desk:row-span-2">
         <Button asChild icon={Download}>
           <a
             href={env.EMUREADY_LITE_GITHUB_URL}
@@ -37,7 +39,7 @@ export function HomeAndroidApp() {
           </a>
         </Button>
       </div>
-      <p className="mt-5 text-sm text-soft">
+      <p className="text-sm text-soft">
         <a
           href={env.EMUREADY_BETA_URL}
           target="_blank"

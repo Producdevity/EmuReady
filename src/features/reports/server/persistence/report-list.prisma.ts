@@ -42,6 +42,7 @@ const FEATURED_REPORT_FIELDS = {
   id: true,
   createdAt: true,
   successRate: true,
+  upvoteCount: true,
   voteCount: true,
   game: REPORT_SUMMARY_FIELDS.game,
   emulator: REPORT_SUMMARY_FIELDS.emulator,

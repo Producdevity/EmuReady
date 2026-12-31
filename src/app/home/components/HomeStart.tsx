@@ -31,38 +31,40 @@ export function HomeStart() {
   }
 
   return (
-    <div className="space-y-5 desk:space-y-6">
-      {device ? (
-        <HomeDeviceTitle
-          device={device}
-          ownDevices={myDevices.devices}
-          buttonRef={buttonRef}
-          onChoose={(deviceId) => {
-            myDevices.chooseDevice(deviceId)
-            showChosen()
-          }}
-          onEdit={() => setIsEditing(true)}
-        />
-      ) : (
-        <>
-          <HomeIntro />
-          <HomeDevicePicker
-            myDevices={myDevices}
-            isDisabled={isPending || myDevices.isPending || myDevices.isSaving}
-            moreRef={buttonRef}
-            onAdd={(added) => {
-              add(added).catch(() => {
-                isAdding.current = false
-              })
+    <>
+      <div className="flex flex-col justify-between gap-5 desk:gap-6">
+        {device ? (
+          <HomeDeviceTitle
+            device={device}
+            ownDevices={myDevices.devices}
+            buttonRef={buttonRef}
+            onChoose={(deviceId) => {
+              myDevices.chooseDevice(deviceId)
+              showChosen()
             }}
-            onMore={() => setIsEditing(true)}
+            onEdit={() => setIsEditing(true)}
           />
-        </>
+        ) : (
+          <HomeIntro />
+        )}
+        <PageSearch
+          location="home"
+          inputClassName="h-13.5 rounded-[1.25rem] text-base desk:h-15 desk:text-lg"
+        />
+      </div>
+      {!device && (
+        <HomeDevicePicker
+          myDevices={myDevices}
+          isDisabled={isPending || myDevices.isPending || myDevices.isSaving}
+          moreRef={buttonRef}
+          onAdd={(added) => {
+            add(added).catch(() => {
+              isAdding.current = false
+            })
+          }}
+          onMore={() => setIsEditing(true)}
+        />
       )}
-      <PageSearch
-        location="home"
-        inputClassName="h-13.5 rounded-[1.25rem] text-base desk:h-15 desk:text-lg"
-      />
       <MyDevicesDialog
         myDevices={myDevices}
         open={isEditing}
@@ -72,6 +74,6 @@ export function HomeStart() {
         }}
         returnFocusRef={buttonRef}
       />
-    </div>
+    </>
   )
 }

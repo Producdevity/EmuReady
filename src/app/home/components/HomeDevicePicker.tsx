@@ -35,7 +35,7 @@ export function HomeDevicePicker(props: Props) {
   const devices = devicesQuery.data?.allTime.slice(0, TILE_COUNT)
 
   return (
-    <section aria-labelledby={titleId}>
+    <section aria-labelledby={titleId} className="desk:col-span-full desk:row-start-2">
       <div className="mb-2.5 flex flex-wrap items-center justify-between gap-x-4 gap-y-1">
         <h2 id={titleId} className="font-semibold">
           Choose your device
@@ -50,7 +50,7 @@ export function HomeDevicePicker(props: Props) {
       {props.myDevices.loadError ? (
         <MyDevicesError myDevices={props.myDevices} />
       ) : (
-        <ul className="grid grid-cols-2 large-text:grid-cols-1 gap-3 sm:grid-cols-3 desk:grid-cols-2 desk:gap-4 xl:grid-cols-3">
+        <ul className="grid grid-cols-2 large-text:grid-cols-1 gap-3 sm:grid-cols-3 desk:gap-4 xl:grid-cols-6">
           {devices?.map((entry) => {
             const name = `${entry.brandName} ${entry.modelName}`
             return (
