@@ -1,6 +1,7 @@
 import { ListSkeleton } from '@/components/ui/ListSkeleton'
 import { Skeleton } from '@/components/ui/Skeleton'
 import { type GamePreview } from './game-preview'
+import { GameDeviceSkeleton } from './GameDeviceSkeleton'
 import { GameHeadingLayout } from './GameHeadingLayout'
 
 interface Props {
@@ -22,6 +23,7 @@ export function GameDetailsPageSkeleton(props: Props) {
             <Skeleton className="my-1 h-4 w-32" />
           </>
         }
+        device={<GameDeviceSkeleton />}
         actions={<Skeleton className="h-10 w-32 rounded-button-sm" />}
       >
         <Skeleton className="h-120 rounded-card desk:h-37.5" />

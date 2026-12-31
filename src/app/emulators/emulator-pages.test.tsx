@@ -110,6 +110,7 @@ function renderPage(page: ReactNode, path: string) {
     }),
     'listings.get': () => ({ listings: [] }),
     'pcListings.get': () => ({ pcListings: [] }),
+    'devices.getByIds': () => [{ id: odin.id, soc: { id: 'chip', name: 'Snapdragon 8 Gen 2' } }],
     'emulators.byId': () => ({
       ...eden,
       verifiedDevelopers: [
@@ -131,6 +132,11 @@ const detail = <EmulatorPage emulator={record} firstPage={Promise.resolve(null)}
 
 function ownOdin() {
   window.localStorage.setItem(storageKeys.reportFilters.myDevices, JSON.stringify([odin]))
+}
+
+async function chooseResults(shown: string, next: string) {
+  await userEvent.click(await screen.findByRole('button', { name: `Results from ${shown}` }))
+  await userEvent.click(await screen.findByRole('option', { name: next }))
 }
 
 beforeEach(() => {
@@ -171,10 +177,14 @@ describe('the list of emulators', () => {
     expect(within(section).getAllByRole('link')[0]).toHaveTextContent('Sudachi')
     expect(within(section).getByText('No reports on AYN Odin 2')).toBeVisible()
 
-    await userEvent.click(screen.getByRole('radio', { name: 'All devices' }))
+    await chooseResults('AYN Odin 2', 'All devices')
 
     expect(window.location.search).toBe('?results=all')
     expect(within(section).getAllByRole('link')[0]).toHaveTextContent('Eden')
+
+    await chooseResults('All devices', 'AYN Odin 2')
+    expect(window.location.search).toBe('')
+    expect(within(section).getAllByRole('link')[0]).toHaveTextContent('Sudachi')
   })
 
   it('lists all of them by name', async () => {
@@ -268,7 +278,7 @@ describe('the page of an emulator', () => {
 
     expect(await screen.findByText(/of 5 reports are Great or better/)).toHaveTextContent('4')
     expect(await screen.findByText('Results from AYN Odin 2')).toBeVisible()
-    await userEvent.click(screen.getByRole('radio', { name: 'All devices' }))
+    await chooseResults('AYN Odin 2', 'All devices')
     expect(await screen.findByText(/of 60 reports are Great or better/)).toBeVisible()
   })
 
@@ -280,6 +290,7 @@ describe('the page of an emulator', () => {
       await screen.findByText('No reports on AYN Odin 2. Results from all devices.'),
     ).toBeVisible()
     expect(screen.getByText(/of 60 reports are Great or better/)).toBeVisible()
+    expect(screen.getByRole('button', { name: 'Results from AYN Odin 2' })).toBeVisible()
   })
 
   it('shows PC ratings and links without inventing a Handheld Report', async () => {

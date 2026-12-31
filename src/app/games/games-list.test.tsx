@@ -89,6 +89,10 @@ describe('games list', () => {
       'pcListings.presets.get': () => [],
       'userPreferences.get': () => preferences,
       'userPreferences.update': saveSettings,
+      'userPreferences.bulkUpdateDevices': () => [],
+      'reportBrowse.options': () => [
+        { id: id(7), name: 'Odin 2', group: 'AYN', detail: null, ratings: [1] },
+      ],
       'users.me': () => currentUser(),
     })
     render(<GamesPage firstPage={NO_FIRST_PAGE} />, {
@@ -136,17 +140,32 @@ describe('games list', () => {
       expect(lastInput().filters).toMatchObject({ deviceIds, socIds })
     })
 
-    it('saves the My device switch in the profile', async () => {
+    it('saves the Your device switch in the profile', async () => {
       const user = userEvent.setup()
       save({ defaultToUserDevices: true })
       openPage()
 
-      await user.click(await screen.findByRole('switch', { name: /My device/ }))
+      await user.click(await screen.findByRole('switch', { name: /Your device/ }))
 
       await waitFor(() =>
         expect(saveSettings).toHaveBeenCalledWith({ defaultToUserDevices: false }),
       )
       await waitFor(() => expect(lastInput().filters).toMatchObject({ deviceIds: [] }))
+    })
+
+    it('returns the focus after the last device is removed', async () => {
+      const user = userEvent.setup()
+      save({})
+      openPage()
+
+      await user.click(await screen.findByRole('button', { name: 'Edit your devices' }))
+      await user.click(await screen.findByRole('checkbox', { name: /Odin 2/ }))
+      await waitFor(() => expect(screen.getByRole('checkbox', { name: /Odin 2/ })).toBeEnabled())
+      await user.click(screen.getByRole('button', { name: 'Done' }))
+
+      await waitFor(() =>
+        expect(screen.getByRole('button', { name: /Choose your device/ })).toHaveFocus(),
+      )
     })
   })
 

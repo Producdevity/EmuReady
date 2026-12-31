@@ -569,7 +569,7 @@ it('starts with the only device of the reporter', async () => {
     expect(screen.getByRole('combobox', { name: 'Device' })).toHaveTextContent('Test device'),
   )
   expect(screen.getByRole('combobox', { name: 'Device' })).toHaveAccessibleDescription(
-    /^My device\./,
+    /^Your device\./,
   )
 })
 

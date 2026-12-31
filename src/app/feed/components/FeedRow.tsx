@@ -48,7 +48,7 @@ export function FeedRow(props: Props) {
         </p>
         <p className="order-3 text-sm wrap-anywhere text-soft">
           <span>{hardware}</span>
-          {isOwnDevice && <span className="font-semibold text-accent"> My device</span>}
+          {isOwnDevice && <span className="font-semibold text-accent"> Your device</span>}
           <span>, {report.emulator.name}</span>
         </p>
       </div>

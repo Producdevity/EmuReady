@@ -10,6 +10,7 @@ const PAGE_STEP = 8
 export interface SelectChoice<TValue extends string = string> {
   value: TValue
   label: string
+  detail?: string | null
 }
 
 interface Props<TValue extends string> {
@@ -68,7 +69,7 @@ export function ChoiceList<TValue extends string>(props: Props<TValue>) {
     else if (event.key === 'PageUp') activate(activeIndex - PAGE_STEP)
     else if (event.key === 'Home') activate(0)
     else if (event.key === 'End') activate(options.length - 1)
-    else if (event.key !== 'Tab') return
+    else return
     event.preventDefault()
   }
 
@@ -87,6 +88,7 @@ export function ChoiceList<TValue extends string>(props: Props<TValue>) {
           key={option.value}
           id={getRowId(index)}
           name={option.label}
+          detail={option.detail}
           position={index + 1}
           total={options.length}
           isActive={index === activeIndex}

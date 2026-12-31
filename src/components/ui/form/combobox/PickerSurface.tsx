@@ -24,6 +24,8 @@ interface Props {
   isShort?: boolean
   /** For options that load later: the list has its full height from the first frame. */
   isFullHeight?: boolean
+  align?: 'start' | 'end'
+  sideOffset?: number
   children: ReactNode
 }
 
@@ -71,8 +73,8 @@ export function PickerSurface(props: Props) {
         <PopoverPrimitive.Content
           key={opening.count}
           aria-label={props.title}
-          align="start"
-          sideOffset={8}
+          align={props.align ?? 'start'}
+          sideOffset={props.sideOffset ?? 8}
           collisionPadding={{
             top: isInsideDialog ? EDGE_SPACE : getHeaderSpace(),
             right: EDGE_SPACE,

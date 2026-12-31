@@ -12,7 +12,7 @@ export function OwnHardwareButton(props: Props) {
   if (!props.hasHardware && !props.isActive) {
     return (
       <Button asChild variant="secondary" icon={Plus}>
-        <Link href="/profile?tab=devices">Add my device</Link>
+        <Link href="/profile?tab=devices">Add your device</Link>
       </Button>
     )
   }
@@ -24,7 +24,7 @@ export function OwnHardwareButton(props: Props) {
       aria-pressed={props.isActive}
       onClick={() => props.onChange(!props.isActive)}
     >
-      My device and chip
+      Your device and chip
     </Button>
   )
 }

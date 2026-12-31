@@ -8,5 +8,5 @@ export function HomeRatings() {
   const { device, isPending } = useHomeDevice()
   const ratings = useReportRatings({ deviceId: device?.id }, !isPending)
 
-  return <HomeRatingsCard deviceName={device?.name} ratings={ratings} />
+  return <HomeRatingsCard hasDevice={device !== null} ratings={ratings} />
 }

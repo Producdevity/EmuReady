@@ -13,7 +13,7 @@ interface Props {
 
 export function SimilarGames(props: Props) {
   const myDevices = useMyDevices()
-  const deviceId = myDevices.devices.at(0)?.id
+  const deviceId = myDevices.chosenDevice?.id
 
   const { data } = api.reportRatings.wellRatedGames.useQuery(
     { systemId: props.system.id, deviceId },

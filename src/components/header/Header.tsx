@@ -3,7 +3,6 @@ import { Suspense } from 'react'
 import { Logo } from '@/components/logo/Logo'
 import { HeaderAccount } from './HeaderAccount'
 import { HeaderMenu } from './HeaderMenu'
-import { HeaderMyDevice } from './HeaderMyDevice'
 import { HeaderNav } from './HeaderNav'
 import { HeaderSearch } from './HeaderSearch'
 
@@ -20,7 +19,6 @@ export function Header() {
       <Suspense fallback={null}>
         <HeaderNav />
         <HeaderSearch />
-        <HeaderMyDevice />
         <HeaderAccount />
         <HeaderMenu />
       </Suspense>

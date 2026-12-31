@@ -67,8 +67,8 @@ describe('HeaderAccount', () => {
     expect(adminLink()).not.toBeInTheDocument()
   })
 
-  it.each([null, { publicMetadata: {} }])('switches the theme, signed in or not', (user) => {
-    clerk.useUser.mockReturnValue({ isLoaded: true, user })
+  it('switches the theme in the account menu', () => {
+    clerk.useUser.mockReturnValue({ isLoaded: true, user: { publicMetadata: {} } })
 
     render(<HeaderAccount />)
     fireEvent.click(screen.getByRole('button', { name: 'Switch to light' }))

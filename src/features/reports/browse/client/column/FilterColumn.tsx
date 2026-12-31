@@ -31,7 +31,8 @@ export function FilterColumn(props: FilterColumnProps) {
   const { filters, type } = controls
   const rowsRef = useRef<HTMLElement>(null)
   useArrowFocus(rowsRef, 'button')
-  const [isChoosingDevice, setIsChoosingDevice] = useState(false)
+  const [deviceDialog, setDeviceDialog] = useState<'choose' | 'edit' | null>(null)
+  const devicesButtonRef = useRef<HTMLButtonElement>(null)
   const groups = getActiveGroups(filters, controls.names.selected)
   const rowProps = { controls, summary, panels, groups }
 
@@ -59,7 +60,12 @@ export function FilterColumn(props: FilterColumnProps) {
         className="inset-lines rounded-card bg-card-face shadow-raised"
       >
         {type === 'handheld' ? (
-          <HandheldRows {...rowProps} onChooseMyDevice={() => setIsChoosingDevice(true)} />
+          <HandheldRows
+            {...rowProps}
+            onChooseDevices={() => setDeviceDialog('choose')}
+            onEditDevices={() => setDeviceDialog('edit')}
+            devicesButtonRef={devicesButtonRef}
+          />
         ) : (
           <PcRows {...rowProps} />
         )}
@@ -100,11 +106,12 @@ export function FilterColumn(props: FilterColumnProps) {
       </section>
       <MyDevicesDialog
         myDevices={controls.myDevices}
-        open={isChoosingDevice}
+        open={deviceDialog !== null}
         onClose={(devices) => {
-          setIsChoosingDevice(false)
-          controls.showMyDevices(devices)
+          setDeviceDialog(null)
+          if (deviceDialog === 'choose') controls.showMyDevices(devices)
         }}
+        returnFocusRef={devicesButtonRef}
       />
     </div>
   )

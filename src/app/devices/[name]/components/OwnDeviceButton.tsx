@@ -15,7 +15,7 @@ export function OwnDeviceButton(props: Props) {
 
   function toggle() {
     const next = isOwn ? devices.filter((own) => own.id !== device.id) : [...devices, device]
-    save(next).catch(() => undefined)
+    save(next, isOwn ? undefined : device.id).catch(() => undefined)
   }
 
   return (
@@ -27,7 +27,7 @@ export function OwnDeviceButton(props: Props) {
       onClick={toggle}
       className="w-50"
     >
-      {isOwn ? 'My device' : 'Set as my device'}
+      {isOwn ? 'Your device' : 'Set as your device'}
     </Button>
   )
 }

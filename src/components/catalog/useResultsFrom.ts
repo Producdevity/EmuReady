@@ -7,7 +7,7 @@ const ALL_DEVICES = 'all'
 
 export function useResultsFrom({ params, changeParams }: UrlParams) {
   const myDevices = useMyDevices()
-  const ownDevice = myDevices.devices.at(0) ?? null
+  const ownDevice = myDevices.chosenDevice
 
   return {
     myDevices,

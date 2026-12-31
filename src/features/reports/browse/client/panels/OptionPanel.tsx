@@ -175,7 +175,7 @@ export function OptionPanel(props: Props) {
     return (
       <>
         {renderSection('Selected', sections.pinned)}
-        {renderSection(filter === 'gpuIds' ? 'My PC' : 'My device', sections.mine)}
+        {renderSection(filter === 'gpuIds' ? 'Your PC' : 'Your device', sections.mine)}
         {renderSection(sections.groups.length > 0 ? 'Most reports' : restTitle, sections.rest)}
         {sections.groups.length > 0 && (
           <OptionGroupList

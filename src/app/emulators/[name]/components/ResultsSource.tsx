@@ -7,18 +7,15 @@ interface Props {
 }
 
 export function ResultsSource(props: Props) {
-  const { ownDevice } = props.resultsFrom
+  const { ownDevice, device } = props.resultsFrom
 
-  if (ownDevice && !props.hasOwnReports) {
-    return <p>{`No reports on ${ownDevice.name}. Results from all devices.`}</p>
-  }
-  if (ownDevice) {
-    return <ResultsFromControl results={props.resultsFrom} isPending={false} className="w-full" />
-  }
   return (
     <div className="flex flex-wrap items-center justify-between gap-3">
-      <p className="font-semibold">Results from all devices</p>
-      <ResultsFromControl results={props.resultsFrom} isPending={false} />
+      <ResultsFromControl results={props.resultsFrom} isPending={false} className="max-sm:w-full" />
+      {!ownDevice && <p className="text-soft">Results from all devices</p>}
+      {device && !props.hasOwnReports && (
+        <p className="text-soft">{`No reports on ${device.name}. Results from all devices.`}</p>
+      )}
     </div>
   )
 }

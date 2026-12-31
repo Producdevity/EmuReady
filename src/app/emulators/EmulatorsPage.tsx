@@ -88,6 +88,7 @@ export function EmulatorsPage(props: Props) {
               <ResultsFromControl
                 results={resultsFrom}
                 isPending={isDevicePending}
+                align="end"
                 className="max-desk:flex-[1_1_18rem]"
               />
             )}

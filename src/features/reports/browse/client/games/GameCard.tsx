@@ -7,8 +7,8 @@ const HARDWARE_TEXT: Record<
   ListingType,
   Record<NonNullable<BrowseGame['otherVerdict']>['hardware'], string>
 > = {
-  handheld: { all: 'All devices', own: 'My device' },
-  pc: { all: 'All PCs', own: 'My PC' },
+  handheld: { all: 'All devices', own: 'Your device' },
+  pc: { all: 'All PCs', own: 'Your PC' },
 }
 
 interface Props {

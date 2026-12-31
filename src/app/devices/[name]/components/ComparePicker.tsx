@@ -68,7 +68,7 @@ export function ComparePicker(props: Props) {
           </p>
         ) : (
           <>
-            <CompareOptions title="My devices" options={own} onPick={props.onPick} />
+            <CompareOptions title="Your devices" options={own} onPick={props.onPick} />
             <CompareOptions
               title={isSearching ? 'Devices' : 'Most reported'}
               options={others}

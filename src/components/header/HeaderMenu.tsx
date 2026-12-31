@@ -8,7 +8,6 @@ import { Button, ColorSelect, Dialog, DialogTrigger, FullScreenDialog, List } fr
 import { roleIncludesRole } from '@/utils/permission-system'
 import { Role } from '@orm'
 import { MenuLink } from './MenuLink'
-import { MenuMyDevice } from './MenuMyDevice'
 import { type NavigationItem, navigationItems } from './navigation'
 import { useMyRole } from './useMyRole'
 
@@ -41,7 +40,6 @@ export function HeaderMenu() {
       </DialogTrigger>
       <FullScreenDialog title="Menu">
         <nav aria-label="Main" className="flex flex-1 flex-col gap-4 overflow-y-auto p-4">
-          <MenuMyDevice />
           <List>
             {items.map((item) => (
               <MenuLink key={item.href} item={item} onOpen={close} />

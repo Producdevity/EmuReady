@@ -8,7 +8,7 @@ interface ReportDevice {
 }
 
 export function useOwnDevice(reportDevice: ReportDevice) {
-  const { devices } = useMyDevices()
+  const { devices, chosenDevice } = useMyDevices()
   const isSameDevice = devices.some((device) => device.id === reportDevice.id)
   const details = api.devices.getByIds.useQuery(
     { ids: devices.map((device) => device.id).slice(0, LOOKUP_PAGINATION.MAX_LIMIT) },
@@ -25,6 +25,6 @@ export function useOwnDevice(reportDevice: ReportDevice) {
     )
   return {
     match: sameChip ? 'chip' : null,
-    other: sameChip || (devices[0] ?? null),
+    other: sameChip || chosenDevice,
   } as const
 }

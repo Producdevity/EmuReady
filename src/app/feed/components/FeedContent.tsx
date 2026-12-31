@@ -125,7 +125,7 @@ export function FeedContent() {
           </GroupedList>
         ) : isOwnHardware ? (
           <EmptyState
-            title="No reports for my device"
+            title="No reports for your device"
             detail={
               scope === 'following'
                 ? 'Nobody you follow added a report for your device or chip.'

@@ -9,7 +9,7 @@ import { ReportComparison } from './ReportComparison'
 import { ReportDetails } from './ReportDetails'
 import { useOwnDevice } from './useOwnDevice'
 
-const OWN_HARDWARE_TEXTS = { device: 'My device', chip: 'Same chip as my device' } as const
+const OWN_HARDWARE_TEXTS = { device: 'Your device', chip: 'Same chip as your device' } as const
 
 interface Props {
   report: RouterOutput['listings']['byId']

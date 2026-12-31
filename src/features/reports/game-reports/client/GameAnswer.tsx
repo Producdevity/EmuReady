@@ -1,5 +1,6 @@
 import { Skeleton } from '@/components/ui'
 import { getPageLoadTime, isSameInput } from '@/hooks/useFirstPage'
+import { useMyDevices } from '@/hooks/useMyDevices'
 import { api } from '@/lib/api'
 import { cn } from '@/lib/utils'
 import { type FirstGamePage } from '@/types/first-pages'
@@ -7,7 +8,6 @@ import { type AnswerFilters } from './answer-filters'
 import { GameAnswerCard } from './GameAnswerCard'
 import { UntestedGame } from './UntestedGame'
 import { useGameFacets } from './useGameFacets'
-import { useMyGameDevices } from './useMyGameDevices'
 
 interface Props {
   gameId: string
@@ -19,10 +19,10 @@ export function GameAnswer(props: Props) {
   const { gameId, filters, sentAnswer } = props
   const { type } = filters
   const { query: facetsQuery, facets } = useGameFacets(gameId)
-  const myDevices = useMyGameDevices(facets)
+  const myDevices = useMyDevices()
 
   const filteredId = filters.deviceIds.length === 1 ? filters.deviceIds[0] : undefined
-  const deviceId = type === 'handheld' ? (filteredId ?? myDevices.mainId) : undefined
+  const deviceId = type === 'handheld' ? (filteredId ?? myDevices.chosenDevice?.id) : undefined
   const isDeviceKnown = type === 'pc' || filteredId !== undefined || !myDevices.isPending
   const hasReports = Boolean(facets?.[type].total)
 

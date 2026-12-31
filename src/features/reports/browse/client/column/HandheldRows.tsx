@@ -1,5 +1,6 @@
 import { ChevronRight } from 'lucide-react'
-import { Skeleton } from '@/components/ui'
+import { type RefObject } from 'react'
+import { Button, Skeleton } from '@/components/ui'
 import { type ActiveGroup } from '@/features/reports/browse/client/filters/active-filters'
 import { type FilterSummary } from '@/features/reports/browse/client/filters/useFilterSummary'
 import { type ReportFilterControls } from '@/features/reports/browse/client/filters/useReportFilters'
@@ -14,7 +15,10 @@ interface Props {
   summary: FilterSummary
   panels: FilterPanels
   groups: ActiveGroup[]
-  onChooseMyDevice: () => void
+  onChooseDevices: () => void
+  onEditDevices: () => void
+  /** The button that opens the device window. There is only one at a time. */
+  devicesButtonRef: RefObject<HTMLButtonElement | null>
 }
 
 export function HandheldRows(props: Props) {
@@ -40,13 +44,18 @@ export function HandheldRows(props: Props) {
       />
       {controls.hasNoDevices && (
         <button
+          ref={props.devicesButtonRef}
           type="button"
-          onClick={props.onChooseMyDevice}
+          onClick={myDevices.loadError ? props.onEditDevices : props.onChooseDevices}
           className="flex min-h-12.5 w-full cursor-pointer items-center py-2 pl-5 text-left focus-visible:-outline-offset-3"
         >
           <span className="min-w-0 flex-1">
-            <span className="block text-[0.9375rem] leading-5 font-medium">Choose your device</span>
-            <span className="block text-sm leading-5 text-soft">Used on every page</span>
+            <span className="block text-[0.9375rem] leading-5 font-medium">
+              {myDevices.loadError ? 'Your devices' : 'Choose your device'}
+            </span>
+            <span className="block text-sm leading-5 text-soft">
+              {myDevices.loadError ? 'Could not be loaded' : 'Used on every page'}
+            </span>
           </span>
           <span className="-my-2 grid size-11.5 shrink-0 place-items-center text-soft">
             <ChevronRight aria-hidden className="size-4.5" />
@@ -60,12 +69,23 @@ export function HandheldRows(props: Props) {
         </div>
       )}
       {myDevices.devices.length > 0 && (
-        <FilterSwitch
-          label={getMyDeviceLabel(myDevices.devices.length, isMineOn, hasOtherDevices)}
-          detail={getDeviceNames(myDevices.devices)}
-          checked={isMineOn}
-          onChange={controls.toggleMine}
-        />
+        <div>
+          <FilterSwitch
+            label={getOwnDeviceLabel(myDevices.devices.length, isMineOn, hasOtherDevices)}
+            detail={getDeviceNames(myDevices.devices)}
+            checked={isMineOn}
+            onChange={controls.toggleMine}
+          />
+          <Button
+            ref={props.devicesButtonRef}
+            variant="link"
+            size="sm"
+            onClick={props.onEditDevices}
+            className="-mt-2 mb-1 ml-1.5"
+          >
+            Edit your devices
+          </Button>
+        </div>
       )}
       <FilterSwitch
         label="Include the same chip"
@@ -83,8 +103,8 @@ export function HandheldRows(props: Props) {
   )
 }
 
-function getMyDeviceLabel(owned: number, isOn: boolean, hasOthers: boolean) {
-  const label = owned === 1 ? 'My device' : 'My devices'
+function getOwnDeviceLabel(owned: number, isOn: boolean, hasOthers: boolean) {
+  const label = owned === 1 ? 'Your device' : 'Your devices'
   return hasOthers && !isOn ? `Only ${label.toLowerCase()}` : label
 }
 

@@ -110,7 +110,7 @@ async function renderSettings() {
       'socs.options': () => ({ socs: [soc], hasMore: false }),
     }),
   })
-  await screen.findByRole('heading', { name: 'My devices' })
+  await screen.findByRole('heading', { name: 'Your devices' })
 }
 
 async function add(button: string, option: RegExp) {

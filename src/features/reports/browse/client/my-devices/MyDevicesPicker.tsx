@@ -1,14 +1,4 @@
-import { X } from 'lucide-react'
 import { useState } from 'react'
-import {
-  Button,
-  DialogClose,
-  dialogCloseClassName,
-  DialogDescription,
-  DialogSurface,
-  DialogTitle,
-} from '@/components/ui'
-import { dialogPanelClassName } from '@/components/ui/Dialog/dialog-classes'
 import { countReports } from '@/features/reports/browse/client/filters/rating-totals'
 import {
   getOptionSections,
@@ -24,7 +14,6 @@ import { type FilterOption } from '@/features/reports/browse/shared/report-brows
 import { ReportFiltersSchema } from '@/features/reports/browse/shared/report-filters.schemas'
 import { type MyDevices } from '@/hooks/useMyDevices'
 import { api } from '@/lib/api'
-import { cn } from '@/lib/utils'
 import { formatCountLabel } from '@/utils/text'
 import { MyDeviceRow } from './MyDeviceRow'
 
@@ -36,8 +25,7 @@ interface Props {
 
 export function MyDevicesPicker(props: Props) {
   const { myDevices } = props
-  const [chosen, setChosen] = useState(myDevices.devices)
-  const [pinnedIds] = useState(chosen.map((device) => device.id))
+  const [pinnedIds] = useState(myDevices.devices.map((device) => device.id))
   const [search, setSearch] = useState('')
   const [brand, setBrand] = useState<string | null>(null)
   const optionsQuery = api.reportBrowse.options.useQuery({
@@ -48,13 +36,14 @@ export function MyDevicesPicker(props: Props) {
   const sections = getOptionSections(options, { pinnedIds, mineIds: [] })
   const isSearching = search.trim() !== ''
 
-  function toggle(option: FilterOption) {
-    const isChosen = chosen.some((device) => device.id === option.id)
-    const next = isChosen
-      ? chosen.filter((device) => device.id !== option.id)
-      : [...chosen, { id: option.id, name: option.name }]
-    setChosen(next)
-    myDevices.save(next).catch(() => setChosen(chosen))
+  function isOwn(id: string) {
+    return myDevices.devices.some((device) => device.id === id)
+  }
+
+  function toggle({ id, name }: FilterOption) {
+    const { devices, save } = myDevices
+    const next = isOwn(id) ? devices.filter((own) => own.id !== id) : [...devices, { id, name }]
+    save(next).catch(() => undefined)
   }
 
   function renderSection(title: string, sectionOptions: FilterOption[]) {
@@ -69,7 +58,8 @@ export function MyDevicesPicker(props: Props) {
               name={option.name}
               detail={option.detail}
               reportCount={countReports(option.ratings)}
-              isSelected={chosen.some((device) => device.id === option.id)}
+              isSelected={isOwn(option.id)}
+              isBusy={myDevices.isSaving}
               onToggle={() => toggle(option)}
             />
           ))}
@@ -116,35 +106,15 @@ export function MyDevicesPicker(props: Props) {
   }
 
   return (
-    <DialogSurface
-      className={cn(dialogPanelClassName, 'flex h-190 max-w-155 flex-col overflow-hidden')}
-    >
-      <header className="grid grid-cols-1 shrink-0 gap-3.5 px-4 pt-4 pb-3">
-        <div>
-          <div className="flex items-center justify-between gap-3">
-            <DialogTitle>My devices</DialogTitle>
-            <DialogClose aria-label="Close" className={dialogCloseClassName}>
-              <X aria-hidden />
-            </DialogClose>
-          </div>
-          <DialogDescription>
-            {myDevices.isSignedIn
-              ? 'Saved in your account.'
-              : 'Saved in this browser. Sign in to use them on other devices.'}
-          </DialogDescription>
-        </div>
-        {options.length > 0 && (
+    <>
+      {options.length > 0 && (
+        <div className="shrink-0 px-4 pb-3">
           <PanelSearch label="Search devices" value={search} onChange={setSearch} />
-        )}
-      </header>
+        </div>
+      )}
       <div className="min-h-0 flex-1 overflow-y-auto overscroll-contain scrollbar-native-thin pb-3">
         {renderBody()}
       </div>
-      <footer className="shrink-0 border-t px-4 py-3.5">
-        <DialogClose asChild>
-          <Button isFullWidth>Done</Button>
-        </DialogClose>
-      </footer>
-    </DialogSurface>
+    </>
   )
 }
