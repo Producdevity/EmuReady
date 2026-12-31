@@ -293,14 +293,16 @@ it('offers to load the devices of the account again and saves nothing until then
   expect(saveDevices).not.toHaveBeenCalled()
 })
 
-it('saves nothing when a device is pressed and the ones of the account cannot be loaded', async () => {
+it('adds no device until the ones of the account are loaded', async () => {
   const pointer = userEvent.setup()
   const loading = Promise.withResolvers<void>()
   user.isSignedIn = true
   readPreferences.mockReturnValue(loading.promise)
   renderHome('/?deviceId=all')
 
-  await pointer.click(await screen.findByRole('button', { name: /Thor/ }))
+  const tile = await screen.findByRole('button', { name: /Thor/ })
+  await pointer.click(tile)
+  expect(tile).toBeDisabled()
   await act(async () => loading.reject(new Error('Offline')))
 
   expect(saveDevices).not.toHaveBeenCalled()
@@ -312,9 +314,10 @@ it('keeps the devices of the account when the window was opened before they were
   const loading = Promise.withResolvers<void>()
   user.isSignedIn = true
   readPreferences.mockReturnValue(loading.promise)
-  renderHome('/?deviceId=all')
+  renderHome(`/?deviceId=${deck.id}`)
 
-  await pointer.click(await screen.findByRole('button', { name: 'Choose another device' }))
+  const title = await screen.findByRole('heading', { level: 1, name: 'AYN Thor' })
+  await pointer.click(within(title).getByRole('button'))
   const dialog = await screen.findByRole('dialog', { name: 'Your devices' })
   await act(async () => loading.resolve())
 
