@@ -10,7 +10,12 @@ import {
 import { noRatings, addRating } from '@/features/reports/server/rating-counts'
 import { type PageRequest } from '@/schemas/pagination'
 import { type PrismaRepositoryClient } from '@/server/persistence/prisma.repository'
-import { searchTitleOf, typedWords, type TypedWord } from '@/server/persistence/title-search'
+import {
+  titleSpellings,
+  typedWords,
+  type TitleSpelling,
+  type TypedWord,
+} from '@/server/persistence/title-search'
 import { browsedGamesCache, deviceRatingsCache } from '@/server/utils/cache/instances'
 import { paginationResult, resolvePagination } from '@/server/utils/pagination'
 import { inIdOrder } from '@/server/utils/report-ranking'
@@ -214,16 +219,16 @@ function ratedFirst(sort: GameSort): Order {
   }
 }
 
-function likeness({ searchTitle }: BrowsedGame, search: string): number {
+function likeness({ searchTitle }: BrowsedGame, spellings: readonly TitleSpelling[]): number {
   const title = searchTitle ?? ''
-  if (title === searchTitleOf(search)) return 3
-  if (title.startsWith(` ${search}`)) return 2
-  return title.includes(` ${search}`) ? 1 : 0
+  if (spellings.some(({ wholeTitle }) => title.endsWith(wholeTitle))) return 3
+  if (spellings.some(({ start }) => title.startsWith(start))) return 2
+  return spellings.some(({ start }) => title.includes(start)) ? 1 : 0
 }
 
 function bestMatchFirst(words: readonly TypedWord[]): Order {
-  const search = words.map(({ text }) => text).join(' ')
-  return (a, b) => likeness(b, search) - likeness(a, search) || byReports(a, b)
+  const spellings = titleSpellings(words)
+  return (a, b) => likeness(b, spellings) - likeness(a, spellings) || byReports(a, b)
 }
 
 export function createBrowseGamesService(prisma: PrismaRepositoryClient): BrowseGamesService {

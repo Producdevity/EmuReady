@@ -24,6 +24,21 @@ export function typedWords(search: string | null | undefined): TypedWord[] {
   }))
 }
 
+export interface TitleSpelling {
+  wholeTitle: string
+  start: string
+}
+
+/** What was typed, and the same with every number in its other spelling. */
+export function titleSpellings(words: readonly TypedWord[]): TitleSpelling[] {
+  const typed = words.map(({ text }) => text)
+  const converted = words.map(({ text, otherNumeral }) => otherNumeral?.trim() ?? text)
+  return [
+    { wholeTitle: ` ${typed.join('')} `, start: ` ${typed.join(' ')}` },
+    { wholeTitle: ` ${converted.join('')} `, start: ` ${converted.join(' ')} ` },
+  ]
+}
+
 /** Gives the same as gameSearchTitle in the database. */
 export function searchTitleOf(title: string): string {
   const words = splitWords(foldTitle(title))

@@ -159,6 +159,15 @@ describe('BrowseGamesService.page', () => {
     expect((await browse({ search: 'mario odyssey' })).titles).toEqual(['Super Mario Odyssey'])
   })
 
+  it.each([
+    ['spiderman', 'Spider-Man', 'Spiderman Deluxe'],
+    ['fantasy 2', 'Fantasy II', 'Fantasy 20'],
+  ])('puts the whole title first for %s in any spelling', async (search, whole, longer) => {
+    repository.games.mockResolvedValueOnce([game(longer, PS2, 50, 1), game(whole, PS2, 1, 1)])
+
+    expect((await browse({ search })).titles).toEqual([whole, longer])
+  })
+
   it('goes through all games page by page', async () => {
     const pages = await Promise.all([1, 2, 3].map((page) => browse({ page, limit: 2 })))
 

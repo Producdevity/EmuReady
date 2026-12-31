@@ -70,6 +70,20 @@ describe('games.search', () => {
     expect(games.map((game) => game.id)).toEqual([exact.id, sequel.id])
   })
 
+  it.each([
+    ['megablade', 'Mega-Blade', 'Megablade Deluxe'],
+    ['fantasy 2', 'Fantasy II', 'Fantasy 20'],
+    ['fantasy iii', 'Fantasy 3', 'Fantasy III Pixel'],
+  ])('puts the whole title first for %s in any spelling', async (query, whole, longer) => {
+    const wholeTitle = await createGame(`${prefix} ranked ${whole}`)
+    const longerTitle = await createGame(`${prefix} ranked ${longer}`)
+    await report(longerTitle.id)
+
+    const { games } = await visitor.search({ query: `${prefix} ranked ${query}` })
+
+    expect(games.map((game) => game.id)).toEqual([wholeTitle.id, longerTitle.id])
+  })
+
   it('finds words in any order and ignores accents', async () => {
     const game = await createGame(`${prefix} Pokémon Édition`)
 

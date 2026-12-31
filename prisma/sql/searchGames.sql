@@ -2,7 +2,7 @@
 -- with a word starting with the search, then the games with the most public reports.
 -- Each row also says how many games match in all.
 -- $1: a pattern for every word (text[]), inferred by TypedSQL from the cast
--- @param {String} $2:searchTitle
+-- @param {String} $2:wholeTitlePattern
 -- @param {String} $3:wordStartPattern
 -- @param {Boolean} $4:showAdultGames
 -- @param {Int} $5:limit
@@ -40,8 +40,8 @@ WHERE g.status = 'APPROVED'
   AND ($4 OR NOT g."isErotic")
   AND g."searchTitle" ~ ALL ($1::text[])
 ORDER BY
-  (g."searchTitle" = $2) DESC,
-  g."searchTitle" LIKE $3 DESC,
+  g."searchTitle" ~ $2 DESC,
+  g."searchTitle" ~ $3 DESC,
   "reportCount" DESC,
   g.title ASC,
   g.id ASC
