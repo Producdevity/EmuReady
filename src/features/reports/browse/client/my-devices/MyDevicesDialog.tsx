@@ -76,7 +76,7 @@ export function MyDevicesDialog(props: Props) {
           <div className="flex min-h-0 flex-1 flex-col">{renderBody()}</div>
           <footer className="shrink-0 border-t px-4 py-3.5">
             <DialogClose asChild>
-              <Button isFullWidth isLoading={closesAfterSave}>
+              <Button isFullWidth isLoading={closesAfterSave} isBusy={false}>
                 Done
               </Button>
             </DialogClose>
