@@ -4,7 +4,7 @@ import { type ReportWhere } from '@/features/reports/server/report-visibility.po
 import { AppError, ResourceError } from '@/lib/errors'
 import { type ListingType } from '@/schemas/common'
 import { PrismaRepository } from '@/server/persistence/prisma.repository'
-import { gameTitleWhere } from '@/server/persistence/title-search'
+import { gameTitleWhere, typedWords } from '@/server/persistence/title-search'
 import { resolvePagination } from '@/server/utils/pagination'
 import { isPrismaError, PRISMA_ERROR_CODES } from '@/server/utils/prisma-errors'
 import { withRetryTransaction } from '@/server/utils/transactions'
@@ -66,10 +66,13 @@ export function flagPageWhere(query: FlagPageQuery) {
     search: search
       ? {
           game: gameTitleWhere(search),
-          text: [
-            { reportedBy: { name: { contains: search, mode } } },
-            { description: { contains: search, mode } },
-          ],
+          text:
+            typedWords(search).length > 0
+              ? [
+                  { reportedBy: { name: { contains: search, mode } } },
+                  { description: { contains: search, mode } },
+                ]
+              : [],
         }
       : null,
   }

@@ -1,4 +1,5 @@
 import { afterAll, beforeAll, describe, expect, it } from 'vitest'
+import { MAX_SEARCH_LENGTH } from '@/features/reports/browse/shared/report-filters.schemas'
 import { gamesRouter } from '@/server/api/routers/games'
 import { searchTitleOf } from '@/test/search-title'
 import { ApprovalStatus, type Game } from '@orm/client'
@@ -6,6 +7,22 @@ import { createRepositoryFixtures } from './repository.fixtures'
 
 const fixtures = createRepositoryFixtures('game-search')
 const { db, prefix } = fixtures
+
+const COMMON_SCRIPTS = [
+  { name: 'Latin', first: 0x01, last: 0x24f },
+  { name: 'Greek and Cyrillic', first: 0x370, last: 0x52f },
+  { name: 'Hebrew and Arabic', first: 0x591, last: 0x6ff },
+  { name: 'Devanagari', first: 0x900, last: 0x97f },
+  { name: 'Thai', first: 0xe01, last: 0xe5b },
+  { name: 'accented Latin and Greek', first: 0x1e00, last: 0x1fff },
+  { name: 'punctuation', first: 0x2000, last: 0x206f },
+  { name: 'symbols', first: 0x20a0, last: 0x2bff },
+  { name: 'Japanese', first: 0x3000, last: 0x30ff },
+  { name: 'Chinese', first: 0x4e00, last: 0x9fff },
+  { name: 'Korean', first: 0xac00, last: 0xd7a3 },
+  { name: 'full-width', first: 0xff00, last: 0xffef },
+  { name: 'emoji', first: 0x1f300, last: 0x1faff },
+]
 
 let catalog: Awaited<ReturnType<typeof fixtures.createReportCatalog>>
 let systemId: string
@@ -116,6 +133,48 @@ describe('games.search', () => {
     expect((await visitor.search({ query: '%_' })).total).toBe(0)
   })
 
+  it.each([
+    ['Dragon Ball', 'nba'],
+    ['Fighting Tactics', 'gta'],
+    ['Super Mario Era', 'oera'],
+    ['God of War', 'fwar'],
+    ['ポケットモンスター・赤', 'ター赤'],
+  ])('does not find %s across its words for %s', async (title, query) => {
+    await createGame(`${prefix} ${title}`)
+
+    expect(await visitor.search({ query: `${prefix} ${query}` })).toEqual({ games: [], total: 0 })
+  })
+
+  it.each([
+    ['Dragon Ball', 'dragonball'],
+    ['God of War', 'ofwar'],
+    ['Half-Life', 'halfli'],
+    ['Minecraft', 'craft'],
+  ])('finds %s by %s', async (title, query) => {
+    const game = await createGame(`${prefix} joined ${title}`)
+
+    const { games } = await visitor.search({ query: `${prefix} joined ${query}` })
+
+    expect(games.map(({ id }) => id)).toEqual([game.id])
+  })
+
+  it('puts the typed numeral before the other one', async () => {
+    const [ten, x] = [
+      await createGame(`${prefix} Mega Man 10`),
+      await createGame(`${prefix} Mega Man X`),
+    ]
+    await report(ten.id)
+    const idsFor = async (query: string) =>
+      (await visitor.search({ query: `${prefix} mega man ${query}` })).games.map(({ id }) => id)
+
+    await report(x.id)
+    await report(ten.id)
+    expect(await idsFor('x')).toEqual([x.id, ten.id])
+    await report(x.id)
+    await report(x.id)
+    expect(await idsFor('10')).toEqual([ten.id, x.id])
+  })
+
   it('writes the search title in the database like the server does', async () => {
     const titles = [
       "Assassin's Creed® IV: Black Flag™",
@@ -128,12 +187,34 @@ describe('games.search', () => {
       'Tom Clancy´s ½ Splinter',
       '***',
       'ΟΔΥΣΣΕΥΣ',
-      'Spider🔥Man ❤️ 2',
+      'Spider🔥Man ❤️ 2️⃣',
+      'สามก๊ก ที่รัก',
+      'हिन्दी कहानी।',
+      'أمير بلاد فارس: الرمال؟',
+      'ウ゛ァンパイア',
+      Array.from({ length: MAX_SEARCH_LENGTH }, (_, index) => `word${index}`).join(' '),
     ]
     for (const title of titles) {
       const game = await createGame(title, { status: ApprovalStatus.PENDING })
       expect(game.searchTitle).toBe(searchTitleOf(title))
     }
+  })
+
+  it.each(COMMON_SCRIPTS)('splits $name in the database like the server', async (script) => {
+    const { first, last } = script
+    const titles = Array.from({ length: last - first + 1 }, (_, index) =>
+      String.fromCodePoint(first + index),
+    )
+      .filter((character) => /\P{Cn}/u.test(character))
+      .map((character) => `one${character}two ${character}`)
+
+    const rows = await db.$queryRaw<{ title: string; searchTitle: string }[]>`
+      SELECT title, "gameSearchTitle"(title) AS "searchTitle" FROM unnest(${titles}::text[]) AS title`
+
+    expect(rows).toHaveLength(titles.length)
+    expect(rows.filter(({ title, searchTitle }) => searchTitle !== searchTitleOf(title))).toEqual(
+      [],
+    )
   })
 
   it('leaves out pending games, adult games, and reports the public cannot see', async () => {

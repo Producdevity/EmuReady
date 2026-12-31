@@ -174,6 +174,7 @@ describe.each(kinds)('$kind report list', (kind) => {
     expect(await search('   ')).toEqual([report])
     expect(await search('metroid x%x')).toEqual([])
     expect(await search('Metroid - Prime')).toEqual([report])
+    expect(await search('!!!')).toEqual([])
   })
 
   it.each([
@@ -187,6 +188,15 @@ describe.each(kinds)('$kind report list', (kind) => {
     })
 
     expect(await kind.listIds(member, [], hardware.id, search)).toEqual([report])
+  })
+
+  it('does not find a report by letters across the words of its title', async () => {
+    const [member, hardware] = [await fixtures.createUser(), await kind.createHardware()]
+    await kind.createReport(hardware.id, member.id, ApprovalStatus.APPROVED, {
+      title: 'Dragon Ball',
+    })
+
+    expect(await kind.listIds(member, [], hardware.id, 'nba')).toEqual([])
   })
 })
 

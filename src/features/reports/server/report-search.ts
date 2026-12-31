@@ -1,8 +1,6 @@
-import { gameTitleWhere } from '@/server/persistence/title-search'
+import { gameTitleWhere, MATCHES_NOTHING, typedWords } from '@/server/persistence/title-search'
 import { escapeLikePattern } from '@/server/utils/query-builders'
 import { Prisma } from '@orm/client'
-
-const LETTER_OR_DIGIT = /[\p{L}\p{N}]/u
 
 export interface TextFilter {
   contains: string
@@ -34,9 +32,10 @@ export function pcHardwareFields(filter: TextFilter) {
 export function everyWordMatches<Where>(
   search: string | null | undefined,
   fields: (word: SearchedWord) => Where[],
-): { AND: { OR: Where[] }[] } | undefined {
-  const words = search?.split(/\s+/).filter((word) => LETTER_OR_DIGIT.test(word)) ?? []
-  if (words.length === 0) return undefined
+): { AND: { OR: Where[] }[] } | typeof MATCHES_NOTHING | undefined {
+  if (!search?.trim()) return undefined
+  const words = search.split(/\s+/).filter((word) => typedWords(word).length > 0)
+  if (words.length === 0) return MATCHES_NOTHING
   return {
     AND: words.map((word) => ({
       OR: fields({

@@ -10,14 +10,16 @@ const { db } = fixtures
 
 afterAll(fixtures.cleanup)
 
+function history(user: User | null) {
+  return reportHistoryRouter.createCaller({
+    prisma: db,
+    headers: new Headers(),
+    session: user ? { user: { ...user, permissions: [], showNsfw: false } } : null,
+  })
+}
+
 function lastReports(user: User | null) {
-  return reportHistoryRouter
-    .createCaller({
-      prisma: db,
-      headers: new Headers(),
-      session: user ? { user: { ...user, permissions: [], showNsfw: false } } : null,
-    })
-    .lastReports()
+  return history(user).lastReports()
 }
 
 it('reads the newest own report of each kind with its answers', async () => {
@@ -71,4 +73,27 @@ it('reads the newest own report of each kind with its answers', async () => {
     pc: { cpu: { id: cpu.id }, gpu: null, memorySize: 16 },
   })
   await expect(lastReports(null)).rejects.toMatchObject({ code: 'UNAUTHORIZED' })
+})
+
+it('searches own reports by game, and finds none for signs alone', async () => {
+  const [catalog, game, device, cpu, author] = await Promise.all([
+    fixtures.createReportCatalog(),
+    fixtures.createGame({ title: 'Dragon Ball' }),
+    fixtures.createDevice(),
+    fixtures.createCpu(),
+    fixtures.createUser(),
+  ])
+  const options = { authorId: author.id }
+  await fixtures.createListing(catalog, { gameId: game.id, deviceId: device.id }, options)
+  await fixtures.createPcListing(catalog, { gameId: game.id, cpuId: cpu.id }, options)
+
+  for (const kind of ['handheld', 'pc'] as const) {
+    const totalFor = async (search: string) =>
+      (await history(author).get({ kind, search })).pagination.total
+
+    expect(await totalFor('dragonball')).toBe(1)
+    expect(await totalFor(' ')).toBe(1)
+    expect(await totalFor('nba')).toBe(0)
+    expect(await totalFor('!!!')).toBe(0)
+  }
 })

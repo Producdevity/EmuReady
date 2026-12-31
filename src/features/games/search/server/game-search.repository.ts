@@ -2,7 +2,7 @@ import {
   PrismaRepository,
   type PrismaRepositoryClient,
 } from '@/server/persistence/prisma.repository'
-import { titlePatterns, type TypedWord } from '@/server/persistence/title-search'
+import { rankingPatterns, type TypedWord, wordPatterns } from '@/server/persistence/title-search'
 import { searchGames } from '@orm/sql'
 
 export interface GameTitleSearch {
@@ -17,14 +17,11 @@ export class GameSearchRepository extends PrismaRepository {
   }
 
   async findByTitle(search: GameTitleSearch) {
-    const { wholeTitle, start } = titlePatterns(search.words)
+    const { wholeTitle, wordStart } = rankingPatterns(search.words)
     const rows = await this.prisma.$queryRawTyped(
       searchGames(
-        search.words.map(({ text, otherNumeral }) =>
-          otherNumeral ? `${text}|${otherNumeral}` : text,
-        ),
-        wholeTitle,
-        start,
+        wordPatterns(search.words),
+        { patterns: [...wholeTitle, ...wordStart] },
         search.showAdultGames,
         search.limit,
       ),
