@@ -1,5 +1,5 @@
 import { X } from 'lucide-react'
-import { type RefObject } from 'react'
+import { type RefObject, useEffect, useEffectEvent, useState } from 'react'
 import {
   Button,
   Dialog,
@@ -26,6 +26,22 @@ interface Props {
 
 export function MyDevicesDialog(props: Props) {
   const { myDevices, returnFocusRef } = props
+  const { isSaving } = myDevices
+  const [closesAfterSave, setClosesAfterSave] = useState(false)
+  if (closesAfterSave && !props.open) setClosesAfterSave(false)
+
+  const close = () => props.onClose(myDevices.devices)
+  const closeAfterSave = useEffectEvent(close)
+  useEffect(() => {
+    if (closesAfterSave && !isSaving) closeAfterSave()
+  }, [closesAfterSave, isSaving])
+
+  function handleOpenChange(isOpen: boolean) {
+    if (isOpen) return
+    // Without a connection the save never ends: the second press closes at once.
+    if (isSaving && !closesAfterSave) setClosesAfterSave(true)
+    else close()
+  }
 
   function renderBody() {
     if (myDevices.loadError) return <MyDevicesError myDevices={myDevices} />
@@ -34,12 +50,7 @@ export function MyDevicesDialog(props: Props) {
   }
 
   return (
-    <Dialog
-      open={props.open}
-      onOpenChange={(open) => {
-        if (!open) props.onClose(myDevices.devices)
-      }}
-    >
+    <Dialog open={props.open} onOpenChange={handleOpenChange}>
       {props.open && (
         <DialogSurface
           onCloseAutoFocus={(event) => {
@@ -65,7 +76,9 @@ export function MyDevicesDialog(props: Props) {
           <div className="flex min-h-0 flex-1 flex-col">{renderBody()}</div>
           <footer className="shrink-0 border-t px-4 py-3.5">
             <DialogClose asChild>
-              <Button isFullWidth>Done</Button>
+              <Button isFullWidth isLoading={closesAfterSave}>
+                Done
+              </Button>
             </DialogClose>
           </footer>
         </DialogSurface>

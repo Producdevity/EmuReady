@@ -371,3 +371,50 @@ it('adds the first of two devices that are pressed quickly', async () => {
   await waitFor(() => expect(within(title).getByRole('button')).toHaveFocus())
   expect(saveDevices).toHaveBeenCalledExactlyOnceWith({ deviceIds: [deck.id] })
 })
+
+async function closeWindowWhileSaving(saving: Promise<void>) {
+  const pointer = userEvent.setup()
+  user.isSignedIn = true
+  ownDevices = []
+  saveDevices.mockImplementationOnce(async () => {
+    await saving
+    ownDevices = [deck]
+    return toPreferences()
+  })
+  renderHome('/?deviceId=all')
+
+  const more = await screen.findByRole('button', { name: 'Choose another device' })
+  await waitFor(() => expect(more).toBeEnabled())
+  await pointer.click(more)
+  const dialog = await screen.findByRole('dialog', { name: 'Your devices' })
+  await pointer.click(await within(dialog).findByRole('checkbox', { name: /Thor/ }))
+  await pointer.click(within(dialog).getByRole('button', { name: 'Done' }))
+  expect(dialog).toBeVisible()
+  return { pointer, dialog }
+}
+
+it('shows a device that is still being saved when the window is closed', async () => {
+  const saving = Promise.withResolvers<void>()
+  const { dialog } = await closeWindowWhileSaving(saving.promise)
+  expect(replace).not.toHaveBeenCalled()
+
+  saving.resolve()
+  await waitFor(() => expect(dialog).not.toBeInTheDocument())
+  expect(replace).toHaveBeenCalledExactlyOnceWith('/', { scroll: false })
+})
+
+it('closes the window when a device could not be saved', async () => {
+  const saving = Promise.withResolvers<void>()
+  const { dialog } = await closeWindowWhileSaving(saving.promise)
+
+  saving.reject(new Error('Offline'))
+  await waitFor(() => expect(dialog).not.toBeInTheDocument())
+  expect(replace).not.toHaveBeenCalled()
+})
+
+it('closes the window at the second press while a save does not end', async () => {
+  const { pointer, dialog } = await closeWindowWhileSaving(new Promise(() => undefined))
+
+  await pointer.click(within(dialog).getByRole('button', { name: 'Close' }))
+  await waitFor(() => expect(dialog).not.toBeInTheDocument())
+})
