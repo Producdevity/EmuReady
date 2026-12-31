@@ -15,9 +15,13 @@ const EXAMPLE_ENCODING = `Base64.encodeToString(
 )`
 
 const PARAMETERS = [
-  { name: 'gameId', page: 'Both', value: 'ID from games.get' },
-  { name: 'emulatorId', page: 'Both', value: 'ID from emulators.get' },
-  { name: 'deviceId', page: 'Handheld', value: 'ID from devices.get' },
+  { name: 'gameId', page: 'Both', value: 'ID from games.get or games.matchTitles' },
+  {
+    name: 'emulatorId',
+    page: 'Both',
+    value: 'ID from emulators.get. The emulator must run the system of the game.',
+  },
+  { name: 'deviceId', page: 'Handheld', value: 'ID from devices.get or devices.recognize' },
   { name: 'cpuId', page: 'PC', value: 'ID from cpus.get' },
   { name: 'gpuId', page: 'PC', value: 'ID from gpus.get' },
   {
@@ -37,8 +41,9 @@ export function ReportLinkSection() {
       <CodeBlock className="mt-3">{EXAMPLE_LINK}</CodeBlock>
       <p className="mt-3">
         Use <code>/reports/handheld/new</code> for a Handheld Report and{' '}
-        <code>/reports/pc/new</code> for a PC Report. Every parameter is optional. The page names
-        the parts it could not fill in.
+        <code>/reports/pc/new</code> for a PC Report. Every parameter is optional. The user's last
+        report can fill in parts that you leave out. The page names the parts of the link that it
+        could not fill in.
       </p>
       <div className="mt-3 rounded-card bg-card-face shadow-raised">
         <table className="w-full text-left">

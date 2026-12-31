@@ -164,6 +164,13 @@ upright_screen=false
     })
   })
 
+  it('shortens a long value in the warning', () => {
+    const { warnings } = importAzaharConfig(`[Renderer]\nresolution_factor=${'9'.repeat(500)}`, [
+      baseFields[1],
+    ])
+    expect(warnings[0].length).toBeLessThan(150)
+  })
+
   it('supports corrected async shader field name in upload parsing', () => {
     const fields: ImportField[] = [
       {
