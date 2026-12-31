@@ -4,6 +4,7 @@ import { Suspense, type PropsWithChildren } from 'react'
 import AnalyticsUserTracker from '@/components/AnalyticsUserTracker'
 import OpenInAppBar from '@/components/app/OpenInAppBar'
 import OpenInAppBarScript from '@/components/app/OpenInAppBarScript'
+import { BrowserDevicesToAccount } from '@/components/BrowserDevicesToAccount'
 import { ConnectionNotice } from '@/components/ConnectionNotice'
 import ConsentSync from '@/components/ConsentSync'
 import CookieConsent from '@/components/CookieConsent'
@@ -53,6 +54,7 @@ export default function RootLayout(props: PropsWithChildren) {
           <Providers>
             <Toaster />
             <ConnectionNotice />
+            <BrowserDevicesToAccount />
             <CookieConsent promptForChoice={env.ENABLE_ANALYTICS && !env.DISABLE_COOKIE_BANNER} />
             <Header />
             <Main>

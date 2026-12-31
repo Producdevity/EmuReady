@@ -2,7 +2,7 @@ import { ResourceError } from '@/lib/errors'
 import { sanitizeBio } from '@/utils/sanitization'
 import { type Prisma, type PrismaClient } from '@orm/client'
 import { BaseRepository } from './base.repository'
-import type { UpdateUserPreferencesSchema } from '@/schemas/userPreferences'
+import type { AddDevicePreferences, UpdateUserPreferencesSchema } from '@/schemas/userPreferences'
 import type { z } from 'zod'
 
 type UpdatePreferencesInput = z.infer<typeof UpdateUserPreferencesSchema>
@@ -203,6 +203,40 @@ export class UserPreferencesRepository extends BaseRepository {
     }, 'UserDevicePreference')
   }
 
+  /** Adds the devices that are still in the catalog. The first ones can also start the lists. */
+  async addDevices(userId: string, input: AddDevicePreferences) {
+    return this.handleDatabaseOperation(
+      () =>
+        this.prisma.$transaction(async (tx) => {
+          const devices = await tx.device.findMany({
+            where: { id: { in: input.deviceIds } },
+            select: { id: true },
+          })
+          const savedCount = await tx.userDevicePreference.count({ where: { userId } })
+          await tx.userDevicePreference.createMany({
+            data: devices.map((device) => ({ userId, deviceId: device.id })),
+            skipDuplicates: true,
+          })
+          if (input.startsWithDevices && savedCount === 0 && devices.length > 0) {
+            await tx.userSettings.upsert({
+              where: { userId },
+              create: { userId, defaultToUserDevices: true },
+              update: { defaultToUserDevices: true },
+            })
+          }
+          const settings = await tx.userSettings.findUnique({
+            where: { userId },
+            select: { defaultToUserDevices: true },
+          })
+          return {
+            devicePreferences: await this.listDevices(tx, userId),
+            defaultToUserDevices: settings?.defaultToUserDevices ?? false,
+          }
+        }),
+      'UserDevicePreference',
+    )
+  }
+
   async removeDevice(userId: string, deviceId: string) {
     return this.handleDatabaseOperation(async () => {
       const user = await this.prisma.user.findUnique({
@@ -255,13 +289,17 @@ export class UserPreferencesRepository extends BaseRepository {
           })
         }
 
-        return tx.userDevicePreference.findMany({
-          where: { userId },
-          orderBy: DEVICES_BY_NAME,
-          include: UserPreferencesRepository.includes.deviceWithRelations,
-        })
+        return this.listDevices(tx, userId)
       })
     }, 'UserDevicePreference')
+  }
+
+  private listDevices(client: Prisma.TransactionClient, userId: string) {
+    return client.userDevicePreference.findMany({
+      where: { userId },
+      orderBy: DEVICES_BY_NAME,
+      include: UserPreferencesRepository.includes.deviceWithRelations,
+    })
   }
 
   async bulkUpdateSocs(userId: string, requestedSocIds: string[]) {
