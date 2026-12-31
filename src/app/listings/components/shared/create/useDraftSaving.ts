@@ -4,6 +4,7 @@ import { useEffect, useEffectEvent, useRef, useState } from 'react'
 import { type ListingType } from '@/schemas/common'
 import { type CustomFieldAnswers, type NewReportForm } from './report-create.types'
 import { type ReportDraft } from './report-draft.schemas'
+import { forgetLinkConfig } from './report-link'
 import { useReportDraft } from './useReportDraft'
 
 const SAVE_DELAY_MS = 300
@@ -43,7 +44,10 @@ export function useDraftSaving(params: Params) {
 
     if (hasOwnInput()) {
       savedContent.current = content
-      setStatus(store.save({ ...next, savedAt: new Date() }) ? 'saved' : null)
+      const isSaved = store.save({ ...next, savedAt: new Date() })
+      // The draft has the settings now, so a reload opens it instead of the link.
+      if (isSaved) forgetLinkConfig()
+      setStatus(isSaved ? 'saved' : null)
     } else if (savedContent.current) {
       savedContent.current = null
       store.clear()
@@ -72,6 +76,7 @@ export function useDraftSaving(params: Params) {
     finish: () => {
       isFinished.current = true
       store.clear()
+      forgetLinkConfig()
     },
     release: () => {
       if (!savedContent.current) return

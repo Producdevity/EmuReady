@@ -10,12 +10,14 @@ import { roleIncludesRole } from '@/utils/permission-system'
 import { Role } from '@orm'
 import { AddReportSkeleton } from './AddReportSkeleton'
 import { NewReport } from './NewReport'
+import { useLinkArrivals } from './useLinkArrivals'
 
 /** Both addresses show this page, so changing the kind of report keeps what is filled in. */
 export function AddReportPage() {
   const pathname = usePathname()
   const auth = useAuth()
   const viewerQuery = api.users.me.useQuery()
+  const linkArrivals = useLinkArrivals()
 
   // The queries start again once the session is known, which would drop what is filled in.
   if (!auth.isLoaded || viewerQuery.isPending) return <AddReportSkeleton />
@@ -38,6 +40,7 @@ export function AddReportPage() {
 
   return (
     <NewReport
+      key={linkArrivals}
       userId={viewerQuery.data.id}
       isReviewed={!roleIncludesRole(viewerQuery.data.role, Role.AUTHOR)}
       reportType={pathname.startsWith(REPORT_KINDS.pc.path) ? 'pc' : 'handheld'}

@@ -8,8 +8,11 @@ import { type ListingType } from '@/schemas/common'
 import { AddReportForm } from './AddReportForm'
 import { AddReportSkeleton } from './AddReportSkeleton'
 import { type ReportDraft } from './report-draft.schemas'
+import { asksForOtherReport, readLinkConfig } from './report-link'
+import { ReportLinkNotice } from './ReportLinkNotice'
 import { type LastReports, useLastReports } from './useLastReports'
 import { useReportDraft } from './useReportDraft'
+import { type ReportLink, useReportLink } from './useReportLink'
 
 interface Props {
   userId: string
@@ -20,31 +23,37 @@ interface Props {
 
 export function NewReport(props: Props) {
   const { reportType, userId } = props
-  const gameId = useSearchParams().get('gameId')
+  const searchParams = useSearchParams()
+  const [config, setConfig] = useState(() => readLinkConfig(searchParams))
   const drafts = {
     handheld: useReportDraft(userId, 'handheld').draft,
     pc: useReportDraft(userId, 'pc').draft,
   }
   const [offered] = useState(() => {
     const draft = drafts[reportType]
-    return draft && gameId && draft.game?.id !== gameId ? { draft, reportType } : null
+    return draft && asksForOtherReport(searchParams, config, reportType, draft)
+      ? { draft, reportType }
+      : null
   })
   const [form, setForm] = useState(() => ({
     key: 0,
     draft: offered ? null : drafts[reportType],
   }))
 
-  function start(draft: ReportDraft | null) {
+  function restart(draft: ReportDraft | null) {
     setForm({ key: form.key + 1, draft })
   }
 
   const last = useLastReports()
   // The choice of a saved PC would push the fields down when it comes later.
   const presets = api.pcListings.presets.get.useQuery({})
-  // The form keeps the reports it started with, also when a newer one is loaded later.
-  const [lastReports, setLastReports] = useState<LastReports | null>(null)
-  if (!lastReports && !last.isLoading && !presets.isLoading) setLastReports(last.reports)
-  if (!lastReports) return <AddReportSkeleton />
+  const { link, isLoading: isLinkLoading } = useReportLink(searchParams, config)
+  // The form keeps what it started with, also when something newer is loaded later.
+  const [start, setStart] = useState<{ lastReports: LastReports; link: ReportLink } | null>(null)
+  if (!start && !last.isLoading && !presets.isLoading && !isLinkLoading) {
+    setStart({ lastReports: last.reports, link })
+  }
+  if (!start) return <AddReportSkeleton />
 
   const isOffered =
     offered?.reportType === reportType &&
@@ -58,11 +67,12 @@ export function NewReport(props: Props) {
           <p className="mr-auto">
             {`You have a draft${offered.draft.game ? ` for ${offered.draft.game.title}` : ''}. A new report replaces it.`}
           </p>
-          <Button variant="secondary" size="sm" onClick={() => start(offered.draft)}>
+          <Button variant="secondary" size="sm" onClick={() => restart(offered.draft)}>
             Open draft
           </Button>
         </div>
       )}
+      {!form.draft && <ReportLinkNotice link={start.link} reportType={reportType} />}
       <AddReportForm
         key={form.key}
         userId={userId}
@@ -70,11 +80,13 @@ export function NewReport(props: Props) {
         reportType={reportType}
         draft={form.draft}
         drafts={drafts}
-        lastReports={lastReports}
-        onStart={start}
+        lastReports={start.lastReports}
+        link={start.link}
+        onStart={restart}
         onCreated={() => {
-          start(null)
-          setLastReports(null)
+          restart(null)
+          setConfig(null)
+          setStart(null)
         }}
       />
     </>

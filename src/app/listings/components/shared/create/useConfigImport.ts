@@ -19,7 +19,7 @@ interface MissingSetting extends Pick<ReportError, 'name'> {
 }
 
 export interface ImportSummary {
-  fileName: string
+  source: string
   filled: number
   missing: MissingSetting[]
   warnings: string[]
@@ -48,8 +48,8 @@ export function useConfigImport(params: Params) {
   async function applyImport(
     result: EmulatorConfigImportResult,
     importId: number,
-    fileName: string,
-  ) {
+    source: string,
+  ): Promise<CustomFieldAnswers | null> {
     const driverFieldId = params.fields.find(
       (field) => field.name === DRIVER_VERSION_FIELD_NAME,
     )?.id
@@ -62,7 +62,7 @@ export function useConfigImport(params: Params) {
             : entry.value,
       })),
     )
-    if (importId !== latestImport.current) return
+    if (importId !== latestImport.current) return null
 
     const fields = latestFields.current
     const nextValues = getCustomFieldFormValues(fields, [...params.getAnswers(), ...importedValues])
@@ -70,7 +70,7 @@ export function useConfigImport(params: Params) {
 
     setHasImported(true)
     setSummary({
-      fileName,
+      source,
       filled: importedValues.length,
       missing: fields.flatMap((field, index) =>
         field.isRequired && isCustomFieldValueEmpty(nextValues[index].value)
@@ -79,6 +79,7 @@ export function useConfigImport(params: Params) {
       ),
       warnings: result.warnings,
     })
+    return importedValues
   }
 
   async function upload(event: ChangeEvent<HTMLInputElement>) {
@@ -87,8 +88,18 @@ export function useConfigImport(params: Params) {
     if (!file) return
 
     const importId = ++latestImport.current
-    await importer.importFile(file, (result) => applyImport(result, importId, file.name))
+    await importer.importFile(file, async (result) => {
+      await applyImport(result, importId, file.name)
+    })
     input.value = ''
+  }
+
+  async function importLink(encoded: string, onImported: (answers: CustomFieldAnswers) => void) {
+    const importId = ++latestImport.current
+    await importer.importLink(encoded, async (result) => {
+      const importedValues = await applyImport(result, importId, 'the link')
+      if (importedValues) onImported(importedValues)
+    })
   }
 
   function reset() {
@@ -109,6 +120,7 @@ export function useConfigImport(params: Params) {
     summary,
     closeSummary: () => setSummary(null),
     upload,
+    importLink,
     reset,
   }
 }

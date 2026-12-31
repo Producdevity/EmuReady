@@ -23,6 +23,8 @@ interface Params {
   reportType: ListingType
   lastReports: LastReports
   isDraft: boolean
+  linkConfig: string | null
+  linkEmulatorId: string | undefined
   onFieldsChange: (fields: CustomFieldDefinitionWithOptions[]) => void
 }
 
@@ -43,6 +45,9 @@ export function useEmulatorSettings(params: Params) {
     params.isDraft ? DEFAULTS : { reportType, answers: [] },
   )
 
+  const [linkAnswers, setLinkAnswers] = useState<CustomFieldAnswers>([])
+  const pendingLinkConfig = useRef(params.linkConfig)
+
   function getReportAnswers(kind: ListingType | null): CustomFieldAnswers {
     const report = kind && lastReports[kind]
     return report?.emulator.id === emulatorId
@@ -53,7 +58,11 @@ export function useEmulatorSettings(params: Params) {
   const sourceReport = source.reportType && lastReports[source.reportType]
   const sourceAnswers = getReportAnswers(source.reportType)
   const filledInFrom = sourceAnswers.length > 0 ? (sourceReport?.createdAt ?? null) : null
-  const start = getCustomFieldFormValues(fields, [...source.answers, ...sourceAnswers])
+  const start = getCustomFieldFormValues(fields, [
+    ...source.answers,
+    ...sourceAnswers,
+    ...linkAnswers,
+  ])
 
   function getAnswers() {
     return form.getValues('customFieldValues') ?? []
@@ -108,6 +117,16 @@ export function useEmulatorSettings(params: Params) {
     syncFields(fields)
   }, [fields])
 
+  const importLinkConfig = useEffectEvent(() => {
+    const config = pendingLinkConfig.current
+    if (config === null || !customFields.isReady || emulatorId !== params.linkEmulatorId) return
+    pendingLinkConfig.current = null
+    void configImport.importLink(config, setLinkAnswers)
+  })
+  useEffect(() => {
+    importLinkConfig()
+  }, [customFields.isReady, emulatorId])
+
   function fillInLast() {
     if (canFillInFromReport) {
       startWith({ reportType, answers: getDetailAnswers() })
@@ -131,6 +150,7 @@ export function useEmulatorSettings(params: Params) {
   function clear() {
     configImport.reset()
     setSource({ reportType, answers: [] })
+    setLinkAnswers([])
     // Leftover registrations would leave gaps in the answers of an emulator with more settings.
     form.unregister('customFieldValues')
     form.setValue('customFieldValues', [])

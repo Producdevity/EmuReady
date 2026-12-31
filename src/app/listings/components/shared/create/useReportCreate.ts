@@ -25,22 +25,25 @@ import { type CustomFieldDefinitionWithOptions } from '@/utils/custom-field-vali
 import getErrorMessage from '@/utils/getErrorMessage'
 import { type PcHardware } from './pc-hardware'
 import { type ReportDraft } from './report-draft.schemas'
+import { getValidId } from './report-link'
 import { getStart } from './report-start'
 import { useDraftSaving } from './useDraftSaving'
 import { useEmulatorSettings } from './useEmulatorSettings'
 import { type LastReports } from './useLastReports'
+import { type ReportLink } from './useReportLink'
 
 interface Params {
   reportType: ListingType
   userId: string
   draft: ReportDraft | null
   lastReports: LastReports
+  link: ReportLink
   /** Runs together with leaving the page, which can show this form again later. */
   onCreated: () => void
 }
 
 export function useReportCreate(params: Params) {
-  const { reportType, draft, lastReports } = params
+  const { reportType, draft, lastReports, link } = params
   const { label } = REPORT_KINDS[reportType]
   const router = useRouter()
   const searchParams = useSearchParams()
@@ -51,7 +54,7 @@ export function useReportCreate(params: Params) {
   const createHandheld = api.listings.create.useMutation()
   const createPc = api.pcListings.create.useMutation()
   const lastReport = lastReports[reportType]
-  const start = draft ?? getStart(lastReports)
+  const start = draft ?? getStart(lastReports, link)
   const [device, setDevice] = useState(start.device)
   const [pcParts, setPcParts] = useState(start.pcParts)
 
@@ -73,8 +76,8 @@ export function useReportCreate(params: Params) {
   })
 
   const target = useReportTarget({
-    gameIdFromUrl: draft ? null : searchParams.get('gameId'),
-    initial: draft ?? undefined,
+    gameIdFromUrl: draft ? null : getValidId(searchParams, 'gameId'),
+    initial: draft ?? { game: null, emulator: link.emulator },
     getEmulatorFor: (game) =>
       lastReport && supportsSystem(lastReport.emulator, game.system.id)
         ? lastReport.emulator
@@ -94,6 +97,8 @@ export function useReportCreate(params: Params) {
     reportType,
     lastReports,
     isDraft: draft !== null,
+    linkConfig: draft ? null : link.config,
+    linkEmulatorId: link.emulator?.id,
     onFieldsChange: (fields) => {
       settingFields.current = fields
     },

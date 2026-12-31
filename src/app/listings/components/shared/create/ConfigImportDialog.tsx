@@ -36,7 +36,7 @@ export function ConfigImportDialog(props: Props) {
       <DialogContent onCloseAutoFocus={handleCloseFocus}>
         <DialogHeader>
           <DialogTitle>{`${formatCountLabel('setting', summary.filled)} filled in`}</DialogTitle>
-          <DialogDescription>{`From ${summary.fileName}`}</DialogDescription>
+          <DialogDescription>{`From ${summary.source}`}</DialogDescription>
         </DialogHeader>
         {summary.warnings.map((warning) => (
           <p key={warning} className="text-warning">

@@ -28,6 +28,7 @@ import { type ReportDraft } from './report-draft.schemas'
 import { ReportSetup } from './ReportSetup'
 import { type LastReports } from './useLastReports'
 import { useReportCreate } from './useReportCreate'
+import { type ReportLink } from './useReportLink'
 import { useReportSetup } from './useReportSetup'
 
 const KIND_OPTIONS = [
@@ -42,6 +43,7 @@ interface Props {
   draft: ReportDraft | null
   drafts: Record<ListingType, ReportDraft | null>
   lastReports: LastReports
+  link: ReportLink
   onStart: (draft: ReportDraft | null) => void
   onCreated: () => void
 }
@@ -53,6 +55,7 @@ export function AddReportForm(props: Props) {
     userId: props.userId,
     draft,
     lastReports: props.lastReports,
+    link: props.link,
     onCreated: props.onCreated,
   })
   const { form, target, settings, draftSaving, device, pcParts } = report

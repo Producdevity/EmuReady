@@ -17,6 +17,7 @@ import { type ApiAnswers, createApiWrapper, createTestQueryClient } from '@/test
 import { type RouterInput, type RouterOutput } from '@/types/trpc'
 import { ApprovalStatus, CustomFieldType, PcOs, Role } from '@orm'
 import { AddReportPage } from './AddReportPage'
+import { MAX_LINK_CONFIG_LENGTH } from './report-link'
 import type * as Clerk from '@clerk/nextjs'
 
 const mocks = vi.hoisted(() => ({
@@ -56,6 +57,11 @@ const device = {
 const cpu = {
   id: fieldId(35),
   modelName: 'Test CPU',
+  brand: { id: fieldId(33), name: 'Test brand' },
+}
+const gpu = {
+  id: fieldId(37),
+  modelName: 'Test GPU',
   brand: { id: fieldId(33), name: 'Test brand' },
 }
 const performance = [{ id: 1, label: 'Perfect', rank: 5, description: null }]
@@ -104,7 +110,15 @@ vi.mock('@/features/human-verification/client', () => ({
 let isViewerFailing = false
 let presets: object[] = []
 let lastReport: object | null = null
+let lastPcReport: object | null = null
 let myDevices: { deviceId: string; device: typeof device }[] = []
+
+function findById<T extends { id: string }>(record: T) {
+  return (input: unknown) => {
+    if ((input as { id: string }).id !== record.id) throw new Error('Not found')
+    return record
+  }
+}
 
 function getAnswers(): ApiAnswers {
   const pagination = { hasNextPage: false }
@@ -113,14 +127,23 @@ function getAnswers(): ApiAnswers {
       if (isViewerFailing) throw new Error('No connection')
       return { id: userId, role: Role.USER }
     },
-    'games.byId': () => game,
+    'games.byId': findById(game),
+    'devices.byId': findById(device),
+    'cpus.byId': findById(cpu),
+    'gpus.byId': findById(gpu),
     'games.get': () => ({ games: [game], pagination }),
-    'emulators.get': () => ({
-      emulators: otherEmulator ? [emulator, otherEmulator.emulator] : [emulator],
-      pagination,
-    }),
-    'emulators.byId': () => emulator,
-    'reportHistory.lastReports': () => ({ handheld: lastReport, pc: null }),
+    'emulators.get': (input) => {
+      const { systemId } = input as { systemId?: string }
+      const emulators = otherEmulator ? [emulator, otherEmulator.emulator] : [emulator]
+      return {
+        emulators: emulators.filter(({ systems }) =>
+          systems.some((system) => !systemId || system.id === systemId),
+        ),
+        pagination,
+      }
+    },
+    'emulators.byId': findById(emulator),
+    'reportHistory.lastReports': () => ({ handheld: lastReport, pc: lastPcReport }),
     'devices.options': () => ({ devices: [device], hasMore: false }),
     'cpus.options': () => ({ cpus: [cpu], hasMore: false }),
     'gpus.options': () => ({ gpus: [], hasMore: false }),
@@ -147,6 +170,9 @@ beforeEach(() => {
   mocks.isAuthLoaded = true
   mocks.search = `gameId=${game.id}`
   lastReport = null
+  lastPcReport = null
+  window.sessionStorage.clear()
+  window.history.replaceState(null, '', '/')
   otherEmulator = null
   definitions = fields.map((field) => ({ ...field, emulator, category: null }))
   mocks.handheld
@@ -791,5 +817,319 @@ describe('drafts', () => {
     fireEvent.click(screen.getByRole('button', { name: 'Submit report' }))
     await waitFor(() => expect(mocks.push).toHaveBeenCalled())
     expect(storage.getItem(`${storageKeys.newListing.draft}:${userId}:handheld`)).toBe('null')
+  })
+})
+
+describe.each(['handheld', 'pc'] as const)('%s report from a link', (kind) => {
+  const draftKey = `${storageKeys.newListing.draft}:${userId}:${kind}`
+  const hardware: Record<string, string> =
+    kind === 'handheld' ? { deviceId: device.id } : { cpuId: cpu.id, gpuId: gpu.id }
+  const allParts = { gameId: game.id, ...hardware, emulatorId }
+
+  function setAddress(parts: Record<string, string>, config?: string) {
+    mocks.search = new URLSearchParams(parts).toString()
+    const path = kind === 'handheld' ? '/listings/new' : '/pc-listings/new'
+    const fragment = config === undefined ? '' : `#config=${config}`
+    window.history.replaceState(null, '', `${path}?${mocks.search}${fragment}`)
+  }
+
+  function openLink(parts: Record<string, string>, config?: string) {
+    setAddress(parts, config)
+    return openPage(kind)
+  }
+
+  function encode(text: string) {
+    return Buffer.from(text).toString('base64url')
+  }
+
+  function expectHardware() {
+    if (kind === 'handheld') {
+      expect(screen.getByRole('combobox', { name: 'Device' })).toHaveTextContent('Test device')
+      return
+    }
+    expect(screen.getByRole('combobox', { name: 'Processor' })).toHaveTextContent('Test CPU')
+    expect(screen.getByRole('combobox', { name: 'Graphics card' })).toHaveTextContent('Test GPU')
+  }
+
+  async function expectGame() {
+    await waitFor(() =>
+      expect(screen.getByRole('combobox', { name: 'Game' })).toHaveTextContent(game.title),
+    )
+  }
+
+  function waitForDraftSaving() {
+    return act(() => new Promise((resolve) => setTimeout(resolve, 400)))
+  }
+
+  function writeDraft() {
+    const draft = {
+      savedAt: new Date('2026-12-01T12:00:00Z'),
+      game: { ...game, id: fieldId(38), title: 'Older game' },
+      emulator: null,
+      device: null,
+      pcParts: { cpu: null, gpu: null },
+      values: {
+        gameId: fieldId(38),
+        emulatorId: '',
+        deviceId: '',
+        cpuId: '',
+        gpuId: null,
+        memorySize: 16,
+        os: PcOs.WINDOWS,
+        osVersion: '',
+        notes: 'Older note',
+        customFieldValues: [],
+      },
+    }
+    storage.setItem(draftKey, JSON.stringify(draft))
+  }
+
+  beforeEach(() => {
+    emulator.name = 'Eden'
+    definitions[1].name = 'disk_shader_cache'
+  })
+
+  it('fills in all parts, cleans the address and sends nothing by itself', async () => {
+    openLink(allParts, encode(shaderCacheOff))
+    const dialog = await screen.findByRole('dialog', { name: '1 setting filled in' })
+    expect(dialog).toHaveTextContent('From the link')
+    await closeSummary('1 setting filled in')
+    await expectGame()
+    expectHardware()
+    expect(screen.getByRole('combobox', { name: 'Emulator' })).toHaveTextContent('Eden')
+    await showAllSettings()
+    expect(getFeature('Off')).toBeChecked()
+    expect(screen.queryByText(/^Not filled in/)).toBeNull()
+    expect(window.location.hash).toBe('')
+    expect(window.location.search).toBe(`?${mocks.search}`)
+    expect(mocks.handheld).not.toHaveBeenCalled()
+    expect(mocks.pc).not.toHaveBeenCalled()
+  })
+
+  it('sends the settings of the link with the report', async () => {
+    openLink(allParts, encode(shaderCacheOff))
+    await closeSummary('1 setting filled in')
+    if (kind === 'pc') {
+      fireEvent.change(screen.getByLabelText('Version of the operating system'), {
+        target: { value: 'Windows 11' },
+      })
+    }
+    fireEvent.click(await screen.findByRole('slider', { name: 'Rating' }))
+    fireEvent.click(screen.getByRole('button', { name: 'Submit report' }))
+    const mutation = kind === 'handheld' ? mocks.handheld : mocks.pc
+    await waitFor(() => expect(mutation).toHaveBeenCalledOnce())
+    expect(mutation).toHaveBeenCalledWith(
+      expect.objectContaining({
+        ...allParts,
+        customFieldValues: expect.arrayContaining([
+          { customFieldDefinitionId: fieldId(11), value: false },
+        ]),
+      }),
+    )
+    await waitFor(() => expect(mocks.push).toHaveBeenCalled())
+    await act(async () => {})
+    expect(window.sessionStorage.length).toBe(0)
+    expect(screen.queryByRole('dialog')).toBeNull()
+  })
+
+  it('fills in only the hardware when the link has nothing else', async () => {
+    openLink(hardware)
+    await screen.findByRole('heading', { name: 'Add report' })
+    expectHardware()
+    expect(screen.getByRole('combobox', { name: 'Game' })).not.toHaveTextContent(game.title)
+    expect(screen.queryByText(/^Not filled in/)).toBeNull()
+  })
+
+  it('keeps the emulator of the link for the game that is chosen later', async () => {
+    openLink({ emulatorId }, encode(shaderCacheOff))
+    await closeSummary('1 setting filled in')
+    await chooseOption('Game', 'Test', /Test game/)
+    expect(screen.getByRole('combobox', { name: 'Emulator' })).toHaveTextContent('Eden')
+    await showAllSettings()
+    expect(getFeature('Off')).toBeChecked()
+  })
+
+  it.each([
+    ['malformed', '<b>1</b>'],
+    ['removed', fieldId(99)],
+  ])('names the parts with a %s ID', async (_, id) => {
+    const parts = Object.fromEntries(Object.keys(allParts).map((name) => [name, id]))
+    openLink(parts, encode(shaderCacheOff))
+    const names =
+      kind === 'handheld'
+        ? 'game, device, emulator, settings'
+        : 'game, processor, graphics card, emulator, settings'
+    expect(await screen.findByText(`Not filled in from the link: ${names}.`)).toBeInTheDocument()
+    expect(screen.getByRole('combobox', { name: 'Emulator' })).toHaveTextContent(
+      'Choose a game first',
+    )
+    expect(screen.queryByRole('dialog')).toBeNull()
+  })
+
+  it('leaves out an emulator that does not run the system of the game', async () => {
+    const { systems } = emulator
+    emulator.systems = [{ id: fieldId(36), name: 'Another system' }]
+    try {
+      openLink(allParts, encode(shaderCacheOff))
+      expect(
+        await screen.findByText(
+          'Not filled in from the link: emulator, settings. Eden does not run Test system.',
+        ),
+      ).toBeInTheDocument()
+      await expectGame()
+      expectHardware()
+      expect(screen.getByRole('combobox', { name: 'Emulator' })).toHaveTextContent(
+        'Choose an emulator',
+      )
+      expect(screen.queryByRole('dialog')).toBeNull()
+    } finally {
+      emulator.systems = systems
+    }
+  })
+
+  it('offers a draft and keeps it until the reporter fills in something', async () => {
+    writeDraft()
+    openLink(allParts, encode(shaderCacheOff))
+    await closeSummary('1 setting filled in')
+    await waitForDraftSaving()
+    expect(screen.getByText(/You have a draft for Older game/)).toBeInTheDocument()
+    expect(storage.getItem(draftKey)).toContain('Older note')
+    expect(getNote()).toHaveValue('')
+
+    fireEvent.click(screen.getByRole('button', { name: 'Open draft' }))
+    expect(getNote()).toHaveValue('Older note')
+    await act(async () => {})
+    expect(screen.queryByRole('dialog')).toBeNull()
+  })
+
+  it('has the settings again after a reload, and later opens the draft with them', async () => {
+    const first = openLink(allParts, encode(shaderCacheOff))
+    await closeSummary('1 setting filled in')
+    first.unmount()
+
+    const second = openPage(kind)
+    await closeSummary('1 setting filled in')
+    fireEvent.change(getNote(), { target: { value: 'Runs well' } })
+    await waitForDraftSaving()
+    second.unmount()
+
+    openPage(kind)
+    await waitFor(() => expect(getNote()).toHaveValue('Runs well'))
+    await showAllSettings()
+    expect(getFeature('Off')).toBeChecked()
+    expect(screen.queryByText(/You have a draft/)).toBeNull()
+    expect(screen.queryByRole('dialog')).toBeNull()
+  })
+
+  it('starts again when another configuration is opened on the same page', async () => {
+    openLink(allParts, encode(shaderCacheOff))
+    await closeSummary('1 setting filled in')
+    act(() => {
+      setAddress(allParts, encode(shaderCacheOn))
+      window.dispatchEvent(new HashChangeEvent('hashchange'))
+    })
+    await closeSummary('1 setting filled in')
+    await showAllSettings()
+    expect(getFeature('On')).toBeChecked()
+    expect(window.location.hash).toBe('')
+  })
+
+  it.each([
+    ['broken', '%25%25', 'The settings in the link could not be read.'],
+    [
+      'too large',
+      'A'.repeat(MAX_LINK_CONFIG_LENGTH + 4),
+      'The settings in the link are too large.',
+    ],
+  ])('says that a %s configuration was not read', async (_, config, message) => {
+    openLink(allParts, config)
+    expect(await screen.findByText(message)).toHaveAttribute('role', 'alert')
+    await showAllSettings()
+    expect(getFeature('On')).toBeChecked()
+    expect(window.location.hash).toBe('')
+  })
+
+  it('shows what a file import shows for text of another format', async () => {
+    openLink(allParts, encode('{"wine":{}}'))
+    const dialog = await screen.findByRole('dialog', { name: '0 settings filled in' })
+    expect(dialog).toHaveTextContent('1 setting not found in this file.')
+  })
+
+  it('shows markup from the link as text and ignores settings the form does not have', async () => {
+    openLink(allParts, encode('[Renderer]\nuse_disk_shader_cache=<img src=x>\nbackend=1\n'))
+    const dialog = await screen.findByRole('dialog', { name: '0 settings filled in' })
+    expect(dialog).toHaveTextContent('<img src=x>')
+    expect(dialog.querySelector('img')).toBeNull()
+    await closeSummary('0 settings filled in')
+    await showAllSettings()
+    expect(getFeature('On')).toBeChecked()
+  })
+
+  it('says when the settings of the emulator cannot be imported', async () => {
+    emulator.name = 'Another'
+    openLink(allParts, encode(shaderCacheOff))
+    expect(
+      await screen.findByText(
+        'Not filled in from the link: settings. Settings of Another cannot be imported.',
+      ),
+    ).toBeInTheDocument()
+  })
+
+  it('does not give the settings to another emulator', async () => {
+    openLink({ gameId: game.id }, encode(shaderCacheOff))
+    expect(
+      await screen.findByText('Not filled in from the link: settings. The link names no emulator.'),
+    ).toBeInTheDocument()
+    expect(screen.queryByRole('dialog')).toBeNull()
+  })
+
+  it('wins over the last report', async () => {
+    const older = { id: fieldId(70), name: 'Older emulator', systems: [game.system], logo: null }
+    const answers = [{ customFieldDefinition: fields[0], value: '1.2.3' }]
+    lastReport = {
+      createdAt: new Date('2026-11-12T12:00:00Z'),
+      emulator: older,
+      device: { ...device, id: fieldId(71), modelName: 'Older device' },
+      customFieldValues: answers,
+    }
+    lastPcReport = {
+      createdAt: new Date('2026-11-12T12:00:00Z'),
+      emulator: older,
+      cpu: { ...cpu, id: fieldId(72), modelName: 'Older CPU' },
+      gpu: { ...gpu, id: fieldId(73), modelName: 'Older GPU' },
+      memorySize: 64,
+      os: PcOs.LINUX,
+      osVersion: 'Fedora 43',
+      customFieldValues: answers,
+    }
+    openLink(allParts, encode(shaderCacheOff))
+    await closeSummary('1 setting filled in')
+    await expectGame()
+    expectHardware()
+    expect(screen.getByRole('combobox', { name: 'Emulator' })).toHaveTextContent('Eden')
+    if (kind === 'pc') {
+      expect(screen.getByLabelText('Memory in GB')).toHaveValue(16)
+      expect(screen.getByLabelText('Version of the operating system')).toHaveValue('')
+    }
+    await showAllSettings()
+    expect(getFeature('Off')).toBeChecked()
+  })
+
+  it('replaces only the settings it contains when the last report used the same emulator', async () => {
+    const report = {
+      createdAt: new Date('2026-11-12T12:00:00Z'),
+      emulator,
+      customFieldValues: [
+        { customFieldDefinition: fields[0], value: '1.2.3' },
+        { customFieldDefinition: fields[1], value: true },
+      ],
+    }
+    lastReport = { ...report, device }
+    lastPcReport = { ...report, cpu, gpu, memorySize: 64, os: PcOs.LINUX, osVersion: 'Fedora 43' }
+    openLink(allParts, encode(shaderCacheOff))
+    await closeSummary('1 setting filled in')
+    expect(screen.getByText(/, Eden 1\.2\.3$/)).toBeVisible()
+    await showAllSettings()
+    expect(getFeature('Off')).toBeChecked()
   })
 })
