@@ -54,7 +54,6 @@ export const customFieldConfigs: EmulatorCustomFieldConfig[] = [
             defaultValue: 0,
             rangeMin: 0,
             rangeMax: 99,
-            rangeUnit: 'ms',
           },
           {
             name: 'hard_gpu_sync',

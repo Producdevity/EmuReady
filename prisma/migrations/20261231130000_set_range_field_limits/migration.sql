@@ -28,7 +28,7 @@ FROM "Emulator" emulator, (VALUES
   ('PPSSPP', 'frame_skipping', 0, 8, NULL, NULL),
   ('PPSSPP', 'anisotropic_filtering', 0, 16, 'x', NULL),
   ('RetroArch', 'video_scale', 1, 10, 'x', NULL),
-  ('RetroArch', 'frame_delay', 0, 99, 'ms', NULL),
+  ('RetroArch', 'frame_delay', 0, 99, NULL, NULL),
   ('RetroArch', 'gpu_sync_frames', 0, 3, NULL, NULL),
   ('RetroArch', 'run_ahead', 0, 12, NULL, NULL),
   ('RPCS3', 'spu_threads', 0, 6, NULL, NULL),
