@@ -405,6 +405,8 @@ describe.each(kinds)('$kind report flags', (kind) => {
     expect((await trustActions(reporter.id)).map((log) => log.action)).toEqual([
       TrustAction.FALSE_REPORT,
     ])
+    const { trustScore } = await db.user.findUniqueOrThrow({ where: { id: reporter.id } })
+    expect(trustScore).toBeLessThan(reporter.trustScore)
     expect(await eventTypes(reportId)).toEqual(
       [
         NotificationEventType.ABUSE_REPORT_CREATED,

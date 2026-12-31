@@ -45,6 +45,11 @@ describe('Eden Converter', () => {
       expect(serializeEdenConfig(config)).not.toContain('driver_path=')
     })
 
+    it('does not let a file name add a line to the settings', () => {
+      const serialized = serializeEdenConfig(exportDriver('Turnip|||a\r\nuse_vsync=9\r\n.zip'))
+      expect(serialized).toContain(`driver_path=${DRIVER_FOLDER}/ause_vsync=9.zip`)
+    })
+
     it('uses the folder of the installed Eden package', () => {
       const config = exportDriver('turnip.zip', 'dev.legacy.eden_emulator')
       expect(config.GpuDriver.driver_path.value).toBe(

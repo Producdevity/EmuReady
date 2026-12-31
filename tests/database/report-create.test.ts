@@ -75,35 +75,40 @@ async function pcInput() {
   }
 }
 
+interface ReportChanges {
+  gameId?: string
+  notes?: string
+}
+
 const endpoints = [
   {
     name: 'website, handheld',
-    creator: async (user: User) => {
-      const input = await handheldInput()
+    creator: async (user: User, changes?: ReportChanges) => {
+      const input = { ...(await handheldInput()), ...changes }
       return () => handheldRouter.createCaller(context(user)).create(input)
     },
     countBy: (authorId: string) => db.listing.count({ where: { authorId } }),
   },
   {
     name: 'mobile API, handheld',
-    creator: async (user: User) => {
-      const input = await handheldInput()
+    creator: async (user: User, changes?: ReportChanges) => {
+      const input = { ...(await handheldInput()), ...changes }
       return () => mobileListingsRouter.createCaller(mobileContext(user)).create(input)
     },
     countBy: (authorId: string) => db.listing.count({ where: { authorId } }),
   },
   {
     name: 'website, PC',
-    creator: async (user: User) => {
-      const input = await pcInput()
+    creator: async (user: User, changes?: ReportChanges) => {
+      const input = { ...(await pcInput()), ...changes }
       return () => pcRouter.createCaller(context(user)).create(input)
     },
     countBy: (authorId: string) => db.pcListing.count({ where: { authorId } }),
   },
   {
     name: 'mobile API, PC',
-    creator: async (user: User) => {
-      const input = await pcInput()
+    creator: async (user: User, changes?: ReportChanges) => {
+      const input = { ...(await pcInput()), ...changes }
       return () => mobilePcListingsRouter.createCaller(mobileContext(user)).create(input)
     },
     countBy: (authorId: string) => db.pcListing.count({ where: { authorId } }),
@@ -121,6 +126,44 @@ describe.each(endpoints)('creating a report: $name', (endpoint) => {
     expect(second.id).not.toBe(first.id)
     expect(await endpoint.countBy(author.id)).toBe(2)
   })
+
+  it('refuses an emulator that does not support the system of the game', async () => {
+    const author = await fixtures.createUser({ role: Role.AUTHOR })
+    const game = await fixtures.createGame()
+    const create = await endpoint.creator(author, { gameId: game.id })
+
+    await expect(create()).rejects.toMatchObject({
+      code: 'BAD_REQUEST',
+      message: expect.stringContaining('does not support'),
+    })
+    expect(await endpoint.countBy(author.id)).toBe(0)
+  })
+
+  it('refuses spam in the notes', async () => {
+    const author = await fixtures.createUser({ role: Role.AUTHOR })
+    const create = await endpoint.creator(author, {
+      notes: 'Click here for free money and connect wallet to claim your airdrop',
+    })
+
+    await expect(create()).rejects.toMatchObject({
+      code: 'BAD_REQUEST',
+      message: expect.stringContaining('Spam detected'),
+    })
+    expect(await endpoint.countBy(author.id)).toBe(0)
+  })
+})
+
+it.each([
+  ['website', pcRouter],
+  ['mobile API', mobilePcListingsRouter],
+])('keeps the graphics card of a new PC report: %s', async (_, router) => {
+  const author = await fixtures.createUser({ role: Role.AUTHOR })
+  const gpu = await fixtures.createGpu()
+  const input = { ...(await pcInput()), gpuId: gpu.id }
+
+  const { id } = await router.createCaller(mobileContext(author)).create(input)
+
+  expect(await db.pcListing.findUniqueOrThrow({ where: { id } })).toMatchObject({ gpuId: gpu.id })
 })
 
 const CLEARED = { notes: null, customFieldValues: null }
