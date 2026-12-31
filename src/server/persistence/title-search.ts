@@ -24,7 +24,7 @@ function otherNumeralOf(word: string): string | null {
 }
 
 export function typedWords(search: string | null | undefined): TypedWord[] {
-  return splitWords(foldTitle((search ?? '').slice(0, MAX_SEARCH_LENGTH))).map((text) => ({
+  return splitWords(foldTitle(search ?? '').slice(0, MAX_SEARCH_LENGTH)).map((text) => ({
     text,
     otherNumeral: otherNumeralOf(text),
   }))
@@ -53,7 +53,7 @@ export function rankingPatterns(words: readonly TypedWord[]): RankingPatterns {
   const starts = [typed, either].map((spelling) => ` ${spelling.join(' ')}${end}`)
   return {
     wholeTitle: [`${BORDER} ${joined} `, `${BORDER} ${either.join('')} `],
-    titleStart: [...starts.map((start) => `^${start}`), `${BORDER} ${joined}`],
+    titleStart: [...starts.map((start) => `^${start}`), `${BORDER} ${joined}${end}`],
     wordStart: [...starts, ` ${joined}`],
   }
 }

@@ -182,6 +182,7 @@ describe('BrowseGamesService.page', () => {
       'fighter 2',
       ['Fighter 2', 'Fighter II', 'Fighter 2 Turbo', 'Fighter II Turbo', 'Fighter 2010'],
     ],
+    ['street fighter 2', ['Street Fighter 2', 'Super Street Fighter 2', 'StreetFighter2010']],
   ])('puts the typed numeral first for %s', async (search, titles) => {
     repository.games.mockResolvedValueOnce(
       titles.map((title, reportCount) => game(title, PS2, reportCount, 1)),

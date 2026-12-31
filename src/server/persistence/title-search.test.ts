@@ -11,6 +11,11 @@ describe('a very long search', () => {
     expect(typedWords(search)).toHaveLength(words)
   })
 
+  it('counts the letters of a ligature', () => {
+    const [word] = typedWords('ﬃ'.repeat(MAX_SEARCH_LENGTH))
+    expect(word?.text).toHaveLength(MAX_SEARCH_LENGTH)
+  })
+
   it('uses only its first words for reports', () => {
     const where = everyWordMatches(search, ({ game }) => [{ game }])
     expect(where).toHaveProperty('AND.length', words)

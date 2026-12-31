@@ -4,6 +4,7 @@ import {
   type SearchIgdbGamesInput,
 } from '@/features/games/catalog/shared/igdb-game.schemas'
 import { DomainError, ResourceError } from '@/lib/errors'
+import { MAX_GAME_TITLE_LENGTH } from '@/schemas/game'
 import { createGameMetadata } from '@/schemas/gameMetadata'
 import { requireUserActor, type Actor } from '@/server/auth/actor'
 import * as igdb from '@/server/igdb'
@@ -95,7 +96,8 @@ export class IgdbGameService {
     const isErotic = igdb.isAdultContent(game)
     if (isErotic && !showAdultGames) return ResourceError.game.notFound()
 
-    const wanted = { ...input, title: game.name }
+    const title = game.name.slice(0, MAX_GAME_TITLE_LENGTH)
+    const wanted = { ...input, title }
     const sameTitle = await this.findOne(wanted)
     if (sameTitle) return this.useExisting(sameTitle, showAdultGames)
 
@@ -104,7 +106,7 @@ export class IgdbGameService {
       const { id } = await this.catalog.submit(
         user,
         {
-          title: game.name,
+          title,
           systemId: system.id,
           ...igdb.extractGameImages(game),
           isErotic,

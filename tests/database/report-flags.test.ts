@@ -463,7 +463,9 @@ describe.each(kinds)('$kind report flags', (kind) => {
     const reporter = await fixtures.createUser()
     const reportId = await kind.createReport(author.id, ApprovalStatus.APPROVED)
     const flag = await kind.flag(reporter, reportId, 'Spam!!!')
-    const { title } = await kind.gameOf(reportId)
+    const title = `Flagged ${randomUUID()}`
+    const { id } = await kind.gameOf(reportId)
+    await db.game.update({ where: { id }, data: { title } })
     const find = (search: string) => kind.moderate(moderator).get({ search })
 
     expect((await find(title)).reports.map(({ id }) => id)).toEqual([flag.id])
