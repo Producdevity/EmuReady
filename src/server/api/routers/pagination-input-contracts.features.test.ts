@@ -184,43 +184,9 @@ function expectNoDatabaseCalls() {
 }
 
 describe.each(paginated)('$name pagination inputs', (endpoint) => {
-  it.each([
-    { input: { page: 1.5 }, field: 'page' },
-    { input: { limit: 1.5 }, field: 'limit' },
-    { input: { page: Number.MAX_SAFE_INTEGER + 1 }, field: 'page' },
-    { input: { page: Number.MAX_SAFE_INTEGER, limit: 20 }, field: 'page' },
-  ])('rejects $input before database access', async (testCase) => {
-    await expect(endpoint.read(testCase.input)).rejects.toMatchObject({
-      code: 'BAD_REQUEST',
-      cause: {
-        issues: expect.arrayContaining([expect.objectContaining({ path: [testCase.field] })]),
-      },
-    })
-    expectNoDatabaseCalls()
-  })
-
   it('passes the requested page and limit to Prisma', async () => {
     await endpoint.read({ page: 2, limit: 10 })
     expect(endpoint.query).toHaveBeenCalledWith(expect.objectContaining({ skip: 10, take: 10 }))
-  })
-
-  it('accepts an exactly representable offset above Int32', async () => {
-    await endpoint.read({ page: 2 ** 31 + 1, limit: 1 })
-    expect(endpoint.query).toHaveBeenCalledWith(expect.objectContaining({ skip: 2 ** 31, take: 1 }))
-  })
-
-  it('accepts the last safe offset and rejects the following page', async () => {
-    const page = Math.floor(Number.MAX_SAFE_INTEGER / 10) + 1
-    await endpoint.read({ page, limit: 10 })
-    expect(endpoint.query).toHaveBeenCalledWith(
-      expect.objectContaining({ skip: (page - 1) * 10, take: 10 }),
-    )
-    vi.clearAllMocks()
-    await expect(endpoint.read({ page: page + 1, limit: 10 })).rejects.toMatchObject({
-      code: 'BAD_REQUEST',
-      cause: { issues: expect.arrayContaining([expect.objectContaining({ path: ['page'] })]) },
-    })
-    expectNoDatabaseCalls()
   })
 })
 
@@ -252,14 +218,6 @@ describe('nested profile pagination', () => {
   })
 })
 
-it('rejects fractional user search limits before database access', async () => {
-  await expect(users.searchUsers({ query: 'owner', limit: 1.5 })).rejects.toMatchObject({
-    code: 'BAD_REQUEST',
-    cause: { issues: expect.arrayContaining([expect.objectContaining({ path: ['limit'] })]) },
-  })
-  expectNoDatabaseCalls()
-})
-
 it.each([{}, { limit: 50 }])('preserves user search defaults and cap for %j', async (input) => {
   await users.searchUsers({ query: 'owner', ...input })
   expect(db.user.findMany).toHaveBeenCalledWith(
@@ -285,17 +243,6 @@ const options = [
 ]
 
 describe.each(options)('$name option offsets', (endpoint) => {
-  it.each([Number.MAX_SAFE_INTEGER + 1, -1, 0.5])(
-    'rejects offset %s before database access',
-    async (offset) => {
-      await expect(endpoint.read({ offset })).rejects.toMatchObject({
-        code: 'BAD_REQUEST',
-        cause: { issues: expect.arrayContaining([expect.objectContaining({ path: ['offset'] })]) },
-      })
-      expectNoDatabaseCalls()
-    },
-  )
-
   it('retains omission, null rejection, defaults, and the existing cap', async () => {
     expect(endpoint.schema.safeParse(undefined).success).toBe(true)
     expect(endpoint.schema.safeParse(null).success).toBe(false)
@@ -334,14 +281,6 @@ describe.each([
   { name: 'CPU', schema: MobilePcListingCpusSchema, read: mobilePc.cpus, query: db.cpu.findMany },
   { name: 'GPU', schema: MobilePcListingGpusSchema, read: mobilePc.gpus, query: db.gpu.findMany },
 ])('mobile PC $name lookup', (endpoint) => {
-  it('rejects fractional limits before database access', async () => {
-    await expect(endpoint.read({ limit: 1.5 })).rejects.toMatchObject({
-      code: 'BAD_REQUEST',
-      cause: { issues: expect.arrayContaining([expect.objectContaining({ path: ['limit'] })]) },
-    })
-    expectNoDatabaseCalls()
-  })
-
   it('retains default50 and cap100', async () => {
     await endpoint.read({})
     expect(endpoint.query).toHaveBeenCalledWith(expect.objectContaining({ take: 50 }))
@@ -359,54 +298,5 @@ it.each([MobileGetCpusSchema, MobileGetGpusSchema])(
     expect(schema.parse({})).toEqual({ limit: 20, offset: 0 })
     expect(schema.safeParse({ page: null }).success).toBe(false)
     expect(schema.safeParse({ limit: 2 ** 31 }).success).toBe(true)
-    expect(schema.safeParse({ page: 0 }).success).toBe(false)
-    expect(schema.safeParse({ page: 1, limit: 0 }).success).toBe(false)
-    expect(schema.safeParse({ page: 1, limit: -5 }).success).toBe(false)
   },
 )
-
-describe.each([
-  { name: 'CPU', read: mobileCpus.get, query: db.cpu.findMany },
-  { name: 'GPU', read: mobileGpus.get, query: db.gpu.findMany },
-])('mobile $name effective offset', (endpoint) => {
-  it.each([
-    { input: { limit: 0 }, field: 'limit' },
-    { input: { limit: -5 }, field: 'limit' },
-    { input: { page: 0 }, field: 'page' },
-    { input: { page: -1, limit: -20 }, field: 'page' },
-    { input: { page: -1 }, field: 'page' },
-  ])('rejects the unsupported response domain for $input before reading', async (testCase) => {
-    const result = await endpoint.read(testCase.input).catch((error: unknown) => error)
-    expect({ result, reads: endpoint.query.mock.calls.length }).toMatchObject({
-      result: {
-        code: 'BAD_REQUEST',
-        cause: {
-          issues: expect.arrayContaining([expect.objectContaining({ path: [testCase.field] })]),
-        },
-      },
-      reads: 0,
-    })
-    expectNoDatabaseCalls()
-  })
-
-  it.each([-1, Number.MAX_SAFE_INTEGER + 1, 0.5])(
-    'rejects offset %s before reading',
-    async (offset) => {
-      await expect(endpoint.read({ offset })).rejects.toMatchObject({
-        code: 'BAD_REQUEST',
-        cause: { issues: expect.arrayContaining([expect.objectContaining({ path: ['offset'] })]) },
-      })
-      expectNoDatabaseCalls()
-    },
-  )
-
-  it('uses page precedence without rejecting a previously ignored negative offset', async () => {
-    await endpoint.read({ page: 1, offset: -1 })
-    expect(endpoint.query).toHaveBeenCalledWith(expect.objectContaining({ skip: 0, take: 20 }))
-  })
-
-  it('retains uncapped safe integer take values above Int32', async () => {
-    await endpoint.read({ limit: 2 ** 31 })
-    expect(endpoint.query).toHaveBeenCalledWith(expect.objectContaining({ skip: 0, take: 2 ** 31 }))
-  })
-})

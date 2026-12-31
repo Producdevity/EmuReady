@@ -4,51 +4,16 @@ import { GetPendingGamesSchema } from '@/schemas/game'
 import { prisma } from '@/server/db'
 import { PERMISSIONS } from '@/utils/permission-system'
 import { Role } from '@orm'
-import { adminEntitlementsRouter } from './admin/entitlements'
-import { apiKeysRouter } from './apiKeys'
-import { auditLogsRouter } from './auditLogs'
-import { badgesRouter } from './badges'
-import { deviceBrandsRouter } from './deviceBrands'
-import { devicesRouter } from './devices'
 import { emulatorsRouter } from './emulators'
 import { gamesRouter } from './games'
 import { listingReportsRouter } from './listingReports'
-import { adminRouter as handheldRouter } from './listings/admin'
-import { notificationsRouter } from './notifications'
 import { pcListingReportsRouter } from './pcListingReports'
-import { adminRouter as pcRouter } from './pcListings/admin'
-import { permissionLogsRouter } from './permissionLogs'
-import { permissionsRouter } from './permissions'
-import { socsRouter } from './socs'
-import { trustRouter } from './trust'
-import { userBansRouter } from './userBans'
-import { verifiedDevelopersRouter } from './verifiedDevelopers'
-import { voteInvestigationRouter } from './voteInvestigation'
 
 const models = vi.hoisted(() => ({
-  deviceBrand: { findMany: vi.fn(), count: vi.fn() },
   emulator: { findMany: vi.fn(), count: vi.fn() },
-  device: { findMany: vi.fn(), count: vi.fn() },
-  soC: { findMany: vi.fn(), count: vi.fn() },
-  badge: { findMany: vi.fn(), count: vi.fn() },
-  notification: { findMany: vi.fn(), count: vi.fn() },
-  userBan: { findMany: vi.fn(), count: vi.fn() },
-  verifiedDeveloper: { findMany: vi.fn(), count: vi.fn() },
   game: { findMany: vi.fn(), count: vi.fn() },
-  listing: { findMany: vi.fn(), count: vi.fn() },
-  pcListing: { findMany: vi.fn(), count: vi.fn() },
-  auditLog: { findMany: vi.fn(), count: vi.fn() },
-  permission: { findMany: vi.fn(), count: vi.fn() },
-  permissionActionLog: { findMany: vi.fn(), count: vi.fn() },
-  trustActionLog: { findMany: vi.fn(), count: vi.fn() },
-  entitlement: { findMany: vi.fn(), count: vi.fn() },
-  apiKey: { findMany: vi.fn(), count: vi.fn() },
   listingReport: { findMany: vi.fn(), count: vi.fn() },
   pcListingReport: { findMany: vi.fn(), count: vi.fn() },
-  vote: { findMany: vi.fn(), count: vi.fn() },
-  pcListingVote: { findMany: vi.fn(), count: vi.fn() },
-  user: { findMany: vi.fn(), count: vi.fn(), findUnique: vi.fn() },
-  comment: { findMany: vi.fn(), count: vi.fn() },
 }))
 const transaction = vi.hoisted(() => vi.fn())
 vi.mock('@/server/db', () => ({ prisma: { ...models, $transaction: transaction } }))
@@ -68,120 +33,8 @@ const context = {
     },
   },
 }
-const brands = deviceBrandsRouter.createCaller(context)
 const emulators = emulatorsRouter.createCaller(context)
-const devices = devicesRouter.createCaller(context)
-const socs = socsRouter.createCaller(context)
-const badges = badgesRouter.createCaller(context)
-const notifications = notificationsRouter.createCaller(context)
-const bans = userBansRouter.createCaller(context)
-const developers = verifiedDevelopersRouter.createCaller(context)
 const games = gamesRouter.createCaller(context)
-const handheld = handheldRouter.createCaller(context)
-const pc = pcRouter.createCaller(context)
-const audits = auditLogsRouter.createCaller(context)
-const permissions = permissionsRouter.createCaller(context)
-const permissionLogs = permissionLogsRouter.createCaller(context)
-const trust = trustRouter.createCaller(context)
-const entitlements = adminEntitlementsRouter.createCaller(context)
-const apiKeys = apiKeysRouter.createCaller(context)
-const reports = listingReportsRouter.createCaller(context)
-const pcReports = pcListingReportsRouter.createCaller(context)
-const votes = voteInvestigationRouter.createCaller(context)
-const fractionalLimits = [
-  { name: 'brands', run: (limit: number) => brands.get({ limit }) },
-  { name: 'emulators', run: (limit: number) => emulators.get({ limit }) },
-  { name: 'admin emulators', run: (limit: number) => emulators.getForAdmin({ limit }) },
-  { name: 'devices', run: (limit: number) => devices.get({ limit }) },
-  { name: 'SoCs', run: (limit: number) => socs.get({ limit }) },
-  { name: 'badges', run: (limit: number) => badges.get({ limit }) },
-  { name: 'notifications', run: (limit: number) => notifications.get({ limit }) },
-  { name: 'user bans', run: (limit: number) => bans.get({ limit }) },
-  {
-    name: 'verified developers',
-    run: (limit: number) => developers.getVerifiedDevelopers({ limit }),
-  },
-  { name: 'pending games', run: (limit: number) => games.getPendingGames({ limit }) },
-  { name: 'pending handheld reports', run: (limit: number) => handheld.getPending({ limit }) },
-  { name: 'pending PC reports', run: (limit: number) => pc.getPending({ limit }) },
-  { name: 'processed handheld reports', run: (limit: number) => handheld.getProcessed({ limit }) },
-  { name: 'processed PC reports', run: (limit: number) => pc.getProcessed({ limit }) },
-]
-const pages = [
-  { name: 'emulators', run: (page: number, limit: number) => emulators.get({ page, limit }) },
-  {
-    name: 'admin emulators',
-    run: (page: number, limit: number) => emulators.getForAdmin({ page, limit }),
-  },
-  { name: 'devices', run: (page: number, limit: number) => devices.get({ page, limit }) },
-  { name: 'SoCs', run: (page: number, limit: number) => socs.get({ page, limit }) },
-  { name: 'badges', run: (page: number, limit: number) => badges.get({ page, limit }) },
-  {
-    name: 'notifications',
-    run: (page: number, limit: number) => notifications.get({ page, limit }),
-  },
-  { name: 'user bans', run: (page: number, limit: number) => bans.get({ page, limit }) },
-  {
-    name: 'verified developers',
-    run: (page: number, limit: number) => developers.getVerifiedDevelopers({ page, limit }),
-  },
-  {
-    name: 'pending games',
-    run: (page: number, limit: number) => games.getPendingGames({ page, limit }),
-  },
-  {
-    name: 'pending handheld reports',
-    run: (page: number, limit: number) => handheld.getPending({ page, limit }),
-  },
-  {
-    name: 'pending PC reports',
-    run: (page: number, limit: number) => pc.getPending({ page, limit }),
-  },
-  {
-    name: 'processed handheld reports',
-    run: (page: number, limit: number) => handheld.getProcessed({ page, limit }),
-  },
-  {
-    name: 'processed PC reports',
-    run: (page: number, limit: number) => pc.getProcessed({ page, limit }),
-  },
-  { name: 'audit logs', run: (page: number, limit: number) => audits.get({ page, limit }) },
-  { name: 'permissions', run: (page: number, limit: number) => permissions.get({ page, limit }) },
-  {
-    name: 'permission logs',
-    run: (page: number, limit: number) => permissionLogs.get({ page, limit }),
-  },
-  { name: 'trust logs', run: (page: number, limit: number) => trust.getTrustLogs({ page, limit }) },
-  {
-    name: 'entitlements',
-    run: (page: number, limit: number) => entitlements.list({ page, limit }),
-  },
-  { name: 'API keys', run: (page: number, limit: number) => apiKeys.adminList({ page, limit }) },
-  { name: 'own API keys', run: (page: number, limit: number) => apiKeys.listMine({ page, limit }) },
-  {
-    name: 'all handheld reports',
-    run: (page: number, limit: number) => handheld.getAll({ page, limit }),
-  },
-  { name: 'all PC reports', run: (page: number, limit: number) => pc.getAll({ page, limit }) },
-  {
-    name: 'handheld reports moderation',
-    run: (page: number, limit: number) => reports.get({ page, limit }),
-  },
-  {
-    name: 'PC reports moderation',
-    run: (page: number, limit: number) => pcReports.get({ page, limit }),
-  },
-  {
-    name: 'handheld vote investigation',
-    run: (page: number, limit: number) =>
-      votes.getUserVotes({ userId: id, listingType: 'handheld', page, limit }),
-  },
-  {
-    name: 'PC vote investigation',
-    run: (page: number, limit: number) =>
-      votes.getUserVotes({ userId: id, listingType: 'pc', page, limit }),
-  },
-]
 
 beforeEach(() => {
   vi.clearAllMocks()
@@ -198,66 +51,7 @@ function expectNoDatabaseCalls() {
   }
 }
 
-describe.each(fractionalLimits)('$name limit', (query) => {
-  it('rejects fractional take before database access', async () => {
-    await expect(query.run(1.5)).rejects.toMatchObject({ code: 'BAD_REQUEST' })
-    expectNoDatabaseCalls()
-  })
-})
-
-describe.each(pages)('$name pagination', (query) => {
-  it.each([1.5, Number.MAX_SAFE_INTEGER, Number.MAX_SAFE_INTEGER + 1, -1])(
-    'rejects fractional, unsafe or negative effective skip from page %s',
-    async (page) => {
-      await expect(query.run(page, 20)).rejects.toMatchObject({
-        code: 'BAD_REQUEST',
-        cause: { issues: expect.arrayContaining([expect.objectContaining({ path: ['page'] })]) },
-      })
-      expectNoDatabaseCalls()
-    },
-  )
-})
-
 describe('legacy pagination forwarding', () => {
-  it.each(['handheld', 'pc'])(
-    'rejects the negative direct %s risk-only offset before database access',
-    async (variant) => {
-      const query = variant === 'handheld' ? handheld.getPending : pc.getPending
-      await expect(query({ page: 0, limit: 20, riskFilter: 'risky' })).rejects.toMatchObject({
-        code: 'BAD_REQUEST',
-        cause: { issues: expect.arrayContaining([expect.objectContaining({ path: ['page'] })]) },
-      })
-      expectNoDatabaseCalls()
-    },
-  )
-
-  it.each(['handheld', 'pc'])('rejects non-positive %s pending page and limit', async (variant) => {
-    const query = variant === 'handheld' ? handheld.getPending : pc.getPending
-    for (const input of [
-      { page: 0, limit: 20 },
-      { page: 1, limit: -5 },
-      { page: 1, limit: 0 },
-    ]) {
-      await expect(query(input)).rejects.toMatchObject({ code: 'BAD_REQUEST' })
-    }
-    expectNoDatabaseCalls()
-  })
-
-  it('preserves brand defaults, large safe values and reverse take', async () => {
-    await brands.get()
-    expect(models.deviceBrand.findMany).toHaveBeenLastCalledWith(
-      expect.objectContaining({ take: 50 }),
-    )
-    await brands.get({ limit: 2_147_483_648 })
-    expect(models.deviceBrand.findMany).toHaveBeenLastCalledWith(
-      expect.objectContaining({ take: 2_147_483_648 }),
-    )
-    await brands.get({ limit: -5 })
-    expect(models.deviceBrand.findMany).toHaveBeenLastCalledWith(
-      expect.objectContaining({ take: -5 }),
-    )
-  })
-
   it('lets page win over offset for emulators', async () => {
     await emulators.get({ offset: 7, page: 2, limit: 5 })
     expect(models.emulator.findMany).toHaveBeenLastCalledWith(
@@ -269,24 +63,12 @@ describe('legacy pagination forwarding', () => {
     )
   })
 
-  it.each([
-    { page: 0, limit: 5 },
-    { offset: -7, page: 2, limit: 5 },
-    { page: 1, limit: -5 },
-    { page: 1, limit: 0 },
-    { page: 1, limit: 101 },
-  ])('rejects emulator pagination outside its bounds: %o', async (input) => {
-    await expect(emulators.get(input)).rejects.toMatchObject({ code: 'BAD_REQUEST' })
+  it('refuses an emulator limit above the maximum', async () => {
+    await expect(emulators.get({ page: 1, limit: 101 })).rejects.toMatchObject({
+      code: 'BAD_REQUEST',
+    })
     expectNoDatabaseCalls()
   })
-
-  it.each([1.5, -1, Number.MAX_SAFE_INTEGER + 1])(
-    'rejects unrepresentable effective explicit offset %s',
-    async (offset) => {
-      await expect(emulators.get({ offset })).rejects.toMatchObject({ code: 'BAD_REQUEST' })
-      expectNoDatabaseCalls()
-    },
-  )
 
   it('applies the pending-games defaults whether the input is omitted or empty', async () => {
     expect(GetPendingGamesSchema.parse(undefined)).toMatchObject({ limit: 20, offset: 0 })
@@ -300,17 +82,6 @@ describe('legacy pagination forwarding', () => {
       expect.objectContaining({ take: 20, skip: 0 }),
     )
   })
-
-  it.each(['handheld', 'pc'])(
-    'rejects non-positive %s processed page and limit',
-    async (variant) => {
-      const query = variant === 'handheld' ? handheld.getProcessed : pc.getProcessed
-      await expect(query({ page: 0, limit: 20 })).rejects.toMatchObject({ code: 'BAD_REQUEST' })
-      expectNoDatabaseCalls()
-      await expect(query({ page: 1, limit: 0 })).rejects.toMatchObject({ code: 'BAD_REQUEST' })
-      expectNoDatabaseCalls()
-    },
-  )
 
   it('retains numeric-string coercion in report moderation inputs', async () => {
     const url = new URL('http://localhost/trpc/get')

@@ -4,7 +4,7 @@ import { IGDBGameSchema } from '@/types/igdb'
 export const SearchGamesSchema = z.object({
   query: z.string().min(1, 'Search query is required'),
   platformId: z.number().nullable().optional(),
-  limit: z.number().min(1).max(50).default(20),
+  limit: z.number().int().min(1).max(50).default(20),
   includeAllCategories: z.boolean().optional().default(false),
 })
 

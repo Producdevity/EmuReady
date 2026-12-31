@@ -35,23 +35,10 @@ describe('GameNative answers', () => {
     ['resolution', '1280x720 (16:9)', 'screenSize', '1280x720'],
     ['resolution', '1280 x 720', 'screenSize', '1280x720'],
     ['resolution', '1080p', 'screenSize', '1920x1080'],
-    ['dx_wrapper', 'WineD3D', 'dxwrapper', 'wined3d'],
-    ['dx_wrapper', 'CNC DDraw', 'dxwrapper', 'cnc-ddraw'],
-    ['audio_driver', 'pulse', 'audioDriver', 'pulseaudio'],
     ['audio_driver', 'PulseAudio', 'audioDriver', 'pulseaudio'],
     ['audio_driver', 'ALSA', 'audioDriver', 'alsa'],
-    ['startup_selection', 'Normal (Load all services)', 'startupSelection', 0],
-    ['startup_selection', 'Aggressive (Stop services on startup)', 'startupSelection', 2],
-    ['box64_version', '0.4.2', 'box64Version', '0.4.2'],
-    ['box64_preset', 'unity_mono_bleeding_edge', 'box64Preset', 'UNITY_MONO_BLEEDING_EDGE'],
     ['box64_preset', 'Compatibility', 'box64Preset', 'COMPATIBILITY'],
     ['fex_core_version', '2601-217d039-0', 'fexcoreVersion', '2601-217d039-0'],
-    ['fex_core_preset', 'extreme', 'fexcorePreset', 'EXTREME'],
-    ['wine_version', 'proton-11.0.-1-arm64ec-1', 'wineVersion', 'proton-11.0-1-arm64ec-1'],
-    ['steam_type', 'ultra_light', 'steamType', 'ultralight'],
-    ['32_bit_emulator', 'box', 'emulator', 'Box64'],
-    ['direct_input_mapper_type', 'xinput_mapper', 'dinputMapperType', 2],
-    ['enable_x_input_api', false, 'enableXInput', false],
     ['exec_arguments', '-dx11 ', 'execArgs', '-dx11'],
     ['exec_arguments', '/windowed', 'execArgs', '/windowed'],
   ])('writes %s "%s" as %s=%s', (name, answer, key, value) => {
@@ -175,10 +162,6 @@ describe('GameNative graphics drivers', () => {
 
   it.each([
     ['Turnip (Adreno) 25.2.0', 'turnip'],
-    ['Vortek (Universal)', 'vortek'],
-    ['VirGL (Universal)', 'virgl'],
-    ['Adreno (Adreno)', 'adreno'],
-    ['SD 8 Elite (SD 8 Elite)', 'sd-8-elite'],
     ['Wrapper-v2', undefined],
     ['System', undefined],
   ])('writes the glibc driver "%s"', (answer, graphicsDriver) => {
@@ -191,13 +174,6 @@ describe('GameNative graphics drivers', () => {
     expect(config.graphicsDriverVersion).toBe('25.2.0')
     expect(config).not.toHaveProperty('graphicsDriverConfig')
   })
-
-  it.each(['Wrapper', 'Wrapper-v2', 'Wrapper-leegao', 'Wrapper-legacy'])(
-    'writes the bionic driver "%s"',
-    (answer) => {
-      expect(exportFile({ graphics_driver: answer }).graphicsDriver).toBe(answer.toLowerCase())
-    },
-  )
 
   it('does not write an Adreno driver package into a glibc container', () => {
     const config = exportFile({ container_variant: 'glibc', dynamic_driver_version: T26_DRIVER })

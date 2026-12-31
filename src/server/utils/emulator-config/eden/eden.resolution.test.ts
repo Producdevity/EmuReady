@@ -54,6 +54,21 @@ describe('Eden resolution INI contract', () => {
     expect(config.Renderer?.resolution_setup?.value).toBe(resolution.setup)
   })
 
+  it.each([
+    ['Native', 3],
+    ['1X (720p/1080p)', 3],
+    ['2X (1440p/4K)', 6],
+    ['2.5 x', 6],
+    ['10', 10],
+    ['100x', 12],
+    ['invalid', 3],
+  ])('reads the older answer "%s" of the misspelled field as index %s', (value, setup) => {
+    const config = convertToEdenConfig({
+      customFieldValues: [{ customFieldDefinition: { name: 'rosolution' }, value }],
+    })
+    expect(config.Renderer?.resolution_setup).toMatchObject({ use_global: false, value: setup })
+  })
+
   it.each(['2', '2x'])('keeps the string %s as a multiplier', (value) => {
     const config = convertToEdenConfig({
       customFieldValues: [{ customFieldDefinition: resolutionField, value }],

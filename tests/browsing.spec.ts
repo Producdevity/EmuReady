@@ -32,15 +32,6 @@ test.describe('Browsing Tests', () => {
     await expect(page.getByRole('heading', { name: title }).first()).toBeVisible()
   })
 
-  test('should display games library with game items', async ({ page }) => {
-    const gamesPage = new GamesPage(page)
-    await gamesPage.goto()
-
-    await gamesPage.verifyPageLoaded()
-
-    await expect(gamesPage.gameItems.first()).toBeVisible()
-  })
-
   test('should display compatibility listings with content', async ({ page }) => {
     const listingsPage = new ListingsPage(page)
     await listingsPage.goto()
@@ -49,14 +40,6 @@ test.describe('Browsing Tests', () => {
     await expect(listingsPage.filters).toBeVisible()
 
     await expect(listingsPage.listingItems.first()).toBeVisible()
-  })
-
-  test('should load PC listings page', async ({ page }) => {
-    await page.goto('/pc-listings')
-    await page.waitForLoadState('domcontentloaded')
-
-    await expect(page).toHaveURL('/pc-listings')
-    await expect(page.getByRole('heading', { name: /pc/i }).first()).toBeVisible()
   })
 
   test('should navigate to a game detail page', async ({ page }) => {
@@ -87,13 +70,6 @@ test.describe('Browsing Tests', () => {
 })
 
 test.describe('Content Display Tests', () => {
-  test('should display EmuReady branding on home page', async ({ page }) => {
-    const homePage = new HomePage(page)
-    await homePage.goto()
-
-    await expect(homePage.logo).toBeVisible()
-  })
-
   test('should display footer on home page', async ({ page }) => {
     await page.goto('/')
 

@@ -13,9 +13,9 @@ export type SoCSortField = z.output<typeof SoCSortField>
 export const GetSoCsSchema = z
   .object({
     search: z.string().optional(),
-    limit: z.number().int().default(PAGINATION.DEFAULT_LIMIT),
-    offset: z.number().int().default(0),
-    page: z.number().int().optional(),
+    limit: z.number().int().positive().default(PAGINATION.DEFAULT_LIMIT),
+    offset: z.number().int().min(0).default(0),
+    page: z.number().int().positive().optional(),
     sortField: SoCSortField.optional(),
     sortDirection: SortDirectionSchema.optional(),
   })

@@ -954,8 +954,9 @@
           "limit": {
             "default": 50,
             "type": "integer",
-            "minimum": -9007199254740991,
-            "maximum": 9007199254740991
+            "exclusiveMinimum": true,
+            "maximum": 9007199254740991,
+            "minimum": 0
           },
           "sortField": {
             "type": "string",
@@ -2907,7 +2908,7 @@
           },
           "maxResults": {
             "default": 5,
-            "type": "number",
+            "type": "integer",
             "minimum": 1,
             "maximum": 20
           }
@@ -3054,7 +3055,7 @@
           },
           "maxResults": {
             "default": 5,
-            "type": "number",
+            "type": "integer",
             "minimum": 1,
             "maximum": 20
           }
@@ -3150,7 +3151,7 @@
           },
           "maxResults": {
             "default": 5,
-            "type": "number",
+            "type": "integer",
             "minimum": 1,
             "maximum": 20
           }
@@ -3275,7 +3276,7 @@
           "maxListingsPerGame": {
             "default": 1,
             "description": "Maximum handheld reports per game (1-50)",
-            "type": "number",
+            "type": "integer",
             "minimum": 1,
             "maximum": 50
           },
@@ -3970,7 +3971,7 @@
           },
           "limit": {
             "default": 10,
-            "type": "number",
+            "type": "integer",
             "minimum": 1,
             "maximum": 20
           }
@@ -14312,19 +14313,21 @@
           "limit": {
             "default": 20,
             "type": "integer",
-            "minimum": -9007199254740991,
-            "maximum": 9007199254740991
+            "exclusiveMinimum": true,
+            "maximum": 9007199254740991,
+            "minimum": 0
           },
           "offset": {
             "default": 0,
             "type": "integer",
-            "minimum": -9007199254740991,
+            "minimum": 0,
             "maximum": 9007199254740991
           },
           "page": {
             "type": "integer",
-            "minimum": -9007199254740991,
-            "maximum": 9007199254740991
+            "exclusiveMinimum": true,
+            "maximum": 9007199254740991,
+            "minimum": 0
           },
           "sortField": {
             "type": "string",

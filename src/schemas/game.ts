@@ -127,9 +127,9 @@ export const BulkRejectGamesSchema = z.object({
 export const GetPendingGamesSchema = z
   .object({
     search: z.string().optional(),
-    limit: z.number().int().default(PAGINATION.DEFAULT_LIMIT),
-    offset: z.number().int().default(0),
-    page: z.number().int().optional(),
+    limit: z.number().int().positive().default(PAGINATION.DEFAULT_LIMIT),
+    offset: z.number().int().min(0).default(0),
+    page: z.number().int().positive().optional(),
     sortField: GameSortField.optional(),
     sortDirection: SortDirectionSchema.optional(),
   })
@@ -138,7 +138,7 @@ export const GetPendingGamesSchema = z
 
 export const FindSwitchTitleIdSchema = z.object({
   gameName: z.string().min(2, 'Game name must be at least 2 characters'),
-  maxResults: z.number().min(1).max(20).default(5),
+  maxResults: z.number().int().min(1).max(20).default(5),
 })
 
 export const GetBestSwitchTitleIdSchema = z.object({
@@ -149,7 +149,7 @@ export const GetSwitchGamesStatsSchema = z.object({}).optional()
 
 export const FindThreeDsTitleIdSchema = z.object({
   gameName: z.string().min(2, 'Game name must be at least 2 characters'),
-  maxResults: z.number().min(1).max(20).default(5),
+  maxResults: z.number().int().min(1).max(20).default(5),
 })
 
 export const GetBestThreeDsTitleIdSchema = z.object({

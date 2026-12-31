@@ -7,7 +7,7 @@ const TitleIdPlatformIdSchema = z.enum(TITLE_ID_PLATFORM_IDS)
 export const TitleIdSearchInputSchema = z.object({
   platformId: TitleIdPlatformIdSchema,
   gameName: z.string().min(2, 'Game name must be at least 2 characters'),
-  maxResults: z.number().min(1).max(20).default(5),
+  maxResults: z.number().int().min(1).max(20).default(5),
 })
 
 export const TitleIdStatsInputSchema = z.object({
