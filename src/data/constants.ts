@@ -64,8 +64,9 @@ export const UI_CONSTANTS = {
 } as const
 
 export const HOME_PAGE_LIMITS = {
+  REPORTS: 6,
   TRENDING_DEVICES: 6,
-  TOP_CONTRIBUTORS: 3,
+  TOP_CONTRIBUTORS: 6,
 } as const
 
 export const CHAR_LIMITS = {

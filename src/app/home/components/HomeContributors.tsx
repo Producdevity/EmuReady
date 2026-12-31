@@ -16,12 +16,12 @@ import {
 } from '@/components/ui'
 import { HOME_PAGE_LIMITS } from '@/data/constants'
 import { api } from '@/lib/api'
-import { useLocalizedDate } from '@/utils/date'
-import { formatCountLabel } from '@/utils/text'
+import { reportCount } from '@/utils/report-count'
+import { pluralize } from '@/utils/text'
+import { HomeCount } from './HomeCount'
 
 export function HomeContributors() {
   const { isLoaded, isSignedIn } = useUser()
-  const { formatTimeAgo } = useLocalizedDate()
   const [timeRange, setTimeRange] = useState<TimeRange>('thisMonth')
   const contributorsQuery = api.users.topContributorsSummary.useQuery({
     limit: HOME_PAGE_LIMITS.TOP_CONTRIBUTORS,
@@ -38,7 +38,7 @@ export function HomeContributors() {
           options={TIME_RANGES}
           value={timeRange}
           onChange={setTimeRange}
-          className="grid basis-full"
+          className="grid basis-full xl:-my-1.5 xl:basis-auto"
         />
       }
     >
@@ -52,20 +52,12 @@ export function HomeContributors() {
               href={`/users/${contributor.id}`}
               leading={<Avatar name={contributor.name} src={contributor.profileImage} />}
               title={contributor.name ?? 'Anonymous'}
-              detail={[
-                `${contributor.trustScore.toLocaleString('en')} trust`,
-                contributor.contributions.lastContributionAt &&
-                  `last report ${formatTimeAgo(contributor.contributions.lastContributionAt)}`,
-              ]
-                .filter(Boolean)
-                .join(', ')}
+              detail={`${contributor.trustScore.toLocaleString('en')} trust`}
               trailing={
-                <span className="whitespace-nowrap text-soft tabular-nums">
-                  {formatCountLabel(
-                    'report',
-                    contributor.contributions.listings + contributor.contributions.pcListings,
-                  )}
-                </span>
+                <HomeCount
+                  count={reportCount(contributor.contributions)}
+                  unit={pluralize('report', reportCount(contributor.contributions))}
+                />
               }
             />
           ))}

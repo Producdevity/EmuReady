@@ -1,4 +1,4 @@
-import { render, screen } from '@testing-library/react'
+import { fireEvent, render, screen } from '@testing-library/react'
 import { expect, it, vi } from 'vitest'
 import { createApiWrapper } from '@/test/api'
 import { HomeNewestReports } from './HomeNewestReports'
@@ -15,17 +15,17 @@ const shared = {
   emulator: { name: 'Emulator', id: 'emu' },
   performance: { id: 5, label: 'Perfect', rank: 1 },
   author: { id: 'reader', name: 'Alex' },
-  successRate: 1,
-  voteCount: 5,
+  successRate: 0.56,
   _count: { comments: 2 },
 }
+const votes = { upvoteCount: 5, voteCount: 8 }
 const brand = { name: 'Brand' }
 it.each([
   {
     reportType: 'handheld',
     path: '/listings',
     hardware: { device: { id: 'device', brand, modelName: 'Pocket' } },
-    links: { 'Brand Pocket': 'deviceIds=device' },
+    label: 'Brand Pocket',
   },
   {
     reportType: 'pc',
@@ -34,14 +34,14 @@ it.each([
       cpu: { id: 'cpu', brand, modelName: 'Processor' },
       gpu: { id: 'gpu', brand, modelName: 'Graphics' },
     },
-    links: { 'Brand Processor': 'cpuIds=cpu', 'Brand Graphics': 'gpuIds=gpu' },
+    label: 'Brand Processor / Brand Graphics',
   },
 ])(
-  'links the latest $reportType report and its list filters',
-  async ({ reportType, path, hardware, links }) => {
+  'shows the latest $reportType report and links its page and author',
+  async ({ reportType, path, hardware, label }) => {
     render(<HomeNewestReports />, {
       wrapper: createApiWrapper({
-        'reports.featured': () => [{ ...shared, reportType, ...hardware }],
+        'reports.featured': () => [{ ...shared, ...votes, reportType, ...hardware }],
       }),
     })
     expect(await screen.findByRole('link', { name: 'Test Game' })).toHaveAttribute(
@@ -49,14 +49,25 @@ it.each([
       `${path}/report`,
     )
     expect(screen.getByRole('link', { name: 'Alex' })).toHaveAttribute('href', '/users/reader')
-    expect(screen.getByText(/100% helpful, 5 votes, 2 comments/)).toBeVisible()
-    for (const [name, query] of Object.entries({
-      System: 'systemIds=system',
-      Emulator: 'emulatorIds=emu',
-      Perfect: 'performanceIds=5',
-      ...links,
-    })) {
-      expect(screen.getByRole('link', { name })).toHaveAttribute('href', `${path}?${query}`)
+    for (const text of [label, 'System, Emulator', 'Perfect', '5 of 8 found it helpful']) {
+      expect(screen.getByText(text)).toBeInTheDocument()
     }
+    expect(screen.getByText('2 comments')).toBeInTheDocument()
   },
 )
+
+it.each([
+  { kind: 'Handheld', device: { id: 'device', brand, modelName: 'Pocket' } },
+  { kind: 'PC', cpu: { id: 'cpu', brand, modelName: 'Processor' }, gpu: null },
+])('counts the helpful votes of the $kind list', async ({ kind, ...hardware }) => {
+  const report = { ...shared, ...hardware, upVotes: 5, downVotes: 3, totalVotes: 8 }
+  render(<HomeNewestReports />, {
+    wrapper: createApiWrapper({
+      'reports.featured': () => [],
+      'listings.get': () => ({ listings: [report] }),
+      'pcListings.get': () => ({ pcListings: [report] }),
+    }),
+  })
+  fireEvent.click(screen.getByRole('radio', { name: kind }))
+  expect(await screen.findByText('5 of 8 found it helpful')).toBeInTheDocument()
+})
