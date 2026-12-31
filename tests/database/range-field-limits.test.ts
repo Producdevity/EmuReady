@@ -66,7 +66,10 @@ afterAll(async () => {
   await fixtures.db.$disconnect()
 })
 
-it('gives fields without limits the ones in code, once', async () => {
+it.each([
+  { found: 'without limits', limits: {} },
+  { found: 'with the old 0 to 100 placeholder', limits: { rangeMin: 0, rangeMax: 100 } },
+])('gives fields $found the limits in code, once', async ({ limits }) => {
   await fixtures.rollback(async (tx) => {
     const created = []
     for (const { emulator, config } of CUSTOM_FIELD_CONFIGS) {
@@ -74,6 +77,7 @@ it('gives fields without limits the ones in code, once', async () => {
         const { id } = await createField(tx, emulator, {
           name: field.name,
           defaultValue: field.defaultValue ?? undefined,
+          ...limits,
         })
         created.push({ id, field })
       }
@@ -84,7 +88,11 @@ it('gives fields without limits the ones in code, once', async () => {
     let limited = 0
     for (const { id, field } of created) {
       const saved = await readField(tx, id)
-      if (saved.rangeMin === null) continue
+      if (
+        saved.rangeMin === (limits.rangeMin ?? null) &&
+        saved.rangeMax === (limits.rangeMax ?? null)
+      )
+        continue
       limited += 1
       const { rangeMin, rangeMax, rangeUnit, rangeDecimals, defaultValue } = field
       expect(saved, field.name).toMatchObject({
@@ -137,6 +145,13 @@ it('leaves edited fields, other types and other emulators alone', async () => {
         name: 'resolution_scale',
         defaultValue: '1',
         type: CustomFieldType.TEXT,
+      }),
+      await createField(tx, 'PCSX2', {
+        name: 'internal_resolution',
+        defaultValue: 1,
+        rangeMin: 0,
+        rangeMax: 100,
+        rangeUnit: '%',
       }),
       await createField(tx, 'RPCS3', {
         name: 'resolution_scale',

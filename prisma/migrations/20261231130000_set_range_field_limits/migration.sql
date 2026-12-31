@@ -45,8 +45,16 @@ WHERE emulator.name = limits.emulator
   AND field."emulatorId" = emulator.id
   AND field.name = limits.name
   AND field.type = 'RANGE'
-  AND field."rangeMin" IS NULL
-  AND field."rangeMax" IS NULL;
+  AND (
+    (field."rangeMin" IS NULL AND field."rangeMax" IS NULL)
+    -- The placeholder that older seeds wrote.
+    OR (
+      field."rangeMin" = 0
+      AND field."rangeMax" = 100
+      AND field."rangeUnit" IS NULL
+      AND field."rangeDecimals" IS NULL
+    )
+  );
 
 -- These defaults were stored as text, which a report refuses as an answer.
 UPDATE "CustomFieldDefinition" field
