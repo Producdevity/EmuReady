@@ -4,7 +4,9 @@
 @import './themes/graphite.css' screen;
 @import './themes/sky.css' screen;
 @import './themes/blush.css' screen;
-@import './buttons/style-8.css';
+@import './buttons/plateau.css';
+@import './buttons/crater.css';
+@import './buttons/cloud.css';
 @import './buttons/corners-pill.css';
 
 @plugin '@tailwindcss/typography';
