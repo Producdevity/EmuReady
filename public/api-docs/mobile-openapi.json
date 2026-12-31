@@ -11777,8 +11777,9 @@
           },
           "page": {
             "default": 1,
-            "type": "number",
-            "minimum": 1
+            "type": "integer",
+            "minimum": 1,
+            "maximum": 9007199254740991
           },
           "pageSize": {
             "default": 10,
@@ -14590,8 +14591,9 @@
           },
           "page": {
             "default": 1,
-            "type": "number",
-            "minimum": 1
+            "type": "integer",
+            "minimum": 1,
+            "maximum": 9007199254740991
           }
         },
         "required": [
