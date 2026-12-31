@@ -126,6 +126,7 @@ export function useReportCreate(params: Params) {
     openedDraft: draft,
     choices: { game: target.game, emulator: target.emulator, device, pcParts },
     hasChangedSettings: settings.isChanged,
+    hasLinkSettings: settings.hasLinkSettings,
   })
 
   async function submit(data: NewHandheldReport | NewPcReport) {

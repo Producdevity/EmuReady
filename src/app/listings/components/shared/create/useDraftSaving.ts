@@ -16,6 +16,7 @@ interface Params {
   openedDraft: ReportDraft | null
   choices: Pick<ReportDraft, 'game' | 'emulator' | 'device' | 'pcParts'>
   hasChangedSettings: (answers: CustomFieldAnswers) => boolean
+  hasLinkSettings: boolean
 }
 
 export function useDraftSaving(params: Params) {
@@ -24,11 +25,15 @@ export function useDraftSaving(params: Params) {
   const [status, setStatus] = useState<'opened' | 'saved' | null>(openedDraft && 'opened')
   const isFinished = useRef(false)
   const savedContent = useRef(openedDraft && getContent(openedDraft))
+  const isLinkForgotten = useRef(false)
 
-  function hasOwnInput() {
+  function hasContentToKeep() {
     const { performanceId, notes, customFieldValues } = form.getValues()
     return Boolean(
-      performanceId || notes?.trim() || params.hasChangedSettings(customFieldValues ?? []),
+      performanceId ||
+      notes?.trim() ||
+      params.hasChangedSettings(customFieldValues ?? []) ||
+      (isLinkForgotten.current && params.hasLinkSettings),
     )
   }
 
@@ -42,11 +47,14 @@ export function useDraftSaving(params: Params) {
     const content = getContent(next)
     if (content === savedContent.current) return
 
-    if (hasOwnInput()) {
+    if (hasContentToKeep()) {
       savedContent.current = content
       const isSaved = store.save({ ...next, savedAt: new Date() })
       // The draft has the settings now, so a reload opens it instead of the link.
-      if (isSaved) forgetLinkConfig()
+      if (isSaved) {
+        forgetLinkConfig()
+        isLinkForgotten.current = true
+      }
       setStatus(isSaved ? 'saved' : null)
     } else if (savedContent.current) {
       savedContent.current = null

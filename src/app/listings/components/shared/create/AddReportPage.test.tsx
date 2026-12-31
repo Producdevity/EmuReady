@@ -108,6 +108,7 @@ vi.mock('@/features/human-verification/client', () => ({
     },
 }))
 let isViewerFailing = false
+let gameFailures = 0
 let presets: object[] = []
 let lastReport: object | null = null
 let lastPcReport: object | null = null
@@ -127,7 +128,13 @@ function getAnswers(): ApiAnswers {
       if (isViewerFailing) throw new Error('No connection')
       return { id: userId, role: Role.USER }
     },
-    'games.byId': findById(game),
+    'games.byId': (input) => {
+      if (gameFailures > 0) {
+        gameFailures -= 1
+        throw new Error('No connection')
+      }
+      return findById(game)(input)
+    },
     'devices.byId': findById(device),
     'cpus.byId': findById(cpu),
     'gpus.byId': findById(gpu),
@@ -167,6 +174,7 @@ beforeEach(() => {
   presets = []
   myDevices = []
   isViewerFailing = false
+  gameFailures = 0
   mocks.isAuthLoaded = true
   mocks.search = `gameId=${game.id}`
   lastReport = null
@@ -1019,6 +1027,29 @@ describe.each(['handheld', 'pc'] as const)('%s report from a link', (kind) => {
     expect(getFeature('Off')).toBeChecked()
     expect(screen.queryByText(/You have a draft/)).toBeNull()
     expect(screen.queryByRole('dialog')).toBeNull()
+  })
+
+  it('has the settings again after a note was removed', async () => {
+    const first = openLink(allParts, encode(shaderCacheOff))
+    await closeSummary('1 setting filled in')
+    fireEvent.change(getNote(), { target: { value: 'Runs well' } })
+    await waitForDraftSaving()
+    fireEvent.change(getNote(), { target: { value: '' } })
+    await waitForDraftSaving()
+    first.unmount()
+
+    openPage(kind)
+    await showAllSettings()
+    expect(getNote()).toHaveValue('')
+    expect(getFeature('Off')).toBeChecked()
+  })
+
+  it('does not name a game that loads at the second attempt', async () => {
+    gameFailures = 1
+    openLink(allParts)
+    await expectGame()
+    expect(gameFailures).toBe(0)
+    expect(screen.queryByText(/^Not filled in/)).toBeNull()
   })
 
   it('starts again when another configuration is opened on the same page', async () => {

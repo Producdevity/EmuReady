@@ -72,8 +72,12 @@ async function expectFilledIn(page: Page, kind: Kind) {
 
 async function expectAddress(page: Page, address: string) {
   await expect.poll(() => page.evaluate(() => window.location.hash)).toBe('')
-  const { pathname, search } = new URL(page.url())
-  expect(`${pathname}${search}`).toBe(address)
+  const actual = new URL(page.url())
+  const expected = new URL(address, actual)
+  // The sign-in check of Clerk's test server sorts the parameters.
+  actual.searchParams.sort()
+  expected.searchParams.sort()
+  expect(actual.href).toBe(expected.href)
 }
 
 test.describe('Report link, signed in', () => {

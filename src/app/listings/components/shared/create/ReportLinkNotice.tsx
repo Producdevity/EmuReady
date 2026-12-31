@@ -1,6 +1,6 @@
 import { type ListingType } from '@/schemas/common'
 import { LINK_IDS_BY_KIND } from './report-link'
-import { type LinkPart, type ReportLink } from './useReportLink'
+import { type LinkPart } from './useReportLink'
 
 const PART_LABELS: Record<LinkPart, string> = {
   gameId: 'game',
@@ -12,19 +12,18 @@ const PART_LABELS: Record<LinkPart, string> = {
 }
 
 interface Props {
-  link: ReportLink
+  failed: LinkPart[]
+  reason: string | null
   reportType: ListingType
 }
 
 export function ReportLinkNotice(props: Props) {
   const shown: readonly LinkPart[] = [...LINK_IDS_BY_KIND[props.reportType], 'config']
-  const labels = props.link.failed
+  const labels = props.failed
     .filter((part) => shown.includes(part))
     .map((part) => PART_LABELS[part])
   if (labels.length === 0) return null
 
   const text = `Not filled in from the link: ${labels.join(', ')}.`
-  return (
-    <p className="page-width pt-5">{props.link.reason ? `${text} ${props.link.reason}` : text}</p>
-  )
+  return <p className="page-width pt-5">{props.reason ? `${text} ${props.reason}` : text}</p>
 }

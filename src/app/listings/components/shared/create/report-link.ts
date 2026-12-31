@@ -20,6 +20,10 @@ export const LINK_IDS_BY_KIND: Record<ListingType, readonly LinkId[]> = {
 export const MAX_LINK_CONFIG_LENGTH = 128 * 1024
 
 const KeptConfigSchema = z.object({ ids: z.string(), config: z.string() })
+type KeptConfig = z.infer<typeof KeptConfigSchema>
+
+/** Used when the browser blocks storage. */
+let configInMemory: KeptConfig | null = null
 
 type LinkSearch = Pick<URLSearchParams, 'get'>
 
@@ -62,18 +66,16 @@ export function keepLinkConfig(): boolean {
   if (config === null) return false
 
   const { pathname, search } = window.location
+  const kept: KeptConfig = {
+    ids: getIdsKey(new URLSearchParams(search)),
+    // One character over the limit is enough to refuse it later.
+    config: config.slice(0, MAX_LINK_CONFIG_LENGTH + 1),
+  }
+  forgetLinkConfig()
   try {
-    window.sessionStorage.setItem(
-      storageKeys.newListing.linkConfig,
-      JSON.stringify({
-        ids: getIdsKey(new URLSearchParams(search)),
-        // One character over the limit is enough to refuse it later.
-        config: config.slice(0, MAX_LINK_CONFIG_LENGTH + 1),
-      }),
-    )
+    window.sessionStorage.setItem(storageKeys.newListing.linkConfig, JSON.stringify(kept))
   } catch {
-    // Without storage it stays in the address.
-    return true
+    configInMemory = kept
   }
   window.history.replaceState(null, '', `${pathname}${search}`)
   return true
@@ -83,20 +85,25 @@ export function readLinkConfig(search: LinkSearch): string | null {
   const config = getAddressConfig()
   if (config !== null) return config
 
+  const kept = configInMemory ?? readStoredConfig()
+  return kept?.ids === getIdsKey(search) ? kept.config : null
+}
+
+function readStoredConfig(): KeptConfig | null {
   try {
     const stored = window.sessionStorage.getItem(storageKeys.newListing.linkConfig)
-    const kept = stored === null ? null : KeptConfigSchema.safeParse(JSON.parse(stored)).data
-    return kept?.ids === getIdsKey(search) ? kept.config : null
+    return stored === null ? null : (KeptConfigSchema.safeParse(JSON.parse(stored)).data ?? null)
   } catch {
     return null
   }
 }
 
 export function forgetLinkConfig(): void {
+  configInMemory = null
   try {
     window.sessionStorage.removeItem(storageKeys.newListing.linkConfig)
   } catch {
-    // Without storage nothing was kept.
+    // Without storage nothing was stored.
   }
 }
 

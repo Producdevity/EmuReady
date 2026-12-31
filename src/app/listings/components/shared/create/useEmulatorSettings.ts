@@ -166,6 +166,7 @@ export function useEmulatorSettings(params: Params) {
     configImport,
     filledInFrom,
     isChanged,
+    hasLinkSettings: linkAnswers.length > 0,
     fillInLast: canUseLast ? fillInLast : undefined,
     fillInDefaults: isUntouched && filledInFrom ? fillInDefaults : undefined,
     remember: savedSettings.remember,

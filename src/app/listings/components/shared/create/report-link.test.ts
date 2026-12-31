@@ -1,6 +1,7 @@
 import { afterEach, describe, expect, it, vi } from 'vitest'
 import {
   decodeLinkConfig,
+  forgetLinkConfig,
   getValidId,
   keepLinkConfig,
   MAX_LINK_CONFIG_LENGTH,
@@ -11,7 +12,7 @@ const id = '0b8f2c4e-6a1d-4f3b-9c57-2e8d1a7f4b60'
 
 afterEach(() => {
   vi.restoreAllMocks()
-  window.sessionStorage.clear()
+  forgetLinkConfig()
   window.history.replaceState(null, '', '/')
 })
 
@@ -66,14 +67,15 @@ describe('keepLinkConfig', () => {
     expect(window.location.hash).toBe('#/sso-callback?after=1')
   })
 
-  it('reads the address when the browser blocks storage', () => {
-    window.history.replaceState(null, '', '/listings/new#config=QUFB')
+  it('cleans the address also when the browser blocks storage', () => {
+    window.history.replaceState(null, '', `/listings/new?emulatorId=${id}#config=QUFB`)
     vi.spyOn(Storage.prototype, 'setItem').mockImplementation(() => {
       throw new DOMException('Blocked', 'SecurityError')
     })
     expect(keepLinkConfig()).toBe(true)
-    expect(window.location.hash).toBe('#config=QUFB')
-    expect(readLinkConfig(new URLSearchParams())).toBe('QUFB')
+    expect(window.location.hash).toBe('')
+    expect(readLinkConfig(new URLSearchParams({ emulatorId: id }))).toBe('QUFB')
+    expect(readLinkConfig(new URLSearchParams())).toBeNull()
   })
 })
 

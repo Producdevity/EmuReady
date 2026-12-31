@@ -55,6 +55,10 @@ export function NewReport(props: Props) {
   }
   if (!start) return <AddReportSkeleton />
 
+  // Of all parts only the game is still filled in when it loads later.
+  const failed = start.link.failed.filter(
+    (part) => part !== 'gameId' || link.failed.includes('gameId'),
+  )
   const isOffered =
     offered?.reportType === reportType &&
     form.key === 0 &&
@@ -72,7 +76,9 @@ export function NewReport(props: Props) {
           </Button>
         </div>
       )}
-      {!form.draft && <ReportLinkNotice link={start.link} reportType={reportType} />}
+      {!form.draft && (
+        <ReportLinkNotice failed={failed} reason={start.link.reason} reportType={reportType} />
+      )}
       <AddReportForm
         key={form.key}
         userId={userId}
