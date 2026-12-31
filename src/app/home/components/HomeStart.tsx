@@ -48,7 +48,7 @@ export function HomeStart() {
           <HomeIntro />
           <HomeDevicePicker
             myDevices={myDevices}
-            isDisabled={isPending || myDevices.isSaving}
+            isDisabled={isPending || myDevices.isPending || myDevices.isSaving}
             moreRef={buttonRef}
             onAdd={(added) => void add(added).catch(() => undefined)}
             onMore={() => setIsEditing(true)}
