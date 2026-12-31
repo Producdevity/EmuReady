@@ -85,15 +85,17 @@ describe('Eden Converter', () => {
 
   describe('convertToEdenConfig - Special Cases', () => {
     it.each([
-      ['fast_cpu_time', true, 'use_fast_cpu_time=true'],
-      ['fast_cpu_time', false, 'use_fast_cpu_time=false'],
-      ['use_fast_gpu_time', true, 'use_fast_gpu_time=true'],
-      ['use_fast_gpu_time', false, 'use_fast_gpu_time=false'],
-    ])('switches the setting of %s "%s" on or off in the file', (name, value, line) => {
+      ['fast_cpu_time', true, 'use_fast_cpu_time'],
+      ['fast_cpu_time', false, 'use_fast_cpu_time'],
+      ['use_fast_gpu_time', true, 'use_fast_gpu_time'],
+      ['use_fast_gpu_time', false, 'use_fast_gpu_time'],
+    ])('replaces the global setting for %s "%s" in the file', (name, value, key) => {
       const serialized = serializeEdenConfig(
         convertToEdenConfig({ customFieldValues: [{ customFieldDefinition: { name }, value }] }),
       )
-      expect(serialized.split('\n')).toContain(line)
+      expect(serialized.split('\n')).toEqual(
+        expect.arrayContaining([`${key}\\use_global=false`, `${key}=${value}`]),
+      )
     })
   })
 
