@@ -1,6 +1,6 @@
 import { afterAll, beforeAll, describe, expect, it } from 'vitest'
 import { gamesRouter } from '@/server/api/routers/games'
-import { searchTitleOf } from '@/server/persistence/title-search'
+import { searchTitleOf } from '@/test/search-title'
 import { ApprovalStatus, type Game } from '@orm/client'
 import { createRepositoryFixtures } from './repository.fixtures'
 
@@ -126,6 +126,8 @@ describe('games.search', () => {
       '  .hack//G.U.  ',
       'Tom Clancy´s ½ Splinter',
       '***',
+      'ΟΔΥΣΣΕΥΣ',
+      'Spider🔥Man ❤️ 2',
     ]
     for (const title of titles) {
       const game = await createGame(title, { status: ApprovalStatus.PENDING })

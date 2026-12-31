@@ -5,6 +5,7 @@ const LETTERS: Readonly<Record<string, string>> = {
   ß: 'ss',
   ł: 'l',
   đ: 'd',
+  ς: 'σ',
 }
 
 const FILLER_WORDS: ReadonlySet<string> = new Set(['the', 'a', 'an', 'and', 'version'])
@@ -73,7 +74,7 @@ export function foldTitle(title: string): string {
     .replace(/[\u0300-\u036f]/g, '')
     .normalize('NFC')
     .toLowerCase()
-    .replace(/[øæœßłđ]/g, (letter) => LETTERS[letter] ?? letter)
+    .replace(/[øæœßłđς]/g, (letter) => LETTERS[letter] ?? letter)
 }
 
 export function splitWords(text: string): string[] {

@@ -10,10 +10,10 @@ AS $$
   FROM (
     SELECT btrim(regexp_replace(normalize(regexp_replace(
       replace(replace(replace(
-        translate(lower(normalize(translate(title, '™®©''’‘`´', ''), NFKD)), 'øłđ', 'old'),
+        translate(lower(normalize(translate(title, '™®©''’‘`´', ''), NFKD)), 'øłđς', 'oldσ'),
         'æ', 'ae'), 'œ', 'oe'), 'ß', 'ss'),
       '[\u0300-\u036f]', '', 'g'), NFC),
-      '[\u0001-/:-`{-¿×÷\u2000-\u2bff\u3000-\u3004\u3008-\u3030\u30a0\u30fb]+', ' ', 'g')) AS words
+      '[\u0001-/:-`{-¿×÷\u2000-\u2bff\u3000-\u3004\u3008-\u3030\u30a0\u30fb\ufe00-\ufe0f\U0001f000-\U0001faff]+', ' ', 'g')) AS words
   ) AS folded
 $$;
 

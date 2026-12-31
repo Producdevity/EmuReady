@@ -4,8 +4,8 @@ import {
   GetGameTitlesSchema,
 } from '@/features/reports/games/shared/browse-games.schemas'
 import { refreshReportCaches } from '@/features/reports/server/report-caches'
-import { searchTitleOf } from '@/server/persistence/title-search'
 import { browsedGamesCache, deviceRatingsCache } from '@/server/utils/cache/instances'
+import { searchTitleOf } from '@/test/search-title'
 import { ApprovalStatus } from '@orm'
 import { type BrowsedGame, type GameCard } from './browse-games.repository'
 import { BrowseGamesService } from './browse-games.service'
