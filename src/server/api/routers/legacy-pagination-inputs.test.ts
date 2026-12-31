@@ -4,14 +4,12 @@ import { GetPendingGamesSchema } from '@/schemas/game'
 import { prisma } from '@/server/db'
 import { PERMISSIONS } from '@/utils/permission-system'
 import { Role } from '@orm'
-import { deviceBrandsRouter } from './deviceBrands'
 import { emulatorsRouter } from './emulators'
 import { gamesRouter } from './games'
 import { listingReportsRouter } from './listingReports'
 import { pcListingReportsRouter } from './pcListingReports'
 
 const models = vi.hoisted(() => ({
-  deviceBrand: { findMany: vi.fn(), count: vi.fn() },
   emulator: { findMany: vi.fn(), count: vi.fn() },
   game: { findMany: vi.fn(), count: vi.fn() },
   listingReport: { findMany: vi.fn(), count: vi.fn() },
@@ -35,7 +33,6 @@ const context = {
     },
   },
 }
-const brands = deviceBrandsRouter.createCaller(context)
 const emulators = emulatorsRouter.createCaller(context)
 const games = gamesRouter.createCaller(context)
 
@@ -55,21 +52,6 @@ function expectNoDatabaseCalls() {
 }
 
 describe('legacy pagination forwarding', () => {
-  it('preserves brand defaults, large safe values and reverse take', async () => {
-    await brands.get()
-    expect(models.deviceBrand.findMany).toHaveBeenLastCalledWith(
-      expect.objectContaining({ take: 50 }),
-    )
-    await brands.get({ limit: 2_147_483_648 })
-    expect(models.deviceBrand.findMany).toHaveBeenLastCalledWith(
-      expect.objectContaining({ take: 2_147_483_648 }),
-    )
-    await brands.get({ limit: -5 })
-    expect(models.deviceBrand.findMany).toHaveBeenLastCalledWith(
-      expect.objectContaining({ take: -5 }),
-    )
-  })
-
   it('lets page win over offset for emulators', async () => {
     await emulators.get({ offset: 7, page: 2, limit: 5 })
     expect(models.emulator.findMany).toHaveBeenLastCalledWith(

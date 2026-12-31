@@ -261,6 +261,21 @@ describe.each(kinds)('$kind report details', (kind) => {
     }
   })
 
+  it('keeps the report when it cannot be loaded again', async () => {
+    const queryClient = createTestQueryClient()
+    show(ApprovalStatus.APPROVED, { id: 'viewer', permissions: [] }, queryClient)
+    await screen.findByText(kind.hardware[0])
+
+    isReportFailing = true
+    await act(async () => {
+      await queryClient.invalidateQueries({ queryKey: [[kind.router, 'byId']] })
+      await new Promise((resolve) => setTimeout(resolve, 0))
+    })
+
+    expect(screen.getByText(kind.hardware[0])).toBeInTheDocument()
+    expect(screen.queryByText('The report could not be loaded')).not.toBeInTheDocument()
+  })
+
   it('lets the author delete a pending report and returns to the list', async () => {
     const user = userEvent.setup()
     show(ApprovalStatus.PENDING, { id: authorId, permissions: [] })
@@ -289,6 +304,29 @@ describe.each(kinds)('$kind report details', (kind) => {
     await waitFor(() => expect(navigation.push).toHaveBeenCalledWith(kind.listHref))
     const paths = invalidate.mock.calls.map(([filters]) => filters?.queryKey?.[0])
     expect(paths).toEqual(expect.arrayContaining([[kind.router, 'get'], ['gameReports']]))
+  })
+
+  it('hides delete from the author once the report is approved', async () => {
+    const user = userEvent.setup()
+    show(ApprovalStatus.APPROVED, { id: authorId, permissions: [] })
+
+    await openMenu(user)
+    expect(screen.getByRole('button', { name: 'Mute notifications' })).toBeInTheDocument()
+    expect(screen.queryByRole('button', { name: 'Delete' })).not.toBeInTheDocument()
+  })
+
+  it('asks a moderator who may delete any report for a reason', async () => {
+    const user = userEvent.setup()
+    show(ApprovalStatus.APPROVED, {
+      id: 'moderator',
+      permissions: [PERMISSIONS.DELETE_ANY_LISTING],
+    })
+
+    await openMenu(user)
+    await user.click(screen.getByRole('button', { name: 'Delete' }))
+    expect(await screen.findByRole('dialog')).toHaveTextContent('Delete Compatibility Report')
+    expect(screen.getByRole('combobox', { name: /Reason/ })).toBeInTheDocument()
+    expect(remove).not.toHaveBeenCalled()
   })
 
   it('lets a moderator approve a pending report', async () => {
@@ -388,86 +426,42 @@ describe.each(kinds)('$kind report details', (kind) => {
     expect(setMute).toHaveBeenLastCalledWith({ kind: kind.muteKind, reportId, muted: false })
   })
 
-  if (kind.kind === 'Handheld') {
-    describe('shared by both report types', () => {
-      it('keeps the report when it cannot be loaded again', async () => {
-        const queryClient = createTestQueryClient()
-        show(ApprovalStatus.APPROVED, { id: 'viewer', permissions: [] }, queryClient)
-        await screen.findByText(kind.hardware[0])
-
-        isReportFailing = true
-        await act(async () => {
-          await queryClient.invalidateQueries({ queryKey: [[kind.router, 'byId']] })
-          await new Promise((resolve) => setTimeout(resolve, 0))
-        })
-
-        expect(screen.getByText(kind.hardware[0])).toBeInTheDocument()
-        expect(screen.queryByText('The report could not be loaded')).not.toBeInTheDocument()
-      })
-
-      it('hides delete from the author once the report is approved', async () => {
-        const user = userEvent.setup()
-        show(ApprovalStatus.APPROVED, { id: authorId, permissions: [] })
-
-        await openMenu(user)
-        expect(screen.getByRole('button', { name: 'Mute notifications' })).toBeInTheDocument()
-        expect(screen.queryByRole('button', { name: 'Delete' })).not.toBeInTheDocument()
-      })
-
-      it('asks a moderator who may delete any report for a reason', async () => {
-        const user = userEvent.setup()
-        show(ApprovalStatus.APPROVED, {
-          id: 'moderator',
-          permissions: [PERMISSIONS.DELETE_ANY_LISTING],
-        })
-
-        await openMenu(user)
-        await user.click(screen.getByRole('button', { name: 'Delete' }))
-        expect(await screen.findByRole('dialog')).toHaveTextContent('Delete Compatibility Report')
-        expect(screen.getByRole('combobox', { name: /Reason/ })).toBeInTheDocument()
-        expect(remove).not.toHaveBeenCalled()
-      })
-
-      it('goes back to the saved mute state when saving fails', async () => {
-        const user = userEvent.setup()
-        setMute.mockImplementation(() => {
-          throw new Error('offline')
-        })
-        show(ApprovalStatus.APPROVED, { id: authorId, permissions: [] })
-
-        await openMenu(user)
-        await user.click(screen.getByRole('button', { name: 'Mute notifications' }))
-
-        await openMenu(user)
-        await waitFor(() =>
-          expect(screen.getByRole('button', { name: 'Mute notifications' })).toBeEnabled(),
-        )
-        expect(setMute).toHaveBeenCalledOnce()
-      })
-
-      it('does not offer muting to viewers who get no notifications about the report', async () => {
-        const user = userEvent.setup()
-        muteState.mockReturnValue({ muted: false, canMute: false })
-        show(ApprovalStatus.APPROVED, { id: 'viewer', permissions: [] })
-
-        await openMenu(user)
-        expect(muteState).toHaveBeenCalled()
-        expect(screen.getByRole('button', { name: 'Flag report' })).toBeInTheDocument()
-        expect(screen.queryByRole('button', { name: 'Mute notifications' })).not.toBeInTheDocument()
-      })
-
-      it('tells authors that their report waits for approval', async () => {
-        show(ApprovalStatus.PENDING, { id: authorId, permissions: [] })
-
-        expect(
-          await screen.findByText(
-            'Only you and moderators can see this report until it is approved.',
-          ),
-        ).toBeInTheDocument()
-        expect(screen.getByRole('heading', { name: 'Votes' })).toBeInTheDocument()
-        expect(screen.queryByRole('button', { name: 'Approve' })).not.toBeInTheDocument()
-        expect(screen.queryByRole('button', { name: 'Yes' })).not.toBeInTheDocument()
-      })
+  it('goes back to the saved mute state when saving fails', async () => {
+    const user = userEvent.setup()
+    setMute.mockImplementation(() => {
+      throw new Error('offline')
     })
-  }
+    show(ApprovalStatus.APPROVED, { id: authorId, permissions: [] })
+
+    await openMenu(user)
+    await user.click(screen.getByRole('button', { name: 'Mute notifications' }))
+
+    await openMenu(user)
+    await waitFor(() =>
+      expect(screen.getByRole('button', { name: 'Mute notifications' })).toBeEnabled(),
+    )
+    expect(setMute).toHaveBeenCalledOnce()
+  })
+
+  it('does not offer muting to viewers who get no notifications about the report', async () => {
+    const user = userEvent.setup()
+    muteState.mockReturnValue({ muted: false, canMute: false })
+    show(ApprovalStatus.APPROVED, { id: 'viewer', permissions: [] })
+
+    await openMenu(user)
+    expect(muteState).toHaveBeenCalled()
+    expect(screen.getByRole('button', { name: 'Flag report' })).toBeInTheDocument()
+    expect(screen.queryByRole('button', { name: 'Mute notifications' })).not.toBeInTheDocument()
+  })
+
+  it('tells authors that their report waits for approval', async () => {
+    show(ApprovalStatus.PENDING, { id: authorId, permissions: [] })
+
+    expect(
+      await screen.findByText('Only you and moderators can see this report until it is approved.'),
+    ).toBeInTheDocument()
+    expect(screen.getByRole('heading', { name: 'Votes' })).toBeInTheDocument()
+    expect(screen.queryByRole('button', { name: 'Approve' })).not.toBeInTheDocument()
+    expect(screen.queryByRole('button', { name: 'Yes' })).not.toBeInTheDocument()
+  })
 })

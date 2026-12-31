@@ -18,7 +18,7 @@ function losesDefaults(schema: z.ZodType): boolean {
 
 const PAGE = /^(page|\w+Page)$/
 const OFFSET = /^offset$/
-const LIMIT = /^(limit|\w+Limit)$/
+const LIMIT = /^(limit|\w+Limit|max(Results|ListingsPerGame))$/
 /** Numbers that go into an Int column as they are. */
 const STORED_INTEGER =
   /^(performanceIds?|tgdbGameIds?|memory(Size|Min|Max)|displayOrder|rank|replacementId|versionCode)$/
@@ -94,36 +94,9 @@ describe('procedure inputs', () => {
     expect(wronglyAccepted(pages, [...IMPOSSIBLE_NUMBERS, Number.MAX_SAFE_INTEGER])).toEqual([])
   })
 
-  it.each([
-    {
-      input: 'page 0',
-      field: PAGE,
-      value: 0,
-      paths: ['devices.get', 'socs.get', 'games.getPendingGames', 'mobile.socs.get'],
-    },
-    {
-      input: 'limit 0',
-      field: LIMIT,
-      value: 0,
-      paths: [
-        'devices.get',
-        'deviceBrands.get',
-        'socs.get',
-        'games.getPendingGames',
-        'mobile.socs.get',
-        'mobile.deviceBrands.get',
-      ],
-    },
-    {
-      input: 'a fraction as limit',
-      field: LIMIT,
-      value: 1.5,
-      paths: ['igdb.searchGames', 'mobile.general.searchSuggestions'],
-    },
-  ])('refuse $input, apart from the known exceptions', ({ field, value, paths }) => {
-    const accepting = fieldsNamed(field).filter(({ accepts }) => accepts(value))
-
-    expect(accepting.map(({ path }) => path).sort()).toEqual([...paths].sort())
+  it('refuse a page or limit of 0, and a fraction as limit', () => {
+    expect(wronglyAccepted(fieldsNamed(PAGE), [0])).toEqual([])
+    expect(wronglyAccepted(fieldsNamed(LIMIT), [0, 1.5])).toEqual([])
   })
 
   it('refuse numbers that an Int column cannot store', () => {
