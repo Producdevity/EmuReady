@@ -4,6 +4,7 @@ import {
   toArabic,
   toRoman,
 } from '@/features/games/title-match/server/title-words'
+import { MAX_SEARCH_LENGTH } from '@/features/reports/browse/shared/report-filters.schemas'
 import { type Prisma } from '@orm/client'
 
 /** In Game.searchTitle, the words of the title stand before it and their joined spellings after it. */
@@ -23,7 +24,7 @@ function otherNumeralOf(word: string): string | null {
 }
 
 export function typedWords(search: string | null | undefined): TypedWord[] {
-  return splitWords(foldTitle(search ?? '')).map((text) => ({
+  return splitWords(foldTitle((search ?? '').slice(0, MAX_SEARCH_LENGTH))).map((text) => ({
     text,
     otherNumeral: otherNumeralOf(text),
   }))

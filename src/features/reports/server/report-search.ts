@@ -1,3 +1,4 @@
+import { MAX_SEARCH_LENGTH } from '@/features/reports/browse/shared/report-filters.schemas'
 import { gameTitleWhere, MATCHES_NOTHING, typedWords } from '@/server/persistence/title-search'
 import { escapeLikePattern } from '@/server/utils/query-builders'
 import { Prisma } from '@orm/client'
@@ -34,7 +35,10 @@ export function everyWordMatches<Where>(
   fields: (word: SearchedWord) => Where[],
 ): { AND: { OR: Where[] }[] } | typeof MATCHES_NOTHING | undefined {
   if (!search?.trim()) return undefined
-  const words = search.split(/\s+/).filter((word) => typedWords(word).length > 0)
+  const words = search
+    .slice(0, MAX_SEARCH_LENGTH)
+    .split(/\s+/)
+    .filter((word) => typedWords(word).length > 0)
   if (words.length === 0) return MATCHES_NOTHING
   return {
     AND: words.map((word) => ({
