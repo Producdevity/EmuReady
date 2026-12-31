@@ -1,7 +1,7 @@
 import * as z from 'zod'
 import { ReportCountSchema } from '@/features/reports/shared/rated-hardware.schemas'
 import { RatingCountsSchema } from '@/features/reports/shared/rating-counts.schemas'
-import { PaginationResultSchema } from '@/schemas/pagination'
+import { PaginationResultSchema, refinePaginationOffset } from '@/schemas/pagination'
 
 export const DEVICES_PER_PAGE = 24
 
@@ -119,6 +119,9 @@ export const GetDeviceListSchema = z
     order: z.enum(['reports', 'name']).default('reports'),
     page: z.number().int().min(1).default(1),
   })
+  .superRefine((input, context) =>
+    refinePaginationOffset({ page: input.page, limit: DEVICES_PER_PAGE }, context),
+  )
   .prefault({})
 
 export const DeviceListSchema = z.object({

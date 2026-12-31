@@ -21,12 +21,14 @@ export const GetUserVotesSchema = z
   })
   .superRefine(refinePaginationOffset)
 
-export const GetVotesOnAuthorListingsSchema = z.object({
-  authorId: z.uuid(),
-  voterId: z.uuid().optional(),
-  page: z.number().int().min(1).default(1),
-  limit: z.number().int().min(1).max(100).default(50),
-})
+export const GetVotesOnAuthorListingsSchema = z
+  .object({
+    authorId: z.uuid(),
+    voterId: z.uuid().optional(),
+    page: z.number().int().min(1).default(1),
+    limit: z.number().int().min(1).max(100).default(50),
+  })
+  .superRefine(refinePaginationOffset)
 
 export const GetVotePatternAnalysisSchema = z.object({
   userId: z.uuid(),

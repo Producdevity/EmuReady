@@ -64,6 +64,12 @@ describe('Performance Quality Score', () => {
     expect(getPerformanceQualityScore(8)).toBe(0)
   })
 
+  it('should score every worse rank lower', () => {
+    const scores = [1, 2, 3, 4, 5, 6, 7, 8].map(getPerformanceQualityScore)
+
+    expect(scores).toEqual([...new Set(scores)].sort((a, b) => b - a))
+  })
+
   it('should return 0 for unknown ranks', () => {
     expect(getPerformanceQualityScore(99)).toBe(0)
   })
@@ -354,6 +360,14 @@ describe('Aggregate System Score', () => {
     expect(scoreWith(0, 20)).toBeLessThan(scoreWith(0, 0))
   })
 
+  it('should not let the age of a report change the score', () => {
+    const [recent] = createMockListings(1, 85, 0)
+    const perfect = { ...recent!, performance: { ...recent!.performance, rank: 1 } }
+    const old = { ...perfect, createdAt: new Date('2000-01-01') }
+
+    expect(aggregateSystemScore([old, recent!])).toBe(aggregateSystemScore([perfect, recent!]))
+  })
+
   it('should handle identical listings', () => {
     const listings = createMockListings(5, 70, 10)
     const aggregated = aggregateSystemScore(listings)
@@ -498,6 +512,15 @@ describe('Aggregate by Emulator', () => {
     expect(result[0]?.developerVerifiedCount).toBe(1)
     expect(result[0]?.authoredByDeveloperCount).toBe(1)
   })
+
+  it('should leave reports without votes out of the average success rate', () => {
+    const voted = createListingWithEmulator('emu-1', 1, 0.9)
+    const unvoted = { ...createListingWithEmulator('emu-1', 1, 0), voteCount: 0 }
+
+    expect(aggregateByEmulator([voted, unvoted])[0]?.avgSuccessRate).toBe(0.9)
+    expect(aggregateBySystem([voted, unvoted])[0]?.avgSuccessRate).toBe(0.9)
+    expect(aggregateByEmulator([unvoted])[0]?.avgSuccessRate).toBeNull()
+  })
 })
 
 describe('Aggregate by System', () => {
@@ -570,6 +593,17 @@ describe('Aggregate by System', () => {
     expect(result[0]?.systemId).toBe('system-1')
     expect(result[0]?.uniqueGames.size).toBe(2)
     expect(result[0]?.listings).toHaveLength(2)
+  })
+
+  it('should add up the votes of all reports', () => {
+    const report = createListingWithSystem('system-1', 'game-1', 1)
+    const listings = [
+      { ...report, voteCount: 7 },
+      { ...report, voteCount: 5 },
+      { ...report, voteCount: 0 },
+    ]
+
+    expect(aggregateBySystem(listings)[0]?.totalVotes).toBe(12)
   })
 
   it('should count unique games correctly', () => {

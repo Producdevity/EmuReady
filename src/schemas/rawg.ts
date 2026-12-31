@@ -1,15 +1,20 @@
 import * as z from 'zod'
+import { refinePaginationOffset } from '@/schemas/pagination'
 
 export const SearchGameImagesSchema = z.object({
   query: z.string().min(2),
   includeScreenshots: z.boolean().optional().default(false),
 })
 
-export const SearchGamesSchema = z.object({
-  query: z.string().min(1, 'Search query is required'),
-  page: z.number().min(1).default(1),
-  pageSize: z.number().min(1).max(20).default(10),
-})
+export const SearchGamesSchema = z
+  .object({
+    query: z.string().min(1, 'Search query is required'),
+    page: z.number().int().min(1).default(1),
+    pageSize: z.number().int().min(1).max(20).default(10),
+  })
+  .superRefine((input, context) =>
+    refinePaginationOffset({ page: input.page, limit: input.pageSize }, context),
+  )
 
 export const GetGameImagesSchema = z.object({
   gameId: z.number().positive(),

@@ -7,7 +7,7 @@ import { createAccountDeletionRepository } from '@/server/api/users-composition'
 import { createPrismaClient } from '@/server/prisma-client'
 import { ActivityService } from '@/server/services/activity.service'
 import { calculateWilsonScore } from '@/utils/wilson-score'
-import { ApprovalStatus, PcOs, Role, TrustAction } from '@orm/client'
+import { ApprovalStatus, AuditAction, AuditEntityType, PcOs, Role, TrustAction } from '@orm/client'
 import { getBackendPid, waitUntilBlockedBy } from './locks'
 
 const db = createPrismaClient()
@@ -242,6 +242,54 @@ describe('account deletion against PostgreSQL', () => {
       ]),
     )
     expect(await accounts.deleteAccount({ clerkId: fixtures.owner.clerkId })).toBeNull()
+  })
+
+  it('removes personal details from the audit log and keeps those of others', async () => {
+    const [leaving, staying] = await Promise.all(
+      ['leaving', 'staying'].map((name) =>
+        db.user.create({
+          data: { clerkId: `${prefix}-${name}`, email: `${prefix}-${name}@example.invalid` },
+        }),
+      ),
+    )
+    const details = {
+      metadata: { email: 'someone@example.invalid' },
+      ipAddress: '192.0.2.1',
+      userAgent: 'Test browser',
+      requestId: 'request',
+    }
+    const removed = { metadata: null, ipAddress: null, userAgent: null, requestId: null }
+    const [asActor, asTarget, unrelated] = await Promise.all(
+      [
+        { actorId: leaving.id, targetUserId: staying.id },
+        { actorId: staying.id, targetUserId: leaving.id },
+        { actorId: staying.id, targetUserId: staying.id },
+      ].map((people) =>
+        db.auditLog.create({
+          data: {
+            ...people,
+            ...details,
+            action: AuditAction.UPDATE,
+            entityType: AuditEntityType.USER,
+          },
+        }),
+      ),
+    )
+
+    await accounts.deleteAccount({ id: leaving.id })
+
+    const logs = await db.auditLog.findMany({
+      where: { id: { in: [asActor.id, asTarget.id, unrelated.id] } },
+    })
+    await db.auditLog.deleteMany({ where: { id: { in: logs.map((log) => log.id) } } })
+    expect(logs).toHaveLength(3)
+    expect(logs).toEqual(
+      expect.arrayContaining([
+        expect.objectContaining({ id: asActor.id, ...removed }),
+        expect.objectContaining({ id: asTarget.id, ...removed }),
+        expect.objectContaining({ id: unrelated.id, ...details }),
+      ]),
+    )
   })
 
   it('does not publish a banned author’s reports or decrement already-nullified votes', async () => {
