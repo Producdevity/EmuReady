@@ -20,14 +20,13 @@ import { MyDeviceRow } from './MyDeviceRow'
 const ALL_REPORTS = ReportFiltersSchema.parse({ type: 'handheld' })
 
 interface Props {
-  /** Loaded, because the picker starts with these devices and saves the whole list. */
   myDevices: MyDevices
 }
 
 export function MyDevicesPicker(props: Props) {
   const { myDevices } = props
-  const [chosen, setChosen] = useState(myDevices.devices)
-  const [pinnedIds] = useState(chosen.map((device) => device.id))
+  const [pinnedIds] = useState(myDevices.devices.map((device) => device.id))
+  const [changing, setChanging] = useState<ReadonlyMap<string, boolean>>(new Map())
   const [search, setSearch] = useState('')
   const [brand, setBrand] = useState<string | null>(null)
   const optionsQuery = api.reportBrowse.options.useQuery({
@@ -38,13 +37,20 @@ export function MyDevicesPicker(props: Props) {
   const sections = getOptionSections(options, { pinnedIds, mineIds: [] })
   const isSearching = search.trim() !== ''
 
-  function toggle(option: FilterOption) {
-    const isChosen = chosen.some((device) => device.id === option.id)
-    const next = isChosen
-      ? chosen.filter((device) => device.id !== option.id)
-      : [...chosen, { id: option.id, name: option.name }]
-    setChosen(next)
-    myDevices.save(next).catch(() => setChosen(chosen))
+  function isOwn(id: string) {
+    return changing.get(id) ?? myDevices.devices.some((device) => device.id === id)
+  }
+
+  async function toggle({ id, name }: FilterOption) {
+    const isAdded = !isOwn(id)
+    setChanging((current) => new Map(current).set(id, isAdded))
+    await Promise.allSettled([
+      isAdded ? myDevices.add({ id, name }) : myDevices.remove({ id, name }),
+    ])
+    setChanging((current) => {
+      const isChangedAgain = current.get(id) !== isAdded
+      return isChangedAgain ? current : new Map([...current].filter(([other]) => other !== id))
+    })
   }
 
   function renderSection(title: string, sectionOptions: FilterOption[]) {
@@ -59,8 +65,8 @@ export function MyDevicesPicker(props: Props) {
               name={option.name}
               detail={option.detail}
               reportCount={countReports(option.ratings)}
-              isSelected={chosen.some((device) => device.id === option.id)}
-              onToggle={() => toggle(option)}
+              isSelected={isOwn(option.id)}
+              onToggle={() => void toggle(option)}
             />
           ))}
         </ul>

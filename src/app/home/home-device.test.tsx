@@ -1,4 +1,4 @@
-import { act, render, screen, waitFor, within } from '@testing-library/react'
+import { act, fireEvent, render, screen, waitFor, within } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
 import { type PropsWithChildren } from 'react'
 import { beforeEach, expect, it, vi } from 'vitest'
@@ -67,6 +67,10 @@ const readRatings = vi.fn<(input: unknown) => unknown>()
 
 const idOf = (input: unknown) => z.object({ id: z.string() }).parse(input).id
 
+function toPreferences() {
+  return ownDevices.map((device) => ({ deviceId: device.id, device }))
+}
+
 function renderHome(path = '/') {
   window.history.replaceState(null, '', path)
   const ApiWrapper = createApiWrapper({
@@ -80,15 +84,13 @@ function renderHome(path = '/') {
       devices: 866,
     }),
     'devices.trendingSummary': () => ({
-      allTime: [
-        {
-          id: deck.id,
-          brandName: 'AYN',
-          modelName: 'Thor',
-          socName: 'Snapdragon 8 Gen 2',
-          recentListingCount: 1658,
-        },
-      ],
+      allTime: [deck, odin].map((device) => ({
+        id: device.id,
+        brandName: device.brand.name,
+        modelName: device.modelName,
+        socName: 'Snapdragon 8 Gen 2',
+        recentListingCount: 1658,
+      })),
       thisMonth: [],
       thisWeek: [],
     }),
@@ -106,7 +108,7 @@ function renderHome(path = '/') {
     'listings.get': readReports,
     'userPreferences.get': async () => {
       await readPreferences()
-      return { devicePreferences: ownDevices.map((device) => ({ deviceId: device.id, device })) }
+      return { devicePreferences: toPreferences() }
     },
     'userPreferences.bulkUpdateDevices': saveDevices,
   })
@@ -142,7 +144,11 @@ beforeEach(() => {
   readReports.mockReset().mockReturnValue({ listings: [report] })
   ownDevices = [odin]
   readPreferences.mockReset()
-  saveDevices.mockReset().mockReturnValue([])
+  saveDevices.mockReset().mockImplementation((input) => {
+    const { deviceIds } = z.object({ deviceIds: z.array(z.string()) }).parse(input)
+    ownDevices = [odin, deck].filter(({ id }) => deviceIds.includes(id))
+    return toPreferences()
+  })
 })
 
 it('lets a new visitor choose a device and answers for all devices until then', async () => {
@@ -337,5 +343,32 @@ it('offers to load the devices again in the device window', async () => {
   expect(await within(dialog).findByText('Your devices could not be loaded')).toBeVisible()
 
   await pointer.click(within(dialog).getByRole('button', { name: 'Try again' }))
-  expect(await within(dialog).findByRole('checkbox', { name: /Odin 2/ })).toBeChecked()
+  const thor = await within(dialog).findByRole('checkbox', { name: /Thor/ })
+  expect(within(dialog).getByRole('checkbox', { name: /Odin 2/ })).toBeChecked()
+
+  await pointer.click(thor)
+  await pointer.click(thor)
+  await waitFor(() => expect(saveDevices).toHaveBeenCalledTimes(2))
+  expect(saveDevices).toHaveBeenNthCalledWith(1, { deviceIds: [odin.id, deck.id] })
+  expect(saveDevices).toHaveBeenNthCalledWith(2, { deviceIds: [odin.id] })
+  await waitFor(() => expect(thor).not.toBeChecked())
+  expect(within(dialog).getByRole('checkbox', { name: /Odin 2/ })).toBeChecked()
+})
+
+it('keeps both devices when two are pressed quickly', async () => {
+  user.isSignedIn = true
+  ownDevices = []
+  renderHome()
+
+  const [first, second] = [
+    await screen.findByRole('button', { name: /AYN Thor/ }),
+    await screen.findByRole('button', { name: /AYN Odin 2/ }),
+  ]
+  await waitFor(() => expect(first).toBeEnabled())
+  fireEvent.click(first)
+  fireEvent.click(second)
+
+  const title = await screen.findByRole('heading', { level: 1, name: 'AYN Odin 2' })
+  await waitFor(() => expect(ownDevices).toEqual([odin, deck]))
+  await waitFor(() => expect(within(title).getByRole('button')).toHaveFocus())
 })
