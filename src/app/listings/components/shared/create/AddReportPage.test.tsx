@@ -115,6 +115,7 @@ let isViewerFailing = false
 let gameFailures = 0
 let settingsFailures = 0
 let driverLookup: Promise<null> | null = null
+let onlyEmulatorLookup: Promise<void> | null = null
 let presets: object[] = []
 let lastReport: object | null = null
 let lastPcReport: object | null = null
@@ -145,8 +146,9 @@ function getAnswers(): ApiAnswers {
     'cpus.byId': findById(cpu),
     'gpus.byId': findById(gpu),
     'games.get': () => ({ games: [game], pagination }),
-    'emulators.get': (input) => {
-      const { systemId } = input as { systemId?: string }
+    'emulators.get': async (input) => {
+      const { systemId, limit } = input as { systemId?: string; limit?: number }
+      if (limit === 2) await onlyEmulatorLookup
       const emulators = otherEmulator ? [emulator, otherEmulator.emulator] : [emulator]
       return {
         emulators: emulators.filter(({ systems }) =>
@@ -187,6 +189,7 @@ beforeEach(() => {
   gameFailures = 0
   settingsFailures = 0
   driverLookup = null
+  onlyEmulatorLookup = null
   mocks.isAuthLoaded = true
   mocks.search = `gameId=${game.id}`
   lastReport = null
@@ -218,6 +221,10 @@ async function chooseOption(label: string, query: string, option: RegExp) {
 function openPage(kind: 'handheld' | 'pc', queryClient = createTestQueryClient()) {
   mocks.pathname = kind === 'handheld' ? '/listings/new' : '/pc-listings/new'
   return render(<AddReportPage />, { wrapper: createApiWrapper(getAnswers(), queryClient) })
+}
+
+function waitForLaterChanges() {
+  return act(() => new Promise((resolve) => setTimeout(resolve, 400)))
 }
 
 function getNote() {
@@ -670,6 +677,20 @@ it('fills in the only emulator for the system of a game that is chosen later', a
   )
 })
 
+it('keeps settings that were changed while the only emulator was loading', async () => {
+  mocks.search = ''
+  const lookup = Promise.withResolvers<void>()
+  onlyEmulatorLookup = lookup.promise
+  openPage('handheld')
+  await chooseOption('Game', 'Test', /Test game/)
+  await chooseOption('Emulator', emulator.name, new RegExp(emulator.name))
+  await showAllSettings()
+  fireEvent.click(getFeature('Off'))
+  await act(async () => lookup.resolve())
+  await waitForLaterChanges()
+  expect(getFeature('Off')).toBeChecked()
+})
+
 it('lists what is missing, in the order of the page, with a way to each field', async () => {
   otherEmulator = { emulator: { ...emulator, id: fieldId(20), name: 'Other' }, definitions: [] }
   openPage('pc')
@@ -851,11 +872,11 @@ describe('drafts', () => {
       throw new DOMException('Full', 'QuotaExceededError')
     })
     fireEvent.change(getNote(), { target: { value: 'New' } })
-    await waitFor(() => expect(write).toHaveBeenCalled())
+    await waitForLaterChanges()
     write.mockRestore()
     warn.mockRestore()
     fireEvent.change(getNote(), { target: { value: '' } })
-    await act(() => new Promise((resolve) => setTimeout(resolve, 400)))
+    await waitForLaterChanges()
 
     expect(storage.getItem(`${storageKeys.newListing.draft}:${userId}:handheld`)).toContain(
       'Half a report',
@@ -919,10 +940,6 @@ describe('report from a link', () => {
     await waitFor(() =>
       expect(screen.getByRole('combobox', { name: 'Game' })).toHaveTextContent(game.title),
     )
-  }
-
-  function waitForLaterChanges() {
-    return act(() => new Promise((resolve) => setTimeout(resolve, 400)))
   }
 
   beforeEach(() => {
@@ -1022,6 +1039,40 @@ describe('report from a link', () => {
       expect(screen.queryByText(/Test (device|CPU|GPU)/)).toBeNull()
       if (kind === 'pc') expect(screen.getByLabelText('Memory in GB')).toHaveValue(16)
     })
+  })
+
+  it('does not mix a processor it could not fill in with the last PC', async () => {
+    const report = { createdAt: new Date(), emulator, customFieldValues: [] }
+    lastPcReport = { ...report, cpu, gpu, memorySize: 64, os: PcOs.LINUX, osVersion: 'Fedora 43' }
+    openLink({ gameId: game.id, cpuId: fieldId(99) }, undefined, 'pc')
+    await expectGame()
+    expect(screen.queryByText(/Test (CPU|GPU)/)).toBeNull()
+    expect(screen.getByLabelText('Memory in GB')).toHaveValue(16)
+  })
+
+  it('does not take the memory and the processor of a PC with another graphics card', async () => {
+    const report = { createdAt: new Date(), emulator, customFieldValues: [] }
+    lastPcReport = {
+      ...report,
+      cpu,
+      gpu: { ...gpu, id: fieldId(98) },
+      memorySize: 64,
+      os: PcOs.LINUX,
+      osVersion: 'Fedora 43',
+    }
+    openLink({ gameId: game.id, gpuId: gpu.id }, undefined, 'pc')
+    await expectGame()
+    expect(screen.getByRole('combobox', { name: 'Processor' })).not.toHaveTextContent('Test CPU')
+    expect(screen.getByLabelText('Memory in GB')).toHaveValue(16)
+  })
+
+  it('leaves an emulator it could not fill in empty for a game that is chosen later', async () => {
+    openLink({ emulatorId: fieldId(99) })
+    await chooseOption('Game', 'Test', /Test game/)
+    await waitForLaterChanges()
+    expect(screen.getByRole('combobox', { name: 'Emulator' })).toHaveTextContent(
+      'Choose an emulator',
+    )
   })
 
   it('keeps the emulator and its settings for the game that is chosen later', async () => {
