@@ -8,7 +8,7 @@ import { type ListingType } from '@/schemas/common'
 import { AddReportForm } from './AddReportForm'
 import { AddReportSkeleton } from './AddReportSkeleton'
 import { type ReportDraft } from './report-draft.schemas'
-import { asksForOtherReport, readLinkConfig } from './report-link'
+import { asksForOtherReport, continuesDraft, readLinkConfig } from './report-link'
 import { ReportLinkNotice } from './ReportLinkNotice'
 import { type LastReports, useLastReports } from './useLastReports'
 import { useReportDraft } from './useReportDraft'
@@ -31,7 +31,8 @@ export function NewReport(props: Props) {
   }
   const [offered] = useState(() => {
     const draft = drafts[reportType]
-    return draft && asksForOtherReport(searchParams, config, reportType, draft)
+    if (!draft || continuesDraft(searchParams, reportType)) return null
+    return asksForOtherReport(searchParams, config, reportType, draft)
       ? { draft, reportType }
       : null
   })

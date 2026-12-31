@@ -1,7 +1,7 @@
 import { afterEach, describe, expect, it, vi } from 'vitest'
 import {
   decodeLinkConfig,
-  forgetLinkConfig,
+  forgetLink,
   getValidId,
   keepLinkConfig,
   MAX_LINK_CONFIG_LENGTH,
@@ -12,7 +12,7 @@ const id = '0b8f2c4e-6a1d-4f3b-9c57-2e8d1a7f4b60'
 
 afterEach(() => {
   vi.restoreAllMocks()
-  forgetLinkConfig()
+  forgetLink()
   window.history.replaceState(null, '', '/')
 })
 

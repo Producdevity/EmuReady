@@ -4,7 +4,7 @@ import { useEffect, useEffectEvent, useRef, useState } from 'react'
 import { type ListingType } from '@/schemas/common'
 import { type CustomFieldAnswers, type NewReportForm } from './report-create.types'
 import { type ReportDraft } from './report-draft.schemas'
-import { forgetLinkConfig } from './report-link'
+import { forgetLink, setDraftOfLink } from './report-link'
 import { useReportDraft } from './useReportDraft'
 
 const SAVE_DELAY_MS = 300
@@ -16,7 +16,6 @@ interface Params {
   openedDraft: ReportDraft | null
   choices: Pick<ReportDraft, 'game' | 'emulator' | 'device' | 'pcParts'>
   hasChangedSettings: (answers: CustomFieldAnswers) => boolean
-  hasLinkSettings: boolean
 }
 
 export function useDraftSaving(params: Params) {
@@ -25,16 +24,17 @@ export function useDraftSaving(params: Params) {
   const [status, setStatus] = useState<'opened' | 'saved' | null>(openedDraft && 'opened')
   const isFinished = useRef(false)
   const savedContent = useRef(openedDraft && getContent(openedDraft))
-  const isLinkForgotten = useRef(false)
 
   function hasContentToKeep() {
     const { performanceId, notes, customFieldValues } = form.getValues()
     return Boolean(
-      performanceId ||
-      notes?.trim() ||
-      params.hasChangedSettings(customFieldValues ?? []) ||
-      (isLinkForgotten.current && params.hasLinkSettings),
+      performanceId || notes?.trim() || params.hasChangedSettings(customFieldValues ?? []),
     )
+  }
+
+  function clear() {
+    store.clear()
+    setDraftOfLink(null)
   }
 
   const save = useEffectEvent(() => {
@@ -50,15 +50,11 @@ export function useDraftSaving(params: Params) {
     if (hasContentToKeep()) {
       savedContent.current = content
       const isSaved = store.save({ ...next, savedAt: new Date() })
-      // The draft has the settings now, so a reload opens it instead of the link.
-      if (isSaved) {
-        forgetLinkConfig()
-        isLinkForgotten.current = true
-      }
+      if (isSaved) setDraftOfLink(params.reportType)
       setStatus(isSaved ? 'saved' : null)
     } else if (savedContent.current) {
       savedContent.current = null
-      store.clear()
+      clear()
       setStatus(null)
     }
   })
@@ -80,16 +76,20 @@ export function useDraftSaving(params: Params) {
 
   return {
     status,
+    discard: () => {
+      isFinished.current = true
+      clear()
+    },
     /** Forgets the draft, and what is still typed while the report is sent. */
     finish: () => {
       isFinished.current = true
       store.clear()
-      forgetLinkConfig()
+      forgetLink()
     },
     release: () => {
       if (!savedContent.current) return
       savedContent.current = null
-      store.clear()
+      clear()
     },
   }
 }

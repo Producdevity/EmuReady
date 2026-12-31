@@ -954,10 +954,6 @@ describe('report from a link', () => {
       lastReport = { ...report, device }
       lastPcReport = { ...report, cpu, gpu, memorySize: 64, os: PcOs.LINUX, osVersion: 'Fedora 43' }
       myDevices = [{ deviceId: device.id, device }]
-      otherEmulator = {
-        emulator: { ...emulator, id: fieldId(60), name: 'Another' },
-        definitions: [],
-      }
       const removed = Object.keys(hardware[kind]).map((name) => [name, fieldId(99)])
       openLink(
         { gameId: game.id, ...Object.fromEntries(removed), emulatorId: fieldId(99) },
@@ -1057,8 +1053,58 @@ describe('report from a link', () => {
     first.unmount()
 
     openPage('handheld')
+    await closeSummary('1 setting filled in')
     await showAllSettings()
     expect(getFeature('Off')).toBeChecked()
+  })
+
+  it('opens the draft again after a reload when the reporter chose another device', async () => {
+    const parts = { ...allParts, deviceId: fieldId(99) }
+    const first = openLink(parts, encode(shaderCacheOff))
+    await closeSummary('1 setting filled in')
+    await chooseOption('Device', 'Test', /Test device/)
+    fireEvent.change(getNote(), { target: { value: 'Runs well' } })
+    await waitForLaterChanges()
+    first.unmount()
+
+    openPage('handheld')
+    await waitFor(() => expect(getNote()).toHaveValue('Runs well'))
+    expectHardware('handheld')
+    await showAllSettings()
+    expect(getFeature('Off')).toBeChecked()
+  })
+
+  it('has the settings again after the draft was discarded', async () => {
+    const first = openLink(allParts, encode(shaderCacheOff))
+    await closeSummary('1 setting filled in')
+    fireEvent.change(getNote(), { target: { value: 'Runs well' } })
+    fireEvent.click(await screen.findByRole('button', { name: 'Discard draft' }))
+    await closeSummary('1 setting filled in')
+    first.unmount()
+
+    openPage('handheld')
+    await closeSummary('1 setting filled in')
+    expect(getNote()).toHaveValue('')
+  })
+
+  it('keeps the link for later when the reporter goes on with an older draft', async () => {
+    const first = openLink(allParts)
+    await expectGame()
+    fireEvent.change(getNote(), { target: { value: 'Older note' } })
+    await waitForLaterChanges()
+    first.unmount()
+
+    const second = openLink(allParts, encode(shaderCacheOff))
+    await closeSummary('1 setting filled in')
+    fireEvent.click(screen.getByRole('button', { name: 'Open draft' }))
+    fireEvent.change(getNote(), { target: { value: 'Older note, edited' } })
+    await waitForLaterChanges()
+    second.unmount()
+
+    openPage('handheld')
+    await waitFor(() => expect(getNote()).toHaveValue('Older note, edited'))
+    fireEvent.click(screen.getByRole('button', { name: 'Discard draft' }))
+    await closeSummary('1 setting filled in')
   })
 
   it('does not name a game that loads at the second attempt', async () => {
@@ -1101,6 +1147,7 @@ describe('report from a link', () => {
     openLink(allParts, encode(shaderCacheOff))
     await closeSummary('1 setting filled in')
     expect(screen.getByText(/, Eden 1\.2\.3$/)).toBeVisible()
+    expect(screen.getByText(/^The other settings are from your report of/)).toBeVisible()
     await showAllSettings()
     expect(getFeature('Off')).toBeChecked()
   })

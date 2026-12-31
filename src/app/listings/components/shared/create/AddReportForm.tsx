@@ -98,7 +98,7 @@ export function AddReportForm(props: Props) {
                   {reportType === 'handheld' ? (
                     <HandheldSection
                       device={device}
-                      canFillIn={!props.link.failed.includes('deviceId')}
+                      canFillIn={report.canFillIn('deviceId')}
                       onChange={report.chooseDevice}
                     />
                   ) : (
@@ -112,6 +112,7 @@ export function AddReportForm(props: Props) {
                     binding={emulator}
                     game={target.game}
                     emulator={target.emulator}
+                    canFillIn={report.canFillIn('emulatorId')}
                     onChange={target.selectEmulator}
                   />
                   <ReportDetailFields names={VERSION_FIELD_NAMES} settings={settings.fields} />
@@ -130,7 +131,9 @@ export function AddReportForm(props: Props) {
         settingsOrigin={
           settings.filledInFrom && (
             <p>
-              Filled in from your report of{' '}
+              {configImport.hasImported
+                ? 'The other settings are from your report of '
+                : 'Filled in from your report of '}
               <LocalizedDate date={settings.filledInFrom} format="date" />.
             </p>
           )
@@ -181,7 +184,7 @@ export function AddReportForm(props: Props) {
                   status={draftSaving.status}
                   savedAt={draft?.savedAt}
                   onDiscard={() => {
-                    draftSaving.finish()
+                    draftSaving.discard()
                     props.onStart(null)
                   }}
                 />

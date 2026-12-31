@@ -25,7 +25,7 @@ import { type CustomFieldDefinitionWithOptions } from '@/utils/custom-field-vali
 import getErrorMessage from '@/utils/getErrorMessage'
 import { type PcHardware } from './pc-hardware'
 import { type ReportDraft } from './report-draft.schemas'
-import { getValidId } from './report-link'
+import { getValidId, type LinkId } from './report-link'
 import { getStart } from './report-start'
 import { useDraftSaving } from './useDraftSaving'
 import { useEmulatorSettings } from './useEmulatorSettings'
@@ -75,15 +75,18 @@ export function useReportCreate(params: Params) {
     defaultValues: start.values,
   })
 
+  /** A part that the link names but could not fill in stays empty, so that the user notices it. */
+  function canFillIn(part: LinkId): boolean {
+    return draft !== null || !link.failed.includes(part)
+  }
+
   const gameIdFromUrl = draft ? null : getValidId(searchParams, 'gameId')
   const target = useReportTarget({
     gameIdFromUrl,
     initial: draft ?? { game: null, emulator: link.emulator },
     getEmulatorFor: (game) => {
-      if (game.id === gameIdFromUrl && link.failed.includes('emulatorId')) return null
-      return lastReport && supportsSystem(lastReport.emulator, game.system.id)
-        ? lastReport.emulator
-        : null
+      if (!canFillIn('emulatorId') || !lastReport) return null
+      return supportsSystem(lastReport.emulator, game.system.id) ? lastReport.emulator : null
     },
     onGameChange: (gameId) =>
       form.setValue('gameId', gameId, { shouldValidate: form.formState.isSubmitted }),
@@ -129,7 +132,6 @@ export function useReportCreate(params: Params) {
     openedDraft: draft,
     choices: { game: target.game, emulator: target.emulator, device, pcParts },
     hasChangedSettings: settings.isChanged,
-    hasLinkSettings: settings.hasLinkSettings,
   })
 
   async function submit(data: NewHandheldReport | NewPcReport) {
@@ -160,6 +162,7 @@ export function useReportCreate(params: Params) {
     target,
     settings,
     lastReport,
+    canFillIn,
     device,
     chooseDevice,
     pcParts,

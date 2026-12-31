@@ -17,6 +17,7 @@ interface Props {
   binding: FieldBinding<string>
   game: GameChoice | null
   emulator: EmulatorChoice | null
+  canFillIn: boolean
   onChange: (emulator: EmulatorChoice | null) => void
 }
 
@@ -30,7 +31,7 @@ export function EmulatorField(props: Props) {
   const onlyEmulator = game && firstTwo?.length === 1 ? firstTwo[0] : null
 
   const fillIn = useEffectEvent(() => {
-    if (onlyEmulator && !emulator) props.onChange(onlyEmulator)
+    if (props.canFillIn && onlyEmulator && !emulator) props.onChange(onlyEmulator)
   })
   useEffect(() => {
     fillIn()

@@ -1,9 +1,9 @@
 import * as z from 'zod'
 import storageKeys from '@/data/storageKeys'
-import { type ListingType } from '@/schemas/common'
+import { ListingType } from '@/schemas/common'
 import { type ReportDraft } from './report-draft.schemas'
 
-const LINK_IDS = ['gameId', 'deviceId', 'cpuId', 'gpuId', 'emulatorId'] as const
+export const LINK_IDS = ['gameId', 'deviceId', 'cpuId', 'gpuId', 'emulatorId'] as const
 const CONFIG_PARAM = 'config'
 
 export type LinkId = (typeof LINK_IDS)[number]
@@ -19,11 +19,16 @@ export const LINK_IDS_BY_KIND: Record<ListingType, readonly LinkId[]> = {
  */
 export const MAX_LINK_CONFIG_LENGTH = 128 * 1024
 
-const KeptConfigSchema = z.object({ ids: z.string(), config: z.string() })
-type KeptConfig = z.infer<typeof KeptConfigSchema>
+const KeptLinkSchema = z.object({
+  ids: z.string(),
+  config: z.string().nullable(),
+  /** The kind of report whose draft was last saved at this address. */
+  draftOf: ListingType.nullable(),
+})
+type KeptLink = z.infer<typeof KeptLinkSchema>
 
 /** Used when the browser blocks storage. */
-let configInMemory: KeptConfig | null = null
+let linkInMemory: KeptLink | null = null
 
 type LinkSearch = Pick<URLSearchParams, 'get'>
 
@@ -66,42 +71,59 @@ export function keepLinkConfig(): boolean {
   if (config === null) return false
 
   const { pathname, search } = window.location
-  const kept: KeptConfig = {
+  keepLink({
     ids: getIdsKey(new URLSearchParams(search)),
     // One character over the limit is enough to refuse it later.
     config: config.slice(0, MAX_LINK_CONFIG_LENGTH + 1),
-  }
-  forgetLinkConfig()
-  try {
-    window.sessionStorage.setItem(storageKeys.newListing.linkConfig, JSON.stringify(kept))
-  } catch {
-    configInMemory = kept
-  }
+    draftOf: null,
+  })
   window.history.replaceState(null, '', `${pathname}${search}`)
   return true
 }
 
 export function readLinkConfig(search: LinkSearch): string | null {
-  const config = getAddressConfig()
-  if (config !== null) return config
-
-  const kept = configInMemory ?? readStoredConfig()
-  return kept?.ids === getIdsKey(search) ? kept.config : null
+  return getAddressConfig() ?? readLink(search)?.config ?? null
 }
 
-function readStoredConfig(): KeptConfig | null {
+/** Whether a reload goes on with the draft instead of starting with the link. */
+export function continuesDraft(search: LinkSearch, reportType: ListingType): boolean {
+  return getAddressConfig() === null && readLink(search)?.draftOf === reportType
+}
+
+export function setDraftOfLink(draftOf: ListingType | null): void {
+  const search = new URLSearchParams(window.location.search)
+  const link = readLink(search)
+  if (!link && !LINK_IDS.some((name) => getRequestedId(search, name))) return
+  keepLink({ ids: getIdsKey(search), config: link?.config ?? null, draftOf })
+}
+
+function keepLink(link: KeptLink): void {
+  forgetLink()
   try {
-    const stored = window.sessionStorage.getItem(storageKeys.newListing.linkConfig)
-    return stored === null ? null : (KeptConfigSchema.safeParse(JSON.parse(stored)).data ?? null)
+    window.sessionStorage.setItem(storageKeys.newListing.link, JSON.stringify(link))
+  } catch {
+    linkInMemory = link
+  }
+}
+
+function readLink(search: LinkSearch): KeptLink | null {
+  const link = linkInMemory ?? readStoredLink()
+  return link?.ids === getIdsKey(search) ? link : null
+}
+
+function readStoredLink(): KeptLink | null {
+  try {
+    const stored = window.sessionStorage.getItem(storageKeys.newListing.link)
+    return stored === null ? null : (KeptLinkSchema.safeParse(JSON.parse(stored)).data ?? null)
   } catch {
     return null
   }
 }
 
-export function forgetLinkConfig(): void {
-  configInMemory = null
+export function forgetLink(): void {
+  linkInMemory = null
   try {
-    window.sessionStorage.removeItem(storageKeys.newListing.linkConfig)
+    window.sessionStorage.removeItem(storageKeys.newListing.link)
   } catch {
     // Without storage nothing was stored.
   }

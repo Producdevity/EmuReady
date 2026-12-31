@@ -6,7 +6,7 @@ import { type DeviceChoice } from '@/features/hardware/device/client/hooks/useDe
 import { toGpuOption } from '@/features/hardware/gpu/client/hooks/useGpuOptions'
 import { api } from '@/lib/api'
 import { findEmulatorConfigType } from '@/shared/emulator-config/formats'
-import { getRequestedId, getValidId, type LinkId } from './report-link'
+import { getRequestedId, getValidId, LINK_IDS, type LinkId } from './report-link'
 
 export type LinkPart = LinkId | 'config'
 
@@ -56,8 +56,7 @@ export function useReportLink(
     return null
   }
 
-  const ids: LinkId[] = ['gameId', 'deviceId', 'cpuId', 'gpuId', 'emulatorId']
-  const failed: LinkPart[] = ids.filter(hasFailed)
+  const failed: LinkPart[] = LINK_IDS.filter(hasFailed)
   if (config !== null && !canReadConfig) failed.push('config')
 
   return {
