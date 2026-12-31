@@ -45,8 +45,10 @@ export const customFieldConfigs: EmulatorCustomFieldConfig[] = [
             label: 'Internal Resolution',
             type: CustomFieldType.RANGE,
             defaultValue: 1,
-            rangeMin: 0,
-            rangeMax: 100,
+            rangeMin: 0.5,
+            rangeMax: 8,
+            rangeUnit: 'x',
+            rangeDecimals: 2,
           },
           {
             name: 'upscale_multiplier',

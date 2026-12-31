@@ -33,8 +33,9 @@ export const customFieldConfigs: EmulatorCustomFieldConfig[] = [
             label: 'Resolution Scale',
             type: CustomFieldType.RANGE,
             defaultValue: 1,
-            rangeMin: 0,
-            rangeMax: 100,
+            rangeMin: 1,
+            rangeMax: 16,
+            rangeUnit: 'x',
           },
           {
             name: 'texture_filtering',

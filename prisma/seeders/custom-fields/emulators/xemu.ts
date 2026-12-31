@@ -33,8 +33,9 @@ export const customFieldConfigs: EmulatorCustomFieldConfig[] = [
             label: 'Resolution Scale',
             type: CustomFieldType.RANGE,
             defaultValue: 1,
-            rangeMin: 0,
-            rangeMax: 100,
+            rangeMin: 1,
+            rangeMax: 10,
+            rangeUnit: 'x',
           },
           { name: 'vsync', label: 'VSync', type: CustomFieldType.BOOLEAN, defaultValue: true },
           {

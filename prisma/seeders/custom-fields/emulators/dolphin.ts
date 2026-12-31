@@ -51,7 +51,8 @@ export const customFieldConfigs: EmulatorCustomFieldConfig[] = [
             type: CustomFieldType.RANGE,
             defaultValue: 1,
             rangeMin: 0,
-            rangeMax: 100,
+            rangeMax: 12,
+            rangeUnit: 'x',
           },
           {
             name: 'enable_dual_core',
@@ -104,7 +105,8 @@ export const customFieldConfigs: EmulatorCustomFieldConfig[] = [
             type: CustomFieldType.RANGE,
             defaultValue: 1,
             rangeMin: 0,
-            rangeMax: 100,
+            rangeMax: 16,
+            rangeUnit: 'x',
           },
           {
             name: 'vsync',

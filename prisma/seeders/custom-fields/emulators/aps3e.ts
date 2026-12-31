@@ -29,8 +29,9 @@ export const customFieldConfigs: EmulatorCustomFieldConfig[] = [
             label: 'Resolution Scale',
             type: CustomFieldType.RANGE,
             defaultValue: 100,
-            rangeMin: 0,
-            rangeMax: 100,
+            rangeMin: 25,
+            rangeMax: 800,
+            rangeUnit: '%',
           },
           {
             name: 'anisotropic_filter',
@@ -75,7 +76,7 @@ export const customFieldConfigs: EmulatorCustomFieldConfig[] = [
             type: CustomFieldType.RANGE,
             defaultValue: 2,
             rangeMin: 0,
-            rangeMax: 100,
+            rangeMax: 6,
           },
           {
             name: 'spu_block_size',
