@@ -56,7 +56,7 @@ export const FindSwitchTitleIdMobileSchema = z.object({
     .string()
     .min(2, 'Game name must be at least 2 characters')
     .max(MOBILE_GAME_NAME_MAX_LENGTH),
-  maxResults: z.number().min(1).max(20).default(5),
+  maxResults: z.number().int().min(1).max(20).default(5),
 })
 
 export const GetBestSwitchTitleIdMobileSchema = z.object({
@@ -73,7 +73,7 @@ export const FindThreeDsTitleIdMobileSchema = z.object({
     .string()
     .min(2, 'Game name must be at least 2 characters')
     .max(MOBILE_GAME_NAME_MAX_LENGTH),
-  maxResults: z.number().min(1).max(20).default(5),
+  maxResults: z.number().int().min(1).max(20).default(5),
 })
 
 export const GetBestThreeDsTitleIdMobileSchema = z.object({
@@ -90,7 +90,7 @@ export const FindSteamAppIdMobileSchema = z.object({
     .string()
     .min(2, 'Game name must be at least 2 characters')
     .max(MOBILE_GAME_NAME_MAX_LENGTH),
-  maxResults: z.number().min(1).max(20).default(5),
+  maxResults: z.number().int().min(1).max(20).default(5),
 })
 
 export const GetBestSteamAppIdMobileSchema = z.object({
@@ -115,6 +115,7 @@ export const BatchBySteamAppIdsSchema = z.object({
     .describe('Filter handheld reports by emulator name'),
   maxListingsPerGame: z
     .number()
+    .int()
     .min(1)
     .max(50)
     .default(1)
@@ -407,7 +408,7 @@ export const UpdateNotificationPreferenceMobileSchema = z.object({
 
 export const SearchSuggestionsSchema = z.object({
   query: z.string().min(1).max(MOBILE_SEARCH_QUERY_MAX_LENGTH),
-  limit: z.number().min(1).max(20).default(10),
+  limit: z.number().int().min(1).max(20).default(10),
 })
 
 export const MobileStatsOutputSchema = z.object({

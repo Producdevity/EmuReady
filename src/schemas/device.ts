@@ -17,9 +17,9 @@ export const GetDevicesSchema = z
     search: z.string().nullable().optional(),
     brandId: z.uuid().nullable().optional(),
     socId: z.uuid().nullable().optional(),
-    limit: z.number().int().default(PAGINATION.DEFAULT_LIMIT),
-    offset: z.number().int().default(0),
-    page: z.number().int().optional(),
+    limit: z.number().int().positive().default(PAGINATION.DEFAULT_LIMIT),
+    offset: z.number().int().min(0).default(0),
+    page: z.number().int().positive().optional(),
     sortField: DeviceSortField.nullable().optional(),
     sortDirection: SortDirectionSchema.nullable().optional(),
   })

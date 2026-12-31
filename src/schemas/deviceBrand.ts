@@ -10,7 +10,7 @@ export const GetDeviceBrandsSchema = z
   .object({
     search: z.string().optional(),
     category: DeviceBrandCategory.optional(),
-    limit: z.number().int().default(LOOKUP_PAGINATION.DEFAULT_LIMIT),
+    limit: z.number().int().positive().default(LOOKUP_PAGINATION.DEFAULT_LIMIT),
     sortField: DeviceBrandSortField.optional(),
     sortDirection: SortDirectionSchema.optional(),
   })
