@@ -152,7 +152,7 @@ upright_screen=false
   it('fills nothing in for settings the file does not contain', () => {
     expect(importAzaharConfig('[Renderer]\n', baseFields)).toEqual({
       values: [],
-      warnings: ['13 settings not found in this file. Check the answers we could not fill in.'],
+      warnings: ['13 settings missing from the configuration. Check the other answers.'],
     })
   })
 
@@ -160,8 +160,17 @@ upright_screen=false
     const result = importAzaharConfig('[Renderer]\nresolution_factor=9', [baseFields[1]])
     expect(result).toEqual({
       values: [],
-      warnings: ['Internal Resolution: the form has no choice for "9" from this file.'],
+      warnings: ['Internal Resolution: the form has no choice for "9".'],
     })
+  })
+
+  it('shortens a long value in the warning', () => {
+    const { warnings } = importAzaharConfig(`[Renderer]\nresolution_factor=${'9'.repeat(500)}`, [
+      baseFields[1],
+    ])
+    expect(warnings).toEqual([
+      expect.stringMatching(/^Internal Resolution: the form has no choice for "9{10,80}\.\.\."\.$/),
+    ])
   })
 
   it('supports corrected async shader field name in upload parsing', () => {

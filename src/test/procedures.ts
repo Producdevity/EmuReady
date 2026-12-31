@@ -78,3 +78,22 @@ export function sampleOf(schema: JsonSchema | boolean): unknown {
       return undefined
   }
 }
+
+/** Required values that sampleOf cannot derive from the schema. */
+const SAMPLE_FIELDS: Record<string, Record<string, unknown>> = {
+  'customFieldConfigs.save': { expectedRevision: 'a'.repeat(64) },
+  'entitlements.claimPlayOrder': { orderId: 'GPA.0000-0000-0000-00000' },
+  'listings.voteComment': { value: true },
+  'mobile.catalog.getDeviceCompatibility': { deviceId: SAMPLE_ID },
+  'mobile.listings.voteComment': { value: true },
+  'mobile.pcListings.voteComment': { value: true },
+  'pcListings.voteComment': { value: true },
+}
+
+/** The smallest input a procedure accepts. */
+export function sampleInput({ path, inputs: [schema] }: Procedure): unknown {
+  if (!schema) return undefined
+  const sample = sampleOf(toInputJsonSchema(schema))
+  const fields = SAMPLE_FIELDS[path]
+  return fields ? { ...Object(sample), ...fields } : sample
+}

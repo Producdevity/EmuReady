@@ -3,9 +3,13 @@ import { type EmulatorChoice } from '@/features/emulators/client/hooks/useEmulat
 import { toCpuOption } from '@/features/hardware/cpu/client/hooks/useCpuOptions'
 import { type DeviceChoice } from '@/features/hardware/device/client/hooks/useDeviceOptions'
 import { toGpuOption } from '@/features/hardware/gpu/client/hooks/useGpuOptions'
-import { api } from '@/lib/api'
+import {
+  createLastEmulatorSettings,
+  getReusableEmulatorSettings,
+} from '@/features/reports/last-settings/shared/settings'
 import { type ListingType } from '@/schemas/common'
 import { type RouterOutput } from '@/types/trpc'
+import { type CustomFieldDefinitionWithOptions } from '@/utils/custom-field-validation'
 import { parseRangeAnswer } from '@/utils/custom-fields'
 import { CustomFieldType } from '@orm'
 import { type PcHardware } from './pc-hardware'
@@ -26,19 +30,25 @@ interface LastReport {
 
 export type LastReports = Record<ListingType, LastReport | null>
 
-export function useLastReports(): { reports: LastReports; isLoading: boolean } {
-  const query = api.reportHistory.lastReports.useQuery(undefined, { retry: false })
-  const { handheld, pc } = query.data ?? {}
+export const NO_LAST_REPORTS: LastReports = { handheld: null, pc: null }
 
+export function toLastReports({ handheld, pc }: StoredReports): LastReports {
   return {
-    reports: {
-      handheld: handheld
-        ? { ...getCommon(handheld), hardware: { kind: 'handheld', device: handheld.device } }
-        : null,
-      pc: pc ? { ...getCommon(pc), hardware: getPcHardware(pc) } : null,
+    handheld: handheld && {
+      ...getCommon(handheld),
+      hardware: { kind: 'handheld', device: handheld.device },
     },
-    isLoading: query.isFetching,
+    pc: pc && { ...getCommon(pc), hardware: getPcHardware(pc) },
   }
+}
+
+export function getLastSettings(
+  report: LastReport | null,
+  emulatorId: string | undefined,
+  fields: readonly CustomFieldDefinitionWithOptions[],
+): CustomFieldAnswers {
+  if (!report || report.emulator.id !== emulatorId) return []
+  return getReusableEmulatorSettings(createLastEmulatorSettings(report.answers), fields)
 }
 
 function getCommon(report: StoredReport): Omit<LastReport, 'hardware'> {

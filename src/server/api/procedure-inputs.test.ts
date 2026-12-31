@@ -1,5 +1,11 @@
 import { describe, expect, it } from 'vitest'
-import { objectVariants, PROCEDURES, sampleOf, toInputJsonSchema } from '@/test/procedures'
+import {
+  objectVariants,
+  PROCEDURES,
+  sampleInput,
+  sampleOf,
+  toInputJsonSchema,
+} from '@/test/procedures'
 import type * as z from 'zod'
 
 function losesDefaults(schema: z.ZodType): boolean {
@@ -59,6 +65,14 @@ describe('procedure inputs', () => {
 
     expect(PROCEDURES.length).toBeGreaterThan(0)
     expect(inconsistent).toEqual([])
+  })
+
+  it('accept the sample that the access tests send', () => {
+    const refused = PROCEDURES.filter((procedure) =>
+      procedure.inputs.some((schema) => !schema.safeParse(sampleInput(procedure)).success),
+    ).map(({ path }) => path)
+
+    expect(refused).toEqual([])
   })
 
   it('take a number in every field that is checked below', () => {

@@ -1,25 +1,17 @@
-import { useEffect, useEffectEvent, useRef, useState } from 'react'
+import { useState } from 'react'
 import { type EmulatorChoice } from '@/features/emulators/client/hooks/useEmulatorOptions'
 import { type GameChoice } from '@/features/games/client/hooks/useGameOptions'
-import { api } from '@/lib/api'
 
 interface Params {
-  gameIdFromUrl: string | null
-  initial?: { game: GameChoice | null; emulator: EmulatorChoice | null }
-  getEmulatorFor?: (game: GameChoice) => EmulatorChoice | null
+  initial: { game: GameChoice | null; emulator: EmulatorChoice | null }
+  getEmulatorFor: (game: GameChoice) => EmulatorChoice | null
   onGameChange: (gameId: string) => void
   onEmulatorChange: (emulatorId: string) => void
 }
 
 export function useReportTarget(params: Params) {
-  const { gameIdFromUrl } = params
-  const [game, setGame] = useState<GameChoice | null>(params.initial?.game ?? null)
-  const [emulator, setEmulator] = useState<EmulatorChoice | null>(params.initial?.emulator ?? null)
-  const preselection = useRef({ gameId: gameIdFromUrl, applied: false })
-  const gameQuery = api.games.byId.useQuery(
-    { id: gameIdFromUrl ?? '' },
-    { enabled: Boolean(gameIdFromUrl) },
-  )
+  const [game, setGame] = useState(params.initial.game)
+  const [emulator, setEmulator] = useState(params.initial.emulator)
 
   function selectEmulator(nextEmulator: EmulatorChoice | null) {
     if (nextEmulator?.id === emulator?.id) return
@@ -36,20 +28,8 @@ export function useReportTarget(params: Params) {
 
   function getEmulatorFor(nextGame: GameChoice) {
     if (emulator && supportsSystem(emulator, nextGame.system.id)) return emulator
-    return params.getEmulatorFor?.(nextGame) ?? null
+    return params.getEmulatorFor(nextGame)
   }
-
-  const applyGameFromUrl = useEffectEvent(selectGame)
-  const gameFromUrl = gameQuery.data
-
-  useEffect(() => {
-    if (preselection.current.gameId !== gameIdFromUrl) {
-      preselection.current = { gameId: gameIdFromUrl, applied: false }
-    }
-    if (!gameFromUrl || gameFromUrl.id !== gameIdFromUrl || preselection.current.applied) return
-    preselection.current.applied = true
-    applyGameFromUrl(gameFromUrl)
-  }, [gameFromUrl, gameIdFromUrl])
 
   return { game, emulator, selectGame, selectEmulator }
 }

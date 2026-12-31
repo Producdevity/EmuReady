@@ -5,6 +5,7 @@ import { Button } from '@/components/ui/Button'
 import { Section } from '@/components/ui/Section'
 import { generatePageMetadata } from '@/lib/seo/metadata'
 import { CodeBlock } from './CodeBlock'
+import { ReportLinkSection } from './ReportLinkSection'
 
 export const metadata: Metadata = generatePageMetadata(
   'API',
@@ -45,6 +46,7 @@ export default function ApiDocsPage() {
           </p>
           <CodeBlock className="mt-3">Authorization: Bearer &lt;session token&gt;</CodeBlock>
         </Section>
+        <ReportLinkSection />
         <div className="flex flex-wrap gap-3">
           <Button asChild icon={ExternalLink}>
             <Link href="/docs/api/swagger">Try the API</Link>
