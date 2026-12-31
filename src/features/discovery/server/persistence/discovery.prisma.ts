@@ -1,3 +1,4 @@
+import { gameTitleWhere } from '@/server/persistence/title-search'
 import { adultGamesWhere } from '@/server/policies/game-visibility.policy'
 import { ApprovalStatus, Prisma } from '@orm/client'
 
@@ -34,7 +35,7 @@ export const EMULATOR_SUGGESTION_SELECT = {
 export function gameSuggestionWhere(query: string, showNsfw: boolean): Prisma.GameWhereInput {
   return {
     status: ApprovalStatus.APPROVED,
-    title: { contains: query, mode: Prisma.QueryMode.insensitive },
+    ...gameTitleWhere(query),
     ...adultGamesWhere(showNsfw),
   }
 }

@@ -37,12 +37,12 @@ function isNumber(word: string): boolean {
   return /^\d+$/.test(word)
 }
 
-function toArabic(word: string): string {
+export function toArabic(word: string): string {
   const number = ROMAN_NUMERALS.indexOf(word)
   return number < 0 ? word.replace(/^0+(?=\d+$)/, '') : String(number)
 }
 
-function toRoman(word: string): string {
+export function toRoman(word: string): string {
   return isNumber(word) ? (ROMAN_NUMERALS[Number(word)] ?? word) : word
 }
 
@@ -66,19 +66,27 @@ export function withoutEdition(words: readonly string[]): readonly string[] {
   return orAll(withoutBrand(words), (word) => !EDITION_WORDS.has(word))
 }
 
-/** The words two spellings of one title share. A lone X stays X: Mega Man X is not Mega Man 10. */
-export function titleWords(title: string): readonly string[] {
-  const words = title
+export function foldTitle(title: string): string {
+  return title
     .replace(/[™®©'’‘`´]/g, '')
     .normalize('NFKD')
     .replace(/[\u0300-\u036f]/g, '')
     .normalize('NFC')
     .toLowerCase()
     .replace(/[øæœßłđ]/g, (letter) => LETTERS[letter] ?? letter)
-    .replace(AROUND_JAPANESE, ' ')
-    .replace(/(?<=[\p{L}\p{N}])\+(?!\s*[\p{L}\p{N}])/gu, ` ${PLUS} `)
-    .split(/[^\p{L}\p{N}]+/u)
-    .filter(Boolean)
+}
+
+export function splitWords(text: string): string[] {
+  return text.split(/[^\p{L}\p{N}]+/u).filter(Boolean)
+}
+
+/** The words two spellings of one title share. A lone X stays X: Mega Man X is not Mega Man 10. */
+export function titleWords(title: string): readonly string[] {
+  const words = splitWords(
+    foldTitle(title)
+      .replace(AROUND_JAPANESE, ' ')
+      .replace(/(?<=[\p{L}\p{N}])\+(?!\s*[\p{L}\p{N}])/gu, ` ${PLUS} `),
+  )
   const meaningful = orAll(words, (word) => !FILLER_WORDS.has(word))
   return meaningful.map((word) => (word === ROMAN_TEN ? word : toArabic(word)))
 }

@@ -10,6 +10,7 @@ import { withDeletion } from '@/features/reports/server/report-deletion.mapper'
 import { handheldReportOrderBy, pcReportOrderBy } from '@/features/reports/server/report-list-order'
 import {
   everyWordMatches,
+  type TextFilter,
   handheldHardwareFields,
   pcHardwareFields,
 } from '@/features/reports/server/report-search'
@@ -61,15 +62,15 @@ interface PageInput {
   limit: number
 }
 
-type SearchFields = Parameters<typeof everyWordMatches<object>>[1]
+type SearchFields = (filter: TextFilter) => object[]
 
 function pendingSearch(search: string | null | undefined, hardware: SearchFields) {
-  return everyWordMatches<object>(search, (filter) => [
-    { game: { title: filter } },
-    { game: { system: { name: filter } } },
-    { emulator: { name: filter } },
-    { author: { name: filter } },
-    ...hardware(filter),
+  return everyWordMatches<object>(search, ({ game, text }) => [
+    { game },
+    { game: { system: { name: text } } },
+    { emulator: { name: text } },
+    { author: { name: text } },
+    ...hardware(text),
   ])
 }
 

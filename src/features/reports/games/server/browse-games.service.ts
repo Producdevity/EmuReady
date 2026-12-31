@@ -10,10 +10,10 @@ import {
 import { noRatings, addRating } from '@/features/reports/server/rating-counts'
 import { type PageRequest } from '@/schemas/pagination'
 import { type PrismaRepositoryClient } from '@/server/persistence/prisma.repository'
+import { searchTitleOf, typedWords, type TypedWord } from '@/server/persistence/title-search'
 import { browsedGamesCache, deviceRatingsCache } from '@/server/utils/cache/instances'
 import { paginationResult, resolvePagination } from '@/server/utils/pagination'
 import { inIdOrder } from '@/server/utils/report-ranking'
-import { normalizeString } from '@/utils/text'
 import {
   type BrowsedGame,
   BrowseGamesRepository,
@@ -72,7 +72,7 @@ export class BrowseGamesService {
   ) {
     const { worstRank } = input
     const systemIds = input.systemIds?.length ? new Set(input.systemIds) : null
-    const words = wordsOf(input.search)
+    const words = typedWords(input.search)
     const games = (
       await this.ratedGames(
         showAdultGames,
@@ -106,7 +106,7 @@ export class BrowseGamesService {
     input: GameFilterCountsInput,
     showAdultGames: boolean,
   ): Promise<GameFilterCounts> {
-    const words = wordsOf(input.search)
+    const words = typedWords(input.search)
     const systems: GameFilterCounts['systems'] = {}
     for (const game of await this.ratedGames(
       showAdultGames,
@@ -179,19 +179,12 @@ export class BrowseGamesService {
 
 const NO_DEVICE: DeviceRatings = new Map()
 
-function wordsOf(search: string | undefined): string[] {
-  return normalizeString(search ?? '')
-    .split(/\s+/)
-    .filter(Boolean)
-}
-
-function searchedTitle({ normalizedTitle, title }: BrowsedGame): string {
-  return normalizedTitle ?? normalizeString(title)
-}
-
-function hasWords(game: BrowsedGame, words: readonly string[]): boolean {
-  const title = searchedTitle(game)
-  return words.every((word) => title.includes(word))
+function hasWords({ searchTitle }: BrowsedGame, words: readonly TypedWord[]): boolean {
+  const title = searchTitle ?? ''
+  return words.every(
+    ({ text, otherNumeral }) =>
+      title.includes(text) || (otherNumeral !== null && title.includes(otherNumeral)),
+  )
 }
 
 const titles = new Intl.Collator('en', { sensitivity: 'base', numeric: true })
@@ -221,15 +214,15 @@ function ratedFirst(sort: GameSort): Order {
   }
 }
 
-function likeness(game: BrowsedGame, search: string): number {
-  const title = searchedTitle(game)
-  if (title === search) return 3
-  if (title.startsWith(search)) return 2
-  return ` ${title}`.includes(` ${search}`) ? 1 : 0
+function likeness({ searchTitle }: BrowsedGame, search: string): number {
+  const title = searchTitle ?? ''
+  if (title === searchTitleOf(search)) return 3
+  if (title.startsWith(` ${search}`)) return 2
+  return title.includes(` ${search}`) ? 1 : 0
 }
 
-function bestMatchFirst(words: readonly string[]): Order {
-  const search = words.join(' ')
+function bestMatchFirst(words: readonly TypedWord[]): Order {
+  const search = words.map(({ text }) => text).join(' ')
   return (a, b) => likeness(b, search) - likeness(a, search) || byReports(a, b)
 }
 

@@ -4,8 +4,8 @@ import {
   GetGameTitlesSchema,
 } from '@/features/reports/games/shared/browse-games.schemas'
 import { refreshReportCaches } from '@/features/reports/server/report-caches'
+import { searchTitleOf } from '@/server/persistence/title-search'
 import { browsedGamesCache, deviceRatingsCache } from '@/server/utils/cache/instances'
-import { normalizeString } from '@/utils/text'
 import { ApprovalStatus } from '@orm'
 import { type BrowsedGame, type GameCard } from './browse-games.repository'
 import { BrowseGamesService } from './browse-games.service'
@@ -27,7 +27,7 @@ function game(
   return {
     id: title,
     title,
-    normalizedTitle: normalizeString(title),
+    searchTitle: searchTitleOf(title),
     coverUrl: null,
     systemId,
     isErotic,

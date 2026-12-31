@@ -9,9 +9,10 @@ import {
   PrismaRepository,
   type PrismaRepositoryClient,
 } from '@/server/persistence/prisma.repository'
+import { gameTitleWhere } from '@/server/persistence/title-search'
 import { paginationResult, resolvePagination } from '@/server/utils/pagination'
 import { andWhere } from '@/server/utils/user-block-filters'
-import { ApprovalStatus, NotificationType, Prisma } from '@orm/client'
+import { ApprovalStatus, NotificationType, type Prisma } from '@orm/client'
 import {
   HANDHELD_REPORT_HISTORY_SELECT,
   LAST_HANDHELD_REPORT_SELECT,
@@ -43,9 +44,7 @@ export class ReportHistoryRepository extends PrismaRepository {
   async list(userId: string, input: z.output<typeof GetReportHistorySchema>) {
     const where = {
       ...ownReportsWhere(userId, input.status),
-      ...(input.search
-        ? { game: { title: { contains: input.search, mode: Prisma.QueryMode.insensitive } } }
-        : {}),
+      ...(input.search ? { game: gameTitleWhere(input.search) } : {}),
     } satisfies Prisma.ListingWhereInput & Prisma.PcListingWhereInput
     const pagination = resolvePagination(input)
 

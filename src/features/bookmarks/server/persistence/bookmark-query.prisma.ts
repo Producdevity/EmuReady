@@ -1,9 +1,10 @@
 import { type z } from 'zod'
 import { type GetReportBookmarksSchema } from '@/features/bookmarks/shared/bookmark.schemas'
 import { NOT_DELETED } from '@/server/persistence/soft-delete.prisma'
+import { gameTitleWhere } from '@/server/persistence/title-search'
 import { buildShadowBanFilter } from '@/server/utils/query-builders'
 import { hiddenAuthorsWhere } from '@/server/utils/user-block-filters'
-import { ApprovalStatus, Prisma, type Role } from '@orm'
+import { ApprovalStatus, type Prisma, type Role } from '@orm'
 
 export type BookmarkListInput = z.output<typeof GetReportBookmarksSchema>
 
@@ -28,9 +29,7 @@ function reportFilters(input: BookmarkListInput, viewer: BookmarkViewer) {
   const visible = bookmarkedReportWhere(viewer)
   const game: Prisma.GameWhereInput = {
     ...visible.game,
-    ...(input.search
-      ? { title: { contains: input.search, mode: Prisma.QueryMode.insensitive } }
-      : {}),
+    ...gameTitleWhere(input.search),
     ...(input.systemIds.length ? { systemId: { in: input.systemIds } } : {}),
   }
   return {

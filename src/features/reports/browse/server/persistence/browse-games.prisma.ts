@@ -2,7 +2,7 @@ import { REPORT_GAME_SELECT } from '@/features/reports/server/persistence/report
 import { NOT_WINDOWS_SYSTEM } from '@/features/reports/server/report-list-where'
 import { type ListViewer } from '@/features/reports/server/report-visibility.policy'
 import { type ListingType } from '@/schemas/common'
-import { gameTitleWhere } from '@/server/persistence/game-title.prisma'
+import { gameTitleWhere } from '@/server/persistence/title-search'
 import { adultGamesWhere } from '@/server/policies/game-visibility.policy'
 import { ApprovalStatus, type Prisma } from '@orm/client'
 

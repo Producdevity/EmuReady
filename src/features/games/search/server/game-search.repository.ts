@@ -2,11 +2,11 @@ import {
   PrismaRepository,
   type PrismaRepositoryClient,
 } from '@/server/persistence/prisma.repository'
-import { escapeLikePattern } from '@/server/utils/query-builders'
+import { searchTitleOf, type TypedWord } from '@/server/persistence/title-search'
 import { searchGames } from '@orm/sql'
 
 export interface GameTitleSearch {
-  title: string
+  words: readonly TypedWord[]
   showAdultGames: boolean
   limit: number
 }
@@ -17,12 +17,14 @@ export class GameSearchRepository extends PrismaRepository {
   }
 
   async findByTitle(search: GameTitleSearch) {
-    const title = escapeLikePattern(search.title)
+    const title = search.words.map(({ text }) => text).join(' ')
 
     const rows = await this.prisma.$queryRawTyped(
       searchGames(
-        title.split(' ').map((word) => `%${word}%`),
-        search.title,
+        search.words.map(({ text, otherNumeral }) =>
+          otherNumeral ? `${text}|${otherNumeral}` : text,
+        ),
+        searchTitleOf(title),
         `% ${title}%`,
         search.showAdultGames,
         search.limit,

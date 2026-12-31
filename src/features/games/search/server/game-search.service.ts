@@ -1,5 +1,5 @@
 import { type PrismaRepositoryClient } from '@/server/persistence/prisma.repository'
-import { normalizeString, normalizeWhitespace } from '@/utils/text'
+import { typedWords } from '@/server/persistence/title-search'
 import { GameSearchRepository } from './game-search.repository'
 
 const RESULT_LIMIT = 6
@@ -7,12 +7,10 @@ const RESULT_LIMIT = 6
 export class GameSearchService {
   constructor(private readonly repository: GameSearchRepository) {}
 
-  search(query: string, showAdultGames: boolean) {
-    return this.repository.findByTitle({
-      title: normalizeWhitespace(normalizeString(query)),
-      showAdultGames,
-      limit: RESULT_LIMIT,
-    })
+  async search(query: string, showAdultGames: boolean) {
+    const words = typedWords(query)
+    if (words.length === 0) return { games: [], total: 0 }
+    return this.repository.findByTitle({ words, showAdultGames, limit: RESULT_LIMIT })
   }
 }
 

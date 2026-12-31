@@ -164,9 +164,12 @@ describe.each(kinds)('saved $kind list', (kind) => {
     const otherCatalog = await fixtures.createReportCatalog()
     const wanted = await kind.save(user.id, { catalog: otherCatalog })
     await kind.save(user.id)
-    const game = await db.game.findUniqueOrThrow({ where: { id: wanted.gameId } })
+    const game = await db.game.update({
+      where: { id: wanted.gameId },
+      data: { title: "Assassin's Creed" },
+    })
     const filters = [
-      { search: game.title.toUpperCase() },
+      { search: 'ASSASSINS CREED' },
       { systemIds: [game.systemId] },
       { emulatorIds: [otherCatalog.emulator.id] },
       { performanceIds: [otherCatalog.performance.id] },

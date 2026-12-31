@@ -1,6 +1,6 @@
 import { afterAll, beforeAll, describe, expect, it } from 'vitest'
 import { gamesRouter } from '@/server/api/routers/games'
-import { normalizeString } from '@/utils/text'
+import { searchTitleOf } from '@/server/persistence/title-search'
 import { ApprovalStatus, type Game } from '@orm/client'
 import { createRepositoryFixtures } from './repository.fixtures'
 
@@ -19,7 +19,7 @@ async function createGame(title: string, data: Partial<Game> = {}) {
   const game = await fixtures.createGame({ systemId })
   return db.game.update({
     where: { id: game.id },
-    data: { title, normalizedTitle: normalizeString(title), ...data, metadata: undefined },
+    data: { title, ...data, metadata: undefined },
   })
 }
 
@@ -78,11 +78,45 @@ describe('games.search', () => {
     expect(games.map((found) => found.id)).toEqual([game.id])
   })
 
-  it('takes wildcard characters literally', async () => {
-    await createGame(`${prefix} wild card`)
+  it.each([
+    ["Assassin's Creed", ['assassins creed', 'assassin’s creed', "assassin's creed"]],
+    ['Marvel’s Spider-Man 2', ['spiderman 2', 'spider man', 'marvels spiderman ii']],
+    ['God of War II', ['god of war 2', 'godofwar ii']],
+    ['Final Fantasy X/X-2', ['final fantasy 10', 'final fantasy x-2']],
+    ['Pokémon™: Let’s Go!', ['pokemon lets go', 'POKÉMON: LET’S GO!']],
+    ['スーパーマリオ64', ['マリオ', 'マリオ64']],
+  ])('finds %s however people type it', async (title, queries) => {
+    const game = await createGame(`${prefix} ${title}`)
 
-    expect(await visitor.search({ query: `${prefix} wild%card` })).toEqual({ games: [], total: 0 })
-    expect(await visitor.search({ query: `${prefix} wild_card` })).toEqual({ games: [], total: 0 })
+    for (const query of queries) {
+      const { games } = await visitor.search({ query: `${prefix} ${query}` })
+      expect(games.map(({ id }) => id)).toEqual([game.id])
+    }
+  })
+
+  it('finds nothing for a word that the title lacks, and for signs alone', async () => {
+    await createGame(`${prefix} Spider-Man`)
+
+    expect((await visitor.search({ query: `${prefix} spiderwoman` })).total).toBe(0)
+    expect((await visitor.search({ query: '%_' })).total).toBe(0)
+  })
+
+  it('writes the search title in the database like the server does', async () => {
+    const titles = [
+      "Assassin's Creed® IV: Black Flag™",
+      'NieR:Automata',
+      'Brütal Legend',
+      'Smørrebrød & Straße',
+      'Œuvre – “Æon” (2024) [Demo]',
+      'ポケットモンスター・赤',
+      '  .hack//G.U.  ',
+      'Tom Clancy´s ½ Splinter',
+      '***',
+    ]
+    for (const title of titles) {
+      const game = await createGame(title, { status: ApprovalStatus.PENDING })
+      expect(game.searchTitle).toBe(searchTitleOf(title))
+    }
   })
 
   it('leaves out pending games, adult games, and reports the public cannot see', async () => {
