@@ -15,7 +15,7 @@ const shared = {
   emulator: { name: 'Emulator', id: 'emu' },
   performance: { id: 5, label: 'Perfect', rank: 1 },
   author: { id: 'reader', name: 'Alex' },
-  successRate: 1,
+  successRate: 0.8,
   voteCount: 5,
   _count: { comments: 2 },
 }
@@ -25,7 +25,7 @@ it.each([
     reportType: 'handheld',
     path: '/listings',
     hardware: { device: { id: 'device', brand, modelName: 'Pocket' } },
-    links: { 'Brand Pocket': 'deviceIds=device' },
+    label: 'Brand Pocket',
   },
   {
     reportType: 'pc',
@@ -34,11 +34,11 @@ it.each([
       cpu: { id: 'cpu', brand, modelName: 'Processor' },
       gpu: { id: 'gpu', brand, modelName: 'Graphics' },
     },
-    links: { 'Brand Processor': 'cpuIds=cpu', 'Brand Graphics': 'gpuIds=gpu' },
+    label: 'Brand Processor / Brand Graphics',
   },
 ])(
-  'links the latest $reportType report and its list filters',
-  async ({ reportType, path, hardware, links }) => {
+  'shows the latest $reportType report and links its page and author',
+  async ({ reportType, path, hardware, label }) => {
     render(<HomeNewestReports />, {
       wrapper: createApiWrapper({
         'reports.featured': () => [{ ...shared, reportType, ...hardware }],
@@ -49,14 +49,9 @@ it.each([
       `${path}/report`,
     )
     expect(screen.getByRole('link', { name: 'Alex' })).toHaveAttribute('href', '/users/reader')
-    expect(screen.getByText(/100% helpful, 5 votes, 2 comments/)).toBeVisible()
-    for (const [name, query] of Object.entries({
-      System: 'systemIds=system',
-      Emulator: 'emulatorIds=emu',
-      Perfect: 'performanceIds=5',
-      ...links,
-    })) {
-      expect(screen.getByRole('link', { name })).toHaveAttribute('href', `${path}?${query}`)
+    for (const text of [label, 'System, Emulator', 'Perfect', '4 of 5 found it helpful']) {
+      expect(screen.getByText(text)).toBeInTheDocument()
     }
+    expect(screen.getByText('2 comments')).toBeInTheDocument()
   },
 )

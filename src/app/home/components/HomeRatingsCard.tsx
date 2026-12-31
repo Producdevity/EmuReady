@@ -19,13 +19,15 @@ export function HomeRatingsCard(props: Props) {
   return (
     <section
       aria-label="Handheld Reports by rating"
-      className="rounded-card bg-well p-4 shadow-sunken-deep desk:p-6"
+      className="flex flex-col rounded-card bg-well p-4 shadow-sunken-deep desk:col-start-2 desk:row-start-1 desk:p-6"
     >
-      {!hasDevice && <h2 className="text-sm leading-5 text-soft">All devices</h2>}
-      <p className="min-h-6 font-semibold tabular-nums">
-        {ratings.total !== undefined && formatCountLabel('Handheld Report', ratings.total)}
-      </p>
-      <RatingOverview ratings={ratings} rows={9} dotsPerRow={3} className="mt-5" />
+      <div className="flex min-h-6 flex-row-reverse flex-wrap-reverse justify-between gap-x-4">
+        {!hasDevice && <h2 className="text-soft">All devices</h2>}
+        <p className="mr-auto font-semibold tabular-nums">
+          {ratings.total !== undefined && formatCountLabel('Handheld Report', ratings.total)}
+        </p>
+      </div>
+      <RatingOverview ratings={ratings} rows={7} dotsPerRow={3} className="my-auto pt-4" />
       <RatingAnswer
         ratings={ratings}
         emptyText={hasDevice ? 'No reports for this device yet.' : 'No Handheld Reports yet.'}

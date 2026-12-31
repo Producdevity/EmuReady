@@ -16,6 +16,8 @@ import { HOME_PAGE_LIMITS } from '@/data/constants'
 import { trackEvent } from '@/lib/analytics'
 import { api } from '@/lib/api'
 import { deviceHref } from '@/utils/catalog-address'
+import { pluralize } from '@/utils/text'
+import { HomeCount } from './HomeCount'
 
 export function HomeDevices() {
   const [timeRange, setTimeRange] = useState<TimeRange>('thisMonth')
@@ -36,7 +38,7 @@ export function HomeDevices() {
           options={TIME_RANGES}
           value={timeRange}
           onChange={setTimeRange}
-          className="grid basis-full"
+          className="grid basis-full xl:-my-1.5 xl:basis-auto"
         />
       }
     >
@@ -59,11 +61,12 @@ export function HomeDevices() {
               title={`${device.brandName} ${device.modelName}`}
               detail={device.socName}
               trailing={
-                <span className="whitespace-nowrap text-soft tabular-nums">
-                  {timeRange === 'allTime'
-                    ? device.recentListingCount.toLocaleString('en')
-                    : `${device.recentListingCount} new`}
-                </span>
+                <HomeCount
+                  count={device.recentListingCount}
+                  unit={
+                    timeRange === 'allTime' ? pluralize('report', device.recentListingCount) : 'new'
+                  }
+                />
               }
             />
           ))}

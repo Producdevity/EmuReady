@@ -4,9 +4,11 @@ import { UserButton, useUser } from '@clerk/nextjs'
 import { LayoutDashboard, Newspaper, PenLine, UserRound } from 'lucide-react'
 import NotificationCenter from '@/components/notifications/NotificationCenter'
 import { Skeleton } from '@/components/ui'
+import { pressMotionClassName } from '@/components/ui/key-surface'
 import { REPORT_KINDS } from '@/data/report-kinds'
 import useMounted from '@/hooks/useMounted'
 import { useThemeSwitch } from '@/hooks/useThemeSwitch'
+import { cn } from '@/lib/utils'
 import { roleIncludesRole } from '@/utils/permission-system'
 import { Role } from '@orm'
 import { useMyRole } from './useMyRole'
@@ -26,7 +28,7 @@ export function HeaderAccount() {
         </div>
         <div className="hidden in-data-account:contents">
           <Skeleton className="size-11.5 rounded-button" />
-          <Skeleton className="size-9.5 rounded-full max-desk:hidden" />
+          <Skeleton className="size-11.5 rounded-button max-desk:hidden" />
         </div>
       </>
     )
@@ -37,8 +39,13 @@ export function HeaderAccount() {
   return (
     <>
       <NotificationCenter />
-      <div className="flex shrink-0 max-desk:hidden">
-        <UserButton appearance={{ elements: { avatarBox: 'size-9.5' } }}>
+      <div
+        className={cn(
+          pressMotionClassName,
+          'flex shrink-0 rounded-button shadow-button hover:shadow-button-hover active:shadow-none max-desk:hidden',
+        )}
+      >
+        <UserButton appearance={{ elements: { avatarBox: 'size-11.5' } }}>
           <UserButton.MenuItems>
             <UserButton.Link
               href="/profile"

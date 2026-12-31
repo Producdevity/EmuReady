@@ -101,7 +101,7 @@ describe('signed-out report reads match their output contracts', () => {
   })
 })
 
-it('features only the three newest Compatibility Reports across both kinds', async () => {
+it('features only the six newest Compatibility Reports across both kinds', async () => {
   const authorId = (await fixtures.createUser()).id
   const catalog = await fixtures.createReportCatalog()
   const gameId = (await fixtures.createGame()).id
@@ -123,7 +123,17 @@ it('features only the three newest Compatibility Reports across both kinds', asy
   await handheld(1)
   const second = await pc(2)
   const third = await handheld(3)
-  const latest = await pc(4)
+  const fourth = await pc(4)
+  const fifth = await handheld(5)
+  const sixth = await pc(6)
+  const latest = await handheld(7)
   const featured = await reportsRouter.createCaller(signedOut).featured()
-  expect(featured.map(({ id }) => id)).toEqual([latest.id, third.id, second.id])
+  expect(featured.map(({ id }) => id)).toEqual([
+    latest.id,
+    sixth.id,
+    fifth.id,
+    fourth.id,
+    third.id,
+    second.id,
+  ])
 })

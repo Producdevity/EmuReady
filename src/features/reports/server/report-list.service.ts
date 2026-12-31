@@ -1,3 +1,4 @@
+import { HOME_PAGE_LIMITS } from '@/data/constants'
 import {
   cursorPage,
   handheldReportOrderBy,
@@ -56,7 +57,6 @@ type HandheldPageInput = HandheldListFilters & PageInput
 type PcPageInput = PcListFilters & PageInput
 
 const FEATURED_MIN_SUCCESS_RATE = 0.7
-const HOME_FEATURED_COUNT = 3
 
 function viewerFilters({ showNsfw, ...viewer }: ListViewer) {
   return { viewer, showNsfw: showNsfw ?? undefined }
@@ -144,18 +144,18 @@ export class ReportListService {
       this.repository.handheldFeatured({
         where: filters.handheld(approved),
         orderBy: handheldReportOrderBy(),
-        take: HOME_FEATURED_COUNT,
+        take: HOME_PAGE_LIMITS.REPORTS,
       }),
       this.repository.pcFeatured({
         where: filters.pc(approved),
         orderBy: pcReportOrderBy(),
-        take: HOME_FEATURED_COUNT,
+        take: HOME_PAGE_LIMITS.REPORTS,
       }),
     ])
     return newest(
       handheld.map((report) => ({ ...report, reportType: 'handheld' as const })),
       pc.map((report) => ({ ...report, reportType: 'pc' as const })),
-      HOME_FEATURED_COUNT,
+      HOME_PAGE_LIMITS.REPORTS,
     )
   }
 

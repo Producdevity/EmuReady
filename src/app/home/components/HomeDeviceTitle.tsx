@@ -22,7 +22,7 @@ export function HomeDeviceTitle(props: Props) {
   const lastSpace = device.name.lastIndexOf(' ') + 1
 
   return (
-    <div>
+    <div className="flex flex-1 flex-col">
       <h1 className="text-hero text-balance wrap-anywhere">
         <DeviceMenu
           devices={props.ownDevices}
@@ -46,7 +46,7 @@ export function HomeDeviceTitle(props: Props) {
         />
       </h1>
       <p className="mt-1 min-h-7 text-lg text-soft">{device.chip}</p>
-      <div className="mt-4.5 flex flex-wrap gap-3">
+      <div className="my-auto flex flex-wrap gap-3 pt-4.5">
         <Button asChild>
           <Link href={`/games?deviceIds=${device.id}`}>View games</Link>
         </Button>
