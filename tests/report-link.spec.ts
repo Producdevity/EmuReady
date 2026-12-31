@@ -15,13 +15,13 @@ test.beforeAll(async () => {
   records = await getReportLinkRecords()
 })
 
-function getAddress(path: string, hardwareIds: Record<string, string>): string {
+function getParameters(hardwareIds: Record<string, string>): string {
   const ids = new URLSearchParams({
     gameId: records.game.id,
     ...hardwareIds,
     emulatorId: records.emulator.id,
   })
-  return `${path}?${ids}`
+  return ids.toString()
 }
 
 async function countCreatedReports(page: Page): Promise<() => number> {
@@ -66,11 +66,11 @@ test.describe('signed in', () => {
   test('Report link fills in a PC Report and sends nothing', async ({ page }) => {
     const { cpu, gpu } = records
     const getCreatedCount = await countCreatedReports(page)
-    const address = getAddress('/pc-listings/new', { cpuId: cpu.id, gpuId: gpu.id })
-    await page.goto(`${address}#config=${CONFIG}`)
+    const parameters = getParameters({ cpuId: cpu.id, gpuId: gpu.id })
+    await page.goto(`/reports/pc/new?${parameters}#config=${CONFIG}`)
 
     await expectFilledIn(page, { Processor: cpu.modelName, 'Graphics card': gpu.modelName })
-    await expectAddress(page, address)
+    await expectAddress(page, `/pc-listings/new?${parameters}`)
     expect(getCreatedCount()).toBe(0)
   })
 })
@@ -78,8 +78,9 @@ test.describe('signed in', () => {
 test('Report link keeps a Handheld Report through sign-in', async ({ page }) => {
   await setupClerkTestingToken({ page })
   const { device } = records
-  const address = getAddress('/listings/new', { deviceId: device.id })
-  await page.goto(`${address}#config=${CONFIG}`)
+  const parameters = getParameters({ deviceId: device.id })
+  const address = `/listings/new?${parameters}`
+  await page.goto(`/reports/handheld/new?${parameters}#config=${CONFIG}`)
   await expect(page.getByText('Sign in to add a report')).toBeVisible()
   await expectAddress(page, address)
 

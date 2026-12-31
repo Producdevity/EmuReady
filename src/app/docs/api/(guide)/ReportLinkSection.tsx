@@ -1,6 +1,5 @@
 import { MAX_LINK_CONFIG_LENGTH } from '@/app/listings/components/shared/create/report-link'
 import { Section } from '@/components/ui/Section'
-import { REPORT_KINDS } from '@/data/report-kinds'
 import { CodeBlock } from './CodeBlock'
 
 const EXAMPLE_CONFIG = '[Renderer]\nuse_disk_shader_cache=true\nresolution_setup=2\n'
@@ -9,7 +8,7 @@ const EXAMPLE_IDS = new URLSearchParams({
   deviceId: '8d4e2b17-c5a3-4f60-b912-0e7f3a9c6d25',
   emulatorId: 'b62f0d94-1e8a-47c3-a5d7-94c1e3f8027a',
 })
-const EXAMPLE_LINK = `https://www.emuready.com/listings/new?${EXAMPLE_IDS}#config=${Buffer.from(EXAMPLE_CONFIG).toString('base64url')}`
+const EXAMPLE_LINK = `https://www.emuready.com/reports/handheld/new?${EXAMPLE_IDS}#config=${Buffer.from(EXAMPLE_CONFIG).toString('base64url')}`
 const EXAMPLE_ENCODING = `Base64.encodeToString(
   config.toByteArray(),
   Base64.URL_SAFE or Base64.NO_WRAP or Base64.NO_PADDING,
@@ -37,9 +36,9 @@ export function ReportLinkSection() {
       </p>
       <CodeBlock className="mt-3">{EXAMPLE_LINK}</CodeBlock>
       <p className="mt-3">
-        Use <code>{`${REPORT_KINDS.handheld.path}/new`}</code> for a Handheld Report and{' '}
-        <code>{`${REPORT_KINDS.pc.path}/new`}</code> for a PC Report. Every parameter is optional.
-        The page names the parts it could not fill in.
+        Use <code>/reports/handheld/new</code> for a Handheld Report and{' '}
+        <code>/reports/pc/new</code> for a PC Report. Every parameter is optional. The page names
+        the parts it could not fill in.
       </p>
       <div className="mt-3 rounded-card bg-card-face shadow-raised">
         <table className="w-full text-left">
