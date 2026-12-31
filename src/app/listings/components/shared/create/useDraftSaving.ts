@@ -32,11 +32,6 @@ export function useDraftSaving(params: Params) {
     )
   }
 
-  function clear() {
-    store.clear()
-    setDraftOfLink(null)
-  }
-
   const save = useEffectEvent(() => {
     if (isFinished.current) return
     const values = form.getValues()
@@ -54,7 +49,7 @@ export function useDraftSaving(params: Params) {
       setStatus(isSaved ? 'saved' : null)
     } else if (savedContent.current) {
       savedContent.current = null
-      clear()
+      store.clear()
       setStatus(null)
     }
   })
@@ -78,7 +73,7 @@ export function useDraftSaving(params: Params) {
     status,
     discard: () => {
       isFinished.current = true
-      clear()
+      store.clear()
     },
     /** Forgets the draft, and what is still typed while the report is sent. */
     finish: () => {
@@ -89,7 +84,7 @@ export function useDraftSaving(params: Params) {
     release: () => {
       if (!savedContent.current) return
       savedContent.current = null
-      clear()
+      store.clear()
     },
   }
 }

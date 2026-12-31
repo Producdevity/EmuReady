@@ -90,7 +90,7 @@ export function continuesDraft(search: LinkSearch, reportType: ListingType): boo
   return getAddressConfig() === null && readLink(search)?.draftOf === reportType
 }
 
-export function setDraftOfLink(draftOf: ListingType | null): void {
+export function setDraftOfLink(draftOf: ListingType): void {
   const search = new URLSearchParams(window.location.search)
   const link = readLink(search)
   if (!link && !LINK_IDS.some((name) => getRequestedId(search, name))) return
