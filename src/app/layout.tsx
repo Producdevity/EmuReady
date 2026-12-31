@@ -5,6 +5,7 @@ import AnalyticsUserTracker from '@/components/AnalyticsUserTracker'
 import OpenInAppBar from '@/components/app/OpenInAppBar'
 import OpenInAppBarScript from '@/components/app/OpenInAppBarScript'
 import { BrowserDevicesToAccount } from '@/components/BrowserDevicesToAccount'
+import { ButtonStyleScript } from '@/components/ButtonStyleScript'
 import { ConnectionNotice } from '@/components/ConnectionNotice'
 import ConsentSync from '@/components/ConsentSync'
 import CookieConsent from '@/components/CookieConsent'
@@ -38,6 +39,7 @@ export default function RootLayout(props: PropsWithChildren) {
   return (
     <html lang="en" className={hostGrotesk.variable} suppressHydrationWarning>
       <body className="flex min-h-dvh flex-col wrap-break-word antialiased">
+        <ButtonStyleScript />
         <AccountCheck />
         {env.ENABLE_ANALYTICS && env.GA_ID && (
           <>

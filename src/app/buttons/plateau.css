@@ -1,5 +1,6 @@
-:root {
-  --button-face: none;
+:root,
+[data-button-style] {
+  --button-face: linear-gradient(var(--button-top), var(--button-top));
   --main-face: linear-gradient(var(--main-top), var(--main-top));
   --delete-face: linear-gradient(var(--delete-top), var(--delete-top));
 

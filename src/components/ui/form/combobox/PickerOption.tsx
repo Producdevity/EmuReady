@@ -1,4 +1,5 @@
 import { Check } from 'lucide-react'
+import { type ReactNode } from 'react'
 import { cn } from '@/lib/utils'
 import { PickerPicture } from './PickerPicture'
 import { type OptionPicture } from './types'
@@ -9,6 +10,7 @@ interface Props {
   description?: string
   detail?: string | null
   picture?: OptionPicture
+  sample?: ReactNode
   position: number
   /** -1 while more options can be loaded. */
   total: number
@@ -60,6 +62,7 @@ export function PickerOption(props: Props) {
         </span>
       )}
       {props.picture && <PickerPicture name={props.name} picture={props.picture} />}
+      {props.sample}
       <span className="min-w-0 flex-1 break-words">
         <span id={nameId} className="block">
           {props.name}

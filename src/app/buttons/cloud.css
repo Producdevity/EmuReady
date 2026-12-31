@@ -1,0 +1,7 @@
+[data-button-style='cloud'] {
+  --button-rim:
+    -1px -1px 1.5px var(--side-light), -5px -5px 9px var(--side-light-soft),
+    1px 1px 1.5px var(--side-shade), 5px 5px 9px var(--side-shade-soft),
+    7px 7px 11px var(--side-shade-far);
+  --button-around: 6px 7px 12px var(--side-shade-far);
+}

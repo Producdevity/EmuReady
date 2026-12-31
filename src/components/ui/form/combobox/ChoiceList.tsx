@@ -1,6 +1,6 @@
 'use client'
 
-import { type KeyboardEvent, useEffect, useId, useRef, useState } from 'react'
+import { type KeyboardEvent, type ReactNode, useEffect, useId, useRef, useState } from 'react'
 import { findTypedChoice } from './find-typed-choice'
 import { PickerOption } from './PickerOption'
 
@@ -10,7 +10,9 @@ const PAGE_STEP = 8
 export interface SelectChoice<TValue extends string = string> {
   value: TValue
   label: string
+  description?: string
   detail?: string | null
+  sample?: ReactNode
 }
 
 interface Props<TValue extends string> {
@@ -88,7 +90,9 @@ export function ChoiceList<TValue extends string>(props: Props<TValue>) {
           key={option.value}
           id={getRowId(index)}
           name={option.label}
+          description={option.description}
           detail={option.detail}
+          sample={option.sample}
           position={index + 1}
           total={options.length}
           isActive={index === activeIndex}

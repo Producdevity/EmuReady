@@ -2,6 +2,7 @@ const PREFIX = process.env.NEXT_PUBLIC_LOCAL_STORAGE_PREFIX ?? '@EmuReady_'
 
 const storageKeys = {
   theme: `${PREFIX}theme`,
+  buttonStyle: `${PREFIX}button_style`,
   hideDefaultCustomFields: `${PREFIX}hide_default_custom_fields`,
   reviewShortcuts: `${PREFIX}review_shortcuts`,
   newListing: {

@@ -4,7 +4,14 @@ import { SignOutButton, SignUpButton, useUser } from '@clerk/nextjs'
 import { Menu } from 'lucide-react'
 import { useState } from 'react'
 import { AddReportLinks } from '@/components/listings/AddReportLinks'
-import { Button, ColorSelect, Dialog, DialogTrigger, FullScreenDialog, List } from '@/components/ui'
+import {
+  AppearanceSelects,
+  Button,
+  Dialog,
+  DialogTrigger,
+  FullScreenDialog,
+  List,
+} from '@/components/ui'
 import { roleIncludesRole } from '@/utils/permission-system'
 import { Role } from '@orm'
 import { MenuLink } from './MenuLink'
@@ -51,11 +58,13 @@ export function HeaderMenu() {
               <Button size="lg">Sign up</Button>
             </SignUpButton>
           )}
-          <div className="mt-auto flex flex-wrap items-end justify-between gap-4 pt-4">
-            <ColorSelect />
+          <div className="mt-auto space-y-4 pt-4">
+            <AppearanceSelects />
             {user && (
               <SignOutButton>
-                <Button variant="secondary">Sign out</Button>
+                <Button variant="secondary" isFullWidth>
+                  Sign out
+                </Button>
               </SignOutButton>
             )}
           </div>

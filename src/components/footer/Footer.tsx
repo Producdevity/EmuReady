@@ -5,7 +5,7 @@ import { FooterAppLink } from '@/components/footer/components/FooterAppLink'
 import { FooterLink } from '@/components/footer/components/FooterLink'
 import { navigationItems } from '@/components/header/navigation'
 import { Logo } from '@/components/logo/Logo'
-import { ColorSelect } from '@/components/ui/ColorSelect'
+import { AppearanceSelects } from '@/components/ui/AppearanceSelects'
 import { env } from '@/lib/env'
 
 async function CopyrightYear() {
@@ -30,7 +30,7 @@ function Footer() {
               App releases on GitHub
             </FooterAppLink>
           </div>
-          <ColorSelect />
+          <AppearanceSelects />
         </section>
 
         <section>
