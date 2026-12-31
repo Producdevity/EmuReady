@@ -284,9 +284,7 @@ describe('Eden import', () => {
     const filter = field('window_adapting_filter', ['Bilinear'])
     const result = importEdenConfig('[Renderer]\nscaling_filter=4', [filter])
     expect(result.values).toEqual([])
-    expect(result.warnings).toEqual([
-      'window_adapting_filter: the form has no choice for "4" from this file.',
-    ])
+    expect(result.warnings).toEqual(['window_adapting_filter: the form has no choice for "4".'])
   })
 
   it('answers "Other" for an unknown value when the form offers it', () => {
@@ -301,7 +299,7 @@ describe('Eden import', () => {
     const result = importEdenConfig(ini, [docked])
     expect(result.values).toEqual([])
     expect(result.warnings).toEqual([
-      '1 setting not found in this file. Check the answers we could not fill in.',
+      '1 setting missing from the configuration. Check the other answers.',
     ])
   })
 })

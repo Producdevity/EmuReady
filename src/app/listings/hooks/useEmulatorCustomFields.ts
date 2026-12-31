@@ -1,7 +1,17 @@
 import { useMemo } from 'react'
 import { api } from '@/lib/api'
+import { type RouterOutput } from '@/types/trpc'
 import { type CustomFieldDefinitionWithOptions } from '@/utils/custom-field-validation'
 import { CustomFieldType } from '@orm'
+
+export function toSettingFields(
+  definitions: RouterOutput['customFieldDefinitions']['getByEmulator'],
+): CustomFieldDefinitionWithOptions[] {
+  return definitions.map((field) => ({
+    ...field,
+    parsedOptions: field.type === CustomFieldType.SELECT ? field.options : undefined,
+  }))
+}
 
 export function useEmulatorCustomFields(emulatorId: string) {
   const query = api.customFieldDefinitions.getByEmulator.useQuery(
@@ -10,14 +20,7 @@ export function useEmulatorCustomFields(emulatorId: string) {
   )
   const definitions = query.data
 
-  const fields = useMemo(
-    () =>
-      (definitions ?? []).map((field): CustomFieldDefinitionWithOptions => ({
-        ...field,
-        parsedOptions: field.type === CustomFieldType.SELECT ? field.options : undefined,
-      })),
-    [definitions],
-  )
+  const fields = useMemo(() => toSettingFields(definitions ?? []), [definitions])
 
   return {
     fields,

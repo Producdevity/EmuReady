@@ -330,6 +330,35 @@ export async function createPendingPcListingFixture(
   }
 }
 
+export async function getReportLinkRecords() {
+  const prisma = createPrismaClient()
+  const hardware = { select: { id: true, modelName: true }, orderBy: { id: 'asc' } } as const
+
+  try {
+    const emulator = await prisma.emulator.findFirstOrThrow({
+      where: { name: 'Eden' },
+      select: { id: true, name: true },
+    })
+    const game = await prisma.game.findFirstOrThrow({
+      where: {
+        title: { contains: HANDHELD_LISTING_GAME_SEARCH_TERM },
+        status: ApprovalStatus.APPROVED,
+        system: { emulators: { some: { id: emulator.id } } },
+      },
+      select: { id: true, title: true },
+    })
+    return {
+      emulator,
+      game,
+      device: await prisma.device.findFirstOrThrow(hardware),
+      cpu: await prisma.cpu.findFirstOrThrow(hardware),
+      gpu: await prisma.gpu.findFirstOrThrow(hardware),
+    }
+  } finally {
+    await prisma.$disconnect()
+  }
+}
+
 async function createApprovedHandheldListingFixture(authorEmail: string): Promise<ListingFixture> {
   const prisma = createPrismaClient()
 

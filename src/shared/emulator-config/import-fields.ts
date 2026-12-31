@@ -1,6 +1,9 @@
+import { truncate } from 'remeda'
 import { type CustomFieldDefinitionWithOptions } from '@/utils/custom-field-validation'
 import { formatCountLabel } from '@/utils/text'
 import { type ConfigValue } from './answers'
+
+const MAX_SHOWN_VALUE_LENGTH = 60
 
 export type ImportField = Pick<
   CustomFieldDefinitionWithOptions,
@@ -50,7 +53,7 @@ export function importFields(
     const answer = findOfferedAnswer(field, setting.answer)
     if (answer === undefined) {
       result.warnings.push(
-        `${field.label}: the form has no choice for "${setting.raw}" from this file.`,
+        `${field.label}: the form has no choice for "${truncate(setting.raw, MAX_SHOWN_VALUE_LENGTH)}".`,
       )
       continue
     }
@@ -59,7 +62,7 @@ export function importFields(
 
   if (absentCount > 0) {
     result.warnings.push(
-      `${formatCountLabel('setting', absentCount)} not found in this file. Check the answers we could not fill in.`,
+      `${formatCountLabel('setting', absentCount)} missing from the configuration. Check the other answers.`,
     )
   }
 
