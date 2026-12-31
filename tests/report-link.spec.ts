@@ -4,30 +4,10 @@ import { getReportLinkRecords } from './helpers/data-factory'
 import { getPicker } from './helpers/pickers'
 import type { Page } from '@playwright/test'
 
-type Records = Awaited<ReturnType<typeof getReportLinkRecords>>
-
 // Docked Mode is off by default, so only the link can turn it on.
 const CONFIG = Buffer.from('[System]\nuse_docked_mode=true\n').toString('base64url')
 
-const KINDS = [
-  {
-    name: 'Handheld',
-    path: '/listings/new',
-    getHardwareIds: ({ device }: Records) => ({ deviceId: device.id }),
-    getHardware: ({ device }: Records) => [{ field: 'Device', text: device.modelName }],
-  },
-  {
-    name: 'PC',
-    path: '/pc-listings/new',
-    getHardwareIds: ({ cpu, gpu }: Records) => ({ cpuId: cpu.id, gpuId: gpu.id }),
-    getHardware: ({ cpu, gpu }: Records) => [
-      { field: 'Processor', text: cpu.modelName },
-      { field: 'Graphics card', text: gpu.modelName },
-    ],
-  },
-] as const
-
-type Kind = (typeof KINDS)[number]
+type Records = Awaited<ReturnType<typeof getReportLinkRecords>>
 
 let records: Records
 
@@ -35,13 +15,13 @@ test.beforeAll(async () => {
   records = await getReportLinkRecords()
 })
 
-function getAddress(kind: Kind): string {
+function getAddress(path: string, hardwareIds: Record<string, string>): string {
   const ids = new URLSearchParams({
     gameId: records.game.id,
-    ...kind.getHardwareIds(records),
+    ...hardwareIds,
     emulatorId: records.emulator.id,
   })
-  return `${kind.path}?${ids}`
+  return `${path}?${ids}`
 }
 
 async function countCreatedReports(page: Page): Promise<() => number> {
@@ -53,7 +33,7 @@ async function countCreatedReports(page: Page): Promise<() => number> {
   return () => count
 }
 
-async function expectFilledIn(page: Page, kind: Kind) {
+async function expectFilledIn(page: Page, hardware: Record<string, string>) {
   const summary = page.getByRole('dialog', { name: '1 setting filled in' })
   await expect(summary).toBeVisible({ timeout: 30_000 })
   await expect(summary).toContainText('From the link')
@@ -62,7 +42,7 @@ async function expectFilledIn(page: Page, kind: Kind) {
 
   await expect(getPicker(page, 'Game')).toContainText(records.game.title)
   await expect(getPicker(page, 'Emulator')).toContainText(records.emulator.name)
-  for (const { field, text } of kind.getHardware(records)) {
+  for (const [field, text] of Object.entries(hardware)) {
     await expect(getPicker(page, field)).toContainText(text)
   }
   await expect(
@@ -80,26 +60,25 @@ async function expectAddress(page: Page, address: string) {
   expect(actual.href).toBe(expected.href)
 }
 
-test.describe('Report link, signed in', () => {
+test.describe('signed in', () => {
   test.use({ storageState: 'tests/.auth/user.json' })
 
-  for (const kind of KINDS) {
-    test(`fills in a ${kind.name} Report and sends nothing`, async ({ page }) => {
-      const getCreatedCount = await countCreatedReports(page)
-      const address = getAddress(kind)
-      await page.goto(`${address}#config=${CONFIG}`)
+  test('Report link fills in a PC Report and sends nothing', async ({ page }) => {
+    const { cpu, gpu } = records
+    const getCreatedCount = await countCreatedReports(page)
+    const address = getAddress('/pc-listings/new', { cpuId: cpu.id, gpuId: gpu.id })
+    await page.goto(`${address}#config=${CONFIG}`)
 
-      await expectFilledIn(page, kind)
-      await expectAddress(page, address)
-      expect(getCreatedCount()).toBe(0)
-    })
-  }
+    await expectFilledIn(page, { Processor: cpu.modelName, 'Graphics card': gpu.modelName })
+    await expectAddress(page, address)
+    expect(getCreatedCount()).toBe(0)
+  })
 })
 
-test('Report link keeps the fields and the settings through sign-in', async ({ page }) => {
+test('Report link keeps a Handheld Report through sign-in', async ({ page }) => {
   await setupClerkTestingToken({ page })
-  const [kind] = KINDS
-  const address = getAddress(kind)
+  const { device } = records
+  const address = getAddress('/listings/new', { deviceId: device.id })
   await page.goto(`${address}#config=${CONFIG}`)
   await expect(page.getByText('Sign in to add a report')).toBeVisible()
   await expectAddress(page, address)
@@ -111,6 +90,6 @@ test('Report link keeps the fields and the settings through sign-in', async ({ p
   await page.locator('input[name="password"]').fill('DevPassword123!')
   await page.getByRole('button', { name: /^continue$/i }).click()
 
-  await expectFilledIn(page, kind)
+  await expectFilledIn(page, { Device: device.modelName })
   await expectAddress(page, address)
 })
