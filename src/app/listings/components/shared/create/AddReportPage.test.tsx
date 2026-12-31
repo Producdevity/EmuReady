@@ -108,6 +108,7 @@ vi.mock('@/features/human-verification/client', () => ({
 }))
 let isViewerFailing = false
 let gameFailures = 0
+let settingsFailures = 0
 let presets: object[] = []
 let lastReport: object | null = null
 let lastPcReport: object | null = null
@@ -153,11 +154,14 @@ function getAnswers(): ApiAnswers {
     'devices.options': () => ({ devices: [device], hasMore: false }),
     'cpus.options': () => ({ cpus: [cpu], hasMore: false }),
     'gpus.options': () => ({ gpus: [], hasMore: false }),
-    'customFieldDefinitions.getByEmulator': (input) =>
-      (input as RouterInput['customFieldDefinitions']['getByEmulator']).emulatorId ===
-      otherEmulator?.emulator.id
-        ? otherEmulator.definitions
-        : definitions,
+    'customFieldDefinitions.getByEmulator': (input) => {
+      if (settingsFailures > 0) {
+        settingsFailures -= 1
+        throw new Error('No connection')
+      }
+      const { emulatorId: id } = input as RouterInput['customFieldDefinitions']['getByEmulator']
+      return id === otherEmulator?.emulator.id ? otherEmulator.definitions : definitions
+    },
     'performanceScales.get': () => performance,
     'pcListings.presets.get': () => presets,
     'userPreferences.get': () => ({ devicePreferences: myDevices }),
@@ -174,6 +178,7 @@ beforeEach(() => {
   myDevices = []
   isViewerFailing = false
   gameFailures = 0
+  settingsFailures = 0
   mocks.isAuthLoaded = true
   mocks.search = `gameId=${game.id}`
   lastReport = null
@@ -1141,11 +1146,43 @@ describe('report from a link', () => {
     await closeSummary('1 setting filled in')
   })
 
-  it('does not name a game that loads at the second attempt', async () => {
+  it('leaves a game that failed to load empty, also when it would load later', async () => {
     gameFailures = 1
     openLink(allParts)
+    expect(await screen.findByText('Not filled in from the link: game.')).toBeInTheDocument()
+    await waitForLaterChanges()
+    expect(screen.getByRole('combobox', { name: 'Game' })).toHaveTextContent('Choose a game')
+    await chooseOption('Game', 'Test', /Test game/)
+    expect(screen.getByRole('combobox', { name: 'Emulator' })).toHaveTextContent('Eden')
+  })
+
+  it('says that the settings are missing when the emulator settings failed to load', async () => {
+    settingsFailures = 1
+    openLink(allParts, encode(shaderCacheOff))
+    expect(
+      await screen.findByText(
+        'Not filled in from the link: settings. The settings of Eden failed to load. Reload the page to try again.',
+      ),
+    ).toBeInTheDocument()
+    await waitForLaterChanges()
+    expect(screen.queryByRole('dialog')).toBeNull()
+  })
+
+  it('opens the draft again after a reload when the reporter went on with it', async () => {
+    const first = openLink(allParts)
     await expectGame()
-    expect(screen.queryByText(/^Not filled in/)).toBeNull()
+    fireEvent.change(getNote(), { target: { value: 'Older note' } })
+    await waitForLaterChanges()
+    first.unmount()
+
+    const second = openLink(allParts, encode(shaderCacheOff))
+    await closeSummary('1 setting filled in')
+    fireEvent.click(screen.getByRole('button', { name: 'Open draft' }))
+    await waitForLaterChanges()
+    second.unmount()
+
+    openPage('handheld')
+    await waitFor(() => expect(getNote()).toHaveValue('Older note'))
   })
 
   it('starts again when another configuration is opened on the same page', async () => {

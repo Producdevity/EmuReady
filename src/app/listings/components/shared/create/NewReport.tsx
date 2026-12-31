@@ -8,7 +8,7 @@ import { type ListingType } from '@/schemas/common'
 import { AddReportForm } from './AddReportForm'
 import { AddReportSkeleton } from './AddReportSkeleton'
 import { type ReportDraft } from './report-draft.schemas'
-import { asksForOtherReport, continuesDraft, readLinkConfig } from './report-link'
+import { asksForOtherReport, continuesDraft, readLinkConfig, setDraftOfLink } from './report-link'
 import { ReportLinkNotice } from './ReportLinkNotice'
 import { type LastReports, useLastReports } from './useLastReports'
 import { useReportDraft } from './useReportDraft'
@@ -56,10 +56,6 @@ export function NewReport(props: Props) {
   }
   if (!start) return <AddReportSkeleton />
 
-  // Of all parts only the game is still filled in when it loads later.
-  const failed = start.link.failed.filter(
-    (part) => part !== 'gameId' || link.failed.includes('gameId'),
-  )
   const isOffered =
     offered?.reportType === reportType &&
     form.key === 0 &&
@@ -72,13 +68,24 @@ export function NewReport(props: Props) {
           <p className="mr-auto">
             {`You have a draft${offered.draft.game ? ` for ${offered.draft.game.title}` : ''}. A new report replaces it.`}
           </p>
-          <Button variant="secondary" size="sm" onClick={() => restart(offered.draft)}>
+          <Button
+            variant="secondary"
+            size="sm"
+            onClick={() => {
+              setDraftOfLink(reportType)
+              restart(offered.draft)
+            }}
+          >
             Open draft
           </Button>
         </div>
       )}
       {!form.draft && (
-        <ReportLinkNotice failed={failed} reason={start.link.reason} reportType={reportType} />
+        <ReportLinkNotice
+          failed={start.link.failed}
+          reason={start.link.reason}
+          reportType={reportType}
+        />
       )}
       <AddReportForm
         key={form.key}

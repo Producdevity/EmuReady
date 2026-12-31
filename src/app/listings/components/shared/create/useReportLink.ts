@@ -15,7 +15,7 @@ export interface ReportLink {
   device: DeviceChoice | null
   cpu: SelectOption | null
   gpu: SelectOption | null
-  /** Still encoded, and only present when the emulator of the link can read it. */
+  /** Still encoded, and only present when the form can fill it in. */
   config: string | null
   failed: LinkPart[]
   reason: string | null
@@ -42,6 +42,12 @@ export function useReportLink(
   const isUnsupported = Boolean(game && named && !supportsSystem(named, game.system.id))
   const emulator = isUnsupported ? null : named
   const canReadConfig = emulator !== null && findEmulatorConfigType(emulator.name) !== null
+  const needsSettings = config !== null && canReadConfig
+  const settingsQuery = api.customFieldDefinitions.getByEmulator.useQuery(
+    { emulatorId: emulator?.id ?? '' },
+    { enabled: needsSettings },
+  )
+  const canFillInConfig = needsSettings && settingsQuery.data !== undefined
 
   function hasFailed(name: LinkId): boolean {
     if (getRequestedId(search, name) === null) return false
@@ -53,11 +59,14 @@ export function useReportLink(
     if (config === null) return null
     if (getRequestedId(search, 'emulatorId') === null) return 'The link names no emulator.'
     if (emulator && !canReadConfig) return `Settings of ${emulator.name} cannot be imported.`
+    if (emulator && !canFillInConfig) {
+      return `The settings of ${emulator.name} failed to load. Reload the page to try again.`
+    }
     return null
   }
 
   const failed: LinkPart[] = LINK_IDS.filter(hasFailed)
-  if (config !== null && !canReadConfig) failed.push('config')
+  if (config !== null && !canFillInConfig) failed.push('config')
 
   return {
     link: {
@@ -65,10 +74,10 @@ export function useReportLink(
       device: queries.deviceId.data ?? null,
       cpu: queries.cpuId.data ? toCpuOption(queries.cpuId.data) : null,
       gpu: queries.gpuId.data ? toGpuOption(queries.gpuId.data) : null,
-      config: canReadConfig ? config : null,
+      config: canFillInConfig ? config : null,
       failed,
       reason: getReason(),
     },
-    isLoading: Object.values(queries).some((query) => query.isLoading),
+    isLoading: [...Object.values(queries), settingsQuery].some((query) => query.isLoading),
   }
 }

@@ -80,7 +80,8 @@ export function useReportCreate(params: Params) {
     return draft !== null || !link.failed.includes(part)
   }
 
-  const gameIdFromUrl = draft ? null : getValidId(searchParams, 'gameId')
+  const takesGameFromUrl = !draft && canFillIn('gameId')
+  const gameIdFromUrl = takesGameFromUrl ? getValidId(searchParams, 'gameId') : null
   const target = useReportTarget({
     gameIdFromUrl,
     initial: draft ?? { game: null, emulator: link.emulator },
