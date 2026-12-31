@@ -415,6 +415,6 @@ it('closes the window when a device could not be saved', async () => {
 it('closes the window at the second press while a save does not end', async () => {
   const { pointer, dialog } = await closeWindowWhileSaving(new Promise(() => undefined))
 
-  await pointer.click(within(dialog).getByRole('button', { name: /Loading/ }))
+  await pointer.click(within(dialog).getByRole('button', { name: 'Close' }))
   await waitFor(() => expect(dialog).not.toBeInTheDocument())
 })
