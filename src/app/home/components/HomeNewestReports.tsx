@@ -48,11 +48,13 @@ export function HomeNewestReports() {
       : reportType === 'handheld'
         ? handheldQuery.data?.listings.map((report) => ({
             ...report,
+            upvoteCount: report.upVotes,
             voteCount: report.totalVotes,
             reportType: 'handheld' as const,
           }))
         : pcQuery.data?.pcListings.map((report) => ({
             ...report,
+            upvoteCount: report.upVotes,
             voteCount: report.totalVotes,
             reportType: 'pc' as const,
           }))

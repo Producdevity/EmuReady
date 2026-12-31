@@ -108,17 +108,18 @@ it('features only the six newest Compatibility Reports across both kinds', async
   const deviceId = (await fixtures.createDevice()).id
   const cpuId = (await fixtures.createCpu()).id
   const time = Date.now()
+  const votes = { upvoteCount: 5, downvoteCount: 3, voteCount: 8 }
   const handheld = (index: number) =>
     fixtures.createListing(
       catalog,
       { gameId, deviceId },
-      { authorId, createdAt: new Date(time + index * 1000) },
+      { authorId, ...votes, createdAt: new Date(time + index * 1000) },
     )
   const pc = (index: number) =>
     fixtures.createPcListing(
       catalog,
       { gameId, cpuId },
-      { authorId, createdAt: new Date(time + index * 1000) },
+      { authorId, ...votes, createdAt: new Date(time + index * 1000) },
     )
   await handheld(1)
   const second = await pc(2)
@@ -128,6 +129,7 @@ it('features only the six newest Compatibility Reports across both kinds', async
   const sixth = await pc(6)
   const latest = await handheld(7)
   const featured = await reportsRouter.createCaller(signedOut).featured()
+  expect(featured).toMatchObject(Array(6).fill({ upvoteCount: 5, voteCount: 8 }))
   expect(featured.map(({ id }) => id)).toEqual([
     latest.id,
     sixth.id,

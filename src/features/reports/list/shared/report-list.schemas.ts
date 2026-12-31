@@ -107,6 +107,7 @@ const FeaturedReportSchema = z.object({
   performance: ReportPerformanceSchema,
   author: ReportAuthorSchema.pick({ id: true, name: true }).nullable(),
   successRate: ReportVoteStatsFields.successRate,
+  upvoteCount: ReportVoteStatsFields.upVotes,
   voteCount: ReportVoteStatsFields.totalVotes,
   _count: ReportCountsSchema,
 })

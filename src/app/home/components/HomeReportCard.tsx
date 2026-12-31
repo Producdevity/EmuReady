@@ -20,8 +20,7 @@ interface Props {
 
 export function HomeReportCard(props: Props) {
   const { report } = props
-  const { author, game, voteCount } = report
-  const helpfulCount = Math.round(report.successRate * voteCount)
+  const { author, game, upvoteCount, voteCount } = report
 
   return (
     <article
@@ -66,8 +65,8 @@ export function HomeReportCard(props: Props) {
               {voteCount > 0 && (
                 <span className="flex items-center gap-1">
                   <ThumbsUp aria-hidden className="size-3.5" />
-                  <span aria-hidden>{`${helpfulCount}/${voteCount}`}</span>
-                  <span className="sr-only">{`${helpfulCount} of ${voteCount} found it helpful`}</span>
+                  <span aria-hidden>{`${upvoteCount}/${voteCount}`}</span>
+                  <span className="sr-only">{`${upvoteCount} of ${voteCount} found it helpful`}</span>
                 </span>
               )}
               <CommentCount count={report._count.comments} />
