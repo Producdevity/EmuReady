@@ -26,7 +26,6 @@ interface Props {
 export function MyDevicesPicker(props: Props) {
   const { myDevices } = props
   const [pinnedIds] = useState(myDevices.devices.map((device) => device.id))
-  const [changing, setChanging] = useState<ReadonlyMap<string, boolean>>(new Map())
   const [search, setSearch] = useState('')
   const [brand, setBrand] = useState<string | null>(null)
   const optionsQuery = api.reportBrowse.options.useQuery({
@@ -38,19 +37,13 @@ export function MyDevicesPicker(props: Props) {
   const isSearching = search.trim() !== ''
 
   function isOwn(id: string) {
-    return changing.get(id) ?? myDevices.devices.some((device) => device.id === id)
+    return myDevices.devices.some((device) => device.id === id)
   }
 
-  async function toggle({ id, name }: FilterOption) {
-    const isAdded = !isOwn(id)
-    setChanging((current) => new Map(current).set(id, isAdded))
-    await Promise.allSettled([
-      isAdded ? myDevices.add({ id, name }) : myDevices.remove({ id, name }),
-    ])
-    setChanging((current) => {
-      const isChangedAgain = current.get(id) !== isAdded
-      return isChangedAgain ? current : new Map([...current].filter(([other]) => other !== id))
-    })
+  function toggle({ id, name }: FilterOption) {
+    const { devices, save } = myDevices
+    const next = isOwn(id) ? devices.filter((own) => own.id !== id) : [...devices, { id, name }]
+    save(next).catch(() => undefined)
   }
 
   function renderSection(title: string, sectionOptions: FilterOption[]) {
@@ -66,7 +59,8 @@ export function MyDevicesPicker(props: Props) {
               detail={option.detail}
               reportCount={countReports(option.ratings)}
               isSelected={isOwn(option.id)}
-              onToggle={() => void toggle(option)}
+              isBusy={myDevices.isSaving}
+              onToggle={() => toggle(option)}
             />
           ))}
         </ul>

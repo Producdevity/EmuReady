@@ -1,5 +1,4 @@
 import { useUser } from '@clerk/nextjs'
-import { useMutation } from '@tanstack/react-query'
 import * as z from 'zod'
 import storageKeys from '@/data/storageKeys'
 import { useIsVisitor } from '@/hooks/useIsVisitor'
@@ -41,23 +40,18 @@ export function useMyDevices() {
     null,
     ChosenIdSchema,
   )
-  // One change after the other, each on the list the account has at that moment.
-  const accountMutation = useMutation({
+  const saveMutation = api.userPreferences.bulkUpdateDevices.useMutation({
     scope: { id: 'hardware-preferences' },
-    mutationFn: async (change: DeviceChange) => {
-      const { devicePreferences } = await utils.client.userPreferences.get.query()
-      const before = devicePreferences.map((preference) => preference.deviceId)
-      const others = before.filter((id) => id !== change.device.id)
-      const deviceIds = change.isAdded ? [...others, change.device.id] : others
-      const saved = await utils.client.userPreferences.bulkUpdateDevices.mutate({ deviceIds })
-      utils.userPreferences.get.setData(
-        undefined,
-        (current) => current && { ...current, devicePreferences: saved },
+    onSuccess: (devicePreferences) => {
+      utils.userPreferences.get.setData(undefined, (current) =>
+        current ? { ...current, devicePreferences } : current,
       )
-      return { isFirst: before.length === 0 && saved.length > 0 }
+      trackEvent('preference_update', { preference_type: 'device' })
     },
-    onSuccess: () => trackEvent('preference_update', { preference_type: 'device' }),
-    onError: (error) => toast.error(getErrorMessage(error)),
+    onError: (error) => {
+      toast.error(getErrorMessage(error))
+      return utils.userPreferences.get.invalidate()
+    },
   })
 
   const startMutation = api.userPreferences.update.useMutation({
@@ -94,28 +88,6 @@ export function useMyDevices() {
   const isPending =
     !(isLoaded || isVisitor) || !isHydrated || (isSignedIn === true && preferencesQuery.isPending)
 
-  function changeInBrowser({ device, isAdded }: DeviceChange) {
-    setStored((current) => {
-      const others = current.filter((own) => own.id !== device.id)
-      return isAdded ? [...others, device] : others
-    })
-    return { isFirst: isAdded && devices.length === 0 }
-  }
-
-  async function changeDevices(change: DeviceChange, nextChosenId: string | null) {
-    if (isPending || preferencesQuery.isLoadingError) throw new Error('The devices are not loaded')
-    chooseDevice(nextChosenId)
-    try {
-      const { isFirst } = isSignedIn
-        ? await accountMutation.mutateAsync(change)
-        : changeInBrowser(change)
-      if (isFirst) setIsStart(true)
-    } catch (error) {
-      chooseDevice((current) => (current === nextChosenId ? chosenId : current))
-      throw error
-    }
-  }
-
   return {
     isSignedIn: isSignedIn === true,
     isPending,
@@ -133,25 +105,27 @@ export function useMyDevices() {
       isSignedIn && preferences?.defaultToUserSocs
         ? preferences.socPreferences.map((preference) => preference.socId)
         : NO_IDS,
-    isSaving: accountMutation.isPending,
-    add: (device: MyDevice, options?: { isChosen: boolean }) =>
-      changeDevices(
-        { device, isAdded: true },
-        options?.isChosen ? device.id : (chosenDevice?.id ?? chosenId ?? device.id),
-      ),
-    remove: (device: MyDevice) => {
-      const others = devices.filter((own) => own.id !== device.id)
-      return changeDevices(
-        { device, isAdded: false },
-        findChosen(others, chosenDevice?.id ?? chosenId)?.id ?? null,
-      )
+    isSaving: saveMutation.isPending,
+    save: async (next: MyDevice[], nextChosenId = chosenDevice?.id ?? chosenId) => {
+      if (preferencesQuery.isLoadingError) {
+        toast.error('Your devices could not be loaded')
+        return void preferencesQuery.refetch()
+      }
+      // A list that is replaced as a whole must be made from the current one.
+      const isSaving =
+        saveMutation.isPending || utils.userPreferences.bulkUpdateDevices.isMutating()
+      if (isPending || isSaving) return
+      if (isSignedIn) {
+        await saveMutation.mutateAsync({ deviceIds: next.map((device) => device.id) })
+      } else {
+        setStored(next)
+      }
+      const nextChosen = findChosen(sortByName(next), nextChosenId)
+      // A device chosen while the list was being saved stays chosen.
+      chooseDevice((current) => (current === chosenId ? (nextChosen?.id ?? null) : current))
+      if (devices.length === 0 && next.length > 0) setIsStart(true)
     },
   }
-}
-
-interface DeviceChange {
-  device: MyDevice
-  isAdded: boolean
 }
 
 type Preferences = RouterOutput['userPreferences']['get']

@@ -8,14 +8,14 @@ interface Props {
 
 export function OwnDeviceButton(props: Props) {
   const { device } = props
-  const { devices, isPending, isSaving, add, remove } = useMyDevices()
+  const { devices, isPending, isSaving, save } = useMyDevices()
   const isOwn = devices.some((own) => own.id === device.id)
 
   if (isPending) return <Skeleton className="h-11.5 w-50 rounded-button" />
 
   function toggle() {
-    const change = isOwn ? remove(device) : add(device, { isChosen: true })
-    change.catch(() => undefined)
+    const next = isOwn ? devices.filter((own) => own.id !== device.id) : [...devices, device]
+    save(next, isOwn ? undefined : device.id).catch(() => undefined)
   }
 
   return (
