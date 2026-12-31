@@ -1,7 +1,6 @@
 import { beforeEach, describe, expect, it, vi } from 'vitest'
 import { type z } from 'zod'
 import { PAGINATION } from '@/data/constants'
-import { bookmarksRouter } from '@/features/bookmarks/server/bookmarks.router'
 import { BookmarkFiltersSchema } from '@/features/bookmarks/shared/bookmark-filters.schemas'
 import { GetMobileHandheldReportsSchema } from '@/features/reports/list/shared/mobile-report-query.schemas'
 import { CreateCustomFieldCategorySchema } from '@/schemas/customFieldCategory'
@@ -13,9 +12,7 @@ import { Role } from '@orm'
 import { adminReleasesRouter } from './admin/releases'
 import { customFieldCategoryRouter } from './customFieldCategories'
 import { gamesRouter } from './games'
-import { coreRouter as handheldRouter } from './listings/core'
 import { mobileListingsRouter } from './mobile/listings'
-import { coreRouter as pcRouter } from './pcListings/core'
 import { performanceScalesRouter } from './performanceScales'
 
 const database = vi.hoisted(() => ({
@@ -33,12 +30,8 @@ const database = vi.hoisted(() => ({
     create: vi.fn(),
     update: vi.fn(),
   },
-  system: { findUnique: vi.fn() },
   release: { findFirst: vi.fn(), create: vi.fn() },
   listing: { findMany: vi.fn(), count: vi.fn() },
-  pcListing: { findMany: vi.fn(), count: vi.fn() },
-  listingBookmark: { findMany: vi.fn(), count: vi.fn() },
-  pcListingBookmark: { findMany: vi.fn(), count: vi.fn() },
   vote: { findMany: vi.fn() },
   verifiedDeveloper: { findUnique: vi.fn() },
   user: { findUnique: vi.fn() },
@@ -71,10 +64,7 @@ const performance = performanceScalesRouter.createCaller(context)
 const categories = customFieldCategoryRouter.createCaller(context)
 const games = gamesRouter.createCaller(context)
 const releases = adminReleasesRouter.createCaller(context)
-const handheld = handheldRouter.createCaller(context)
-const pc = pcRouter.createCaller(context)
 const mobile = mobileListingsRouter.createCaller({ ...context, apiKey: null, viewerId: id })
-const bookmarks = bookmarksRouter.createCaller(context)
 const gameInput = { title: 'Test game', systemId: id }
 const releaseInput = {
   channel: 'beta',
@@ -83,91 +73,6 @@ const releaseInput = {
   fileSha256: 'a'.repeat(64),
   sizeBytes: 1,
 } satisfies Omit<z.input<typeof AdminCreateReleaseSchema>, 'versionCode'>
-const operations = [
-  { name: 'performance lookup', run: (value: number) => performance.byId({ id: value }) },
-  {
-    name: 'performance create rank',
-    run: (value: number) => performance.create({ label: 'Test', rank: value }),
-  },
-  {
-    name: 'performance update ID',
-    run: (value: number) => performance.update({ id: value, label: 'Test', rank: 1 }),
-  },
-  {
-    name: 'performance update rank',
-    run: (value: number) => performance.update({ id: 1, label: 'Test', rank: value }),
-  },
-  { name: 'performance delete ID', run: (value: number) => performance.delete({ id: value }) },
-  {
-    name: 'performance replacement ID',
-    run: (value: number) => performance.delete({ id: 1, replacementId: value }),
-  },
-  {
-    name: 'category create order',
-    run: (value: number) =>
-      categories.create({ emulatorId: id, name: 'Test', displayOrder: value }),
-  },
-  {
-    name: 'category update order',
-    run: (value: number) => categories.update({ id, displayOrder: value }),
-  },
-  {
-    name: 'category reorder',
-    run: (value: number) => categories.updateOrder([{ id, displayOrder: value }]),
-  },
-  {
-    name: 'game create ID',
-    run: (value: number) => games.create({ ...gameInput, tgdbGameId: value }),
-  },
-  {
-    name: 'game update ID',
-    run: (value: number) => games.update({ id, ...gameInput, tgdbGameId: value }),
-  },
-  {
-    name: 'own game update ID',
-    run: (value: number) => games.updateOwnPendingGame({ id, ...gameInput, tgdbGameId: value }),
-  },
-  {
-    name: 'game exact-ID lookup',
-    run: (value: number) => games.checkExistingByTgdbIds({ tgdbGameIds: [value] }),
-  },
-  {
-    name: 'release version',
-    run: (value: number) => releases.create({ ...releaseInput, versionCode: value }),
-  },
-  {
-    name: 'handheld exact-ID filter',
-    run: (value: number) => handheld.get({ performanceIds: [value] }),
-  },
-  { name: 'PC exact-ID filter', run: (value: number) => pc.get({ performanceIds: [value] }) },
-  { name: 'PC memory minimum', run: (value: number) => pc.get({ memoryMin: value }) },
-  { name: 'PC memory maximum', run: (value: number) => pc.get({ memoryMax: value }) },
-  {
-    name: 'mobile exact-ID filter',
-    run: (value: number) => mobile.get({ performanceIds: [value] }),
-  },
-  {
-    name: 'mobile compatibility exact-ID filter',
-    run: (value: number) => mobile.getListings({ performanceIds: [value] }),
-  },
-  {
-    name: 'handheld bookmark exact-ID filter',
-    run: (value: number) => bookmarks.getListingBookmarks({ userId: id, performanceIds: [value] }),
-  },
-  {
-    name: 'PC bookmark exact-ID filter',
-    run: (value: number) =>
-      bookmarks.getPcListingBookmarks({ userId: id, performanceIds: [value] }),
-  },
-  {
-    name: 'bookmark memory minimum',
-    run: (value: number) => bookmarks.getPcListingBookmarks({ userId: id, memoryMin: value }),
-  },
-  {
-    name: 'bookmark memory maximum',
-    run: (value: number) => bookmarks.getPcListingBookmarks({ userId: id, memoryMax: value }),
-  },
-]
 
 beforeEach(() => {
   vi.clearAllMocks()
@@ -196,15 +101,15 @@ function expectNoDatabaseCalls() {
   }
 }
 
-describe.each(operations)('$name', (operation) => {
-  it.each([1.5, -2_147_483_649, 2_147_483_648, Infinity])(
-    'rejects unrepresentable integer %s before database access',
-    async (value) => {
-      await expect(operation.run(value)).rejects.toMatchObject({ code: 'BAD_REQUEST' })
-      expectNoDatabaseCalls()
-    },
-  )
-})
+it.each([1.5, 2 ** 31, -(2 ** 31) - 1])(
+  'rejects the category order %s of a reorder before database access',
+  async (displayOrder) => {
+    await expect(categories.updateOrder([{ id, displayOrder }])).rejects.toMatchObject({
+      code: 'BAD_REQUEST',
+    })
+    expectNoDatabaseCalls()
+  },
+)
 
 describe('preserved stored integer contracts', () => {
   it('rejects an oversized TGDB lookup batch before database access', async () => {

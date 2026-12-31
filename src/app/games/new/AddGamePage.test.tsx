@@ -177,6 +177,18 @@ describe('search', () => {
     expect(igdb).not.toHaveBeenCalled()
   })
 
+  it('searches from two characters on', async () => {
+    window.history.replaceState(null, '', '/')
+    renderPage('igdb')
+    const title = await screen.findByRole('searchbox', { name: 'Game title' })
+
+    fireEvent.change(title, { target: { value: 'M ' } })
+    expect(screen.getByRole('button', { name: 'Search' })).toBeDisabled()
+
+    fireEvent.change(title, { target: { value: 'Ma' } })
+    expect(screen.getByRole('button', { name: 'Search' })).toBeEnabled()
+  })
+
   it('repeats the same search and returns to the one before with Back', async () => {
     renderPage('igdb')
     await screen.findByText('Kart result')

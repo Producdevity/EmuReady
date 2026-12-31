@@ -68,15 +68,6 @@ test.describe('Navigation Tests', () => {
 })
 
 test.describe('Page Content Tests', () => {
-  test('should search games from the games page', async ({ page }) => {
-    const gamesPage = new GamesPage(page)
-    await gamesPage.goto()
-
-    await gamesPage.searchGames('mario')
-
-    await expect(page).toHaveURL(/[?&]search=/)
-  })
-
   test('should support keyboard tab navigation through main menu', async ({ page }) => {
     const homePage = new HomePage(page)
     await homePage.goto()

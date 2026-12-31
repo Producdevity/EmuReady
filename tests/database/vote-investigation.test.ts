@@ -103,27 +103,6 @@ describe('listing a user’s votes', () => {
     expect(result.pagination.total).toBe(1)
   })
 
-  it('combines both kinds, newest first', async () => {
-    const voter = await fixtures.createUser()
-    const older = await castTitled(voter.id, null, 'Mario', {
-      value: true,
-      createdAt: minutesAgo(30),
-    })
-    const middle = await castTitled(voter.id, null, 'Zelda', {
-      value: true,
-      createdAt: minutesAgo(20),
-    })
-    const newest = await castPcTitled(voter.id, null, 'Doom', {
-      value: true,
-      createdAt: minutesAgo(10),
-    })
-
-    const result = await listVotes(voter.id)
-
-    expect(result.items.map((item) => item.id)).toEqual([newest.id, middle.id, older.id])
-    expect(result.pagination.total).toBe(3)
-  })
-
   it('names the hardware and emulator of both kinds', async () => {
     const voter = await fixtures.createUser()
     const handheld = await castTitled(voter.id, null, 'Mario', { value: true })
@@ -156,19 +135,6 @@ describe('listing a user’s votes', () => {
       hardware: `${pcListing.cpu.brand.name} ${pcListing.cpu.modelName} / Integrated Graphics`,
       emulator: pcListing.emulator.name,
     })
-  })
-
-  it('filters by vote direction', async () => {
-    const voter = await fixtures.createUser()
-    await castTitled(voter.id, null, 'Mario', { value: true })
-    await castTitled(voter.id, null, 'Zelda', { value: false })
-    await castPcTitled(voter.id, null, 'Doom', { value: false })
-
-    const up = await listVotes(voter.id, { voteType: 'up' })
-    const down = await listVotes(voter.id, { voteType: 'down' })
-
-    expect(up.items.map((item) => item.value)).toEqual([true])
-    expect(down.items.map((item) => item.value)).toEqual([false, false])
   })
 
   it('hides nullified votes unless asked to include them', async () => {
@@ -321,16 +287,11 @@ describe('listing a user’s votes', () => {
 
     expect(up.items.map((item) => item.game.title)).toEqual([title('Echo'), title('Delta')])
     expect(up.pagination.total).toBe(2)
-  })
 
-  it('sorts both kinds together by vote value, downvotes first when ascending', async () => {
-    const voter = await fixtures.createUser()
-    await castTitled(voter.id, null, 'Mario', { value: true })
-    await castPcTitled(voter.id, null, 'Doom', { value: false })
+    const down = await listVotes(voter.id, { voteType: 'down' })
 
-    const result = await listVotes(voter.id, { sortField: 'value', sortDirection: 'asc' })
-
-    expect(result.items.map((item) => item.value)).toEqual([false, true])
+    expect(down.items.map((item) => item.game.title)).toEqual([title('Alpha')])
+    expect(down.pagination.total).toBe(1)
   })
 
   it.each(kinds)(

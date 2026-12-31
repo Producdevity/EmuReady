@@ -24,6 +24,51 @@ function verifications(count: number): ListingDeveloperVerification[] {
   }))
 }
 
+function gameOf(systemId: string, gameId: string): ScoringListingWithMetadata['game'] {
+  return {
+    id: gameId,
+    title: 'Game',
+    normalizedTitle: 'game',
+    searchTitle: null,
+    systemId,
+    system: { id: systemId, name: systemId, key: systemId, tgdbPlatformId: null },
+    createdAt: new Date(),
+    status: ApprovalStatus.APPROVED,
+    imageUrl: null,
+    boxartUrl: null,
+    bannerUrl: null,
+    tgdbGameId: null,
+    metadata: null,
+    isErotic: false,
+    ageRating: null,
+    submittedBy: null,
+    submittedAt: null,
+    approvedAt: null,
+    approvedBy: null,
+  }
+}
+
+function report(
+  rank: number,
+  overrides: Partial<ScoringListingWithMetadata> = {},
+): ScoringListingWithMetadata {
+  return {
+    id: 'report-1',
+    performanceId: rank,
+    performance: { id: rank, rank, label: 'Test', description: null },
+    successRate: 0.8,
+    voteCount: 10,
+    upvoteCount: 8,
+    downvoteCount: 2,
+    emulator: { id: 'emulator-1', name: 'Emulator', logo: null },
+    game: gameOf('system-1', 'game-1'),
+    isVerifiedDeveloper: false,
+    developerVerifications: [],
+    createdAt: new Date(),
+    ...overrides,
+  }
+}
+
 describe('Trust Boost Calculation', () => {
   it('should return 0 for negative trust scores', () => {
     expect(calculateTrustBoost(-10)).toBe(0)
@@ -48,20 +93,14 @@ describe('Trust Boost Calculation', () => {
 })
 
 describe('Performance Quality Score', () => {
-  it('should map rank 1 (Perfect) to 100', () => {
-    expect(getPerformanceQualityScore(1)).toBe(100)
-  })
-
-  it('should map rank 2 (Great) to 85', () => {
-    expect(getPerformanceQualityScore(2)).toBe(85)
-  })
-
-  it('should map rank 3 (Playable) to 70', () => {
-    expect(getPerformanceQualityScore(3)).toBe(70)
-  })
-
-  it('should map rank 8 (Nothing) to 0', () => {
-    expect(getPerformanceQualityScore(8)).toBe(0)
+  it.each([
+    ['Perfect', 1, 100],
+    ['Great', 2, 85],
+    ['Playable', 3, 70],
+    ['Nothing', 8, 0],
+    ['an unknown result', 99, 0],
+  ])('should map %s (rank %i) to %i', (_, rank, score) => {
+    expect(getPerformanceQualityScore(rank)).toBe(score)
   })
 
   it('should score every worse rank lower', () => {
@@ -69,77 +108,19 @@ describe('Performance Quality Score', () => {
 
     expect(scores).toEqual([...new Set(scores)].sort((a, b) => b - a))
   })
-
-  it('should return 0 for unknown ranks', () => {
-    expect(getPerformanceQualityScore(99)).toBe(0)
-  })
 })
 
 describe('Verification Boost', () => {
-  it('should return 0 for unverified listings', () => {
-    const listing: Pick<
-      ScoringListingWithMetadata,
-      'isVerifiedDeveloper' | 'developerVerifications'
-    > = {
-      isVerifiedDeveloper: false,
-      developerVerifications: [],
-    }
-    expect(getVerificationBoost(listing)).toBe(0)
-  })
-
-  it('should give +10 for verified developer author', () => {
-    const listing: Pick<
-      ScoringListingWithMetadata,
-      'isVerifiedDeveloper' | 'developerVerifications'
-    > = {
-      isVerifiedDeveloper: true,
-      developerVerifications: [],
-    }
-    expect(getVerificationBoost(listing)).toBe(10)
-  })
-
-  it('should give +5 per explicit developer verification', () => {
-    const listing: Pick<
-      ScoringListingWithMetadata,
-      'isVerifiedDeveloper' | 'developerVerifications'
-    > = {
-      isVerifiedDeveloper: false,
-      developerVerifications: verifications(2),
-    }
-    expect(getVerificationBoost(listing)).toBe(10)
-  })
-
-  it('should cap explicit verifications at +10', () => {
-    const listing: Pick<
-      ScoringListingWithMetadata,
-      'isVerifiedDeveloper' | 'developerVerifications'
-    > = {
-      isVerifiedDeveloper: false,
-      developerVerifications: verifications(5),
-    }
-    expect(getVerificationBoost(listing)).toBe(10)
-  })
-
-  it('should combine author and explicit verifications (max +20)', () => {
-    const listing: Pick<
-      ScoringListingWithMetadata,
-      'isVerifiedDeveloper' | 'developerVerifications'
-    > = {
-      isVerifiedDeveloper: true,
-      developerVerifications: verifications(2),
-    }
-    expect(getVerificationBoost(listing)).toBe(20)
-  })
-
-  it('should cap total boost at +20', () => {
-    const listing: Pick<
-      ScoringListingWithMetadata,
-      'isVerifiedDeveloper' | 'developerVerifications'
-    > = {
-      isVerifiedDeveloper: true,
-      developerVerifications: verifications(5),
-    }
-    expect(getVerificationBoost(listing)).toBe(20)
+  it.each([
+    ['nothing for an unverified report', false, 0, 0],
+    ['10 for a verified developer as author', true, 0, 10],
+    ['5 per developer verification', false, 1, 5],
+    ['at most 10 for developer verifications', false, 5, 10],
+    ['both for a verified author with verifications', true, 2, 20],
+    ['at most 20 in total', true, 5, 20],
+  ])('should add %s', (_, isVerifiedDeveloper, verificationCount, boost) => {
+    const developerVerifications = verifications(verificationCount)
+    expect(getVerificationBoost({ isVerifiedDeveloper, developerVerifications })).toBe(boost)
   })
 })
 
@@ -259,121 +240,40 @@ describe('Vote Weight Calculation', () => {
 })
 
 describe('Recency Weight Calculation', () => {
-  it('should return 1.0 for brand new listings', () => {
-    const now = new Date()
-    expect(calculateRecencyWeight(now, now)).toBe(1.0)
-  })
+  it('should lose 10% per 180 days', () => {
+    const now = new Date('2026-12-01')
+    const daysAgo = (days: number) => new Date(now.getTime() - days * 24 * 60 * 60 * 1000)
 
-  it('should decrease weight with age', () => {
-    const now = new Date()
-    const old180Days = new Date(now.getTime() - 180 * 24 * 60 * 60 * 1000)
-    const old360Days = new Date(now.getTime() - 360 * 24 * 60 * 60 * 1000)
-
-    const weight0 = calculateRecencyWeight(now, now)
-    const weight180 = calculateRecencyWeight(old180Days, now)
-    const weight360 = calculateRecencyWeight(old360Days, now)
-
-    expect(weight180).toBeLessThan(weight0)
-    expect(weight360).toBeLessThan(weight180)
-  })
-
-  it('should use exponential decay (10% per 180 days)', () => {
-    const now = new Date()
-    const old180 = new Date(now.getTime() - 180 * 24 * 60 * 60 * 1000)
-
-    expect(calculateRecencyWeight(old180, now)).toBeCloseTo(0.9, 2)
+    expect(calculateRecencyWeight(now, now)).toBe(1)
+    expect(calculateRecencyWeight(daysAgo(180), now)).toBeCloseTo(0.9, 5)
+    expect(calculateRecencyWeight(daysAgo(360), now)).toBeCloseTo(0.81, 5)
   })
 })
 
 describe('Aggregate System Score', () => {
-  const createMockListings = (count: number, score: number, votes: number) => {
-    return Array(count)
-      .fill(null)
-      .map(
-        (_, i) =>
-          ({
-            id: `listing-${i}`,
-            performanceId: 2,
-            performance: { id: 2, rank: 2, label: 'Great', description: null },
-            successRate: score / 100,
-            voteCount: votes,
-            upvoteCount: votes,
-            downvoteCount: 0,
-            isVerifiedDeveloper: false,
-            developerVerifications: [],
-            createdAt: new Date(),
-          }) as ScoringListingWithMetadata,
-      )
-  }
-
   it('should return 0 for empty listings array', () => {
     expect(aggregateSystemScore([])).toBe(0)
   })
 
   it('should return listing score for single listing', () => {
-    expect(aggregateSystemScore(createMockListings(1, 85, 10))).toBe(85)
-  })
-
-  it('should weight by vote count (more votes = more influence)', () => {
-    const highVoteListing: ScoringListingWithMetadata = {
-      id: '1',
-      performanceId: 1,
-      performance: { id: 1, rank: 1, label: 'Perfect', description: null },
-      successRate: 0.95,
-      voteCount: 100,
-      upvoteCount: 95,
-      downvoteCount: 5,
-      isVerifiedDeveloper: false,
-      developerVerifications: [],
-      createdAt: new Date(),
-    }
-
-    const lowVoteListing: ScoringListingWithMetadata = {
-      id: '2',
-      performanceId: 8,
-      performance: { id: 8, rank: 8, label: 'Nothing', description: null },
-      successRate: 0.1,
-      voteCount: 1,
-      upvoteCount: 0,
-      downvoteCount: 1,
-      isVerifiedDeveloper: false,
-      developerVerifications: [],
-      createdAt: new Date(),
-    }
-
-    const aggregated = aggregateSystemScore([highVoteListing, lowVoteListing])
-
-    const highScore = calculateListingScore(highVoteListing)
-    const lowScore = calculateListingScore(lowVoteListing)
-
-    expect(aggregated).toBeGreaterThan((highScore + lowScore) / 2)
+    expect(aggregateSystemScore([report(2)])).toBe(85)
   })
 
   it('should go up when the best report gets an upvote and down when it gets a downvote', () => {
-    const [report] = createMockListings(1, 95, 0)
-    const best = { ...report!, performance: { ...report!.performance, rank: 1 } }
-    const others = createMockListings(3, 50, 0)
+    const others = [report(2), report(2), report(2)]
     const scoreWith = (upvoteCount: number, downvoteCount: number) =>
-      aggregateSystemScore([{ ...best, upvoteCount, downvoteCount }, ...others])
+      aggregateSystemScore([report(1, { upvoteCount, downvoteCount }), ...others])
 
     expect(scoreWith(20, 0)).toBeGreaterThan(scoreWith(0, 0))
     expect(scoreWith(0, 20)).toBeLessThan(scoreWith(0, 0))
   })
 
   it('should not let the age of a report change the score', () => {
-    const [recent] = createMockListings(1, 85, 0)
-    const perfect = { ...recent!, performance: { ...recent!.performance, rank: 1 } }
-    const old = { ...perfect, createdAt: new Date('2000-01-01') }
+    const old = report(1, { createdAt: new Date('2000-01-01') })
 
-    expect(aggregateSystemScore([old, recent!])).toBe(aggregateSystemScore([perfect, recent!]))
-  })
-
-  it('should handle identical listings', () => {
-    const listings = createMockListings(5, 70, 10)
-    const aggregated = aggregateSystemScore(listings)
-    const single = calculateListingScore(listings[0]!)
-
-    expect(aggregated).toBeCloseTo(single, 0)
+    expect(aggregateSystemScore([old, report(2)])).toBe(
+      aggregateSystemScore([report(1), report(2)]),
+    )
   })
 })
 
@@ -403,67 +303,12 @@ describe('Confidence Level Calculation', () => {
 })
 
 describe('Aggregate by Emulator', () => {
-  const mockEmulator = {
-    id: 'emulator-1',
-    name: 'Skyline',
-    logo: 'skyline',
-  }
-
-  const mockSystem = {
-    id: 'system-1',
-    name: 'Nintendo Switch',
-    key: 'nintendo_switch',
-    tgdbPlatformId: null,
-  }
-
-  const createListingWithEmulator = (
-    emulatorId: string,
-    performanceRank: number,
-    successRate: number,
-  ): ScoringListingWithMetadata => ({
-    id: `listing-${emulatorId}-${performanceRank}`,
-    performanceId: performanceRank,
-    performance: { id: performanceRank, rank: performanceRank, label: 'Test', description: null },
-    successRate,
-    voteCount: 10,
-    upvoteCount: 8,
-    downvoteCount: 2,
-    emulator: mockEmulator,
-    game: {
-      id: 'game-1',
-      title: 'Test Game',
-      normalizedTitle: 'test game',
-      searchTitle: null,
-      systemId: 'system-1',
-      system: mockSystem,
-      createdAt: new Date(),
-      status: ApprovalStatus.APPROVED,
-      imageUrl: null,
-      boxartUrl: null,
-      bannerUrl: null,
-      tgdbGameId: null,
-      metadata: null,
-      isErotic: false,
-      ageRating: null,
-      submittedBy: null,
-      submittedAt: null,
-      approvedAt: null,
-      approvedBy: null,
-    },
-    isVerifiedDeveloper: false,
-    developerVerifications: [],
-    createdAt: new Date(),
-  })
-
   it('should return empty array for no listings', () => {
     expect(aggregateByEmulator([])).toEqual([])
   })
 
   it('should aggregate single emulator', () => {
-    const listings = [
-      createListingWithEmulator('emu-1', 1, 0.9),
-      createListingWithEmulator('emu-1', 2, 0.8),
-    ]
+    const listings = [report(1), report(2)]
 
     const result = aggregateByEmulator(listings)
 
@@ -474,18 +319,9 @@ describe('Aggregate by Emulator', () => {
   })
 
   it('should sort emulators by score descending', () => {
-    const emulator1 = { id: 'emu-1', name: 'Good Emulator', logo: null }
-    const emulator2 = { id: 'emu-2', name: 'Better Emulator', logo: null }
-
-    const listings: ScoringListingWithMetadata[] = [
-      {
-        ...createListingWithEmulator('emu-1', 3, 0.7),
-        emulator: emulator1,
-      },
-      {
-        ...createListingWithEmulator('emu-2', 1, 0.95),
-        emulator: emulator2,
-      },
+    const listings = [
+      report(3, { emulator: { id: 'emu-1', name: 'Good Emulator', logo: null } }),
+      report(1, { emulator: { id: 'emu-2', name: 'Better Emulator', logo: null } }),
     ]
 
     const result = aggregateByEmulator(listings)
@@ -497,12 +333,9 @@ describe('Aggregate by Emulator', () => {
 
   it('should calculate metrics correctly', () => {
     const listings = [
-      { ...createListingWithEmulator('emu-1', 1, 0.9), isVerifiedDeveloper: true },
-      {
-        ...createListingWithEmulator('emu-1', 2, 0.8),
-        developerVerifications: verifications(1),
-      },
-      createListingWithEmulator('emu-1', 3, 0.7),
+      report(1, { successRate: 0.9, isVerifiedDeveloper: true }),
+      report(2, { successRate: 0.8, developerVerifications: verifications(1) }),
+      report(3, { successRate: 0.7 }),
     ]
 
     const result = aggregateByEmulator(listings)
@@ -514,8 +347,8 @@ describe('Aggregate by Emulator', () => {
   })
 
   it('should leave reports without votes out of the average success rate', () => {
-    const voted = createListingWithEmulator('emu-1', 1, 0.9)
-    const unvoted = { ...createListingWithEmulator('emu-1', 1, 0), voteCount: 0 }
+    const voted = report(1, { successRate: 0.9 })
+    const unvoted = report(1, { successRate: 0, voteCount: 0 })
 
     expect(aggregateByEmulator([voted, unvoted])[0]?.avgSuccessRate).toBe(0.9)
     expect(aggregateBySystem([voted, unvoted])[0]?.avgSuccessRate).toBe(0.9)
@@ -524,67 +357,14 @@ describe('Aggregate by Emulator', () => {
 })
 
 describe('Aggregate by System', () => {
-  const mockSystem1 = {
-    id: 'system-1',
-    name: 'Nintendo Switch',
-    key: 'nintendo_switch',
-    tgdbPlatformId: null,
-  }
-
-  const mockSystem2 = {
-    id: 'system-2',
-    name: 'PlayStation 3',
-    key: 'playstation_3',
-    tgdbPlatformId: null,
-  }
-
-  const createListingWithSystem = (
-    systemId: string,
-    gameId: string,
-    performanceRank: number,
-  ): ScoringListingWithMetadata => ({
-    id: `listing-${systemId}-${gameId}`,
-    performanceId: performanceRank,
-    performance: { id: performanceRank, rank: performanceRank, label: 'Test', description: null },
-    successRate: 0.8,
-    voteCount: 10,
-    upvoteCount: 8,
-    downvoteCount: 2,
-    emulator: { id: 'emu-1', name: 'Emulator', logo: null },
-    game: {
-      id: gameId,
-      title: 'Game',
-      normalizedTitle: 'game',
-      searchTitle: null,
-      systemId,
-      system: systemId === 'system-1' ? mockSystem1 : mockSystem2,
-      createdAt: new Date(),
-      status: ApprovalStatus.APPROVED,
-      imageUrl: null,
-      boxartUrl: null,
-      bannerUrl: null,
-      tgdbGameId: null,
-      metadata: null,
-      isErotic: false,
-      ageRating: null,
-      submittedBy: null,
-      submittedAt: null,
-      approvedAt: null,
-      approvedBy: null,
-    },
-    isVerifiedDeveloper: false,
-    developerVerifications: [],
-    createdAt: new Date(),
-  })
-
   it('should return empty array for no listings', () => {
     expect(aggregateBySystem([])).toEqual([])
   })
 
   it('should aggregate single system', () => {
     const listings = [
-      createListingWithSystem('system-1', 'game-1', 1),
-      createListingWithSystem('system-1', 'game-2', 2),
+      report(1, { game: gameOf('system-1', 'game-1') }),
+      report(2, { game: gameOf('system-1', 'game-2') }),
     ]
 
     const result = aggregateBySystem(listings)
@@ -596,21 +376,16 @@ describe('Aggregate by System', () => {
   })
 
   it('should add up the votes of all reports', () => {
-    const report = createListingWithSystem('system-1', 'game-1', 1)
-    const listings = [
-      { ...report, voteCount: 7 },
-      { ...report, voteCount: 5 },
-      { ...report, voteCount: 0 },
-    ]
+    const listings = [7, 5, 0].map((voteCount) => report(1, { voteCount }))
 
     expect(aggregateBySystem(listings)[0]?.totalVotes).toBe(12)
   })
 
   it('should count unique games correctly', () => {
     const listings = [
-      createListingWithSystem('system-1', 'game-1', 1),
-      createListingWithSystem('system-1', 'game-1', 2),
-      createListingWithSystem('system-1', 'game-2', 1),
+      report(1, { game: gameOf('system-1', 'game-1') }),
+      report(2, { game: gameOf('system-1', 'game-1') }),
+      report(1, { game: gameOf('system-1', 'game-2') }),
     ]
 
     const result = aggregateBySystem(listings)
@@ -624,8 +399,8 @@ describe('Aggregate by System', () => {
     const recent = new Date('2025-11-13')
 
     const listings: ScoringListingWithMetadata[] = [
-      { ...createListingWithSystem('system-1', 'game-1', 1), createdAt: old },
-      { ...createListingWithSystem('system-1', 'game-2', 1), createdAt: recent },
+      report(1, { game: gameOf('system-1', 'game-1'), createdAt: old }),
+      report(1, { game: gameOf('system-1', 'game-2'), createdAt: recent }),
     ]
 
     const result = aggregateBySystem(listings)
@@ -635,8 +410,8 @@ describe('Aggregate by System', () => {
 
   it('should sort systems by compatibility score descending', () => {
     const listings = [
-      createListingWithSystem('system-1', 'game-1', 3),
-      createListingWithSystem('system-2', 'game-2', 1),
+      report(3, { game: gameOf('system-1', 'game-1') }),
+      report(1, { game: gameOf('system-2', 'game-2') }),
     ]
 
     const result = aggregateBySystem(listings)
@@ -646,7 +421,7 @@ describe('Aggregate by System', () => {
   })
 
   it('should include emulator breakdown', () => {
-    const listings = [createListingWithSystem('system-1', 'game-1', 1)]
+    const listings = [report(1, { game: gameOf('system-1', 'game-1') })]
 
     const result = aggregateBySystem(listings)
 

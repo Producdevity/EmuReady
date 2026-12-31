@@ -206,9 +206,9 @@ describe('reviewing one submitted game', () => {
     const admin = await createModerator()
     const { game } = await createSubmission({ status: ApprovalStatus.APPROVED })
 
-    await callerFor(admin)
-      .approveGame({ id: game.id, status: ApprovalStatus.APPROVED })
-      .catch(() => undefined)
+    await expect(
+      callerFor(admin).approveGame({ id: game.id, status: ApprovalStatus.APPROVED }),
+    ).rejects.toMatchObject({ code: 'BAD_REQUEST', message: 'Game has already been processed' })
 
     expect(gameStatsCache.get(GAME_STATS_CACHE_KEY)).toBeDefined()
   })

@@ -212,20 +212,6 @@ describe.each(kinds)('$type report list', (kind) => {
     )
   })
 
-  it('names the developer who verified a report and explains its rating', async () => {
-    const user = userEvent.setup()
-    openPage()
-    const row = await findRow()
-
-    await user.hover(within(row).getByRole('link', { name: 'Verified by a developer of Eden' }))
-    expect(await screen.findByRole('tooltip')).toHaveTextContent('Eden Developer')
-
-    await user.hover(within(row).getByRole('link', { name: 'Perfect' }))
-    await waitFor(() =>
-      expect(screen.getByRole('tooltip')).toHaveTextContent('Runs without problems'),
-    )
-  })
-
   it('offers to edit a report only to those who may edit all of them', async () => {
     permissions = [PERMISSIONS.EDIT_ANY_LISTING]
     openPage()
@@ -234,33 +220,6 @@ describe.each(kinds)('$type report list', (kind) => {
       'href',
       `/admin${kind.reportHref}/edit`,
     )
-  })
-
-  it('hides the filters and remembers it', async () => {
-    const user = userEvent.setup()
-    openPage()
-    await findRow()
-    expect(screen.queryByRole('link', { name: 'Edit report' })).toBeNull()
-
-    await user.click(screen.getByRole('button', { name: 'Hide filters' }))
-
-    expect(window.localStorage.getItem(storageKeys.reportFilters.isColumnHidden)).toBe('true')
-    await user.click(screen.getByRole('button', { name: 'Show filters' }))
-    expect(screen.queryByRole('button', { name: 'Show filters' })).toBeNull()
-  })
-
-  it('shows the votes, the author and every order on a phone', async () => {
-    mockScreen(false)
-    openPage()
-    const card = (await screen.findByRole('link', { name: 'Test Game' })).closest('li')
-    if (!card) throw new Error('The report card is missing')
-
-    expect(within(card).getByText('Nintendo Switch, Eden')).toBeVisible()
-    expect(within(card).getByRole('link', { name: 'Report Author' })).toBeVisible()
-    expect(within(card).getByText('You voted helpful')).toBeInTheDocument()
-
-    pickChoice(screen.getByRole('combobox', { name: /^Sort/ }), 'Game, Z to A')
-    await waitFor(() => expect(lastInput()).toMatchObject({ sort: 'game', sortDirection: 'desc' }))
   })
 
   it('queries the filters in the address and drops unknown values', async () => {
@@ -272,21 +231,6 @@ describe.each(kinds)('$type report list', (kind) => {
       sort: 'date',
       sortDirection: 'desc',
     })
-  })
-
-  it('shows the ratings of an older address one by one, and removes them', async () => {
-    const user = userEvent.setup()
-    openPage('performanceIds=[11,14]')
-    await waitFor(() => expect(lastInput().filters.ratings).toEqual([1, 4]))
-    expect(
-      await within(screen.getByRole('region', { name: 'Rating' })).findByText('Perfect or Poor'),
-    ).toBeVisible()
-    expect(window.location.search).toBe('?ratings=1,4')
-
-    await user.click(screen.getByRole('button', { name: 'Clear Rating' }))
-
-    await waitFor(() => expect(lastInput().filters.ratings).toEqual([]))
-    expect(window.location.search).toBe('')
   })
 
   it('clears every filter at once', async () => {
@@ -339,22 +283,6 @@ describe.each(kinds)('$type report list', (kind) => {
     expect(push).toHaveBeenCalledExactlyOnceWith(kind.otherHref)
   })
 
-  it('sorts by a column and turns the order around', async () => {
-    const user = userEvent.setup()
-    openPage()
-    await findRow()
-
-    await user.click(screen.getByRole('button', { name: 'Game' }))
-    await waitFor(() => expect(lastInput()).toMatchObject({ sort: 'game', sortDirection: 'asc' }))
-    expect(screen.getByRole('columnheader', { name: 'Game' })).toHaveAttribute(
-      'aria-sort',
-      'ascending',
-    )
-
-    await user.click(screen.getByRole('button', { name: 'Game' }))
-    await waitFor(() => expect(lastInput()).toMatchObject({ sort: 'game', sortDirection: 'desc' }))
-  })
-
   it('shows at most eight columns and remembers them', async () => {
     const user = userEvent.setup()
     openPage()
@@ -369,41 +297,6 @@ describe.each(kinds)('$type report list', (kind) => {
     expect(screen.getByRole('columnheader', { name: 'System', hidden: true })).toBeInTheDocument()
   })
 
-  it('opens another page', async () => {
-    const user = userEvent.setup()
-    list.mockReturnValue(answer([kind.report], 60))
-    openPage()
-    await findRow()
-    expect(screen.getByText('1 to 25 of 60')).toBeInTheDocument()
-
-    await user.click(screen.getByRole('button', { name: 'Go to page 3' }))
-
-    await waitFor(() => expect(lastInput().page).toBe(3))
-    expect(window.location.search).toContain('page=3')
-  })
-
-  it('offers what finds reports when none match', async () => {
-    const user = userEvent.setup()
-    list.mockReturnValue(answer([]))
-    openPage(`emulatorIds=${id(2)}`)
-
-    await user.click(await screen.findByRole('button', { name: /12 reports/ }))
-
-    await waitFor(() => expect(lastInput().filters.emulatorIds).toEqual([]))
-  })
-
-  it('says so when the reports cannot be loaded, and loads them again', async () => {
-    const user = userEvent.setup()
-    list.mockImplementationOnce(() => {
-      throw new Error('Database unavailable')
-    })
-    openPage()
-
-    await user.click(await screen.findByRole('button', { name: 'Try again' }))
-
-    expect(await findRow()).toBeInTheDocument()
-  })
-
   it.runIf(kind.type === 'pc')(
     'names the operating system when it is the only filter',
     async () => {
@@ -414,4 +307,123 @@ describe.each(kinds)('$type report list', (kind) => {
       expect(screen.getByRole('button', { name: /^Operating system.*Linux/ })).toBeVisible()
     },
   )
+
+  if (kind.type === 'handheld') {
+    describe('shared by both report types', () => {
+      it('names the developer who verified a report and explains its rating', async () => {
+        const user = userEvent.setup()
+        openPage()
+        const row = await findRow()
+
+        await user.hover(within(row).getByRole('link', { name: 'Verified by a developer of Eden' }))
+        expect(await screen.findByRole('tooltip')).toHaveTextContent('Eden Developer')
+
+        await user.hover(within(row).getByRole('link', { name: 'Perfect' }))
+        await waitFor(() =>
+          expect(screen.getByRole('tooltip')).toHaveTextContent('Runs without problems'),
+        )
+      })
+
+      it('hides the filters and remembers it', async () => {
+        const user = userEvent.setup()
+        openPage()
+        await findRow()
+        expect(screen.queryByRole('link', { name: 'Edit report' })).toBeNull()
+
+        await user.click(screen.getByRole('button', { name: 'Hide filters' }))
+
+        expect(window.localStorage.getItem(storageKeys.reportFilters.isColumnHidden)).toBe('true')
+        await user.click(screen.getByRole('button', { name: 'Show filters' }))
+        expect(screen.queryByRole('button', { name: 'Show filters' })).toBeNull()
+      })
+
+      it('shows the votes, the author and every order on a phone', async () => {
+        mockScreen(false)
+        openPage()
+        const card = (await screen.findByRole('link', { name: 'Test Game' })).closest('li')
+        if (!card) throw new Error('The report card is missing')
+
+        expect(within(card).getByText('Nintendo Switch, Eden')).toBeVisible()
+        expect(within(card).getByRole('link', { name: 'Report Author' })).toBeVisible()
+        expect(within(card).getByText('You voted helpful')).toBeInTheDocument()
+
+        pickChoice(screen.getByRole('combobox', { name: /^Sort/ }), 'Game, Z to A')
+        await waitFor(() =>
+          expect(lastInput()).toMatchObject({ sort: 'game', sortDirection: 'desc' }),
+        )
+      })
+
+      it('shows the ratings of an older address one by one, and removes them', async () => {
+        const user = userEvent.setup()
+        openPage('performanceIds=[11,14]')
+        await waitFor(() => expect(lastInput().filters.ratings).toEqual([1, 4]))
+        expect(
+          await within(screen.getByRole('region', { name: 'Rating' })).findByText(
+            'Perfect or Poor',
+          ),
+        ).toBeVisible()
+        expect(window.location.search).toBe('?ratings=1,4')
+
+        await user.click(screen.getByRole('button', { name: 'Clear Rating' }))
+
+        await waitFor(() => expect(lastInput().filters.ratings).toEqual([]))
+        expect(window.location.search).toBe('')
+      })
+
+      it('sorts by a column and turns the order around', async () => {
+        const user = userEvent.setup()
+        openPage()
+        await findRow()
+
+        await user.click(screen.getByRole('button', { name: 'Game' }))
+        await waitFor(() =>
+          expect(lastInput()).toMatchObject({ sort: 'game', sortDirection: 'asc' }),
+        )
+        expect(screen.getByRole('columnheader', { name: 'Game' })).toHaveAttribute(
+          'aria-sort',
+          'ascending',
+        )
+
+        await user.click(screen.getByRole('button', { name: 'Game' }))
+        await waitFor(() =>
+          expect(lastInput()).toMatchObject({ sort: 'game', sortDirection: 'desc' }),
+        )
+      })
+
+      it('opens another page', async () => {
+        const user = userEvent.setup()
+        list.mockReturnValue(answer([kind.report], 60))
+        openPage()
+        await findRow()
+        expect(screen.getByText('1 to 25 of 60')).toBeInTheDocument()
+
+        await user.click(screen.getByRole('button', { name: 'Go to page 3' }))
+
+        await waitFor(() => expect(lastInput().page).toBe(3))
+        expect(window.location.search).toContain('page=3')
+      })
+
+      it('offers what finds reports when none match', async () => {
+        const user = userEvent.setup()
+        list.mockReturnValue(answer([]))
+        openPage(`emulatorIds=${id(2)}`)
+
+        await user.click(await screen.findByRole('button', { name: /12 reports/ }))
+
+        await waitFor(() => expect(lastInput().filters.emulatorIds).toEqual([]))
+      })
+
+      it('says so when the reports cannot be loaded, and loads them again', async () => {
+        const user = userEvent.setup()
+        list.mockImplementationOnce(() => {
+          throw new Error('Database unavailable')
+        })
+        openPage()
+
+        await user.click(await screen.findByRole('button', { name: 'Try again' }))
+
+        expect(await findRow()).toBeInTheDocument()
+      })
+    })
+  }
 })

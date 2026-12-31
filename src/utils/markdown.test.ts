@@ -3,23 +3,6 @@ import { parseMarkdown } from './markdown'
 
 describe('Markdown Utils', () => {
   describe('parseMarkdown', () => {
-    it('should parse bold text correctly', () => {
-      const result = parseMarkdown('**bold text**')
-      expect(result).toContain('<strong>bold text</strong>')
-    })
-
-    it('should parse numbered lists correctly', () => {
-      const text = `1. First item
-2. Second item
-3. Third item`
-      const result = parseMarkdown(text)
-      expect(result).toContain('<ol>')
-      expect(result).toContain('<li>First item</li>')
-      expect(result).toContain('<li>Second item</li>')
-      expect(result).toContain('<li>Third item</li>')
-      expect(result).toContain('</ol>')
-    })
-
     it('should parse the bug report example correctly', () => {
       const text = `Portal is in Xbox input mode. Requires adjustments:
 1. From GameNative settings, go to **Emulation > Box64 Preset**

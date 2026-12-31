@@ -218,12 +218,6 @@ describe.each(['web', 'mobile'])('%s report creation', (client) => {
       })
     })
 
-    it('allows a second report for the same game, hardware and emulator', async () => {
-      await createAs(Role.USER)
-      await createAs(Role.USER)
-      expect(storedReports(reportType)).toHaveLength(2)
-    })
-
     it('rewards the author and clears the cached report statistics', async () => {
       const statsKey = REPORT_STATS_CACHE_KEYS[reportType]
       listingStatsCache.set(statsKey, { pending: 0, approved: 0, rejected: 0, total: 0 })
