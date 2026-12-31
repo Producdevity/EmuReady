@@ -13,7 +13,7 @@ candidate AS MATERIALIZED (
   SELECT g.id, g.title, g."systemId", coalesce(nullif(regexp_replace(
     normalize(
       replace(replace(replace(
-        translate(g."normalizedTitle", 'øłđ™®©''’‘`´', 'old'),
+        translate(g."normalizedTitle", 'øłđς™®©''’‘`´', 'oldσ'),
         'æ', 'ae'), 'œ', 'oe'), 'ß', 'ss'),
       NFKD),
     '\m(the|a|an|and|version)\M|\m0+(?=[0-9])|[\u0001-/:-`{-¿×÷\u0300-\u036f\u2000-\u2bff\u3000-\u3004\u3008-\u3030\u3099-\u309c\u30a0\u30fb]+',

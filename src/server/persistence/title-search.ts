@@ -24,18 +24,23 @@ export function typedWords(search: string | null | undefined): TypedWord[] {
   }))
 }
 
-export interface TitleSpelling {
+export interface TitlePatterns {
   wholeTitle: string
   start: string
 }
 
-export function titleSpellings(words: readonly TypedWord[]): TitleSpelling[] {
-  const typed = words.map(({ text }) => text)
-  const converted = words.map(({ text, otherNumeral }) => otherNumeral?.trim() ?? text)
-  return [
-    { wholeTitle: ` ${typed.join('')} `, start: ` ${typed.join(' ')}` },
-    { wholeTitle: ` ${converted.join('')} `, start: ` ${converted.join(' ')} ` },
-  ]
+export function titlePatterns(words: readonly TypedWord[]): TitlePatterns {
+  const spelled = words.map(({ text, otherNumeral }) =>
+    otherNumeral ? `(?:${text}|${otherNumeral.trim()})` : text,
+  )
+  const last = words.at(-1)
+  const unfinished = last?.otherNumeral
+    ? `(?:${last.text}|${last.otherNumeral.trim()} )`
+    : last?.text
+  return {
+    wholeTitle: ` ${spelled.join('')} $`,
+    start: ` ${[...spelled.slice(0, -1), unfinished].join(' ')}`,
+  }
 }
 
 export function gameTitleWhere(search: string | null | undefined): Prisma.GameWhereInput {

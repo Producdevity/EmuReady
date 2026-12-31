@@ -44,7 +44,7 @@ export function toArabic(word: string): string {
 }
 
 export function toRoman(word: string): string {
-  return isNumber(word) ? (ROMAN_NUMERALS[Number(word)] ?? word) : word
+  return isNumber(word) ? ROMAN_NUMERALS[Number(word)] || word : word
 }
 
 export function xToTen(word: string): string {
