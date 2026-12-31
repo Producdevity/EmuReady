@@ -10,7 +10,7 @@ export const SearchGamesSchema = z
   .object({
     query: z.string().min(1, 'Search query is required'),
     page: z.number().int().min(1).default(1),
-    pageSize: z.number().min(1).max(20).default(10),
+    pageSize: z.number().int().min(1).max(20).default(10),
   })
   .superRefine((input, context) =>
     refinePaginationOffset({ page: input.page, limit: input.pageSize }, context),
