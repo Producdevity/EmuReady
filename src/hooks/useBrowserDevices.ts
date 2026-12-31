@@ -21,19 +21,9 @@ export function useBrowserDevices() {
     AccountIdSchema,
   )
 
-  function change(edit: (devices: MyDevice[]) => MyDevice[]) {
-    let isEmpty = false
-    setDevices((current) => {
-      const next = edit(current)
-      isEmpty = next.length === 0
-      return next
-    })
-    if (isEmpty) setAccountId(null)
-  }
-
-  function clear() {
-    setDevices([])
-    setAccountId(null)
+  function save(next: MyDevice[]) {
+    setDevices(next)
+    if (next.length === 0) setAccountId(null)
   }
 
   /** From now on no other account gets these devices, even if adding them fails. */
@@ -49,8 +39,7 @@ export function useBrowserDevices() {
   return {
     devices,
     isHydrated,
-    change,
-    clear,
+    save,
     reserveFor,
     waitingFor: (userId: string | undefined) =>
       userId && (accountId === null || accountId === userId) ? devices : NO_DEVICES,

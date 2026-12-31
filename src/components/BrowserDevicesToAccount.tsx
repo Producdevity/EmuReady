@@ -12,7 +12,7 @@ import { BooleanPreferenceSchema } from '@/schemas/preferences'
 export function BrowserDevicesToAccount() {
   const userId = useUser().user?.id
   const utils = api.useUtils()
-  const { waitingFor, reserveFor, clear } = useBrowserDevices()
+  const { waitingFor, reserveFor, save } = useBrowserDevices()
   const [startsWithDevices] = useLocalStorage(
     storageKeys.reportFilters.usesMyDevice,
     true,
@@ -27,7 +27,7 @@ export function BrowserDevicesToAccount() {
     scope: { id: 'hardware-preferences' },
     onSuccess: (added) => {
       utils.userPreferences.get.setData(undefined, (current) => current && { ...current, ...added })
-      clear()
+      save([])
     },
   })
 

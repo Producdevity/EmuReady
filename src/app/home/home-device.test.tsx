@@ -347,6 +347,7 @@ it('offers to load the devices again in the device window', async () => {
   expect(within(dialog).getByRole('checkbox', { name: /Odin 2/ })).toBeChecked()
 
   await pointer.click(thor)
+  await waitFor(() => expect(thor).toBeChecked())
   await pointer.click(thor)
   await waitFor(() => expect(saveDevices).toHaveBeenCalledTimes(2))
   expect(saveDevices).toHaveBeenNthCalledWith(1, { deviceIds: [odin.id, deck.id] })
@@ -355,20 +356,18 @@ it('offers to load the devices again in the device window', async () => {
   expect(within(dialog).getByRole('checkbox', { name: /Odin 2/ })).toBeChecked()
 })
 
-it('keeps both devices when two are pressed quickly', async () => {
+it('adds the first of two devices that are pressed quickly', async () => {
   user.isSignedIn = true
   ownDevices = []
   renderHome()
 
-  const [first, second] = [
-    await screen.findByRole('button', { name: /AYN Thor/ }),
-    await screen.findByRole('button', { name: /AYN Odin 2/ }),
-  ]
-  await waitFor(() => expect(first).toBeEnabled())
-  fireEvent.click(first)
-  fireEvent.click(second)
+  const thor = await screen.findByRole('button', { name: /AYN Thor/ })
+  const other = await screen.findByRole('button', { name: /AYN Odin 2/ })
+  await waitFor(() => expect(thor).toBeEnabled())
+  fireEvent.click(thor)
+  fireEvent.click(other)
 
-  const title = await screen.findByRole('heading', { level: 1, name: 'AYN Odin 2' })
-  await waitFor(() => expect(ownDevices).toEqual([odin, deck]))
+  const title = await screen.findByRole('heading', { level: 1, name: 'AYN Thor' })
   await waitFor(() => expect(within(title).getByRole('button')).toHaveFocus())
+  expect(saveDevices).toHaveBeenCalledExactlyOnceWith({ deviceIds: [deck.id] })
 })

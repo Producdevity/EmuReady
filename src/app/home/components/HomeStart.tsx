@@ -12,20 +12,21 @@ import { HomeIntro } from './HomeIntro'
 export function HomeStart() {
   const { device, myDevices, isPending, showChosen } = useHomeDevice()
   const [isEditing, setIsEditing] = useState(false)
-  const addedId = useRef<string>(null)
+  const isAdding = useRef(false)
   const buttonRef = useRef<HTMLButtonElement>(null)
 
   // The pressed tile is gone once its device is shown.
   useEffect(() => {
-    if (!addedId.current || device?.id !== addedId.current) return
+    if (!isAdding.current || !device?.id) return
     buttonRef.current?.focus()
-    addedId.current = null
+    isAdding.current = false
   }, [device?.id])
 
   async function add(added: MyDevice) {
-    addedId.current = added.id
-    if (myDevices.devices.some((own) => own.id === added.id)) myDevices.chooseDevice(added.id)
-    else await myDevices.add(added, { isChosen: true })
+    const { devices, chooseDevice, save } = myDevices
+    isAdding.current = true
+    if (devices.some((own) => own.id === added.id)) chooseDevice(added.id)
+    else await save([...devices, added], added.id)
     showChosen()
   }
 
@@ -47,9 +48,13 @@ export function HomeStart() {
           <HomeIntro />
           <HomeDevicePicker
             myDevices={myDevices}
-            isDisabled={isPending || myDevices.isPending}
+            isDisabled={isPending || myDevices.isPending || myDevices.isSaving}
             moreRef={buttonRef}
-            onAdd={(added) => void add(added).catch(() => undefined)}
+            onAdd={(added) => {
+              add(added).catch(() => {
+                isAdding.current = false
+              })
+            }}
             onMore={() => setIsEditing(true)}
           />
         </>

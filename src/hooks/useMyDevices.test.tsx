@@ -57,8 +57,8 @@ it('keeps the first device chosen when more are added', async () => {
   const { result } = renderDevices()
   expect(result.current.chosenDevice).toBeNull()
 
-  await act(() => result.current.add(deck))
-  await act(() => result.current.add(odin))
+  await act(() => result.current.save([deck]))
+  await act(() => result.current.save([deck, odin]))
 
   expect(result.current.devices).toEqual([odin, deck])
   expect(result.current.chosenDevice).toEqual(deck)
@@ -66,23 +66,19 @@ it('keeps the first device chosen when more are added', async () => {
 
 it('chooses the next device by name when the chosen one is removed', async () => {
   const { result } = renderDevices()
-  await act(() => result.current.add(deck))
-  await act(() => result.current.add(odin))
-  await act(() => result.current.add(pocket, { isChosen: true }))
+  await act(() => result.current.save([deck, pocket, odin], pocket.id))
   expect(result.current.chosenDevice).toEqual(pocket)
 
-  await act(() => result.current.remove(pocket))
+  await act(() => result.current.save([deck, odin]))
   expect(result.current.chosenDevice).toEqual(odin)
 
-  await act(() => result.current.remove(odin))
-  await act(() => result.current.remove(deck))
+  await act(() => result.current.save([]))
   expect(result.current.chosenDevice).toBeNull()
 })
 
 it('shares the choice between the parts of a page', async () => {
   const [first, second] = [renderDevices(), renderDevices()]
-  await act(() => first.result.current.add(odin))
-  await act(() => first.result.current.add(deck))
+  await act(() => first.result.current.save([deck, odin]))
   act(() => first.result.current.chooseDevice(deck.id))
 
   expect(second.result.current.chosenDevice).toEqual(deck)
@@ -100,65 +96,59 @@ it('keeps the choice in the browser when signed in, for devices of the account o
     JSON.stringify(deck.id),
   )
 
-  await act(() => result.current.add(pocket, { isChosen: true }))
+  await act(() => result.current.save([odin, deck, pocket], pocket.id))
   await waitFor(() => expect(result.current.chosenDevice).toEqual(pocket))
   expect(window.localStorage.getItem(storageKeys.reportFilters.myDevices)).toBeNull()
 })
 
-it('changes nothing until the devices of the account are loaded', async () => {
+it('saves nothing until the devices of the account are loaded', async () => {
   user.isSignedIn = true
   window.localStorage.setItem(storageKeys.reportFilters.chosenDevice, JSON.stringify(deck.id))
   const loading = Promise.withResolvers<void>()
   readPreferences.mockReturnValueOnce(loading.promise)
   const { result } = renderDevices()
-  const tryBoth = () =>
-    act(async () => {
-      await expect(result.current.add(pocket, { isChosen: true })).rejects.toThrow()
-      await expect(result.current.remove(odin)).rejects.toThrow()
-    })
 
   expect(result.current.isPending).toBe(true)
-  await tryBoth()
+  await act(() => result.current.save([pocket], pocket.id))
   await act(async () => loading.reject(new Error('Offline')))
   await waitFor(() => expect(result.current.loadError).not.toBeNull())
-  await tryBoth()
+
+  await act(() => result.current.save([pocket], pocket.id))
+  await waitFor(() => expect(result.current.devices).toEqual([odin, deck]))
   expect(startSaving).not.toHaveBeenCalled()
   expect(window.localStorage.getItem(storageKeys.reportFilters.myDevices)).toBeNull()
-
-  act(() => result.current.reload())
-  await waitFor(() => expect(result.current.devices).toEqual([odin, deck]))
   expect(result.current.chosenDevice).toEqual(deck)
 })
 
-it('makes quick changes one after the other', async () => {
+it('saves no second list while one is being saved', async () => {
   user.isSignedIn = true
-  accountDevices = [deck]
   const { result } = renderDevices()
-  await waitFor(() => expect(result.current.devices).toEqual([deck]))
+  await waitFor(() => expect(result.current.devices).toEqual([odin, deck]))
 
-  await act(() =>
-    Promise.all([
-      result.current.add(odin),
-      result.current.add(pocket),
-      result.current.remove(deck),
-    ]),
-  )
-  expect(accountDevices).toEqual([odin, pocket])
-  await waitFor(() => expect(result.current.devices).toEqual([odin, pocket]))
+  await act(async () => {
+    const { save } = result.current
+    await Promise.all([save([odin, deck, pocket]), save([deck])])
+  })
+  expect(startSaving).toHaveBeenCalledOnce()
+  await waitFor(() => expect(result.current.devices).toEqual([odin, pocket, deck]))
 })
 
-it('keeps a device that was added to the account somewhere else', async () => {
+it('loads the list again after an error and keeps the choice', async () => {
   user.isSignedIn = true
-  accountDevices = [deck]
+  window.localStorage.setItem(storageKeys.reportFilters.chosenDevice, JSON.stringify(deck.id))
+  startSaving.mockImplementationOnce(() => {
+    accountDevices = [deck, odin, pocket]
+    throw new Error('Offline')
+  })
   const { result } = renderDevices()
-  await waitFor(() => expect(result.current.devices).toEqual([deck]))
+  await waitFor(() => expect(result.current.chosenDevice).toEqual(deck))
 
-  accountDevices = [deck, odin]
-  await act(() => result.current.add(pocket))
-  expect(accountDevices).toEqual([deck, odin, pocket])
+  await act(() => expect(result.current.save([deck])).rejects.toThrow('Offline'))
+  await waitFor(() => expect(result.current.devices).toEqual([odin, pocket, deck]))
+  expect(result.current.chosenDevice).toEqual(deck)
 })
 
-it('keeps a device chosen while another one is being added', async () => {
+it('keeps a device chosen while the list is being saved', async () => {
   user.isSignedIn = true
   const saving = Promise.withResolvers<void>()
   startSaving.mockReturnValueOnce(saving.promise)
@@ -166,22 +156,10 @@ it('keeps a device chosen while another one is being added', async () => {
   await waitFor(() => expect(result.current.chosenDevice).toEqual(odin))
 
   await act(async () => {
-    const added = result.current.add(pocket, { isChosen: true })
+    const saved = result.current.save([deck, odin, pocket])
     result.current.chooseDevice(deck.id)
     saving.resolve()
-    await added
+    await saved
   })
-  await waitFor(() => expect(result.current.devices).toContainEqual(pocket))
-  expect(result.current.chosenDevice).toEqual(deck)
-})
-
-it('goes back to the chosen device when another one could not be added', async () => {
-  user.isSignedIn = true
-  window.localStorage.setItem(storageKeys.reportFilters.chosenDevice, JSON.stringify(deck.id))
-  startSaving.mockRejectedValueOnce(new Error('Offline'))
-  const { result } = renderDevices()
-  await waitFor(() => expect(result.current.chosenDevice).toEqual(deck))
-
-  await act(() => expect(result.current.add(pocket, { isChosen: true })).rejects.toThrow('Offline'))
   expect(result.current.chosenDevice).toEqual(deck)
 })
