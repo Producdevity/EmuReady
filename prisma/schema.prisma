@@ -305,7 +305,8 @@ model System {
 model Game {
   id              String         @id @default(uuid())
   title           String
-  normalizedTitle String? // Lowercase, accent-stripped version of title for search
+  normalizedTitle String? // Lowercase, accent-stripped version of title
+  searchTitle     String?        @default(dbgenerated()) // Generated column, see its migration
   systemId        String
   imageUrl        String? // Fallback image URL
   boxartUrl       String?

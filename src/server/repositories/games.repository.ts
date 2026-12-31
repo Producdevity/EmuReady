@@ -2,6 +2,7 @@ import { publicReportsWhere } from '@/features/reports/server/report-visibility.
 import { type MobileGame, mobileGameSelect } from '@/server/persistence/mobile-game.prisma'
 import { ADMIN_REPORT_COUNTS, reportCounts } from '@/server/persistence/report-counts.prisma'
 import { NOT_DELETED } from '@/server/persistence/soft-delete.prisma'
+import { gameTitleWhere } from '@/server/persistence/title-search'
 import { adultGamesWhere } from '@/server/policies/game-visibility.policy'
 import { paginationResult, resolvePagination } from '@/server/utils/pagination'
 import { pageByReports } from '@/server/utils/report-ranking'
@@ -228,11 +229,7 @@ export class GamesRepository extends BaseRepository {
       conditions.push({ status: ApprovalStatus.APPROVED })
     }
 
-    if (search?.trim()) {
-      for (const word of normalizeString(search).split(/\s+/)) {
-        conditions.push({ normalizedTitle: { contains: word, mode: this.mode } })
-      }
-    }
+    conditions.push(gameTitleWhere(search))
 
     return conditions.length > 0 ? { AND: conditions } : {}
   }

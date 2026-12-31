@@ -5,7 +5,7 @@ import {
 } from '@/features/reports/games/shared/browse-games.schemas'
 import { refreshReportCaches } from '@/features/reports/server/report-caches'
 import { browsedGamesCache, deviceRatingsCache } from '@/server/utils/cache/instances'
-import { normalizeString } from '@/utils/text'
+import { searchTitleOf } from '@/test/search-title'
 import { ApprovalStatus } from '@orm'
 import { type BrowsedGame, type GameCard } from './browse-games.repository'
 import { BrowseGamesService } from './browse-games.service'
@@ -27,7 +27,7 @@ function game(
   return {
     id: title,
     title,
-    normalizedTitle: normalizeString(title),
+    searchTitle: searchTitleOf(title),
     coverUrl: null,
     systemId,
     isErotic,
@@ -157,6 +157,15 @@ describe('BrowseGamesService.page', () => {
       'Super Mario Odyssey',
     ])
     expect((await browse({ search: 'mario odyssey' })).titles).toEqual(['Super Mario Odyssey'])
+  })
+
+  it.each([
+    ['spiderman', 'Spider-Man', 'Spiderman Deluxe'],
+    ['fantasy 2', 'Fantasy II', 'Fantasy 20'],
+  ])('puts the whole title first for %s in any spelling', async (search, whole, longer) => {
+    repository.games.mockResolvedValueOnce([game(longer, PS2, 50, 1), game(whole, PS2, 1, 1)])
+
+    expect((await browse({ search })).titles).toEqual([whole, longer])
   })
 
   it('goes through all games page by page', async () => {

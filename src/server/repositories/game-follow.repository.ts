@@ -1,6 +1,7 @@
 import { BATCH_SIZES } from '@/data/constants'
 import { publicReportsWhere } from '@/features/reports/server/report-visibility.policy'
 import { ResourceError } from '@/lib/errors'
+import { gameTitleWhere } from '@/server/persistence/title-search'
 import { paginationResult, resolvePagination } from '@/server/utils/pagination'
 import { ApprovalStatus, Prisma } from '@orm/client'
 import { BaseRepository } from './base.repository'
@@ -109,7 +110,7 @@ export class GameFollowRepository extends BaseRepository {
         userId,
         game: {
           status: ApprovalStatus.APPROVED,
-          ...(search ? { title: { contains: search, mode: this.mode } } : {}),
+          ...gameTitleWhere(search),
           ...(systemId ? { systemId } : {}),
         },
       }

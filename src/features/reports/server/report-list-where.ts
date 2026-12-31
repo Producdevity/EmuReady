@@ -5,8 +5,8 @@ import {
   reportStatusWhere,
   type ReportViewer,
 } from '@/features/reports/server/report-visibility.policy'
-import { gameTitleWhere } from '@/server/persistence/game-title.prisma'
 import { NOT_DELETED } from '@/server/persistence/soft-delete.prisma'
+import { gameTitleWhere } from '@/server/persistence/title-search'
 import { adultGamesWhere } from '@/server/policies/game-visibility.policy'
 import { type toPrismaCustomFieldValue } from '@/server/utils/prisma-json'
 import { hiddenAuthorsWhere } from '@/server/utils/user-block-filters'

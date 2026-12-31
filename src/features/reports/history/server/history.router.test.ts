@@ -2,6 +2,7 @@ import { beforeEach, describe, expect, it, vi } from 'vitest'
 import { ZodError } from 'zod'
 import { GetReportHistorySchema } from '@/features/reports/history/shared/history.schemas'
 import { prisma } from '@/server/db'
+import { gameTitleWhere } from '@/server/persistence/title-search'
 import { ApprovalStatus, Role } from '@orm'
 import { reportHistoryRouter } from './history.router'
 
@@ -113,7 +114,7 @@ describe.each(['handheld', 'pc'] as const)('%s report history', (kind) => {
         authorId: userId,
         deletedAt: null,
         status,
-        game: { title: { contains: 'Mario', mode: 'insensitive' } },
+        game: gameTitleWhere('Mario'),
       }
       expect(queries().findMany).toHaveBeenCalledWith(expect.objectContaining({ where }))
       expect(queries().count).toHaveBeenCalledWith({ where })

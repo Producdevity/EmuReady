@@ -173,6 +173,15 @@ describe('search suggestions', () => {
     expect(shown.map((suggestion) => suggestion.id)).toEqual([adult.id])
   })
 
+  it('suggests no games for signs alone', async () => {
+    const system = await fixtures.createSystem()
+    await fixtures.createGame({ systemId: system.id })
+
+    const suggestions = await service.searchSuggestions('!!!', 9, false)
+
+    expect(suggestions.filter(({ type }) => type === 'game')).toEqual([])
+  })
+
   it('lists each kind alphabetically', async () => {
     const term = `${prefix}-order`
     const system = await fixtures.createSystem()

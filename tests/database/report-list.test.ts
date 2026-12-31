@@ -172,7 +172,21 @@ describe.each(kinds)('$kind report list', (kind) => {
     }
     expect(await search('metroid halo')).toEqual([])
     expect(await search('   ')).toEqual([report])
-    expect(await search('metroid %')).toEqual([])
+    expect(await search('metroid x%x')).toEqual([])
+    expect(await search('Metroid - Prime')).toEqual([report])
+  })
+
+  it.each([
+    ['Pokémon Ruby', 'pokemon'],
+    ["Assassin's Creed", 'assassins creed'],
+    ['Spider-Man 2', 'spiderman ii'],
+  ])('finds a report about %s by "%s"', async (title, search) => {
+    const [member, hardware] = [await fixtures.createUser(), await kind.createHardware()]
+    const report = await kind.createReport(hardware.id, member.id, ApprovalStatus.APPROVED, {
+      title,
+    })
+
+    expect(await kind.listIds(member, [], hardware.id, search)).toEqual([report])
   })
 })
 

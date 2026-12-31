@@ -2,6 +2,7 @@ import {
   PrismaRepository,
   type PrismaRepositoryClient,
 } from '@/server/persistence/prisma.repository'
+import { typedWords } from '@/server/persistence/title-search'
 import { Prisma } from '@orm/client'
 import {
   DEVICE_SUGGESTION_ORDER_BY,
@@ -42,12 +43,14 @@ export class DiscoveryRepository extends PrismaRepository {
 
   async suggestions(query: string, take: number, showNsfw: boolean) {
     const [games, devices, emulators] = await Promise.all([
-      this.prisma.game.findMany({
-        where: gameSuggestionWhere(query, showNsfw),
-        select: GAME_SUGGESTION_SELECT,
-        orderBy: GAME_SUGGESTION_ORDER_BY,
-        take,
-      }),
+      typedWords(query).length === 0
+        ? []
+        : this.prisma.game.findMany({
+            where: gameSuggestionWhere(query, showNsfw),
+            select: GAME_SUGGESTION_SELECT,
+            orderBy: GAME_SUGGESTION_ORDER_BY,
+            take,
+          }),
       this.prisma.device.findMany({
         where: deviceSuggestionWhere(query),
         select: DEVICE_SUGGESTION_SELECT,

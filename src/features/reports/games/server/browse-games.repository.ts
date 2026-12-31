@@ -31,7 +31,7 @@ export type GameCard = Prisma.GameGetPayload<{ select: typeof GAME_CARD_SELECT }
 export interface BrowsedGame {
   id: string
   title: string
-  normalizedTitle: string | null
+  searchTitle: string | null
   coverUrl: string | null
   systemId: string
   isErotic: boolean
@@ -59,7 +59,7 @@ export class BrowseGamesRepository extends PrismaRepository {
         select: {
           id: true,
           title: true,
-          normalizedTitle: true,
+          searchTitle: true,
           imageUrl: true,
           boxartUrl: true,
           systemId: true,

@@ -162,7 +162,7 @@ export class HandheldFlagStore extends ReportFlagStore<HandheldFlag, HandheldMod
     if (!where.search) return filters
     return {
       ...filters,
-      OR: [{ listing: { game: { title: where.search.title } } }, ...where.search.text],
+      OR: [{ listing: { game: where.search.game } }, ...where.search.text],
     }
   }
 }
@@ -276,7 +276,7 @@ export class PcFlagStore extends ReportFlagStore<PcFlag, PcModerationFlag> {
     if (!where.search) return filters
     return {
       ...filters,
-      OR: [{ pcListing: { game: { title: where.search.title } } }, ...where.search.text],
+      OR: [{ pcListing: { game: where.search.game } }, ...where.search.text],
     }
   }
 }

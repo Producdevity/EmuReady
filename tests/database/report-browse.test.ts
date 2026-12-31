@@ -106,8 +106,8 @@ describe.each(kinds)('browsing $kind reports', (kind) => {
     const [author, member, first, second, used, other] = await Promise.all([
       fixtures.createUser(),
       fixtures.createUser(),
-      fixtures.createGame({ systemId: system.id, normalizedTitle: 'zelda dragon' }),
-      fixtures.createGame({ systemId: system.id, normalizedTitle: 'metal quest' }),
+      fixtures.createGame({ systemId: system.id, title: 'zelda dragon' }),
+      fixtures.createGame({ systemId: system.id, title: 'metal quest' }),
       kind.createHardware(),
       kind.createHardware(),
     ])

@@ -272,9 +272,9 @@ describe('games.filterCounts', () => {
     await db.userBlock.create({ data: { blockerId: viewer.id, blockedId: blocked.id } })
     const system = await fixtures.createSystem()
     const [zelda, device] = await Promise.all([
-      fixtures.createGame({ systemId: system.id, normalizedTitle: 'zelda dragon' }),
+      fixtures.createGame({ systemId: system.id, title: 'zelda dragon' }),
       fixtures.createDevice(),
-      fixtures.createGame({ systemId: system.id, normalizedTitle: 'metal quest', isErotic: true }),
+      fixtures.createGame({ systemId: system.id, title: 'metal quest', isErotic: true }),
       fixtures.createGame({
         systemId: system.id,
         status: ApprovalStatus.PENDING,
