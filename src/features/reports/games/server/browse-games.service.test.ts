@@ -175,6 +175,42 @@ describe('BrowseGamesService.page', () => {
     expect((await browse({ search: '0!' })).titles).toEqual(['Zero 0'])
   })
 
+  it.each([
+    ['mega man x', ['Mega Man X', 'Mega Man 10']],
+    ['mega man 10', ['Mega Man 10', 'Mega Man X']],
+    [
+      'fighter 2',
+      ['Fighter 2', 'Fighter II', 'Fighter 2 Turbo', 'Fighter II Turbo', 'Fighter 2010'],
+    ],
+    ['street fighter 2', ['Street Fighter 2', 'Super Street Fighter 2', 'StreetFighter2010']],
+  ])('puts the typed numeral first for %s', async (search, titles) => {
+    repository.games.mockResolvedValueOnce(
+      titles.map((title, reportCount) => game(title, PS2, reportCount, 1)),
+    )
+
+    expect((await browse({ search })).titles).toEqual(titles)
+  })
+
+  it('does not match across the words of a title', async () => {
+    repository.games.mockResolvedValueOnce([
+      game('Dragon Ball', PS2, 50, 1),
+      game('NBA Jam', PS2, 1, 1),
+    ])
+
+    const { titles, pagination } = await browse({ search: 'nba' })
+
+    expect(titles).toEqual(['NBA Jam'])
+    expect(pagination.total).toBe(1)
+  })
+
+  it('finds nothing for signs alone and filters nothing for a blank search', async () => {
+    const signs = await browse({ search: '!!!' })
+
+    expect([signs.titles, signs.pagination.total]).toEqual([[], 0])
+    expect((await browse({ search: '  ' })).titles).toHaveLength(5)
+    expect((await service.filterCounts({ search: '!!!' }, false)).systems).toEqual({})
+  })
+
   it('goes through all games page by page', async () => {
     const pages = await Promise.all([1, 2, 3].map((page) => browse({ page, limit: 2 })))
 

@@ -10,7 +10,12 @@ import {
 import { noRatings, addRating } from '@/features/reports/server/rating-counts'
 import { type PageRequest } from '@/schemas/pagination'
 import { type PrismaRepositoryClient } from '@/server/persistence/prisma.repository'
-import { titlePatterns, typedWords, type TypedWord } from '@/server/persistence/title-search'
+import {
+  rankingPatterns,
+  titleFilter,
+  typedWords,
+  type TypedWord,
+} from '@/server/persistence/title-search'
 import { browsedGamesCache, deviceRatingsCache } from '@/server/utils/cache/instances'
 import { paginationResult, resolvePagination } from '@/server/utils/pagination'
 import { inIdOrder } from '@/server/utils/report-ranking'
@@ -73,6 +78,7 @@ export class BrowseGamesService {
     const { worstRank } = input
     const systemIds = input.systemIds?.length ? new Set(input.systemIds) : null
     const words = typedWords(input.search)
+    const isFound = titleFilter(input.search)
     const games = (
       await this.ratedGames(
         showAdultGames,
@@ -82,7 +88,7 @@ export class BrowseGamesService {
       (game) =>
         (systemIds === null || systemIds.has(game.systemId)) &&
         (worstRank === undefined || (game.rank !== null && game.rank <= worstRank)) &&
-        hasWords(game, words),
+        isFound(game.searchTitle),
     )
     const isGrouped = words.length === 0 && input.sort !== 'title' && input.deviceId !== undefined
     games.sort(
@@ -106,13 +112,13 @@ export class BrowseGamesService {
     input: GameFilterCountsInput,
     showAdultGames: boolean,
   ): Promise<GameFilterCounts> {
-    const words = typedWords(input.search)
+    const isFound = titleFilter(input.search)
     const systems: GameFilterCounts['systems'] = {}
     for (const game of await this.ratedGames(
       showAdultGames,
       input.deviceId ? this.ratings(input.deviceId) : this.repository.deviceRatings(),
     )) {
-      if (!hasWords(game, words)) continue
+      if (!isFound(game.searchTitle)) continue
       const system = (systems[game.systemId] ??= {
         total: 0,
         ratings: noRatings(),
@@ -179,14 +185,6 @@ export class BrowseGamesService {
 
 const NO_DEVICE: DeviceRatings = new Map()
 
-function hasWords({ searchTitle }: BrowsedGame, words: readonly TypedWord[]): boolean {
-  const title = searchTitle ?? ''
-  return words.every(
-    ({ text, otherNumeral }) =>
-      title.includes(text) || (otherNumeral !== null && title.includes(otherNumeral)),
-  )
-}
-
 const titles = new Intl.Collator('en', { sensitivity: 'base', numeric: true })
 
 const byTitle: Order = (a, b) => titles.compare(a.title, b.title) || a.id.localeCompare(b.id, 'en')
@@ -215,8 +213,8 @@ function ratedFirst(sort: GameSort): Order {
 }
 
 function bestMatchFirst(words: readonly TypedWord[]): Order {
-  const { wholeTitle, start } = titlePatterns(words)
-  const closest = [wholeTitle, `^${start}`, start].map((pattern) => new RegExp(pattern))
+  const { wholeTitle, titleStart, wordStart } = rankingPatterns(words)
+  const closest = [...wholeTitle, ...titleStart, ...wordStart].map((pattern) => new RegExp(pattern))
   const distance = ({ searchTitle }: BrowsedGame) => {
     const match = closest.findIndex((pattern) => pattern.test(searchTitle ?? ''))
     return match < 0 ? closest.length : match

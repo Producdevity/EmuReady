@@ -111,6 +111,8 @@ const kinds = [
         .createCaller(appContext(user))
         .create({ listingId: reportId, reason: ReportReason.INAPPROPRIATE_CONTENT }),
     moderate: (user: User) => listingReportsRouter.createCaller(moderation(user)),
+    gameOf: async (id: string) =>
+      (await db.listing.findUniqueOrThrow({ where: { id }, select: { game: true } })).game,
     storedFlag: (id: string) => db.listingReport.findUnique({ where: { id } }),
     storedReport: (id: string) =>
       db.listing.findUniqueOrThrow({
@@ -134,6 +136,8 @@ const kinds = [
         .createCaller(appContext(user))
         .create({ pcListingId: reportId, reason: ReportReason.INAPPROPRIATE_CONTENT }),
     moderate: (user: User) => pcListingReportsRouter.createCaller(moderation(user)),
+    gameOf: async (id: string) =>
+      (await db.pcListing.findUniqueOrThrow({ where: { id }, select: { game: true } })).game,
     storedFlag: (id: string) => db.pcListingReport.findUnique({ where: { id } }),
     storedReport: (id: string) =>
       db.pcListing.findUniqueOrThrow({
@@ -452,6 +456,20 @@ describe.each(kinds)('$kind report flags', (kind) => {
     await expect(kind.moderate(moderator).delete({ id: flagId })).resolves.toEqual({ id: flagId })
 
     expect(await kind.storedFlag(flagId)).toBeNull()
+  })
+
+  it('finds flags by their game and none for signs alone', async () => {
+    const author = await fixtures.createUser()
+    const reporter = await fixtures.createUser()
+    const reportId = await kind.createReport(author.id, ApprovalStatus.APPROVED)
+    const flag = await kind.flag(reporter, reportId, 'Spam!!!')
+    const title = `Flagged ${randomUUID()}`
+    const { id } = await kind.gameOf(reportId)
+    await db.game.update({ where: { id }, data: { title } })
+    const find = (search: string) => kind.moderate(moderator).get({ search })
+
+    expect((await find(title)).reports.map(({ id }) => id)).toEqual([flag.id])
+    expect(await find('!!!')).toMatchObject({ reports: [], pagination: { total: 0 } })
   })
 
   it('counts flags by status', async () => {

@@ -240,12 +240,14 @@ describe.each(kinds)('browsing $kind reports', (kind) => {
     const byTitle = await caller().games({ filters: search('Drágon zel') })
     const noteInTitles = await caller().games({ filters: search('quarry') })
     const byNote = await caller().reports({ filters: search('quarry') })
+    const signs = await caller().games({ filters: search('!!!') })
     const titlesOnly = await caller().summary({
       filters: { ...search('zelda'), searchTitles: true },
     })
 
     expect(byTitle.games.map((game) => game.id)).toEqual([first.id])
     expect(noteInTitles.games).toEqual([])
+    expect(signs.games).toEqual([])
     expect(byNote.pagination.total).toBe(1)
     expect(titlesOnly.ratings).toEqual(counts(3, 1))
   })

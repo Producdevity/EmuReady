@@ -69,16 +69,16 @@ export function withoutEdition(words: readonly string[]): readonly string[] {
 
 export function foldTitle(title: string): string {
   return title
-    .replace(/[™®©'’‘`´]/g, '')
+    .replace(/[™®©'’‘`´゛゜]/g, '')
     .normalize('NFKD')
-    .replace(/[\u0300-\u036f]/g, '')
+    .replace(/[\u0300-\u036f\u20d0-\u20f0\ufe00-\ufe0f]/g, '')
     .normalize('NFC')
     .toLowerCase()
     .replace(/[øæœßłđς]/g, (letter) => LETTERS[letter] ?? letter)
 }
 
 export function splitWords(text: string): string[] {
-  return text.split(/[^\p{L}\p{N}]+/u).filter(Boolean)
+  return text.split(/[^\p{L}\p{M}\p{N}]+/u).filter(Boolean)
 }
 
 /** The words two spellings of one title share. A lone X stays X: Mega Man X is not Mega Man 10. */

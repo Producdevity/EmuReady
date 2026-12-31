@@ -182,6 +182,7 @@ describe.each(kinds)('saved $kind list', (kind) => {
         total: 1,
       })
     }
+    expect(await kind.list(user.id, { search: '!!!' })).toEqual({ ids: [], total: 0 })
   })
 
   it('sorts by every field and keeps the total on a later page', async () => {

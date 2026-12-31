@@ -161,6 +161,7 @@ describe('listing followed games', () => {
     await repository.follow(owner.id, mario.id)
 
     const byTitle = visibleItems(await repository.list(owner.id, 1, 10, undefined, 'ZELDA'))
+    const signs = visibleItems(await repository.list(owner.id, 1, 10, undefined, '!!!'))
     const bySystem = visibleItems(
       await repository.list(owner.id, 1, 10, undefined, undefined, systemB.id),
     )
@@ -168,6 +169,7 @@ describe('listing followed games', () => {
       await repository.list(owner.id, 1, 10, undefined, 'zelda', systemB.id),
     )
 
+    expect(signs).toMatchObject({ items: [], pagination: { total: 0 } })
     expect(byTitle.items.map((item) => item.game.id)).toEqual([zelda.id])
     expect(bySystem.items.map((item) => item.game.id)).toEqual([mario.id])
     expect(both.items).toEqual([])

@@ -3,6 +3,7 @@ import { afterAll, beforeAll, beforeEach, describe, expect, it, vi } from 'vites
 import { GameCatalogRepository } from '@/features/games/catalog/server/game-catalog.repository'
 import { igdbRequestLimit } from '@/features/games/catalog/server/igdb-game.service'
 import { APP_ERROR_CODES } from '@/lib/errors'
+import { MAX_GAME_TITLE_LENGTH } from '@/schemas/game'
 import { mobileGamesRouter } from '@/server/api/routers/mobile/games'
 import { igdbSearchCache } from '@/server/utils/cache'
 import { normalizeString } from '@/utils/text'
@@ -351,6 +352,16 @@ describe('addFromIgdb', () => {
     expect(await caller.addedByMe()).toEqual({
       games: [{ id: added.game.id, status: ApprovalStatus.PENDING }],
     })
+  })
+
+  it('shortens a title that is longer than a game may have', async () => {
+    const { caller } = await signIn()
+    const game = igdbGame('a'.repeat(MAX_GAME_TITLE_LENGTH))
+    respondWith([game])
+
+    const added = await caller.addFromIgdb({ igdbId: game.id, systemId: ds.id })
+
+    expect(added.game.title).toBe(game.name.slice(0, MAX_GAME_TITLE_LENGTH))
   })
 
   it('approves the game of an author at once', async () => {

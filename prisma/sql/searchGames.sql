@@ -1,11 +1,10 @@
--- Finds approved games whose title contains every pattern. The exact title comes first, then titles
--- with a word starting with the search, then the games with the most public reports.
+-- Finds approved games whose title matches every word pattern. The games that match the earliest
+-- ranking pattern come first, then those with the most public reports.
 -- Each row also says how many games match in all.
 -- $1: a pattern for every word (text[]), inferred by TypedSQL from the cast
--- @param {String} $2:wholeTitlePattern
--- @param {String} $3:wordStartPattern
--- @param {Boolean} $4:showAdultGames
--- @param {Int} $5:limit
+-- @param {Json} $2:ranking Object with patterns, the closest match first
+-- @param {Boolean} $3:showAdultGames
+-- @param {Int} $4:limit
 
 SELECT
   g.id,
@@ -37,12 +36,15 @@ CROSS JOIN LATERAL (
   )
 ) AS pc
 WHERE g.status = 'APPROVED'
-  AND ($4 OR NOT g."isErotic")
+  AND ($3 OR NOT g."isErotic")
   AND g."searchTitle" ~ ALL ($1::text[])
 ORDER BY
-  g."searchTitle" ~ $2 DESC,
-  g."searchTitle" ~ $3 DESC,
+  (
+    SELECT min(ranking.position)
+    FROM jsonb_array_elements_text($2::jsonb -> 'patterns') WITH ORDINALITY AS ranking(pattern, position)
+    WHERE g."searchTitle" ~ ranking.pattern
+  ),
   "reportCount" DESC,
   g.title ASC,
   g.id ASC
-LIMIT $5
+LIMIT $4

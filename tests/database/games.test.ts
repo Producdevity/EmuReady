@@ -162,11 +162,13 @@ describe('listing games', () => {
     const shared = await listGames({ systemId: system.id, search: 'pokemon' })
     const none = await listGames({ systemId: system.id, search: 'pokemon zelda' })
     const blank = await listGames({ systemId: system.id, search: '   ' })
+    const signs = await listGames({ systemId: system.id, search: '!!!' })
 
     expect(titles(both.games)).toEqual(['Pokémon Légends'])
     expect(shared.games).toHaveLength(2)
     expect(none.games).toEqual([])
     expect(blank.games).toHaveLength(2)
+    expect(signs).toMatchObject({ games: [], pagination: { total: 0 } })
   })
 
   it('filters by whether a game has handheld or PC reports', async () => {

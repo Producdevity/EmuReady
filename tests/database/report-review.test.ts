@@ -316,6 +316,8 @@ describe.each(['handheld', 'pc'] as const)('%s review queue', (reportType) => {
     expect(await queue.pending({ page: 1, limit, search: noMatch })).toEqual([])
     expect(await admins.manage(noMatch)).toEqual([])
     expect(await admins.processed({ page: 1, limit, search: noMatch })).toEqual([])
+    expect(await queue.pending({ page: 1, limit, search: '!!!' })).toEqual([])
+    expect(await admins.manage('!!!')).toEqual([])
   })
 
   it('lists processed reports by status', async () => {
