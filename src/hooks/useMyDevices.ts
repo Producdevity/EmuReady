@@ -1,4 +1,5 @@
 import { useUser } from '@clerk/nextjs'
+import { useMutation } from '@tanstack/react-query'
 import * as z from 'zod'
 import storageKeys from '@/data/storageKeys'
 import { type MyDevice, useBrowserDevices } from '@/hooks/useBrowserDevices'
@@ -36,14 +37,22 @@ export function useMyDevices() {
     null,
     ChosenIdSchema,
   )
-  const saveMutation = api.userPreferences.bulkUpdateDevices.useMutation({
+  // One change after the other, each on the list the account has at that moment.
+  const accountMutation = useMutation({
     scope: { id: 'hardware-preferences' },
-    onSuccess: (devicePreferences) => {
-      utils.userPreferences.get.setData(undefined, (current) =>
-        current ? { ...current, devicePreferences } : current,
+    mutationFn: async (change: DeviceChange) => {
+      const { devicePreferences } = await utils.client.userPreferences.get.query()
+      const before = devicePreferences.map((preference) => preference.deviceId)
+      const others = before.filter((id) => id !== change.device.id)
+      const deviceIds = change.isAdded ? [...others, change.device.id] : others
+      const saved = await utils.client.userPreferences.bulkUpdateDevices.mutate({ deviceIds })
+      utils.userPreferences.get.setData(
+        undefined,
+        (current) => current && { ...current, devicePreferences: saved },
       )
-      trackEvent('preference_update', { preference_type: 'device' })
+      return { isFirst: before.length === 0 && saved.length > 0 }
     },
+    onSuccess: () => trackEvent('preference_update', { preference_type: 'device' }),
     onError: (error) => toast.error(getErrorMessage(error)),
   })
 
@@ -63,7 +72,8 @@ export function useMyDevices() {
 
   const preferences = preferencesQuery.data
   const saved = isSignedIn ? toDevices(preferences) : browser.devices
-  const devices = sortByName(mergeDevices(saved, waiting))
+  const stillWaiting = waiting.filter(({ id }) => !saved.some((device) => device.id === id))
+  const devices = sortByName([...saved, ...stillWaiting])
   const chosenDevice = findChosen(devices, chosenId)
 
   function chooseDevice(choice: Parameters<typeof setChosenId>[0]) {
@@ -71,15 +81,6 @@ export function useMyDevices() {
       setChosenId(choice, { notifyOnError: false })
     } catch {
       // A browser without storage must not make saving the devices fail.
-    }
-  }
-
-  async function loadAccountDevices() {
-    try {
-      return toDevices(await utils.userPreferences.get.ensureData())
-    } catch (error) {
-      toast.error(getErrorMessage(error, 'Your devices could not be loaded'))
-      throw error
     }
   }
 
@@ -95,6 +96,32 @@ export function useMyDevices() {
     !(isLoaded || isVisitor) ||
     !browser.isHydrated ||
     (isSignedIn === true && preferencesQuery.isPending)
+
+  function changeInBrowser(change: DeviceChange) {
+    browser.change((current) => withChange(current, change))
+    return { isFirst: change.isAdded && devices.length === 0 }
+  }
+
+  async function changeInAccount(change: DeviceChange) {
+    const { isFirst } = await accountMutation.mutateAsync(change)
+    // The device was just added or removed, so it no longer waits for the account.
+    if (waiting.some((device) => device.id === change.device.id)) {
+      browser.change((current) => withChange(current, { ...change, isAdded: false }))
+    }
+    return { isFirst: isFirst && (waiting.length === 0 || isStart) }
+  }
+
+  async function changeDevices(change: DeviceChange, nextChosenId: string | null) {
+    if (isPending || preferencesQuery.isLoadingError) throw new Error('The devices are not loaded')
+    chooseDevice(nextChosenId)
+    try {
+      const { isFirst } = isSignedIn ? await changeInAccount(change) : changeInBrowser(change)
+      if (isFirst) setIsStart(true)
+    } catch (error) {
+      chooseDevice((current) => (current === nextChosenId ? chosenId : current))
+      throw error
+    }
+  }
 
   return {
     isSignedIn: isSignedIn === true,
@@ -113,25 +140,25 @@ export function useMyDevices() {
       isSignedIn && preferences?.defaultToUserSocs
         ? preferences.socPreferences.map((preference) => preference.socId)
         : NO_IDS,
-    isSaving: saveMutation.isPending,
-    save: async (next: MyDevice[], nextChosenId = chosenDevice?.id ?? chosenId) => {
-      // While the list of the account is not loaded, `next` only holds what was just added.
-      const isListUnknown = isSignedIn === true && !preferences
-      const before = isListUnknown ? await loadAccountDevices() : saved
-      const list = isListUnknown ? mergeDevices(before, next) : next
-      if (isSignedIn) {
-        await saveMutation.mutateAsync({ deviceIds: list.map((device) => device.id) })
-        if (waiting.length > 0) browser.save([])
-      } else {
-        browser.save(list)
-      }
-      const nextChosen = findChosen(sortByName(list), nextChosenId)
-      // A device chosen while the list was being saved stays chosen.
-      chooseDevice((current) => (current === chosenId ? (nextChosen?.id ?? null) : current))
-      const isFirst = before.length === 0 && list.length > 0
-      if (isFirst && (waiting.length === 0 || isStart)) setIsStart(true)
+    isSaving: accountMutation.isPending,
+    add: (device: MyDevice, options?: { isChosen: boolean }) =>
+      changeDevices(
+        { device, isAdded: true },
+        options?.isChosen ? device.id : (chosenDevice?.id ?? chosenId ?? device.id),
+      ),
+    remove: (device: MyDevice) => {
+      const others = devices.filter((own) => own.id !== device.id)
+      return changeDevices(
+        { device, isAdded: false },
+        findChosen(others, chosenDevice?.id ?? chosenId)?.id ?? null,
+      )
     },
   }
+}
+
+interface DeviceChange {
+  device: MyDevice
+  isAdded: boolean
 }
 
 type Preferences = RouterOutput['userPreferences']['get']
@@ -143,9 +170,9 @@ function toDevices(preferences: Preferences | undefined): MyDevice[] {
   }))
 }
 
-function mergeDevices(devices: MyDevice[], others: MyDevice[]) {
-  const ids = new Set(devices.map((device) => device.id))
-  return [...devices, ...others.filter((device) => !ids.has(device.id))]
+function withChange(devices: MyDevice[], { device, isAdded }: DeviceChange) {
+  const others = devices.filter((own) => own.id !== device.id)
+  return isAdded ? [...others, device] : others
 }
 
 function sortByName(devices: MyDevice[]) {

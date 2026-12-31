@@ -23,10 +23,9 @@ export function HomeStart() {
   }, [device?.id])
 
   async function add(added: MyDevice) {
-    const { devices, chooseDevice, save } = myDevices
     addedId.current = added.id
-    if (devices.some((own) => own.id === added.id)) chooseDevice(added.id)
-    else await save([...devices, added], added.id)
+    if (myDevices.devices.some((own) => own.id === added.id)) myDevices.chooseDevice(added.id)
+    else await myDevices.add(added, { isChosen: true })
     showChosen()
   }
 
@@ -48,7 +47,7 @@ export function HomeStart() {
           <HomeIntro />
           <HomeDevicePicker
             myDevices={myDevices}
-            isDisabled={isPending || myDevices.isPending || myDevices.isSaving}
+            isDisabled={isPending || myDevices.isPending}
             moreRef={buttonRef}
             onAdd={(added) => void add(added).catch(() => undefined)}
             onMore={() => setIsEditing(true)}

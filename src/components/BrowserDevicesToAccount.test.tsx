@@ -85,7 +85,8 @@ beforeEach(() => {
 
 async function chooseSignedOut() {
   const page = visit(null)
-  await act(() => page.result.current.save([deck, pocket], pocket.id))
+  await act(() => page.result.current.add(deck))
+  await act(() => page.result.current.add(pocket, { isChosen: true }))
   page.unmount()
 }
 
@@ -110,7 +111,7 @@ it('does not bring back a device that was removed from the account later', async
   await chooseSignedOut()
   const first = visit('first')
   await waitFor(() => expect(accounts.get('first')).toEqual([deck.id, pocket.id]))
-  await act(() => first.result.current.save([deck]))
+  await act(() => first.result.current.remove(pocket))
   first.unmount()
 
   const second = visit('first')
@@ -170,7 +171,7 @@ it('does not add a device that was removed after an error', async () => {
   failOnce()
   const first = visit('first')
   await waitFor(() => expect(addDevices).toHaveBeenCalledOnce())
-  await act(() => first.result.current.save([deck]))
+  await act(() => first.result.current.remove(pocket))
   first.unmount()
 
   const second = visit('first')
@@ -195,17 +196,40 @@ it('changes nothing in the account until its devices are loaded', async () => {
   await waitFor(() => expect(accounts.get('first')).toEqual([odin.id, deck.id, pocket.id]))
 })
 
-it('keeps the devices of the account when one is added before they are loaded', async () => {
+it('keeps waiting devices waiting when another one is added or removed', async () => {
   accounts.set('first', [odin.id])
-  window.localStorage.setItem(storageKeys.reportFilters.myDevices, JSON.stringify([deck]))
-  readPreferences.mockImplementationOnce(() => {
-    throw new Error('Offline')
-  })
+  await chooseSignedOut()
+  failOnce()
+  const first = visit('first')
+  await waitFor(() => expect(addDevices).toHaveBeenCalledOnce())
+  await waitFor(() => expect(first.result.current.devices).toEqual([odin, pocket, deck]))
 
-  const { result } = visit('first')
-  await waitFor(() => expect(result.current.loadError).not.toBeNull())
-  await act(() => result.current.save([deck, pocket], pocket.id))
+  await act(() => first.result.current.remove(odin))
+  expect(accounts.get('first')).toEqual([])
+  await act(() => first.result.current.add(deck))
+  expect(accounts.get('first')).toEqual([deck.id])
+  expect(readStored(storageKeys.reportFilters.myDevices)).toEqual([pocket])
+  expect(first.result.current.devices).toEqual([pocket, deck])
+  first.unmount()
 
-  expect(accounts.get('first')?.toSorted()).toEqual([deck.id, odin.id, pocket.id])
-  expect(result.current.chosenDevice).toEqual(pocket)
+  visit('first')
+  await waitFor(() => expect(accounts.get('first')).toEqual([deck.id, pocket.id]))
+})
+
+it('leaves the devices of another account in the browser alone', async () => {
+  await chooseSignedOut()
+  failOnce()
+  const first = visit('first')
+  await waitFor(() => expect(addDevices).toHaveBeenCalledOnce())
+  first.unmount()
+
+  const second = visit('second')
+  await waitFor(() => expect(second.result.current.isPending).toBe(false))
+  await act(() => second.result.current.add(deck))
+  await act(() => second.result.current.remove(deck))
+  expect(accounts.get('second')).toEqual([])
+  second.unmount()
+
+  visit('first')
+  await waitFor(() => expect(accounts.get('first')).toEqual([deck.id, pocket.id]))
 })
