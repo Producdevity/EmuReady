@@ -26,9 +26,9 @@ import { HandheldSection } from './HandheldSection'
 import { PcSection } from './PcSection'
 import { type ReportDraft } from './report-draft.schemas'
 import { ReportSetup } from './ReportSetup'
-import { type LastReports } from './useLastReports'
 import { useReportCreate } from './useReportCreate'
 import { useReportSetup } from './useReportSetup'
+import { type ReportSources } from './useReportSources'
 
 const KIND_OPTIONS = [
   { value: 'handheld', label: REPORT_KINDS.handheld.label },
@@ -41,7 +41,7 @@ interface Props {
   isReviewed: boolean
   draft: ReportDraft | null
   drafts: Record<ListingType, ReportDraft | null>
-  lastReports: LastReports
+  sources: ReportSources
   onStart: (draft: ReportDraft | null) => void
   onCreated: () => void
 }
@@ -52,7 +52,7 @@ export function AddReportForm(props: Props) {
     reportType,
     userId: props.userId,
     draft,
-    lastReports: props.lastReports,
+    sources: props.sources,
     onCreated: props.onCreated,
   })
   const { form, target, settings, draftSaving, device, pcParts } = report
@@ -87,7 +87,7 @@ export function AddReportForm(props: Props) {
               className="grid w-full"
             />
             <Card className="space-y-5">
-              <GameField binding={game} game={target.game} onChange={target.selectGame} />
+              <GameField binding={game} game={target.game} onChange={report.chooseGame} />
               {setup.summary ? (
                 <ReportSetup {...setup.summary} onChange={setup.open} />
               ) : (
@@ -123,7 +123,9 @@ export function AddReportForm(props: Props) {
         settingsOrigin={
           settings.filledInFrom && (
             <p>
-              Filled in from your report of{' '}
+              {configImport.hasImported
+                ? 'The other settings are from your report of '
+                : 'Filled in from your report of '}
               <LocalizedDate date={settings.filledInFrom} format="date" />.
             </p>
           )
@@ -174,7 +176,7 @@ export function AddReportForm(props: Props) {
                   status={draftSaving.status}
                   savedAt={draft?.savedAt}
                   onDiscard={() => {
-                    draftSaving.finish()
+                    draftSaving.discard()
                     props.onStart(null)
                   }}
                 />

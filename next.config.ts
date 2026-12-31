@@ -19,6 +19,14 @@ const nextBuildId = process.env.NEXT_BUILD_ID
 const nextConfig: NextConfig = {
   output: 'standalone',
 
+  // Temporary, because browsers remember permanent redirects and these addresses become the pages.
+  async redirects() {
+    return [
+      { source: '/reports/handheld/new', destination: '/listings/new', permanent: false },
+      { source: '/reports/pc/new', destination: '/pc-listings/new', permanent: false },
+    ]
+  },
+
   async rewrites() {
     return [
       {

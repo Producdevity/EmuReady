@@ -134,7 +134,7 @@ describe('importGameNativeConfig', () => {
     const result = importAnswers(config, ['graphics_driver'], ['Turnip (Adreno)'])
     expect(result).toEqual({
       values: [],
-      warnings: ['graphics_driver: the form has no choice for "wrapper" from this file.'],
+      warnings: ['graphics_driver: the form has no choice for "wrapper".'],
     })
   })
 
@@ -149,7 +149,7 @@ describe('importGameNativeConfig', () => {
     const names = ['env_variables', 'graphics_driver', 'resolution', 'average_fps']
     expect(importAnswers(config, names)).toEqual({
       values: [],
-      warnings: ['3 settings not found in this file. Check the answers we could not fill in.'],
+      warnings: ['3 settings missing from the configuration. Check the other answers.'],
     })
   })
 
