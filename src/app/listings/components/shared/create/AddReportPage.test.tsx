@@ -1146,6 +1146,31 @@ describe.each(['handheld', 'pc'] as const)('%s report from a link', (kind) => {
     expect(getFeature('Off')).toBeChecked()
   })
 
+  it('leaves parts it could not fill in empty, also with a last report', async () => {
+    const report = { createdAt: new Date('2026-11-12T12:00:00Z'), emulator, customFieldValues: [] }
+    lastReport = { ...report, device }
+    lastPcReport = { ...report, cpu, gpu, memorySize: 64, os: PcOs.LINUX, osVersion: 'Fedora 43' }
+    myDevices = [{ deviceId: device.id, device }]
+    otherEmulator = { emulator: { ...emulator, id: fieldId(60), name: 'Another' }, definitions: [] }
+    const removed = Object.fromEntries(Object.keys(hardware).map((name) => [name, fieldId(99)]))
+    openLink({ gameId: game.id, ...removed, emulatorId: fieldId(99) })
+    await screen.findByText(/^Not filled in from the link: .*emulator\.$/)
+    await expectGame()
+    await waitForDraftSaving()
+    expect(screen.getByRole('combobox', { name: 'Emulator' })).toHaveTextContent(
+      'Choose an emulator',
+    )
+    if (kind === 'handheld') {
+      expect(screen.getByRole('combobox', { name: 'Device' })).not.toHaveTextContent('Test device')
+      return
+    }
+    expect(screen.getByRole('combobox', { name: 'Processor' })).not.toHaveTextContent('Test CPU')
+    expect(screen.getByRole('combobox', { name: 'Graphics card' })).not.toHaveTextContent(
+      'Test GPU',
+    )
+    expect(screen.getByLabelText('Memory in GB')).toHaveValue(16)
+  })
+
   it('replaces only the settings it contains when the last report used the same emulator', async () => {
     const report = {
       createdAt: new Date('2026-11-12T12:00:00Z'),

@@ -96,7 +96,11 @@ export function AddReportForm(props: Props) {
               ) : (
                 <div className="grid grid-cols-1 items-start gap-5 sm:grid-cols-2">
                   {reportType === 'handheld' ? (
-                    <HandheldSection device={device} onChange={report.chooseDevice} />
+                    <HandheldSection
+                      device={device}
+                      canFillIn={!props.link.failed.includes('deviceId')}
+                      onChange={report.chooseDevice}
+                    />
                   ) : (
                     <PcSection
                       parts={pcParts}

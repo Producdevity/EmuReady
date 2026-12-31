@@ -75,13 +75,16 @@ export function useReportCreate(params: Params) {
     defaultValues: start.values,
   })
 
+  const gameIdFromUrl = draft ? null : getValidId(searchParams, 'gameId')
   const target = useReportTarget({
-    gameIdFromUrl: draft ? null : getValidId(searchParams, 'gameId'),
+    gameIdFromUrl,
     initial: draft ?? { game: null, emulator: link.emulator },
-    getEmulatorFor: (game) =>
-      lastReport && supportsSystem(lastReport.emulator, game.system.id)
+    getEmulatorFor: (game) => {
+      if (game.id === gameIdFromUrl && link.failed.includes('emulatorId')) return null
+      return lastReport && supportsSystem(lastReport.emulator, game.system.id)
         ? lastReport.emulator
-        : null,
+        : null
+    },
     onGameChange: (gameId) =>
       form.setValue('gameId', gameId, { shouldValidate: form.formState.isSubmitted }),
     onEmulatorChange: (emulatorId) => {

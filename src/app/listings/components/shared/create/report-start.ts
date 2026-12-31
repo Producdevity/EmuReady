@@ -9,10 +9,14 @@ export function getStart(
 ): Pick<ReportDraft, 'device' | 'pcParts' | 'values'> {
   const handheld = lastReports.handheld?.hardware
   const pc = lastReports.pc?.hardware
-  const device = link.device ?? (handheld?.kind === 'handheld' ? handheld.device : null)
+  const lastDevice =
+    handheld?.kind === 'handheld' && !link.failed.includes('deviceId') ? handheld.device : null
+  const device = link.device ?? lastDevice
   // Another part means another PC, whose memory and system the last report doesn't know.
   const isLastPc =
     pc?.kind === 'pc' &&
+    !link.failed.includes('cpuId') &&
+    !link.failed.includes('gpuId') &&
     (!link.cpu || link.cpu.id === pc.values.cpuId) &&
     (!link.gpu || link.gpu.id === pc.values.gpuId)
   const lastPc = isLastPc ? pc : null

@@ -9,6 +9,7 @@ import { api } from '@/lib/api'
 
 interface Props {
   device: DeviceChoice | null
+  canFillIn: boolean
   onChange: (device: DeviceChoice | null) => void
 }
 
@@ -19,7 +20,7 @@ export function HandheldSection(props: Props) {
   const onlyDevice = myDevices.length === 1 ? myDevices[0].device : null
 
   const fillIn = useEffectEvent(() => {
-    if (onlyDevice && !props.device) props.onChange(onlyDevice)
+    if (props.canFillIn && onlyDevice && !props.device) props.onChange(onlyDevice)
   })
   useEffect(() => {
     fillIn()
