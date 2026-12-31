@@ -45,7 +45,7 @@ export function useDraftSaving(params: Params) {
     const content = getContent(next)
     if (content === savedContent.current) return
 
-    if (hasContentToKeep()) {
+    if (openedDraft || hasContentToKeep()) {
       const linkKey = params.lacksLinkSettings ? null : getLinkKey(searchParams)
       const isSaved = store.save({ ...next, linkKey, savedAt: new Date() })
       if (isSaved) savedContent.current = content

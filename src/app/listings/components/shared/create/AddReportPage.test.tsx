@@ -1257,6 +1257,24 @@ describe('report from a link', () => {
     expect(getNote()).toHaveValue('Runs well')
   })
 
+  it('opens the draft that the reporter went on with, also when the settings failed before', async () => {
+    const first = openLink(allParts)
+    await expectGame()
+    fireEvent.change(getNote(), { target: { value: 'Older note' } })
+    await waitForLaterChanges()
+    first.unmount()
+
+    settingsFailures = 1
+    const second = openLink(allParts, encode(shaderCacheOff))
+    fireEvent.click(await screen.findByRole('button', { name: 'Open draft' }))
+    fireEvent.change(getNote(), { target: { value: 'Newer note' } })
+    await waitForLaterChanges()
+    second.unmount()
+
+    openPage('handheld')
+    await waitFor(() => expect(getNote()).toHaveValue('Newer note'))
+  })
+
   it('keeps a setting that was changed back to its default', async () => {
     const first = openLink(allParts, encode(shaderCacheOff))
     await closeSummary('1 setting filled in')

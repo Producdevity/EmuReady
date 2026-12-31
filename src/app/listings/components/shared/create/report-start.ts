@@ -20,9 +20,8 @@ export interface ReportStart extends Pick<
   importError: string | null
 }
 
-export function startWithDraft(draft: ReportDraft, link: ReportLink): ReportStart {
-  const linkAnswers = link.settings?.imported?.answers ?? []
-  return { ...draft, linkAnswers, importSummary: null, importError: null }
+export function startWithDraft(draft: ReportDraft): ReportStart {
+  return { ...draft, linkAnswers: [], importSummary: null, importError: null }
 }
 
 export function startNew(reportType: ListingType, sources: ReportSources): ReportStart {

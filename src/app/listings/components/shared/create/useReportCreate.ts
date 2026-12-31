@@ -52,9 +52,7 @@ export function useReportCreate(params: Params) {
   const createHandheld = api.listings.create.useMutation()
   const createPc = api.pcListings.create.useMutation()
   const { lastReports } = sources
-  const [start] = useState(() =>
-    draft ? startWithDraft(draft, sources.link) : startNew(reportType, sources),
-  )
+  const [start] = useState(() => (draft ? startWithDraft(draft) : startNew(reportType, sources)))
   const [device, setDevice] = useState(start.device)
   const [pcParts, setPcParts] = useState(start.pcParts)
 
@@ -128,7 +126,7 @@ export function useReportCreate(params: Params) {
     reportType,
     userId: params.userId,
     openedDraft: draft,
-    lacksLinkSettings: sources.link.failed.includes('config'),
+    lacksLinkSettings: draft === null && sources.link.failed.includes('config'),
     choices: { game: target.game, emulator: target.emulator, device, pcParts },
     hasChangedSettings: settings.isChanged,
   })
