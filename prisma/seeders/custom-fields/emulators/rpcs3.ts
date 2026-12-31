@@ -81,7 +81,7 @@ export const customFieldConfigs: EmulatorCustomFieldConfig[] = [
             type: CustomFieldType.RANGE,
             defaultValue: 2,
             rangeMin: 0,
-            rangeMax: 100,
+            rangeMax: 6,
           },
           {
             name: 'spu_block_size',

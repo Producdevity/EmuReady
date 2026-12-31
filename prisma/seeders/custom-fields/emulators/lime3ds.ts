@@ -39,7 +39,8 @@ export const customFieldConfigs: EmulatorCustomFieldConfig[] = [
             type: CustomFieldType.RANGE,
             defaultValue: 1,
             rangeMin: 0,
-            rangeMax: 100,
+            rangeMax: 10,
+            rangeUnit: 'x',
           },
           {
             name: 'texture_filter',

@@ -37,7 +37,8 @@ export const customFieldConfigs: EmulatorCustomFieldConfig[] = [
             type: CustomFieldType.RANGE,
             defaultValue: 1,
             rangeMin: 0,
-            rangeMax: 100,
+            rangeMax: 32,
+            rangeUnit: 'x',
           },
           {
             name: 'texture_filtering',
@@ -92,8 +93,9 @@ export const customFieldConfigs: EmulatorCustomFieldConfig[] = [
             label: 'CPU Overclock',
             type: CustomFieldType.RANGE,
             defaultValue: 100,
-            rangeMin: 0,
-            rangeMax: 100,
+            rangeMin: 10,
+            rangeMax: 5000,
+            rangeUnit: '%',
           },
           {
             name: 'gpu_overclock',
@@ -109,7 +111,8 @@ export const customFieldConfigs: EmulatorCustomFieldConfig[] = [
             type: CustomFieldType.RANGE,
             defaultValue: 1,
             rangeMin: 0,
-            rangeMax: 100,
+            rangeMax: 6,
+            rangeUnit: 'x',
           },
           {
             name: 'cdrom_seek_speedup',
@@ -117,7 +120,8 @@ export const customFieldConfigs: EmulatorCustomFieldConfig[] = [
             type: CustomFieldType.RANGE,
             defaultValue: 1,
             rangeMin: 0,
-            rangeMax: 100,
+            rangeMax: 6,
+            rangeUnit: 'x',
           },
           { name: 'vsync', label: 'VSync', type: CustomFieldType.BOOLEAN, defaultValue: true },
           {

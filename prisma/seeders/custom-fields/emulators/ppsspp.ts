@@ -67,7 +67,7 @@ export const customFieldConfigs: EmulatorCustomFieldConfig[] = [
             type: CustomFieldType.RANGE,
             defaultValue: 0,
             rangeMin: 0,
-            rangeMax: 100,
+            rangeMax: 8,
           },
           {
             name: 'texture_filtering',
@@ -87,7 +87,8 @@ export const customFieldConfigs: EmulatorCustomFieldConfig[] = [
             type: CustomFieldType.RANGE,
             defaultValue: 1,
             rangeMin: 0,
-            rangeMax: 100,
+            rangeMax: 16,
+            rangeUnit: 'x',
           },
           {
             name: 'texture_scaling',

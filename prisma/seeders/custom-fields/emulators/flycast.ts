@@ -87,8 +87,9 @@ export const customFieldConfigs: EmulatorCustomFieldConfig[] = [
             label: 'Audio Latency',
             type: CustomFieldType.RANGE,
             defaultValue: 100,
-            rangeMin: 0,
-            rangeMax: 100,
+            rangeMin: 12,
+            rangeMax: 512,
+            rangeUnit: 'ms',
           },
           {
             name: 'enable_ta_stats',
