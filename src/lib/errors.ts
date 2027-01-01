@@ -420,7 +420,7 @@ export class ResourceError {
     cannotDeleteSelf: () => AppError.forbidden('You cannot delete your own account'),
     cannotDemoteSelf: () => AppError.forbidden('You cannot demote yourself from the admin role'),
     cannotChangeVotes: () =>
-      AppError.forbidden('You can only change the votes of users with a lower role than yours'),
+      AppError.forbidden('Your role does not allow changing the votes of this user'),
     profileNotAccessible: () => AppError.forbidden('This user profile is not accessible.'),
     needsPermissionToModifySuperAdmin: () =>
       AppError.forbidden('You need permission to modify super admin users'),

@@ -4,7 +4,6 @@ import {
   hasPermission,
   type PermissionKey,
   PERMISSIONS,
-  roleIncludesRole,
 } from '@/utils/permission-system'
 import { Role } from '@orm'
 
@@ -23,7 +22,6 @@ export function getUserActions(viewer: Viewer | undefined, user: AdminUser) {
       !user.isBanned &&
       !isSelf &&
       may(PERMISSIONS.MANAGE_USER_BANS) &&
-      roleIncludesRole(viewer?.role, Role.MODERATOR) &&
       canModerateUser(viewer?.role, user.role),
     canDelete: may(PERMISSIONS.MANAGE_USERS) && !isSelf && canModify,
   }

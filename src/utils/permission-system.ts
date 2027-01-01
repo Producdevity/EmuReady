@@ -75,8 +75,8 @@ export function roleIncludesRole(userRole: Maybe<Role>, requiredRole: Role): boo
   return userRoleIndex >= requiredRoleIndex
 }
 
-/** Super admins moderate everyone, other staff only the roles below their own. */
+/** Super admins moderate everyone, moderators and admins only the roles below their own. */
 export function canModerateUser(actorRole: Maybe<Role>, targetRole: Role): boolean {
-  if (!actorRole) return false
+  if (!actorRole || !roleIncludesRole(actorRole, Role.MODERATOR)) return false
   return actorRole === Role.SUPER_ADMIN || !roleIncludesRole(targetRole, actorRole)
 }

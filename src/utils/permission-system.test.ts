@@ -48,6 +48,9 @@ describe('canModerateUser', () => {
     { actor: Role.MODERATOR, moderated: [Role.USER, Role.AUTHOR, Role.DEVELOPER] },
     { actor: Role.ADMIN, moderated: [Role.USER, Role.AUTHOR, Role.DEVELOPER, Role.MODERATOR] },
     { actor: Role.SUPER_ADMIN, moderated: LOWEST_TO_HIGHEST },
+    { actor: Role.USER, moderated: [] },
+    { actor: Role.AUTHOR, moderated: [] },
+    { actor: Role.DEVELOPER, moderated: [] },
     { actor: null, moderated: [] },
     { actor: undefined, moderated: [] },
   ])('lets $actor moderate $moderated', ({ actor, moderated }) => {
