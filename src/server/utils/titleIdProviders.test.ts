@@ -4,7 +4,7 @@ import {
   findTitleIdForGameName as findSwitchTitleIds,
   getBestTitleIdMatch as getSwitchBestTitleId,
 } from './switchGameSearch'
-import { findThreeDsTitleIdForGameName, getBestThreeDsTitleIdMatch } from './threeDsGameSearch'
+import { findThreeDsTitleIdForGameName } from './threeDsGameSearch'
 import { getBestTitleIdResult, searchTitleIds } from './titleIdProviders'
 
 vi.mock('./steamGameSearch', () => ({
@@ -27,7 +27,6 @@ const mockSteamBest = vi.mocked(getBestSteamAppIdMatch)
 const mockSwitchSearch = vi.mocked(findSwitchTitleIds)
 const mockSwitchBest = vi.mocked(getSwitchBestTitleId)
 const mockThreeDsSearch = vi.mocked(findThreeDsTitleIdForGameName)
-const mockThreeDsBest = vi.mocked(getBestThreeDsTitleIdMatch)
 
 describe('titleIdProviders', () => {
   beforeEach(() => {
@@ -55,7 +54,7 @@ describe('titleIdProviders', () => {
   })
 
   it('maps 3DS search results with regional data', async () => {
-    mockThreeDsSearch.mockResolvedValueOnce([
+    mockThreeDsSearch.mockReturnValueOnce([
       {
         titleId: '00040000001A5F00',
         name: 'Mario Party Star Rush',
@@ -73,25 +72,6 @@ describe('titleIdProviders', () => {
       region: 'US',
       productCode: 'CTR-N-BABE',
     })
-  })
-
-  it('uses provider best match logic for 3DS', async () => {
-    mockThreeDsBest.mockResolvedValueOnce('00040000001A5F00')
-    mockThreeDsSearch.mockResolvedValueOnce([
-      {
-        titleId: '00040000001A5F00',
-        name: 'Mario Party Star Rush',
-        normalizedTitle: 'mario party star rush',
-        score: 92,
-        region: 'US',
-        productCode: 'CTR-N-BABE',
-      },
-    ])
-
-    const bestMatch = await getBestTitleIdResult('nintendo_3ds', 'Mario Party Star Rush')
-
-    expect(mockThreeDsBest).toHaveBeenCalled()
-    expect(bestMatch?.titleId).toBe('00040000001A5F00')
   })
 
   it('returns best match when provider threshold is met', async () => {

@@ -4,7 +4,7 @@ import { logger } from '@/lib/logger'
 import { prisma } from '@/server/db'
 import { ms } from '@/utils/time'
 import { initializeSwitchGameService } from './utils/switchGameInit'
-import { initializeThreeDsGameService } from './utils/threeDsGameInit'
+import { loadThreeDsCatalog } from './utils/threeDsGameSearch'
 
 interface ServiceStatus {
   initialized: boolean
@@ -19,16 +19,20 @@ declare global {
 
 const serviceStatus: Record<string, ServiceStatus> = globalThis.serverServiceStatus ?? {
   switchGame: { initialized: false, lastAttempt: null, failureCount: 0 },
-  threeDsGame: { initialized: false, lastAttempt: null, failureCount: 0 },
 }
 
 serviceStatus.switchGame ??= { initialized: false, lastAttempt: null, failureCount: 0 }
-serviceStatus.threeDsGame ??= { initialized: false, lastAttempt: null, failureCount: 0 }
 
 if (process.env.NODE_ENV !== 'production') globalThis.serverServiceStatus = serviceStatus
 
 const MAX_RETRY_ATTEMPTS = 3
 const RETRY_DELAY_MS = ms.seconds(5)
+
+const isTestEnvironment =
+  process.env.NODE_ENV === 'test' ||
+  process.env.CI === 'true' ||
+  process.env.PWTEST_SKIP_WEBSERVER === '1' ||
+  process.env.PLAYWRIGHT_TEST === 'true'
 
 function startNotifications(): void {
   const isRunning = startNotificationWorker(prisma)
@@ -72,39 +76,6 @@ async function initSwitchGameServiceWithRetry(): Promise<boolean> {
   }
 }
 
-async function initThreeDsGameServiceWithRetry(): Promise<boolean> {
-  const status = serviceStatus.threeDsGame
-
-  if (status.initialized) return true
-
-  if (status.failureCount >= MAX_RETRY_ATTEMPTS) {
-    const timeSinceLastAttempt = status.lastAttempt
-      ? Date.now() - status.lastAttempt.getTime()
-      : Infinity
-
-    if (timeSinceLastAttempt < RETRY_DELAY_MS) return false
-
-    status.failureCount = 0
-  }
-
-  status.lastAttempt = new Date()
-
-  try {
-    await initializeThreeDsGameService()
-    status.initialized = true
-    status.failureCount = 0
-    logger.info('[init] 3DS game service initialized')
-    return true
-  } catch (error) {
-    status.failureCount++
-    logger.error(
-      `[init] Failed to initialize 3DS game service (attempt ${status.failureCount}/${MAX_RETRY_ATTEMPTS}):`,
-      error,
-    )
-    return false
-  }
-}
-
 async function initializeServer(): Promise<void> {
   logger.info('[init] Initializing server services')
 
@@ -112,9 +83,10 @@ async function initializeServer(): Promise<void> {
   startReportRetention(prisma)
 
   // Catalog warmups download external data, so startup does not wait for them.
-  void Promise.all([initSwitchGameServiceWithRetry(), initThreeDsGameServiceWithRetry()])
-    .then(([switchGameSuccess, threeDsGameSuccess]) => {
-      if (switchGameSuccess && threeDsGameSuccess) {
+  if (!isTestEnvironment) void loadThreeDsCatalog()
+  void initSwitchGameServiceWithRetry()
+    .then((isSwitchGameReady) => {
+      if (isSwitchGameReady) {
         logger.info('[init] All server services initialized')
       } else {
         logger.warn(

@@ -230,14 +230,14 @@ Send a `User-Agent` that starts with your app's name and version, such as `MyApp
 #### 29. **findThreeDsTitleId**
 - **Method**: GET
 - **Path**: `/games.findThreeDsTitleId`
-- **Description**: Find Nintendo 3DS title IDs by game name (fuzzy search)
+- **Description**: Find Nintendo 3DS title IDs by game name. Exact names score 100; only without one come similar names
 - **Tags**: games
 
 
 #### 30. **getBestThreeDsTitleId**
 - **Method**: GET
 - **Path**: `/games.getBestThreeDsTitleId`
-- **Description**: Get the best matching Nintendo 3DS title ID for a game name
+- **Description**: Get the Nintendo 3DS title ID of a game name, if only one title has that name
 - **Tags**: games
 
 

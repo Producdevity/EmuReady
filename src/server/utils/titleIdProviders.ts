@@ -18,6 +18,7 @@ import {
   findThreeDsTitleIdForGameName,
   getBestThreeDsTitleIdMatch,
   getThreeDsGamesStats,
+  type ThreeDsGameSearchResult,
 } from './threeDsGameSearch'
 
 interface TitleIdProvider {
@@ -46,20 +47,8 @@ function mapSwitchResults(
   }))
 }
 
-function mapThreeDsResults(
-  providerId: TitleIdPlatformId,
-  results: Awaited<ReturnType<typeof findThreeDsTitleIdForGameName>>,
-): TitleIdSearchResult[] {
-  return results.map((result) => ({
-    titleId: result.titleId,
-    name: result.name,
-    normalizedTitle: result.normalizedTitle,
-    score: result.score,
-    region: result.region,
-    productCode: result.productCode ?? null,
-    providerId,
-    raw: result,
-  }))
+function mapThreeDsResults(results: ThreeDsGameSearchResult[]): TitleIdSearchResult[] {
+  return results.map((result) => ({ ...result, providerId: 'nintendo_3ds', raw: result }))
 }
 
 function mapSteamResults(
@@ -103,17 +92,11 @@ const providers: TitleIdProvider[] = [
     label: 'Nintendo 3DS',
     description: 'Lookup across Nintendo 3DS title manifests with regional metadata.',
     supportsStats: true,
-    search: async (gameName, maxResults) => {
-      const results = await findThreeDsTitleIdForGameName(gameName, maxResults)
-      return mapThreeDsResults('nintendo_3ds', results)
-    },
+    search: async (gameName, maxResults) =>
+      mapThreeDsResults(findThreeDsTitleIdForGameName(gameName, maxResults)),
     bestMatch: async (gameName) => {
-      const bestTitleId = await getBestThreeDsTitleIdMatch(gameName)
-      if (!bestTitleId) return null
-
-      const results = await findThreeDsTitleIdForGameName(gameName, 1)
-      const mapped = mapThreeDsResults('nintendo_3ds', results)
-      return mapped[0] ?? null
+      const match = getBestThreeDsTitleIdMatch(gameName)
+      return match && (mapThreeDsResults([match])[0] ?? null)
     },
     stats: async () => getThreeDsGamesStats(),
   },

@@ -25,6 +25,7 @@ beforeEach(() => {
   vi.spyOn(console, 'error').mockImplementation(() => {})
   Reflect.deleteProperty(globalThis, 'initializationPromise')
   Reflect.deleteProperty(globalThis, 'serviceStatus')
+  Reflect.deleteProperty(globalThis, 'threeDsCatalogState')
 })
 
 afterEach(() => {
@@ -35,6 +36,7 @@ afterEach(() => {
   vi.restoreAllMocks()
   Reflect.deleteProperty(globalThis, 'initializationPromise')
   Reflect.deleteProperty(globalThis, 'serviceStatus')
+  Reflect.deleteProperty(globalThis, 'threeDsCatalogState')
 })
 
 describe('real catalog startup', () => {
@@ -63,7 +65,7 @@ describe('real catalog startup', () => {
         ])
       }
       if (url.endsWith('/titles.json')) {
-        return Response.json({ [titleId]: { title_id: titleId, platform_device: 'CTR' } })
+        return Response.json({ [titleId]: { title_id: titleId } })
       }
       return Response.json({ [titleId]: { US: 'Test Adventure' } })
     })
@@ -75,7 +77,7 @@ describe('real catalog startup', () => {
       totalGames: 1,
       cacheStatus: 'hit',
     })
-    expect(await threeDsCatalog.getThreeDsGamesStats()).toMatchObject({
+    expect(threeDsCatalog.getThreeDsGamesStats()).toMatchObject({
       totalGames: 1,
       cacheStatus: 'hit',
     })

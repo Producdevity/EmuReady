@@ -1,21 +1,23 @@
 import Fuse from 'fuse.js'
-import { LRUCache } from 'lru-cache'
-import { CACHE_DURATIONS } from '@/data/constants'
+import { titleKeys } from '@/features/games/title-match/server/title-likeness'
+import { foldTitle, splitWords } from '@/features/games/title-match/server/title-words'
+import { logger } from '@/lib/logger'
 import {
   ThreeDsNamesSchema,
   ThreeDsTitleSchema,
   ThreeDsByTitleIdSchema,
 } from '@/schemas/titleSources'
+import { ms } from '@/utils/time'
 import type { IFuseOptions } from 'fuse.js'
 
-interface ThreeDsGameEntry {
+interface ThreeDsTitle {
   titleId: string
   name: string
   normalizedTitle: string
-  aliases: string[]
-  languages: string[]
   region: string
   productCode: string | null
+  searchNames: string[]
+  keys: string[]
 }
 
 export interface ThreeDsGameSearchResult {
@@ -27,369 +29,188 @@ export interface ThreeDsGameSearchResult {
   productCode: string | null
 }
 
-interface CachedData<T> {
-  data: T
-  createdAt: Date
+interface ThreeDsCatalog {
+  size: number
+  byKey: ReadonlyMap<string, readonly ThreeDsTitle[]>
+  fuse: Fuse<ThreeDsTitle>
+  loadedAt: Date
 }
 
-const REGION_PRIORITY = [
-  'US',
-  'GB',
-  'CA',
-  'MX',
-  'AU',
-  'NZ',
-  'EU',
-  'FR',
-  'DE',
-  'ES',
-  'IT',
-  'NL',
-  'PT',
-  'SE',
-  'NO',
-  'DK',
-  'FI',
-  'JP',
-]
+interface ThreeDsCatalogState {
+  catalog: ThreeDsCatalog | null
+  load: Promise<void> | null
+  retry: NodeJS.Timeout | null
+}
 
-const REGION_RANK = new Map(REGION_PRIORITY.map((code, index) => [code, index]))
+declare global {
+  var threeDsCatalogState: ThreeDsCatalogState | undefined
+}
 
-const FUSE_OPTIONS: IFuseOptions<ThreeDsGameEntry> = {
-  keys: [
-    { name: 'name', weight: 0.55 },
-    { name: 'normalizedTitle', weight: 0.3 },
-    { name: 'aliases', weight: 0.15 },
-  ],
+// Next.js can load this module once for the startup code and again for the routes.
+const state = (globalThis.threeDsCatalogState ??= { catalog: null, load: null, retry: null })
+
+const TITLES_URL = 'https://dantheman827.github.io/nus-info/titles.json'
+const TITLE_NAMES_URL = 'https://dantheman827.github.io/nus-info/title-names.json'
+const FETCH_OPTIONS = { headers: { 'User-Agent': 'EmuReady-3DSLookup/1.0' } }
+const FETCH_TIMEOUT_MS = ms.seconds(30)
+const RETRY_AFTER_MS = ms.minutes(5)
+
+const SHORTEST_SEARCH = 2
+const SAME_TITLE_SCORE = 100
+/** Released apps start a game without asking from a score of 70. */
+const HIGHEST_CHOICE_SCORE = 69
+const LEAST_CHOICE_SCORE = 40
+
+const REGION_PRIORITY = 'US GB CA MX AU NZ EU FR DE ES IT NL PT SE NO DK FI JP HK TW KR'.split(' ')
+
+/** The eShop gave these the same kind of ID as games. */
+const NOT_A_GAME = /\b(?:demo|trailer|preview|e3|data transfer)\b|体験版/i
+
+const FUSE_OPTIONS: IFuseOptions<ThreeDsTitle> = {
+  keys: ['searchNames'],
   includeScore: true,
-  includeMatches: true,
   threshold: 0.4,
-  distance: 45,
   minMatchCharLength: 2,
   ignoreLocation: true,
-  findAllMatches: true,
 }
-
-const THREEDS_TITLES_URL = 'https://dantheman827.github.io/nus-info/titles.json'
-const THREEDS_TITLE_NAMES_URL = 'https://dantheman827.github.io/nus-info/title-names.json'
-const FETCH_TIMEOUT_MS = 30_000
-let threeDsGamesDataPromise: Promise<ThreeDsGameEntry[]> | null = null
-let cacheGeneration = 0
-
-const threeDsGamesDataCache = new LRUCache<string, CachedData<ThreeDsGameEntry[]>>({
-  ttl: CACHE_DURATIONS.STATIC,
-  max: 1,
-})
-
-const threeDsGamesFuseCache = new LRUCache<string, Fuse<ThreeDsGameEntry>>({
-  ttl: CACHE_DURATIONS.STATIC,
-  max: 1,
-})
 
 function normalizeTitle(title: string): string {
-  return title
-    .normalize('NFKD')
-    .replace(/[\u0300-\u036f]/g, '')
-    .replace(/[\u2122\u00AE\u00A9]/g, '')
-    .toLowerCase()
-    .replace(/[^a-z0-9]+/g, ' ')
-    .trim()
+  return splitWords(foldTitle(title)).join(' ')
 }
 
-function getRegionRank(region: string): number {
-  const rank = REGION_RANK.get(region)
-  return rank !== undefined ? rank : REGION_PRIORITY.length
+function regionRank(region: string): number {
+  const rank = REGION_PRIORITY.indexOf(region)
+  return rank < 0 ? REGION_PRIORITY.length : rank
 }
 
-function pickPreferredName(
-  names: Record<string, string>,
-  languages: string[],
-): { name: string; region: string } | null {
-  const sanitizedEntries = Object.entries(names)
-    .map(([region, value]) => ({ region, value: value.trim() }))
-    .filter((entry) => entry.value.length > 0)
+function byRegion(a: ThreeDsTitle, b: ThreeDsTitle): number {
+  return regionRank(a.region) - regionRank(b.region) || a.titleId.localeCompare(b.titleId)
+}
 
-  if (sanitizedEntries.length === 0) return null
+async function fetchJson(url: string, signal: AbortSignal): Promise<unknown> {
+  const response = await fetch(url, { ...FETCH_OPTIONS, signal })
+  if (!response.ok) throw new Error(`${url} answered ${response.status}`)
+  return response.json()
+}
 
-  for (const region of REGION_PRIORITY) {
-    const entry = names[region]
-    if (entry && entry.trim().length > 0) {
-      return { name: entry.trim(), region }
-    }
+function readTitle(data: unknown, namesByTitleId: Record<string, unknown>): ThreeDsTitle | null {
+  const title = ThreeDsTitleSchema.safeParse(data).data
+  const names = title && ThreeDsNamesSchema.safeParse(namesByTitleId[title.title_id]).data
+  if (!names) return null
+
+  const named = Object.entries(names)
+    .map(([region, name]) => ({ region, name: name.trim() }))
+    .filter(({ name }) => normalizeTitle(name) !== '')
+    .sort((a, b) => regionRank(a.region) - regionRank(b.region))
+  const [preferred] = named
+  if (!preferred || named.some(({ name }) => NOT_A_GAME.test(name))) return null
+
+  return {
+    titleId: title.title_id,
+    name: preferred.name,
+    normalizedTitle: normalizeTitle(preferred.name),
+    region: preferred.region,
+    productCode: title.product_code ?? null,
+    searchNames: [...new Set(named.map(({ name }) => normalizeTitle(name)))],
+    keys: [...new Set(named.flatMap(({ name }) => titleKeys(name)))],
   }
-
-  for (const region of languages) {
-    const entry = names[region]
-    if (entry && entry.trim().length > 0) {
-      return { name: entry.trim(), region }
-    }
-  }
-
-  const fallback = sanitizedEntries.sort((a, b) => a.region.localeCompare(b.region))[0]
-  return { name: fallback.value, region: fallback.region }
 }
 
-async function fetchThreeDsGamesData(): Promise<ThreeDsGameEntry[]> {
+async function fetchCatalog(): Promise<ThreeDsCatalog> {
   const signal = AbortSignal.timeout(FETCH_TIMEOUT_MS)
-  const [titlesResponse, titleNamesResponse] = await Promise.all([
-    fetch(THREEDS_TITLES_URL, {
-      headers: { 'User-Agent': 'EmuReady-3DSLookup/1.0' },
-      signal,
-    }),
-    fetch(THREEDS_TITLE_NAMES_URL, {
-      headers: { 'User-Agent': 'EmuReady-3DSLookup/1.0' },
-      signal,
-    }),
+  const [titleData, nameData] = await Promise.all([
+    fetchJson(TITLES_URL, signal),
+    fetchJson(TITLE_NAMES_URL, signal),
   ])
+  const namesByTitleId = ThreeDsByTitleIdSchema.parse(nameData)
+  const titles = Object.values(ThreeDsByTitleIdSchema.parse(titleData))
+    .flatMap((title) => readTitle(title, namesByTitleId) ?? [])
+    .sort(byRegion)
+  if (titles.length === 0) throw new Error('The 3DS title list has no usable titles')
 
-  if (!titlesResponse.ok) {
-    throw new Error(
-      `Failed to fetch 3DS titles: ${titlesResponse.status} ${titlesResponse.statusText}`,
-    )
-  }
-
-  if (!titleNamesResponse.ok) {
-    throw new Error(
-      `Failed to fetch 3DS title names: ${titleNamesResponse.status} ${titleNamesResponse.statusText}`,
-    )
-  }
-
-  const titles = ThreeDsByTitleIdSchema.parse(await titlesResponse.json())
-  const namesByTitleId = ThreeDsByTitleIdSchema.parse(await titleNamesResponse.json())
-
-  const entries: ThreeDsGameEntry[] = []
-
-  for (const title of Object.values(titles)) {
-    const metadata = ThreeDsTitleSchema.safeParse(title).data
-    if (!metadata) continue
-
-    const titleNames = ThreeDsNamesSchema.safeParse(namesByTitleId[metadata.title_id]).data
-    if (!titleNames) continue
-
-    const languages = metadata.languages ?? []
-    const preferred = pickPreferredName(titleNames, languages)
-    if (!preferred) continue
-
-    const normalizedTitle = normalizeTitle(preferred.name)
-    if (!normalizedTitle) continue
-
-    const aliasSet = new Set<string>()
-    for (const value of Object.values(titleNames)) {
-      const trimmed = value.trim()
-      if (trimmed) aliasSet.add(trimmed)
+  const byKey = new Map<string, ThreeDsTitle[]>()
+  for (const title of titles) {
+    for (const key of title.keys) {
+      byKey.set(key, [...(byKey.get(key) ?? []), title])
     }
-    aliasSet.delete(preferred.name)
-
-    entries.push({
-      titleId: metadata.title_id,
-      name: preferred.name,
-      normalizedTitle,
-      aliases: Array.from(aliasSet),
-      languages,
-      region: preferred.region,
-      productCode: metadata.product_code ?? null,
-    })
   }
-
-  if (entries.length === 0) {
-    throw new Error('3DS dataset contained no valid entries')
+  return {
+    size: titles.length,
+    byKey,
+    fuse: new Fuse(titles, FUSE_OPTIONS),
+    loadedAt: new Date(),
   }
-
-  return entries
 }
 
-async function getThreeDsGamesData(): Promise<ThreeDsGameEntry[]> {
-  const cacheKey = '3ds-games-data'
-  const cached = threeDsGamesDataCache.get(cacheKey)
-  if (cached) return cached.data
-
-  if (threeDsGamesDataPromise) return threeDsGamesDataPromise
-  const generation = cacheGeneration
-  const load: ReturnType<typeof fetchThreeDsGamesData> = fetchThreeDsGamesData()
-    .then((fresh) => {
-      if (generation === cacheGeneration) {
-        threeDsGamesDataCache.set(cacheKey, { data: fresh, createdAt: new Date() })
-      }
-      return fresh
+/** The list has not changed since March 2021, so one load is enough. */
+export function loadThreeDsCatalog(): Promise<void> {
+  if (state.catalog || state.retry) return Promise.resolve()
+  state.load ??= fetchCatalog()
+    .then((catalog) => {
+      state.catalog = catalog
+      logger.info(`[3ds-titles] Loaded ${catalog.size} titles`)
+    })
+    .catch((error: unknown) => {
+      logger.error('[3ds-titles] Failed to load the title list', error)
+      state.retry = setTimeout(() => {
+        state.retry = null
+        void loadThreeDsCatalog()
+      }, RETRY_AFTER_MS)
+      state.retry.unref()
     })
     .finally(() => {
-      if (threeDsGamesDataPromise === load) threeDsGamesDataPromise = null
+      state.load = null
     })
-  threeDsGamesDataPromise = load
-  return load
+  return state.load
 }
 
-async function getFuseInstance(): Promise<Fuse<ThreeDsGameEntry>> {
-  const cacheKey = '3ds-games-fuse'
-  const cached = threeDsGamesFuseCache.get(cacheKey)
-  if (cached) return cached
-
-  const generation = cacheGeneration
-  const games = await getThreeDsGamesData()
-  const readyFuse = threeDsGamesFuseCache.get(cacheKey)
-  if (readyFuse) return readyFuse
-  const fuse = new Fuse(games, FUSE_OPTIONS)
-  if (generation === cacheGeneration) threeDsGamesFuseCache.set(cacheKey, fuse)
-  return fuse
+function loadedCatalog(): ThreeDsCatalog {
+  if (state.catalog) return state.catalog
+  void loadThreeDsCatalog()
+  throw new Error('The 3DS title list is not loaded')
 }
 
-function calculateScore(
-  item: ThreeDsGameEntry,
-  fuseScore: number,
-  searchTerm: string,
-  normalizedSearchTerm: string,
-  normalizedSearchWords: string[],
-): number {
-  const baseScore = Math.round((1 - fuseScore) * 100)
-
-  let bonus = 0
-  const lowerName = item.name.toLowerCase()
-
-  if (item.normalizedTitle === normalizedSearchTerm) {
-    bonus += 40
-  } else if (item.normalizedTitle.includes(normalizedSearchTerm)) {
-    bonus += 20
-  }
-
-  if (lowerName === searchTerm) {
-    bonus += 25
-  } else if (lowerName.includes(searchTerm)) {
-    bonus += 12
-  }
-
-  const aliasesLower = item.aliases.map((alias) => alias.toLowerCase())
-  const aliasesNormalized = item.aliases.map((alias) => normalizeTitle(alias))
-
-  if (aliasesLower.includes(searchTerm)) {
-    bonus += 18
-  } else if (aliasesLower.some((alias) => alias.includes(searchTerm))) {
-    bonus += 8
-  }
-
-  let wordMatchScore = 0
-  for (const word of normalizedSearchWords) {
-    if (word.length < 3) continue
-    if (item.normalizedTitle.includes(word)) {
-      wordMatchScore += 6
-    } else if (aliasesNormalized.some((alias) => alias.includes(word))) {
-      wordMatchScore += 4
-    }
-  }
-
-  const isDemo = item.normalizedTitle.includes('demo')
-  const isDlc = item.normalizedTitle.includes('dlc') || item.normalizedTitle.includes('pack')
-  const searchesForDemo = normalizedSearchTerm.includes('demo')
-  const searchesForDlc =
-    normalizedSearchTerm.includes('dlc') || normalizedSearchTerm.includes('pack')
-
-  let penalties = 0
-  if (isDemo && !searchesForDemo) penalties -= 15
-  if (isDlc && !searchesForDlc) penalties -= 10
-
-  const rawScore = baseScore + bonus + wordMatchScore + penalties
-  return Math.max(0, Math.min(100, rawScore))
+function titlesNamed(catalog: ThreeDsCatalog, gameName: string): ThreeDsTitle[] {
+  return [...new Set(titleKeys(gameName).flatMap((key) => catalog.byKey.get(key) ?? []))]
 }
 
-export async function findThreeDsTitleIdForGameName(
+function resultOf(title: ThreeDsTitle, score: number): ThreeDsGameSearchResult {
+  const { titleId, name, normalizedTitle, region, productCode } = title
+  return { titleId, name, normalizedTitle, score, region, productCode }
+}
+
+/** The titles with this name in the order of their region, or else similar names to choose from. */
+export function findThreeDsTitleIdForGameName(
   gameName: string,
-  maxResults: number = 5,
-): Promise<ThreeDsGameSearchResult[]> {
-  const trimmed = gameName.trim()
-  if (trimmed.length < 2) return []
+  maxResults = 5,
+): ThreeDsGameSearchResult[] {
+  const catalog = loadedCatalog()
+  const searchName = normalizeTitle(gameName)
+  if (searchName.length < SHORTEST_SEARCH) return []
 
-  try {
-    const fuse = await getFuseInstance()
-    const searchTerm = trimmed.toLowerCase()
-    const normalizedSearchTerm = normalizeTitle(trimmed)
-    const normalizedSearchWords = normalizedSearchTerm.split(' ').filter((word) => word.length > 0)
-
-    const rawResults = fuse.search(trimmed, { limit: maxResults * 3 })
-
-    return rawResults
-      .map((result) => {
-        const item = result.item
-        const fuseScore = result.score ?? 1
-        const score = calculateScore(
-          item,
-          fuseScore,
-          searchTerm,
-          normalizedSearchTerm,
-          normalizedSearchWords,
-        )
-
-        return {
-          titleId: item.titleId,
-          name: item.name,
-          normalizedTitle: item.normalizedTitle,
-          score,
-          region: item.region,
-          productCode: item.productCode,
-        }
-      })
-      .filter((result) => result.score >= 40)
-      .sort((a, b) => {
-        if (b.score !== a.score) return b.score - a.score
-        const regionComparison = getRegionRank(a.region) - getRegionRank(b.region)
-        if (regionComparison !== 0) return regionComparison
-        return a.name.localeCompare(b.name)
-      })
-      .slice(0, maxResults)
-  } catch (error) {
-    console.error('Error searching for 3DS title ID:', error)
-    return []
+  const same = titlesNamed(catalog, gameName)
+  if (same.length > 0) {
+    return same.slice(0, maxResults).map((title) => resultOf(title, SAME_TITLE_SCORE))
   }
+  return catalog.fuse
+    .search(searchName, { limit: maxResults })
+    .map(({ item, score = 1 }) => resultOf(item, Math.round((1 - score) * HIGHEST_CHOICE_SCORE)))
+    .filter(({ score }) => score >= LEAST_CHOICE_SCORE)
 }
 
-export async function getBestThreeDsTitleIdMatch(gameName: string): Promise<string | null> {
-  const results = await findThreeDsTitleIdForGameName(gameName, 1)
-  return results.length > 0 && results[0].score >= 55 ? results[0].titleId : null
+/** Each region has its own ID, so a name that several titles share has no best match. */
+export function getBestThreeDsTitleIdMatch(gameName: string): ThreeDsGameSearchResult | null {
+  const [match, ...others] = titlesNamed(loadedCatalog(), gameName)
+  return match && others.length === 0 ? resultOf(match, SAME_TITLE_SCORE) : null
 }
 
-export async function refreshThreeDsGamesData(): Promise<void> {
-  clearThreeDsCaches()
-  await getThreeDsGamesData()
-  await getFuseInstance()
-}
-
-export async function getThreeDsGamesStats(): Promise<{
+export function getThreeDsGamesStats(): {
   totalGames: number
-  cacheStatus: 'hit' | 'miss' | 'empty'
+  cacheStatus: 'hit' | 'empty'
   lastUpdated?: Date
-}> {
-  const cacheKey = '3ds-games-data'
-  const cached = threeDsGamesDataCache.get(cacheKey)
-
-  if (cached) {
-    return {
-      totalGames: cached.data.length,
-      cacheStatus: 'hit',
-      lastUpdated: cached.createdAt,
-    }
-  }
-
-  try {
-    const fresh = await getThreeDsGamesData()
-    const cachedAfterRefresh = threeDsGamesDataCache.get(cacheKey)
-    return {
-      totalGames: fresh.length,
-      cacheStatus: 'miss',
-      lastUpdated: cachedAfterRefresh?.createdAt,
-    }
-  } catch {
-    return {
-      totalGames: 0,
-      cacheStatus: 'empty',
-    }
-  }
-}
-
-function clearThreeDsCaches(): void {
-  cacheGeneration++
-  threeDsGamesDataPromise = null
-  threeDsGamesDataCache.clear()
-  threeDsGamesFuseCache.clear()
-}
-
-export function clearThreeDsCachesForTests(): void {
-  clearThreeDsCaches()
+} {
+  const { catalog } = state
+  return catalog
+    ? { totalGames: catalog.size, cacheStatus: 'hit', lastUpdated: catalog.loadedAt }
+    : { totalGames: 0, cacheStatus: 'empty' }
 }
