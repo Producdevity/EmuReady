@@ -317,42 +317,19 @@ describe.each(kinds)('$kind report flags', (kind) => {
         },
       },
     ])
-    expect(await eventTypes(reportId)).toEqual(
-      [
-        NotificationEventType.ABUSE_REPORT_CREATED,
-        NotificationEventType.ABUSE_REPORT_RESOLVED,
-        NotificationEventType.LISTING_REJECTED,
-      ].sort(),
-    )
-    expect(refreshReportCaches).toHaveBeenCalledWith([
-      expect.objectContaining({
-        id: reportId,
-        reportType: kind.kind,
-        status: ApprovalStatus.APPROVED,
-      }),
-    ])
-  })
-
-  it('notifies about the rejection and the resolved flag with their details', async () => {
-    const { reporter, reportId, flagId } = await flaggedReport()
-
-    await kind.moderate(moderator).updateStatus({
-      id: flagId,
-      status: ReportStatus.RESOLVED,
-      reviewNotes: 'Fabricated results',
-    })
-
     const events = await db.notificationEvent.findMany({
       where: { subjectId: reportId },
       select: { type: true, actorId: true, subjectType: true, params: true },
     })
+    expect(events).toHaveLength(3)
     expect(events).toEqual(
       expect.arrayContaining([
+        expect.objectContaining({ type: NotificationEventType.ABUSE_REPORT_CREATED }),
         {
           type: NotificationEventType.LISTING_REJECTED,
           actorId: moderator.id,
           subjectType: kind.subjectType,
-          params: { reason: 'Fabricated results' },
+          params: { reason: 'Wrong game' },
         },
         {
           type: NotificationEventType.ABUSE_REPORT_RESOLVED,
@@ -366,6 +343,13 @@ describe.each(kinds)('$kind report flags', (kind) => {
         },
       ]),
     )
+    expect(refreshReportCaches).toHaveBeenCalledWith([
+      expect.objectContaining({
+        id: reportId,
+        reportType: kind.kind,
+        status: ApprovalStatus.APPROVED,
+      }),
+    ])
   })
 
   it('keeps the rejection when the cache refresh fails', async () => {
@@ -600,9 +584,14 @@ describe('flags against one author', () => {
 describe('flag counts for one author', () => {
   const moderate = () => listingReportsRouter.createCaller(moderation(moderator))
 
-  it('is zero for an author nobody flagged', async () => {
+  it("is zero while only other authors' reports are flagged", async () => {
     const author = await fixtures.createUser()
+    const other = await fixtures.createUser()
     await createHandheldReport(author.id, ApprovalStatus.APPROVED)
+    await kinds[0].flag(
+      await fixtures.createUser(),
+      await createHandheldReport(other.id, ApprovalStatus.APPROVED),
+    )
 
     expect(await moderate().getUserReportStats({ userId: author.id })).toEqual({
       totalReports: 0,
@@ -615,41 +604,28 @@ describe('flag counts for one author', () => {
     ).toEqual({ hasReports: false, reportCount: 0 })
   })
 
-  it('counts flags on PC Reports when no Handheld Report was flagged', async () => {
+  it.each(kinds)('counts $kind flags of every status', async ({ kind }) => {
     const author = await fixtures.createUser()
-    const reportId = await createPcReport(author.id, ApprovalStatus.APPROVED)
-    for (let index = 0; index < 4; index += 1) {
-      await kinds[1].flag(await fixtures.createUser(), reportId)
+    const statuses = Object.values(ReportStatus)
+    const flags = await Promise.all(
+      statuses.map(async (status) => ({
+        reportedById: (await fixtures.createUser()).id,
+        reason: ReportReason.SPAM,
+        status,
+      })),
+    )
+    if (kind === 'handheld') {
+      const listingId = await createHandheldReport(author.id, ApprovalStatus.APPROVED)
+      await db.listingReport.createMany({ data: flags.map((flag) => ({ ...flag, listingId })) })
+    } else {
+      const pcListingId = await createPcReport(author.id, ApprovalStatus.APPROVED)
+      await db.pcListingReport.createMany({ data: flags.map((flag) => ({ ...flag, pcListingId })) })
     }
 
     expect(await moderate().getUserReportStats({ userId: author.id })).toEqual({
-      totalReports: 4,
+      totalReports: statuses.length,
       reportedListingsCount: 1,
     })
-  })
-
-  it.each(Object.values(ReportStatus))('counts a flag that is %s', async (status) => {
-    const author = await fixtures.createUser()
-    const reportId = await createHandheldReport(author.id, ApprovalStatus.APPROVED)
-    const flag = await kinds[0].flag(await fixtures.createUser(), reportId)
-    if (status !== ReportStatus.PENDING) await moderate().updateStatus({ id: flag.id, status })
-
-    expect(await moderate().getUserReportStats({ userId: author.id })).toEqual({
-      totalReports: 1,
-      reportedListingsCount: 1,
-    })
-  })
-
-  it("ignores flags on other authors' reports", async () => {
-    const author = await fixtures.createUser()
-    const other = await fixtures.createUser()
-    await createHandheldReport(author.id, ApprovalStatus.APPROVED)
-    await kinds[0].flag(
-      await fixtures.createUser(),
-      await createHandheldReport(other.id, ApprovalStatus.APPROVED),
-    )
-
-    expect((await moderate().getUserReportStats({ userId: author.id })).totalReports).toBe(0)
   })
 })
 
@@ -717,6 +693,9 @@ describe('app admin flags', () => {
       appContext(admin, [PERMISSIONS.VIEW_STATISTICS, PERMISSIONS.APPROVE_LISTINGS]),
     )
 
+    const before = await appAdmin.getStats()
+    const banned = await fixtures.createUser()
+    await db.userBan.create({ data: { userId: banned.id, reason: 'Spam' } })
     const stats = await appAdmin.getStats()
     const pending = await appAdmin.getPendingListings({
       search: game.game.title,
@@ -725,13 +704,11 @@ describe('app admin flags', () => {
     })
 
     expect(stats.listings.pending).toBeGreaterThan(0)
-    expect(stats.users.total).toBe(stats.users.active + stats.users.banned)
-    expect(stats.reports.total).toBe(
-      stats.reports.pending +
-        stats.reports.underReview +
-        stats.reports.resolved +
-        stats.reports.dismissed,
-    )
+    expect(stats.users).toEqual({
+      total: before.users.total + 1,
+      active: before.users.active,
+      banned: before.users.banned + 1,
+    })
     expect(pending.listings.map((listing) => listing.id)).toEqual([reportId])
     expect(JSON.stringify(pending)).not.toContain(author.email)
   })

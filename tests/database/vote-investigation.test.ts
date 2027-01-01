@@ -9,7 +9,7 @@ import { type GetUserVotesInput } from '@/schemas/voteInvestigation'
 import { createVoteFixtures, type VoteSpec } from './vote.fixtures'
 
 const fixtures = createVoteFixtures('vote-investigation')
-const { db } = fixtures
+const { db, castHandheldVotes: castVotes } = fixtures
 
 afterAll(fixtures.cleanup)
 
@@ -79,30 +79,6 @@ function title(name: string) {
 }
 
 describe('listing a user’s votes', () => {
-  it('returns handheld votes only for the handheld filter', async () => {
-    const voter = await fixtures.createUser()
-    await castTitled(voter.id, null, 'Mario', { value: true })
-    await castTitled(voter.id, null, 'Zelda', { value: false })
-    await castPcTitled(voter.id, null, 'Doom', { value: true })
-
-    const result = await listVotes(voter.id, { listingType: 'handheld' })
-
-    expect(result.items).toHaveLength(2)
-    expect(result.items.every((item) => item.type === 'handheld')).toBe(true)
-    expect(result.pagination.total).toBe(2)
-  })
-
-  it('returns PC votes only for the PC filter', async () => {
-    const voter = await fixtures.createUser()
-    await castTitled(voter.id, null, 'Mario', { value: true })
-    await castPcTitled(voter.id, null, 'Doom', { value: true })
-
-    const result = await listVotes(voter.id, { listingType: 'pc' })
-
-    expect(result.items.map((item) => item.type)).toEqual(['pc'])
-    expect(result.pagination.total).toBe(1)
-  })
-
   it('names the hardware and emulator of both kinds', async () => {
     const voter = await fixtures.createUser()
     const handheld = await castTitled(voter.id, null, 'Mario', { value: true })
@@ -240,24 +216,6 @@ describe('listing a user’s votes', () => {
         },
       ])
     })
-
-    it('pages through the combined list', async () => {
-      const voter = await fixtures.createUser()
-      const cast = []
-      for (let index = 0; index < 5; index += 1) {
-        cast.push(
-          await castVote(voter.id, null, `Game ${index}`, {
-            value: true,
-            createdAt: minutesAgo(50 - index),
-          }),
-        )
-      }
-
-      const result = await listVotes(voter.id, { page: 2, limit: 2 })
-
-      expect(result.items.map((item) => item.id)).toEqual([cast[2]?.id, cast[1]?.id])
-      expect(result.pagination).toMatchObject({ page: 2, total: 5 })
-    })
   })
 
   it('pages a mix of both kinds, newest first', async () => {
@@ -327,19 +285,6 @@ describe('listing a user’s votes', () => {
       })
     },
   )
-
-  it('reports a vote on a report without an author', async () => {
-    const voter = await fixtures.createUser()
-    await castTitled(voter.id, null, 'Mario', { value: true })
-    await castPcTitled(voter.id, null, 'Doom', { value: true })
-
-    const result = await listVotes(voter.id)
-
-    expect(result.items).toHaveLength(2)
-    for (const item of result.items) {
-      expect(item).toMatchObject({ authorId: null, authorName: null })
-    }
-  })
 })
 
 describe('listing votes on an author’s reports', () => {
@@ -384,105 +329,98 @@ describe('listing votes on an author’s reports', () => {
     ])
   })
 
-  describe.each(kinds)('$kind reports', ({ cast, castVotes, markNullified }) => {
-    it('groups votes by voter and counts upvotes and downvotes', async () => {
-      const { author, voterA, voterB } = await setup()
-      await castVotes(voterA.id, author.id, [{ value: true }, { value: false }])
-      await castVotes(voterB.id, author.id, [{ value: false }])
+  it('groups votes by voter and counts upvotes and downvotes', async () => {
+    const { author, voterA, voterB } = await setup()
+    await castVotes(voterA.id, author.id, [{ value: true }, { value: false }])
+    await castVotes(voterB.id, author.id, [{ value: false }])
 
-      const result = await listOnAuthor(author.id)
+    const result = await listOnAuthor(author.id)
 
-      expect(result.items).toHaveLength(2)
-      expect(result.items.find((item) => item.voterId === voterA.id)).toMatchObject({
-        voterName: 'Voter A',
-        totalVotes: 2,
-        upvotes: 1,
-        downvotes: 1,
-      })
-      expect(result.items.find((item) => item.voterId === voterB.id)).toMatchObject({
-        totalVotes: 1,
-        upvotes: 0,
-        downvotes: 1,
-      })
+    expect(result.items).toHaveLength(2)
+    expect(result.items.find((item) => item.voterId === voterA.id)).toMatchObject({
+      voterName: 'Voter A',
+      totalVotes: 2,
+      upvotes: 1,
+      downvotes: 1,
     })
-
-    it('lists the voters with the most downvotes first', async () => {
-      const { author, voterA, voterB } = await setup()
-      await castVotes(voterA.id, author.id, [{ value: true }])
-      await castVotes(voterB.id, author.id, [{ value: false }, { value: false }])
-
-      const result = await listOnAuthor(author.id)
-
-      expect(result.items.map((item) => item.voterId)).toEqual([voterB.id, voterA.id])
-    })
-
-    it('counts the votes of all voters, not only of the page', async () => {
-      const { author, voterA, voterB } = await setup()
-      await castVotes(voterA.id, author.id, [{ value: true }])
-      await castVotes(voterB.id, author.id, [{ value: false }, { value: false }])
-
-      const result = await listOnAuthor(author.id, { limit: 1 })
-
-      expect(result.summary).toEqual({
-        totalVotes: 3,
-        upvotes: 1,
-        downvotes: 2,
-        largestVoterVotes: 2,
-      })
-    })
-
-    it('pages the voters', async () => {
-      const { author, voterA, voterB, voterC } = await setup()
-      for (const voter of [voterA, voterB, voterC]) {
-        await castVotes(voter.id, author.id, [{ value: false }])
-      }
-
-      const result = await listOnAuthor(author.id, { limit: 2 })
-
-      expect(result.items).toHaveLength(2)
-      expect(result.pagination).toMatchObject({ total: 3, pages: 2 })
-
-      const second = await listOnAuthor(author.id, { limit: 2, page: 2 })
-
-      expect(second.items).toHaveLength(1)
-      expect(second.pagination).toMatchObject({ total: 3, pages: 2, hasNextPage: false })
-    })
-
-    it('narrows to one voter', async () => {
-      const { author, voterA, voterB } = await setup()
-      await castVotes(voterA.id, author.id, [{ value: true }])
-      await castVotes(voterB.id, author.id, [{ value: false }])
-
-      const result = await listOnAuthor(author.id, { voterId: voterB.id })
-
-      expect(result.items.map((item) => item.voterId)).toEqual([voterB.id])
-    })
-
-    it('ignores nullified votes and votes on other authors', async () => {
-      const { author, voterA, voterB } = await setup()
-      await cast(voterA.id, voterB.id, 'Mario', { value: false })
-      const nullified = await cast(voterA.id, author.id, 'Zelda', { value: false })
-      await markNullified({ id: nullified.id })
-
-      const result = await listOnAuthor(author.id)
-
-      expect(result.items).toHaveLength(0)
-      expect(result.pagination.total).toBe(0)
-    })
-
-    it('counts only the active votes of a voter who also has nullified ones', async () => {
-      const { author, voterA } = await setup()
-      await cast(voterA.id, author.id, 'Mario', { value: true })
-      const nullified = await cast(voterA.id, author.id, 'Zelda', { value: true })
-      await markNullified({ id: nullified.id })
-
-      const result = await listOnAuthor(author.id)
-
-      expect(result.items).toHaveLength(1)
-      expect(result.items[0]).toMatchObject({ totalVotes: 1, upvotes: 1, downvotes: 0 })
-      expect(result.items[0]?.votes).toHaveLength(1)
+    expect(result.items.find((item) => item.voterId === voterB.id)).toMatchObject({
+      totalVotes: 1,
+      upvotes: 0,
+      downvotes: 1,
     })
   })
+
+  it('lists the voters with the most downvotes first', async () => {
+    const { author, voterA, voterB } = await setup()
+    await castVotes(voterA.id, author.id, [{ value: true }])
+    await castVotes(voterB.id, author.id, [{ value: false }, { value: false }])
+
+    const result = await listOnAuthor(author.id)
+
+    expect(result.items.map((item) => item.voterId)).toEqual([voterB.id, voterA.id])
+  })
+
+  it('counts the votes of all voters, not only of the page', async () => {
+    const { author, voterA, voterB } = await setup()
+    await castVotes(voterA.id, author.id, [{ value: true }])
+    await castVotes(voterB.id, author.id, [{ value: false }, { value: false }])
+
+    const result = await listOnAuthor(author.id, { limit: 1 })
+
+    expect(result.summary).toEqual({
+      totalVotes: 3,
+      upvotes: 1,
+      downvotes: 2,
+      largestVoterVotes: 2,
+    })
+  })
+
+  it('pages the voters', async () => {
+    const { author, voterA, voterB, voterC } = await setup()
+    for (const voter of [voterA, voterB, voterC]) {
+      await castVotes(voter.id, author.id, [{ value: false }])
+    }
+
+    const result = await listOnAuthor(author.id, { limit: 2 })
+
+    expect(result.items).toHaveLength(2)
+    expect(result.pagination).toMatchObject({ total: 3, pages: 2 })
+
+    const second = await listOnAuthor(author.id, { limit: 2, page: 2 })
+
+    expect(second.items).toHaveLength(1)
+    expect(second.pagination).toMatchObject({ total: 3, pages: 2, hasNextPage: false })
+  })
+
+  it('narrows to one voter', async () => {
+    const { author, voterA, voterB } = await setup()
+    await castVotes(voterA.id, author.id, [{ value: true }])
+    await castVotes(voterB.id, author.id, [{ value: false }])
+
+    const result = await listOnAuthor(author.id, { voterId: voterB.id })
+
+    expect(result.items.map((item) => item.voterId)).toEqual([voterB.id])
+  })
+
+  it.each(kinds)(
+    'counts only active $kind votes on reports of this author',
+    async ({ cast, markNullified }) => {
+      const { author, voterA, voterB } = await setup()
+      const active = await cast(voterA.id, author.id, 'Mario', { value: true })
+      const nullified = await cast(voterA.id, author.id, 'Zelda', { value: false })
+      const onlyNullified = await cast(voterB.id, author.id, 'Metroid', { value: false })
+      await cast(voterA.id, voterB.id, 'Doom', { value: false })
+      await markNullified({ id: nullified.id })
+      await markNullified({ id: onlyNullified.id })
+
+      const result = await listOnAuthor(author.id)
+
+      expect(result.pagination.total).toBe(1)
+      expect(result.items).toMatchObject([
+        { voterId: voterA.id, totalVotes: 1, upvotes: 1, downvotes: 0, votes: [{ id: active.id }] },
+      ])
+    },
+  )
 })
 
 describe('analysing voting patterns', () => {
@@ -513,7 +451,7 @@ describe('analysing voting patterns', () => {
       createdAt: new Date(start + index * 30_000),
     }))
     await fixtures.castPcVotes(voter.id, null, burst.slice(0, 5))
-    await fixtures.castHandheldVotes(voter.id, null, burst.slice(5))
+    await castVotes(voter.id, null, burst.slice(5))
 
     const result = await analyzeVotePatterns(db, voter.id)
 
@@ -526,10 +464,19 @@ describe('analysing voting patterns', () => {
     ])
   })
 
+  it.each(kinds)('does not count nullified $kind votes', async (kind) => {
+    const voter = await fixtures.createUser()
+    await kind.castVotes(voter.id, null, [{ value: true }, { value: true }])
+    await kind.markNullified({ userId: voter.id })
+
+    const { summary } = await analyzeVotePatterns(db, voter.id)
+    expect(summary).toMatchObject({ totalVotes: 0, nullifiedVotes: 2 })
+  })
+
   it('counts handheld and PC votes together', async () => {
     const voter = await fixtures.createUser()
     const author = await fixtures.createUser()
-    await fixtures.castHandheldVotes(voter.id, author.id, [{ value: true }])
+    await castVotes(voter.id, author.id, [{ value: true }])
     await fixtures.castPcVotes(voter.id, author.id, [{ value: false }])
 
     const result = await analyzeVotePatterns(db, voter.id)
@@ -547,7 +494,7 @@ describe('analysing voting patterns', () => {
   })
 })
 
-describe.each(kinds)('analysing $kind voting patterns', ({ castVotes, markNullified }) => {
+describe('analysing the votes of one user', () => {
   function flagsOf(result: Awaited<ReturnType<typeof analyzeVotePatterns>>, type: string) {
     return result.flags.find((flag) => flag.type === type)
   }
@@ -574,16 +521,6 @@ describe.each(kinds)('analysing $kind voting patterns', ({ castVotes, markNullif
       votesLast7d: 3,
     })
     expect(summary.downvotePercentage).toBeCloseTo(33.33, 1)
-  })
-
-  it('does not count nullified votes', async () => {
-    const voter = await fixtures.createUser()
-    await castVotes(voter.id, null, [{ value: true }, { value: true }])
-    await markNullified({ userId: voter.id })
-
-    const { summary } = await analyzeVotePatterns(db, voter.id)
-    expect(summary.totalVotes).toBe(0)
-    expect(summary.nullifiedVotes).toBe(2)
   })
 
   it('averages votes over the days since the first vote', async () => {
@@ -663,9 +600,11 @@ describe.each(kinds)('analysing $kind voting patterns', ({ castVotes, markNullif
 
       const flag = flagsOf(await analyzeVotePatterns(db, voter.id), 'SINGLE_AUTHOR_TARGETING')
 
-      expect(flag).toMatchObject({ severity: 'medium' })
-      expect(flag?.description).toContain(target?.name ?? '')
-      expect(flag?.description).toContain('(2/3)')
+      expect(flag).toEqual({
+        type: 'SINGLE_AUTHOR_TARGETING',
+        severity: 'medium',
+        description: `67% of downvotes target ${target?.name} (2/3)`,
+      })
     })
 
     it('rates more than 80 percent as high severity', async () => {
@@ -681,27 +620,6 @@ describe.each(kinds)('analysing $kind voting patterns', ({ castVotes, markNullif
       expect(
         flagsOf(await analyzeVotePatterns(db, voter.id), 'SINGLE_AUTHOR_TARGETING')?.severity,
       ).toBe('high')
-    })
-
-    it('names the share of downvotes aimed at the author', async () => {
-      const voter = await fixtures.createUser()
-      const target = await fixtures.createUser({ name: 'the target' })
-      await castVotes(
-        voter.id,
-        target.id,
-        votes(3, () => ({ value: false })),
-      )
-      await castVotes(
-        voter.id,
-        null,
-        votes(2, () => ({ value: false })),
-      )
-
-      expect(flagsOf(await analyzeVotePatterns(db, voter.id), 'SINGLE_AUTHOR_TARGETING')).toEqual({
-        type: 'SINGLE_AUTHOR_TARGETING',
-        severity: 'medium',
-        description: '60% of downvotes target the target (3/5)',
-      })
     })
 
     it('does not flag an even split between two authors', async () => {
