@@ -75,7 +75,7 @@ describe('real catalog startup', () => {
       totalGames: 1,
       cacheStatus: 'hit',
     })
-    expect(threeDsCatalog.getThreeDsGamesStats()).toMatchObject({
+    expect(await threeDsCatalog.getThreeDsGamesStats()).toMatchObject({
       totalGames: 1,
       cacheStatus: 'hit',
     })

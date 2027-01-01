@@ -342,7 +342,7 @@ export const mobileGamesRouter = createMobileTRPCRouter({
   getThreeDsGamesStats: mobilePublicProcedure
     .input(GetThreeDsGamesStatsMobileSchema)
     .output(GamesCacheStatsOutputSchema)
-    .query(() => ({ success: true, ...getThreeDsGamesStats() })),
+    .query(async () => ({ success: true, ...(await getThreeDsGamesStats()) })),
 
   /**
    * Find Steam App IDs by game name (fuzzy search)

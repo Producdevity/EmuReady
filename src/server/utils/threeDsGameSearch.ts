@@ -204,11 +204,12 @@ export function getBestThreeDsTitleIdMatch(gameName: string): ThreeDsGameSearchR
   return match && others.length === 0 ? resultOf(match, SAME_TITLE_SCORE) : null
 }
 
-export function getThreeDsGamesStats(): {
+export async function getThreeDsGamesStats(): Promise<{
   totalGames: number
   cacheStatus: 'hit' | 'empty'
   lastUpdated?: Date
-} {
+}> {
+  await loadThreeDsCatalog()
   const { catalog } = state
   return catalog
     ? { totalGames: catalog.size, cacheStatus: 'hit', lastUpdated: catalog.loadedAt }

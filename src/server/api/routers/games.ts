@@ -316,7 +316,7 @@ export const gamesRouter = createTRPCRouter({
   getThreeDsGamesStats: publicProcedure
     .input(GetThreeDsGamesStatsSchema)
     .output(GamesCacheStatsOutputSchema)
-    .query(() => ({ success: true, ...getThreeDsGamesStats() })),
+    .query(async () => ({ success: true, ...(await getThreeDsGamesStats()) })),
 
   overrideStatus: superAdminProcedure
     .input(OverrideGameStatusSchema)

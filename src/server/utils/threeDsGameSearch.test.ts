@@ -109,8 +109,21 @@ describe('the source of the 3DS titles', () => {
 
     expect(() => search.findThreeDsTitleIdForGameName('Pokémon Sun')).toThrow('not loaded')
     expect(() => search.getBestThreeDsTitleIdMatch('Pokémon Sun')).toThrow('not loaded')
-    expect(search.getThreeDsGamesStats()).toEqual({ totalGames: 0, cacheStatus: 'empty' })
     expect(fetchMock).toHaveBeenCalledTimes(2)
+  })
+
+  it('is counted once it is loaded, and as empty when it could not load', async () => {
+    const search = await import('./threeDsGameSearch')
+    await expect(search.getThreeDsGamesStats()).resolves.toMatchObject({ cacheStatus: 'hit' })
+
+    vi.resetModules()
+    globalThis.threeDsCatalogState = undefined
+    fetchMock.mockRejectedValue(new Error('GitHub is down'))
+    const failedSearch = await import('./threeDsGameSearch')
+    await expect(failedSearch.getThreeDsGamesStats()).resolves.toEqual({
+      totalGames: 0,
+      cacheStatus: 'empty',
+    })
   })
 
   it('is asked again a few minutes after it failed, not at every lookup', async () => {
@@ -121,7 +134,7 @@ describe('the source of the 3DS titles', () => {
 
     answerWithTitles()
     await vi.advanceTimersByTimeAsync(ms.minutes(5))
-    await vi.waitFor(() => expect(search.getThreeDsGamesStats().cacheStatus).toBe('hit'))
+    await search.loadThreeDsCatalog()
 
     expect(search.getBestThreeDsTitleIdMatch('Pokémon Sun')?.titleId).toBe('0004000000164800')
   })
