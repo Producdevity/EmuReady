@@ -19,5 +19,6 @@ test('reports are sorted by how helpful they are, in both directions and on the 
   await page.getByRole('button', { name: 'Go to next page' }).click()
   await expect(page).toHaveURL(/page=2/)
   await expect(page).toHaveURL(/[?&]sort=helpful/)
+  await expect(page).toHaveURL(/sortDirection=asc/)
   await expect(rows.first()).toBeVisible()
 })

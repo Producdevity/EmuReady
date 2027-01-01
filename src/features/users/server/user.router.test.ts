@@ -474,11 +474,11 @@ describe('user administration and edits', () => {
   it('writes the tidied name only to the current user and clears the bio', async () => {
     database.user.findUnique.mockResolvedValue({ name: 'Before' })
     database.user.findFirst.mockResolvedValue(null)
-    database.user.update.mockResolvedValue({ name: 'New Name', bio: null })
+    database.user.update.mockResolvedValue({ name: 'Stored Name', bio: 'Stored bio' })
     const input = { name: '  New Name  ', bio: '', userId: targetId }
     await expect(caller().update(input)).resolves.toEqual({
       success: true,
-      profile: { name: 'New Name', bio: null },
+      profile: { name: 'Stored Name', bio: 'Stored bio' },
     })
     expect(database.user.update).toHaveBeenCalledWith(
       expect.objectContaining({

@@ -134,7 +134,13 @@ describe('imageUrls', () => {
 it('shows a placeholder with the title instead of a missing or unsafe image', () => {
   const placeholder = getSafePlaceholderImageUrl('Game')
 
-  for (const url of [null, 'http://example.com/a.jpg', '//example.com/a.jpg', 'not-a-url']) {
+  for (const url of [
+    null,
+    'http://example.com/a.jpg',
+    '//example.com/a.jpg',
+    'https://127.0.0.1/a.jpg',
+    'not-a-url',
+  ]) {
     expect(getImageUrl(url, 'Game')).toBe(placeholder)
   }
   expect(getImageUrl(' https://example.com/a.jpg ', 'Game')).toBe('https://example.com/a.jpg')

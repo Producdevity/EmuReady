@@ -143,17 +143,16 @@ describe('listPending', () => {
       search: `${prefix}-order`,
       sortField: 'title',
       sortDirection: Prisma.SortOrder.desc,
-      pagination: { page: 2, skip: 1, take: 1 },
     } as const
 
-    const middle = await repository.listPending(query)
+    const middle = await service.listPending({ ...query, page: 2, limit: 1, offset: 0 })
     const ascending = await repository.listPending({
       ...query,
       sortDirection: Prisma.SortOrder.asc,
       pagination: { page: 1, skip: 0, take: 3 },
     })
 
-    expect(middle.total).toBe(3)
+    expect(middle.pagination).toMatchObject({ total: 3, page: 2, pages: 3 })
     expect(middle.games.map((game) => game.id)).toEqual([b.id])
     expect(ascending.games.map((game) => game.id)).toEqual([a.id, b.id, c.id])
   })

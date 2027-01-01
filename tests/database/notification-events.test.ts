@@ -225,8 +225,14 @@ describe('decisions on a report', () => {
 
       await decide(reportId, moderator.id, { status: ApprovalStatus.REJECTED, reason })
 
-      expect(await eventsAbout(reportId)).toMatchObject([
-        { type: NotificationEventType.LISTING_REJECTED, params: { reason } },
+      expect(await eventsAbout(reportId)).toEqual([
+        {
+          type: NotificationEventType.LISTING_REJECTED,
+          actorId: moderator.id,
+          subjectType: NotificationSubjectType.LISTING,
+          params: { reason },
+          dedupeKey: null,
+        },
       ])
     },
   )

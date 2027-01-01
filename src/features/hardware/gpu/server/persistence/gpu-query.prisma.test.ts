@@ -11,7 +11,7 @@ const BRAND_ID = '00000000-0000-4000-a000-000000000002'
 const contains = (text: string) => ({ contains: text, mode: 'insensitive' })
 
 it.each([
-  ['website', buildGpuWhere('NVIDIA GeForce RTX', BRAND_ID)],
+  ['website', buildGpuWhere(' NVIDIA GeForce RTX ', BRAND_ID)],
   [
     'mobile app',
     buildMobileGpuListQuery({

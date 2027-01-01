@@ -82,7 +82,7 @@ test.describe('Error Handling Tests', () => {
 })
 
 test.describe('Moving between pages', () => {
-  test('causes no script errors and no failed requests', async ({ page }) => {
+  test('causes no script errors and no error responses from the API', async ({ page }) => {
     const errors: string[] = []
     page.on('pageerror', (error) => errors.push(error.message))
     page.on('response', (response) => {

@@ -83,12 +83,12 @@ const kinds = [
   },
 ]
 
-describe.each(kinds)('$kind report developer verification removal', (kind) => {
+describe.each(kinds)('$kind report developer verification', (kind) => {
   async function verifiedReport() {
     const [author, developer] = await Promise.all([fixtures.createUser(), createDeveloper()])
     const reportId = await kind.createReport(author.id)
     const verificationId = await kind.verify(developer, reportId)
-    return { author, developer, verificationId }
+    return { author, developer, reportId, verificationId }
   }
 
   function trustTotal(userId: string) {
@@ -109,6 +109,16 @@ describe.each(kinds)('$kind report developer verification removal', (kind) => {
     expect(await kind.exists(verificationId)).toBe(false)
     expect(creditForOne).toBeGreaterThan(0)
     expect(await trustTotal(author.id)).toBe(creditForOne)
+  })
+
+  it('credits the author for each developer who verifies the same report', async () => {
+    const { author, reportId } = await verifiedReport()
+    const creditForOne = await trustTotal(author.id)
+
+    await kind.verify(await createDeveloper(), reportId)
+
+    expect(creditForOne).toBeGreaterThan(0)
+    expect(await trustTotal(author.id)).toBe(creditForOne * 2)
   })
 
   it("refuses another developer's removal", async () => {

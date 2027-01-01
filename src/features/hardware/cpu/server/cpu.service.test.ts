@@ -96,7 +96,7 @@ it('deletes a CPU that nothing uses', async () => {
 
 it.each([
   ['a missing CPU', null, 'CPU not found'],
-  ['a CPU in a report', { pcListings: 1, presets: 0 }, 'used in 1 records'],
+  ['a CPU in reports and a preset', { pcListings: 3, presets: 1 }, 'used in 4 records'],
   ['a CPU in a preset', { pcListings: 0, presets: 1 }, 'used in 1 records'],
 ])('refuses to delete %s', async (_case, count, message) => {
   const { service, remove } = setup({ guard: count && { id: CPU_ID, _count: count } })

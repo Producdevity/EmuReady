@@ -7,11 +7,11 @@ describe.each([
   { action: 'delete', allowed: canDeleteComment },
 ])('who may $action a comment', ({ allowed }) => {
   it('is its author and everyone from moderator up', () => {
-    expect(allowed(Role.USER, 'author', 'author')).toBe(true)
     expect(Object.values(Role).filter((role) => allowed(role, 'author', 'reader'))).toEqual(
       expect.arrayContaining([Role.MODERATOR, Role.ADMIN, Role.SUPER_ADMIN]),
     )
     for (const role of [Role.USER, Role.AUTHOR, Role.DEVELOPER, undefined]) {
+      expect(allowed(role, 'author', 'author'), role).toBe(true)
       expect(allowed(role, 'author', 'reader'), role).toBe(false)
     }
   })

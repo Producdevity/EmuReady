@@ -83,12 +83,13 @@ describe('query-builders', () => {
     })
 
     it('asks for every word of the search except single letters', () => {
-      const filter = buildSearchFilter('a hello world', ['title'])
+      const filter = buildSearchFilter('a god of war', ['title'])
       expect(filter).toEqual([
         {
           AND: [
-            { title: { contains: 'hello', mode: 'insensitive' } },
-            { title: { contains: 'world', mode: 'insensitive' } },
+            { title: { contains: 'god', mode: 'insensitive' } },
+            { title: { contains: 'of', mode: 'insensitive' } },
+            { title: { contains: 'war', mode: 'insensitive' } },
           ],
         },
       ])

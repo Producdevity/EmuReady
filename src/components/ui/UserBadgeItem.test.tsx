@@ -4,7 +4,10 @@ import { TailwindColor } from '@orm'
 import { UserBadgeItem } from './UserBadgeItem'
 
 it.each([
-  { color: TailwindColor.emerald, expected: 'var(--color-emerald-500)' },
+  ...Object.values(TailwindColor).map((color) => ({
+    color,
+    expected: `var(--color-${color}-500)`,
+  })),
   { color: '#123456', expected: 'rgb(18, 52, 86)' },
   { color: 'red', expected: 'red' },
 ])('shows a badge in the named or custom color $color', ({ color, expected }) => {

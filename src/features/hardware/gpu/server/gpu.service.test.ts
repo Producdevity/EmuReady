@@ -96,7 +96,7 @@ it('deletes a GPU that nothing uses', async () => {
 
 it.each([
   ['a missing GPU', null, 'GPU not found'],
-  ['a GPU in a report', { pcListings: 1, presets: 0 }, 'used in 1 records'],
+  ['a GPU in reports and a preset', { pcListings: 3, presets: 1 }, 'used in 4 records'],
   ['a GPU in a preset', { pcListings: 0, presets: 1 }, 'used in 1 records'],
 ])('refuses to delete %s', async (_case, count, message) => {
   const { service, remove } = setup({ guard: count && { id: GPU_ID, _count: count } })

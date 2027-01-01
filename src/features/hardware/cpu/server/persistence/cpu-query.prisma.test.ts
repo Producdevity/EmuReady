@@ -11,7 +11,7 @@ const BRAND_ID = '00000000-0000-4000-a000-000000000002'
 const contains = (text: string) => ({ contains: text, mode: 'insensitive' })
 
 it.each([
-  ['website', buildCpuWhere('Intel Core i7', BRAND_ID)],
+  ['website', buildCpuWhere(' Intel Core i7 ', BRAND_ID)],
   [
     'mobile app',
     buildMobileCpuListQuery({ search: 'Intel Core i7', brandId: BRAND_ID, offset: 0, limit: 20 })

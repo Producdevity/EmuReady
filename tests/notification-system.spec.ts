@@ -2,7 +2,7 @@ import { test, expect } from './fixtures'
 
 test.use({ storageState: 'tests/.auth/user.json' })
 
-test('the bell opens the newest notifications, which can be closed again', async ({ page }) => {
+test('the bell opens the notifications, which can be closed again', async ({ page }) => {
   await page.goto('/', { waitUntil: 'domcontentloaded' })
   await page.getByRole('button', { name: /open notifications/i }).click()
 
