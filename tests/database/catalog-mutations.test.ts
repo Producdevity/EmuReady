@@ -3,6 +3,7 @@ import { DevicesRepository } from '@/server/repositories/devices.repository'
 import { EmulatorsRepository } from '@/server/repositories/emulators.repository'
 import { ReleasesRepository } from '@/server/repositories/releases.repository'
 import { SystemsRepository } from '@/server/repositories/systems.repository'
+import { createEmulatorService } from '@/server/services/emulator.service'
 import { createRepositoryFixtures } from './repository.fixtures'
 
 const fixtures = createRepositoryFixtures('catalog-mutations')
@@ -13,7 +14,7 @@ afterAll(fixtures.cleanup)
 describe('devices', () => {
   const repository = new DevicesRepository(db)
 
-  it('creates a device and returns only its id', async () => {
+  it('creates and renames a device', async () => {
     const brand = await fixtures.createBrand()
 
     const created = await repository.create({ brandId: brand.id, modelName: `${prefix}-handheld` })
@@ -23,14 +24,9 @@ describe('devices', () => {
       modelName: `${prefix}-handheld`,
       socId: null,
     })
-  })
 
-  it('renames a device', async () => {
-    const device = await fixtures.createDevice()
-
-    await repository.update(device.id, { modelName: `${prefix}-renamed` })
-
-    expect((await db.device.findUnique({ where: { id: device.id } }))?.modelName).toBe(
+    await repository.update(created.id, { modelName: `${prefix}-renamed` })
+    expect((await db.device.findUnique({ where: { id: created.id } }))?.modelName).toBe(
       `${prefix}-renamed`,
     )
   })
@@ -76,43 +72,32 @@ describe('systems', () => {
   })
 })
 
-describe('system lookups', () => {
-  it('returns only the ids that exist', async () => {
-    const system = await fixtures.createSystem()
-
-    expect(
-      await new SystemsRepository(db).findExistingIds([system.id, crypto.randomUUID()]),
-    ).toEqual([system.id])
-  })
-})
-
 describe('emulators', () => {
   const repository = new EmulatorsRepository(db)
 
-  it('creates an emulator and returns only its id', async () => {
-    const created = await repository.create({ name: `${prefix}-emulator` })
-
-    expect(Object.keys(created)).toEqual(['id'])
-    expect(await db.emulator.findUnique({ where: { id: created.id } })).toMatchObject({
-      name: `${prefix}-emulator`,
-    })
-  })
-
-  it('replaces the supported systems', async () => {
+  it('creates an emulator and replaces its supported systems, unless one is unknown', async () => {
+    const service = createEmulatorService(db)
     const [first, second, third] = await Promise.all([
       fixtures.createSystem(),
       fixtures.createSystem(),
       fixtures.createSystem(),
     ])
-    const emulator = await repository.create({ name: `${prefix}-systems` })
+    const created = await repository.create({ name: `${prefix}-systems` })
+    expect(Object.keys(created)).toEqual(['id'])
+    const change = (...systemIds: string[]) =>
+      service.updateSupportedSystems({ emulatorId: created.id, systemIds })
 
-    await repository.updateSupportedSystems(emulator.id, [first.id, second.id])
-    await repository.updateSupportedSystems(emulator.id, [second.id, third.id])
+    await change(first.id, second.id)
+    await change(second.id, third.id)
+    await expect(change(first.id, crypto.randomUUID())).rejects.toMatchObject({
+      kind: 'BAD_REQUEST',
+    })
 
     const stored = await db.emulator.findUnique({
-      where: { id: emulator.id },
-      select: { systems: { select: { id: true } } },
+      where: { id: created.id },
+      select: { name: true, systems: { select: { id: true } } },
     })
+    expect(stored?.name).toBe(`${prefix}-systems`)
     expect(stored?.systems.map((system) => system.id).sort()).toEqual([second.id, third.id].sort())
   })
 

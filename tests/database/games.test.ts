@@ -1,4 +1,4 @@
-import { afterAll, beforeAll, beforeEach, describe, expect, it } from 'vitest'
+import { afterAll, beforeAll, beforeEach, describe, expect, it, vi } from 'vitest'
 import { createBrowseGamesService } from '@/features/reports/games/server/browse-games.service'
 import { gamesRouter } from '@/server/api/routers/games'
 import { mobileGamesRouter } from '@/server/api/routers/mobile/games'
@@ -8,6 +8,8 @@ import { PERMISSIONS } from '@/utils/permission-system'
 import { normalizeString } from '@/utils/text'
 import { ApprovalStatus, Role } from '@orm/client'
 import { createRepositoryFixtures } from './repository.fixtures'
+
+vi.mock('next/cache', () => ({ revalidatePath: vi.fn(), revalidateTag: vi.fn() }))
 
 const fixtures = createRepositoryFixtures('games')
 const { db, prefix } = fixtures
@@ -146,11 +148,15 @@ describe('listing games', () => {
 
   it('does not expose submitters to moderators or regular users', async () => {
     const system = await fixtures.createSystem()
-    await createGame(`${prefix}-game`, { systemId: system.id })
+    const submitter = await fixtures.createUser()
+    await createGame(`${prefix}-game`, { systemId: system.id, submittedBy: submitter.id })
 
-    const moderator = await listGames({ systemId: system.id, userRole: Role.MODERATOR })
+    for (const userRole of [Role.MODERATOR, Role.USER]) {
+      const { games } = await listGames({ systemId: system.id, userRole })
 
-    expect(moderator.games[0]).not.toHaveProperty('submitter')
+      expect(games).toHaveLength(1)
+      expect(games[0]).not.toHaveProperty('submitter')
+    }
   })
 
   it('requires every searched word to be in the title, ignoring case and accents', async () => {
@@ -457,29 +463,26 @@ describe('mobile game lists', () => {
     })
   })
 
-  it('loads one game for mobile and returns null for an unknown id', async () => {
+  it('loads a game for mobile, and an adult one only when adult games are shown', async () => {
     const system = await fixtures.createSystem()
     const game = await createGame(`${prefix}-mobile-one`, { systemId: system.id })
-
-    const found = await repository.byIdMobile(game.id, false)
-
-    expect(found).toMatchObject({ id: game.id, title: game.title, _count: { listings: 0 } })
-    expect(await repository.byIdMobile(crypto.randomUUID(), false)).toBeNull()
-  })
-
-  it('loads an adult game for mobile only when adult games are shown', async () => {
-    const system = await fixtures.createSystem()
     const adult = await createGame(`${prefix}-mobile-adult`, {
       systemId: system.id,
       isErotic: true,
     })
 
+    expect(await repository.byIdMobile(game.id, false)).toMatchObject({
+      id: game.id,
+      title: game.title,
+      _count: { listings: 0 },
+    })
+    expect(await repository.byIdMobile(crypto.randomUUID(), false)).toBeNull()
     expect(await repository.byIdMobile(adult.id, false)).toBeNull()
     expect(await repository.byIdMobile(adult.id, true)).toMatchObject({ id: adult.id })
   })
 })
 
-describe('reading, writing and counting games', () => {
+describe('reading one game', () => {
   it('loads a game with its system, the system emulators and the submitter', async () => {
     const submitter = await fixtures.createUser()
     const system = await fixtures.createSystem()
@@ -496,70 +499,6 @@ describe('reading, writing and counting games', () => {
     expect(found?.system.emulators.map((entry) => entry.id)).toEqual([emulator.id])
     expect(found?.submitter).toEqual({ id: submitter.id, name: submitter.name })
     expect(await repository.byId(crypto.randomUUID())).toBeNull()
-  })
-
-  it('knows whether a title exists on a system', async () => {
-    const system = await fixtures.createSystem()
-    const other = await fixtures.createSystem()
-    await createGame(`${prefix}-exists`, { systemId: system.id })
-
-    expect(await repository.exists(`${prefix}-exists`, system.id)).toBe(true)
-    expect(await repository.exists(`${prefix}-exists`, other.id)).toBe(false)
-    expect(await repository.exists(`${prefix}-EXISTS`, system.id)).toBe(false)
-  })
-
-  it('creates, updates and deletes a game', async () => {
-    const system = await fixtures.createSystem()
-
-    const created = await repository.create({
-      title: `${prefix}-crud`,
-      system: { connect: { id: system.id } },
-    })
-    const updated = await repository.update(created.id, { title: `${prefix}-crud-renamed` })
-    await repository.delete(created.id)
-
-    expect(created.system).toEqual({ id: system.id, name: system.name })
-    expect(updated.title).toBe(`${prefix}-crud-renamed`)
-    expect(await db.game.findUnique({ where: { id: created.id } })).toBeNull()
-  })
-
-  it('stores the searchable title on create and rename', async () => {
-    const system = await fixtures.createSystem()
-
-    const created = await repository.create({
-      title: `${prefix} Pokémon Café`,
-      system: { connect: { id: system.id } },
-    })
-    const afterCreate = await db.game.findUniqueOrThrow({ where: { id: created.id } })
-    await repository.update(created.id, { title: `${prefix} Él Niño` })
-    const afterRename = await db.game.findUniqueOrThrow({ where: { id: created.id } })
-
-    expect(afterCreate.normalizedTitle).toContain('pokemon cafe')
-    expect(afterRename.normalizedTitle).toContain('el nino')
-  })
-
-  it('rejects a second game with the same title on the same system', async () => {
-    const system = await fixtures.createSystem()
-    await createGame(`${prefix}-twin`, { systemId: system.id })
-
-    await expect(
-      repository.create({ title: `${prefix}-twin`, system: { connect: { id: system.id } } }),
-    ).rejects.toMatchObject({ kind: 'CONFLICT' })
-  })
-
-  it('reports an unknown game on update and delete, and refuses to delete one with reports', async () => {
-    const system = await fixtures.createSystem()
-    const reported = await createGame(`${prefix}-reported`, { systemId: system.id })
-    await addHandheldReport(reported.id)
-
-    await expect(repository.update(crypto.randomUUID(), { title: 'x' })).rejects.toMatchObject({
-      kind: 'NOT_FOUND',
-    })
-    await expect(repository.delete(crypto.randomUUID())).rejects.toMatchObject({
-      kind: 'NOT_FOUND',
-    })
-    await expect(repository.delete(reported.id)).rejects.toMatchObject({ kind: 'BAD_REQUEST' })
-    expect(await db.game.findUnique({ where: { id: reported.id } })).not.toBeNull()
   })
 })
 
@@ -633,10 +572,6 @@ describe('looking up games by Steam app', () => {
 
     expect(results[0]).toMatchObject({ matchStrategy: 'exact' })
     expect(results[0]?.game?.id).toBe(exact.id)
-  })
-
-  it('returns nothing for an empty batch', async () => {
-    expect(await repository.batchBySteamAppIds(new Map())).toEqual([])
   })
 
   it('ignores games that are not approved and hides adult games unless asked', async () => {

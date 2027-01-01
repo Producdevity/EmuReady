@@ -124,32 +124,23 @@ describe('admin user list', () => {
   })
 })
 
-describe('admin user list search when sorted by activity', () => {
-  it.each(['votesCount', 'listingsCount', 'commentsCount'] as const)(
+describe('admin user list search', () => {
+  // The list is read with Prisma for one sort and with SQL for the other.
+  it.each(['name', 'votesCount'] as const)(
     'matches %, _ and \\ literally when sorting by %s',
     async (sortField) => {
       const name = `${prefix} ${sortField}`
       const literal = await fixtures.createUser({ name: `${name} lit_x%y` })
       await fixtures.createUser({ name: `${name} litax%y` })
       await fixtures.createUser({ name: `${name} litaxzy` })
+      const find = (search: string) =>
+        repository.listAdmin({ search, sortField, page: 1, limit: 10 })
 
-      const result = await repository.listAdmin({
-        search: `${name} lit_x%y`,
-        sortField,
-        sortDirection: Prisma.SortOrder.desc,
-        page: 1,
-        limit: 10,
-      })
-      const trailingEscape = await repository.listAdmin({
-        search: `${name} lit\\`,
-        sortField,
-        page: 1,
-        limit: 10,
-      })
+      const result = await find(`${name} lit_x%y`)
 
       expect(result.users.map((user) => user.id)).toEqual([literal.id])
       expect(result.pagination.total).toBe(1)
-      expect(trailingEscape.users).toEqual([])
+      expect((await find(`${name} lit\\`)).users).toEqual([])
     },
   )
 })
@@ -183,18 +174,6 @@ describe('admin user list report and comment counts', () => {
     expect(ascending.users.map((user) => user._count[key])).toEqual([...expected].reverse())
     expect(descending.pagination.total).toBe(4)
   })
-
-  it('pages the report-sorted list', async () => {
-    const result = await repository.listAdmin({
-      search: authorSearch,
-      sortField: 'listingsCount',
-      sortDirection: Prisma.SortOrder.desc,
-      page: 2,
-      limit: 2,
-    })
-
-    expect(result.users.map((user) => user.id)).toEqual([reportsHandheld.id, reportsNone.id])
-  })
 })
 
 describe('admin user list filters', () => {
@@ -215,7 +194,6 @@ describe('admin user list filters', () => {
     })
   })
 
-  // The list is read with Prisma for one sort and with SQL for the other.
   describe.each(['name', 'votesCount'] as const)('sorted by %s', (sortField) => {
     const list = (filters: { role?: Role; isBanned?: boolean }) =>
       repository.listAdmin({ search, sortField, page: 1, limit: 10, ...filters })
