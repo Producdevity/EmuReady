@@ -134,8 +134,9 @@ describe('the source of the 3DS titles', () => {
 
     answerWithTitles()
     await vi.advanceTimersByTimeAsync(ms.minutes(5))
-    await search.loadThreeDsCatalog()
 
-    expect(search.getBestThreeDsTitleIdMatch('Pokémon Sun')?.titleId).toBe('0004000000164800')
+    await vi.waitFor(() =>
+      expect(search.getBestThreeDsTitleIdMatch('Pokémon Sun')?.titleId).toBe('0004000000164800'),
+    )
   })
 })
