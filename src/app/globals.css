@@ -301,6 +301,16 @@
     outline: none;
   }
 
+  /* Forced colors remove gradients, and the page would show through. */
+  @media (forced-colors: active) {
+    .bg-card-face,
+    .bg-button-face,
+    .bg-main-face,
+    .bg-delete-face {
+      background-color: Canvas;
+    }
+  }
+
   @media (prefers-reduced-motion: reduce) {
     *,
     ::before,
