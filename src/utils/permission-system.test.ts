@@ -1,154 +1,64 @@
-import { describe, it, expect } from 'vitest'
+import { describe, expect, it } from 'vitest'
 import { Role } from '@orm'
 import {
+  canModerateUser,
   hasPermission,
-  roleIncludesRole,
-  PERMISSIONS,
   type PermissionKey,
-  canBanUser,
+  PERMISSIONS,
+  roleIncludesRole,
 } from './permission-system'
 
-describe('Permission System', () => {
-  const mockPermissions: PermissionKey[] = [
-    PERMISSIONS.CREATE_LISTING,
-    PERMISSIONS.EDIT_OWN_COMMENT,
-    PERMISSIONS.VIEW_STATISTICS,
-  ]
+const LOWEST_TO_HIGHEST = [
+  Role.USER,
+  Role.AUTHOR,
+  Role.DEVELOPER,
+  Role.MODERATOR,
+  Role.ADMIN,
+  Role.SUPER_ADMIN,
+]
 
-  describe('hasPermission', () => {
-    describe('happy paths', () => {
-      it('should return true when user has the required permission', () => {
-        expect(hasPermission(mockPermissions, PERMISSIONS.CREATE_LISTING)).toBe(true)
-        expect(hasPermission(mockPermissions, PERMISSIONS.EDIT_OWN_COMMENT)).toBe(true)
-        expect(hasPermission(mockPermissions, PERMISSIONS.VIEW_STATISTICS)).toBe(true)
-      })
-
-      it('should handle string array permissions correctly', () => {
-        const stringPermissions = ['custom_permission', 'another_permission']
-        expect(hasPermission(stringPermissions, 'custom_permission')).toBe(true)
-      })
-    })
-
-    describe('edge cases', () => {
-      it('should return false when user lacks the required permission', () => {
-        expect(hasPermission(mockPermissions, PERMISSIONS.MANAGE_USERS)).toBe(false)
-        expect(hasPermission(mockPermissions, PERMISSIONS.APPROVE_GAMES)).toBe(false)
-      })
-
-      it('should return false for null permissions', () => {
-        expect(hasPermission(null, PERMISSIONS.CREATE_LISTING)).toBe(false)
-      })
-
-      it('should return false for undefined permissions', () => {
-        expect(hasPermission(undefined, PERMISSIONS.CREATE_LISTING)).toBe(false)
-      })
-
-      it('should return false for empty permissions array', () => {
-        expect(hasPermission([], PERMISSIONS.CREATE_LISTING)).toBe(false)
-      })
-
-      it('should handle case sensitivity correctly', () => {
-        expect(hasPermission(mockPermissions, 'CREATE_LISTING')).toBe(false)
-        expect(hasPermission(mockPermissions, 'create_listing')).toBe(true)
-      })
-    })
+describe('hasPermission', () => {
+  it('accepts only a permission from the list', () => {
+    const permissions: PermissionKey[] = [PERMISSIONS.CREATE_LISTING]
+    expect(hasPermission(permissions, PERMISSIONS.CREATE_LISTING)).toBe(true)
+    expect(hasPermission(permissions, PERMISSIONS.MANAGE_USERS)).toBe(false)
   })
 
-  describe('roleIncludesRole', () => {
-    describe('happy paths', () => {
-      it('should return true for same role comparison', () => {
-        expect(roleIncludesRole(Role.ADMIN, Role.ADMIN)).toBe(true)
-        expect(roleIncludesRole(Role.USER, Role.USER)).toBe(true)
-        expect(roleIncludesRole(Role.SUPER_ADMIN, Role.SUPER_ADMIN)).toBe(true)
-      })
-
-      it('should return true when user role is higher in hierarchy', () => {
-        expect(roleIncludesRole(Role.ADMIN, Role.USER)).toBe(true)
-        expect(roleIncludesRole(Role.ADMIN, Role.AUTHOR)).toBe(true)
-        expect(roleIncludesRole(Role.ADMIN, Role.DEVELOPER)).toBe(true)
-        expect(roleIncludesRole(Role.ADMIN, Role.MODERATOR)).toBe(true)
-        expect(roleIncludesRole(Role.SUPER_ADMIN, Role.ADMIN)).toBe(true)
-      })
-
-      it('should respect the complete hierarchy', () => {
-        expect(roleIncludesRole(Role.SUPER_ADMIN, Role.USER)).toBe(true)
-        expect(roleIncludesRole(Role.SUPER_ADMIN, Role.AUTHOR)).toBe(true)
-        expect(roleIncludesRole(Role.SUPER_ADMIN, Role.DEVELOPER)).toBe(true)
-        expect(roleIncludesRole(Role.SUPER_ADMIN, Role.MODERATOR)).toBe(true)
-        expect(roleIncludesRole(Role.SUPER_ADMIN, Role.ADMIN)).toBe(true)
-
-        expect(roleIncludesRole(Role.MODERATOR, Role.USER)).toBe(true)
-        expect(roleIncludesRole(Role.MODERATOR, Role.AUTHOR)).toBe(true)
-        expect(roleIncludesRole(Role.MODERATOR, Role.DEVELOPER)).toBe(true)
-      })
-    })
-
-    describe('edge cases', () => {
-      it('should return false when user role is lower in hierarchy', () => {
-        expect(roleIncludesRole(Role.USER, Role.ADMIN)).toBe(false)
-        expect(roleIncludesRole(Role.AUTHOR, Role.MODERATOR)).toBe(false)
-        expect(roleIncludesRole(Role.DEVELOPER, Role.ADMIN)).toBe(false)
-        expect(roleIncludesRole(Role.MODERATOR, Role.ADMIN)).toBe(false)
-        expect(roleIncludesRole(Role.ADMIN, Role.SUPER_ADMIN)).toBe(false)
-      })
-
-      it('should return false for null/undefined user role', () => {
-        expect(roleIncludesRole(null, Role.USER)).toBe(false)
-        expect(roleIncludesRole(undefined, Role.USER)).toBe(false)
-      })
-
-      it('should handle all role transitions correctly', () => {
-        expect(roleIncludesRole(Role.USER, Role.AUTHOR)).toBe(false)
-        expect(roleIncludesRole(Role.USER, Role.DEVELOPER)).toBe(false)
-        expect(roleIncludesRole(Role.USER, Role.MODERATOR)).toBe(false)
-        expect(roleIncludesRole(Role.USER, Role.ADMIN)).toBe(false)
-        expect(roleIncludesRole(Role.USER, Role.SUPER_ADMIN)).toBe(false)
-
-        expect(roleIncludesRole(Role.AUTHOR, Role.USER)).toBe(true)
-        expect(roleIncludesRole(Role.AUTHOR, Role.DEVELOPER)).toBe(false)
-        expect(roleIncludesRole(Role.AUTHOR, Role.MODERATOR)).toBe(false)
-      })
-    })
+  it.each([null, undefined, []])('refuses without permissions (%j)', (permissions) => {
+    expect(hasPermission(permissions, PERMISSIONS.CREATE_LISTING)).toBe(false)
   })
+})
 
-  describe('canBanUser', () => {
-    describe('happy paths', () => {
-      it('should allow SUPER_ADMIN to ban any role', () => {
-        expect(canBanUser(Role.SUPER_ADMIN, Role.USER)).toBe(true)
-        expect(canBanUser(Role.SUPER_ADMIN, Role.ADMIN)).toBe(true)
-        expect(canBanUser(Role.SUPER_ADMIN, Role.MODERATOR)).toBe(true)
-      })
-      it('should allow ADMIN to ban lower roles', () => {
-        expect(canBanUser(Role.ADMIN, Role.USER)).toBe(true)
-        expect(canBanUser(Role.ADMIN, Role.AUTHOR)).toBe(true)
-        expect(canBanUser(Role.ADMIN, Role.DEVELOPER)).toBe(true)
-        expect(canBanUser(Role.ADMIN, Role.MODERATOR)).toBe(true)
-      })
-      it('should allow MODERATOR to ban USER, AUTHOR, DEVELOPER', () => {
-        expect(canBanUser(Role.MODERATOR, Role.USER)).toBe(true)
-        expect(canBanUser(Role.MODERATOR, Role.AUTHOR)).toBe(true)
-        expect(canBanUser(Role.MODERATOR, Role.DEVELOPER)).toBe(true)
-      })
-    })
-    describe('edge cases', () => {
-      it('should prevent banning of same or higher roles', () => {
-        expect(canBanUser(Role.ADMIN, Role.ADMIN)).toBe(false)
-        expect(canBanUser(Role.ADMIN, Role.SUPER_ADMIN)).toBe(false)
-        expect(canBanUser(Role.MODERATOR, Role.MODERATOR)).toBe(false)
-        expect(canBanUser(Role.MODERATOR, Role.ADMIN)).toBe(false)
-      })
-      it('should return false for null/undefined actor role', () => {
-        expect(canBanUser(null, Role.USER)).toBe(false)
-        expect(canBanUser(undefined, Role.USER)).toBe(false)
-      })
-    })
-  })
+describe('roleIncludesRole', () => {
+  it.each(LOWEST_TO_HIGHEST.map((role, index) => ({ role, index })))(
+    '$role includes itself and every lower role',
+    ({ role, index }) => {
+      const included = LOWEST_TO_HIGHEST.filter((other) => roleIncludesRole(role, other))
+      expect(included).toEqual(LOWEST_TO_HIGHEST.slice(0, index + 1))
+    },
+  )
 
-  describe('PERMISSIONS constant', () => {
-    it('should have unique permission values', () => {
-      const values = Object.values(PERMISSIONS)
-      const uniqueValues = new Set(values)
-      expect(values.length).toBe(uniqueValues.size)
-    })
+  it.each([null, undefined])('refuses without a role (%s)', (role) => {
+    expect(roleIncludesRole(role, Role.USER)).toBe(false)
   })
+})
+
+describe('canModerateUser', () => {
+  it.each([
+    { actor: Role.MODERATOR, moderated: [Role.USER, Role.AUTHOR, Role.DEVELOPER] },
+    { actor: Role.ADMIN, moderated: [Role.USER, Role.AUTHOR, Role.DEVELOPER, Role.MODERATOR] },
+    { actor: Role.SUPER_ADMIN, moderated: LOWEST_TO_HIGHEST },
+    { actor: Role.USER, moderated: [] },
+    { actor: Role.AUTHOR, moderated: [] },
+    { actor: Role.DEVELOPER, moderated: [] },
+    { actor: null, moderated: [] },
+    { actor: undefined, moderated: [] },
+  ])('lets $actor moderate $moderated', ({ actor, moderated }) => {
+    expect(LOWEST_TO_HIGHEST.filter((target) => canModerateUser(actor, target))).toEqual(moderated)
+  })
+})
+
+it('gives every permission its own value', () => {
+  const values = Object.values(PERMISSIONS)
+  expect(new Set(values).size).toBe(values.length)
 })

@@ -6,7 +6,7 @@ import { type VoteGroups, VoteNullificationRepository } from './vote-nullificati
 
 interface ModerationParams {
   userId: string
-  adminUserId: string
+  actorId: string
   reason: string
   headers?: Headers | Record<string, string>
 }
@@ -45,7 +45,7 @@ async function changeNullification(
   params: NullifyParams,
   operation: 'nullify' | 'restore',
 ) {
-  const { userId, adminUserId, reason, headers, includeCommentVotes } = params
+  const { userId, actorId, reason, headers, includeCommentVotes } = params
   const restore = operation === 'restore'
   const repository = new VoteNullificationRepository(tx)
   const groups = await repository.findVotes(userId, restore, includeCommentVotes)
@@ -64,12 +64,12 @@ async function changeNullification(
   const trustAdjustments = await TrustService.inTransaction(tx).applyBulkManualAdjustments({
     adjustments: trustChanges(groups, userId, restore ? 1 : -1),
     reason: restore ? `Vote restoration: ${reason}` : `Vote nullification: ${reason}`,
-    adminUserId,
+    adminUserId: actorId,
   })
 
   const result = { ...counts, ...recounted, trustAdjustments }
   await logAudit(tx, {
-    actorId: adminUserId,
+    actorId,
     action: restore ? AuditAction.RESTORE_VOTES : AuditAction.NULLIFY_VOTES,
     entityType: AuditEntityType.VOTE,
     targetUserId: userId,

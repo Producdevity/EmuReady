@@ -152,7 +152,7 @@ export default function UserRecordClientPage(props: Props) {
           className="w-full desk:hidden"
         />
         {tab === 'reports' && <UserReportsTab userId={user.id} />}
-        {tab === 'votes' && <UserVotesTab user={{ id: user.id, name }} />}
+        {tab === 'votes' && <UserVotesTab user={{ id: user.id, name, role: user.role }} />}
         {tab === 'trust' && <UserTrustTab user={{ id: user.id, name }} />}
         {tab === 'flags' && <UserFlagsTab userId={user.id} />}
         {tab === 'people' && <UserPeopleTab userId={user.id} />}

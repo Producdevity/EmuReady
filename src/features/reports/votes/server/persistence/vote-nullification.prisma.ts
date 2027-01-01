@@ -2,6 +2,8 @@ import { type Prisma } from '@orm/client'
 
 const REPORT_SELECT = { id: true, authorId: true } satisfies Prisma.ListingSelect
 
+export const VOTER_ROLE_SELECT = { role: true } satisfies Prisma.UserSelect
+
 export const HANDHELD_VOTE_SELECT = {
   id: true,
   value: true,

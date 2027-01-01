@@ -195,7 +195,7 @@ describe.each(transports)('$name report votes', (transport) => {
     await db.$transaction((tx) =>
       nullifyUserVotes(tx, {
         userId: voter.id,
-        adminUserId: admin.id,
+        actorId: admin.id,
         reason: 'Spam voting',
         includeCommentVotes: false,
       }),
@@ -210,7 +210,7 @@ describe.each(transports)('$name report votes', (transport) => {
     expect(await transport.counts(reportId)).toMatchObject({ voteCount: 0 })
 
     await db.$transaction((tx) =>
-      restoreUserVotes(tx, { userId: voter.id, adminUserId: admin.id, reason: 'Cleared' }),
+      restoreUserVotes(tx, { userId: voter.id, actorId: admin.id, reason: 'Cleared' }),
     )
     expect(await transport.counts(reportId)).toEqual({
       upvoteCount: 1,

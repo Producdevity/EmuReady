@@ -115,7 +115,10 @@ export default function AdminVoteInvestigationClientPage() {
           onViewVotesBy={(userId) => show({ userId, votes: 'by' })}
         />
       ) : (
-        <VotesByUser key={user.id} user={{ id: user.id, name: getUserName(user) }} />
+        <VotesByUser
+          key={user.id}
+          user={{ id: user.id, name: getUserName(user), role: user.role }}
+        />
       )}
       {isBanning && user && <BanUserDialog userId={user.id} onClose={() => setIsBanning(false)} />}
     </AdminPage>

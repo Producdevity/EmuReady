@@ -1,4 +1,4 @@
-import { render, screen, waitFor, within } from '@testing-library/react'
+import { cleanup, render, screen, waitFor, within } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
 import { beforeEach, describe, expect, it, vi } from 'vitest'
 import { createAdminUser, createViewer, onePage, TEST_USER_ID } from '@/test/admin-users'
@@ -79,11 +79,28 @@ describe('row actions', () => {
     }
   })
 
-  it('does not offer a ban for someone with the same role or an active ban', async () => {
-    renderPage({ user: createAdminUser({ role: Role.ADMIN }) })
+  it.each([
+    { reason: 'the same role', user: createAdminUser({ role: Role.ADMIN }) },
+    { reason: 'an active ban', user: createAdminUser({ isBanned: true }) },
+  ])('does not offer a ban for someone with $reason', async ({ user }) => {
+    renderPage({ user })
     const menu = await openMenu()
 
     expect(menu.queryByRole('button', { name: 'Ban user' })).not.toBeInTheDocument()
+  })
+
+  it('offers to delete a super admin only to a super admin', async () => {
+    const user = createAdminUser({ role: Role.SUPER_ADMIN })
+    renderPage({ viewer: createViewer(Role.ADMIN, ['manage_users']), user })
+    const menu = await openMenu()
+
+    expect(menu.queryByRole('button', { name: 'Delete user' })).not.toBeInTheDocument()
+    cleanup()
+
+    renderPage({ viewer: createViewer(Role.SUPER_ADMIN), user })
+    const superAdminMenu = await openMenu()
+
+    expect(superAdminMenu.getByRole('button', { name: 'Delete user' })).toBeInTheDocument()
   })
 
   it('saves a role and keeps Super Admin out of reach for an admin', async () => {

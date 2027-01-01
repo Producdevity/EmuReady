@@ -25,7 +25,12 @@ import { useAdminFilters, useAdminTable } from '@/hooks/admin'
 import { useUrlParams } from '@/hooks/useUrlParams'
 import { api } from '@/lib/api'
 import { UserBanSortField, UserBanStatus } from '@/schemas/userBan'
-import { canBanUser, hasPermission, PERMISSIONS, roleIncludesRole } from '@/utils/permission-system'
+import {
+  canModerateUser,
+  hasPermission,
+  PERMISSIONS,
+  roleIncludesRole,
+} from '@/utils/permission-system'
 import { Role } from '@orm'
 import { BAN_STATES, type UserBan } from './ban'
 import { ArchiveBanDialog } from './components/ArchiveBanDialog'
@@ -125,7 +130,7 @@ export default function AdminUserBansClientPage() {
   const canManage =
     hasPermission(viewer?.permissions, PERMISSIONS.MANAGE_USER_BANS) &&
     roleIncludesRole(viewer?.role, Role.MODERATOR)
-  const canChange = (ban: UserBan) => canManage && canBanUser(viewer?.role, ban.user.role)
+  const canChange = (ban: UserBan) => canManage && canModerateUser(viewer?.role, ban.user.role)
   const closeDialog = () => setDialog(null)
 
   function changeBanRequest(isOpen: boolean) {

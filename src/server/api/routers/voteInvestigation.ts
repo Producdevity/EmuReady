@@ -31,14 +31,14 @@ export const voteInvestigationRouter = createTRPCRouter({
 
   nullifyVotes: manageBansProcedure.input(NullifyUserVotesSchema).mutation(({ ctx, input }) =>
     createVoteModerationService(ctx.prisma).nullify(input, {
-      actorId: ctx.session.user.id,
+      actor: ctx.session.user,
       headers: ctx.headers,
     }),
   ),
 
   restoreVotes: manageBansProcedure.input(RestoreUserVotesSchema).mutation(({ ctx, input }) =>
     createVoteModerationService(ctx.prisma).restore(input, {
-      actorId: ctx.session.user.id,
+      actor: ctx.session.user,
       headers: ctx.headers,
     }),
   ),

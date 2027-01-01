@@ -130,7 +130,7 @@ describe.each(kinds)('$kind vote counts', (subject) => {
     await db.$transaction((tx) =>
       nullifyUserVotes(tx, {
         userId: spammer.id,
-        adminUserId: admin.id,
+        actorId: admin.id,
         reason: 'Spam voting',
         includeCommentVotes: true,
       }),
@@ -138,7 +138,7 @@ describe.each(kinds)('$kind vote counts', (subject) => {
     await expectRecounted()
 
     await db.$transaction((tx) =>
-      restoreUserVotes(tx, { userId: spammer.id, adminUserId: admin.id, reason: 'Cleared' }),
+      restoreUserVotes(tx, { userId: spammer.id, actorId: admin.id, reason: 'Cleared' }),
     )
     await expectRecounted()
 

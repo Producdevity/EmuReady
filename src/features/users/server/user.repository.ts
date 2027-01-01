@@ -438,10 +438,10 @@ export class UserRepository extends PrismaWriteRepository<WriteContext> {
     }
   }
 
-  roleChangeTarget(userId: string) {
+  roleHolder(userId: string) {
     return this.prisma.user.findUnique({
       where: { id: userId },
-      select: selects.USER_ROLE_TARGET_SELECT,
+      select: selects.ROLE_HOLDER_SELECT,
     })
   }
 

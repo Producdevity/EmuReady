@@ -75,14 +75,8 @@ export function roleIncludesRole(userRole: Maybe<Role>, requiredRole: Role): boo
   return userRoleIndex >= requiredRoleIndex
 }
 
-export function canBanUser(actorRole: Maybe<Role>, targetRole: Role): boolean {
-  if (!actorRole) return false
-  if (actorRole === Role.SUPER_ADMIN) return true
-
-  const actorRoleIndex = ROLE_HIERARCHY.indexOf(actorRole)
-  const targetRoleIndex = ROLE_HIERARCHY.indexOf(targetRole)
-
-  if (actorRoleIndex < 0 || targetRoleIndex < 0) return false
-
-  return actorRoleIndex > targetRoleIndex
+/** Super admins moderate everyone, moderators and admins only the roles below their own. */
+export function canModerateUser(actorRole: Maybe<Role>, targetRole: Role): boolean {
+  if (!actorRole || !roleIncludesRole(actorRole, Role.MODERATOR)) return false
+  return actorRole === Role.SUPER_ADMIN || !roleIncludesRole(targetRole, actorRole)
 }

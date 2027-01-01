@@ -2,9 +2,8 @@ import { type AdminUser } from '@/app/admin/users/user'
 import { getUserName } from '@/app/admin/utils/user-name'
 import { type RouterOutput } from '@/types/trpc'
 import { formatUserRole } from '@/utils/format'
-import { canBanUser } from '@/utils/permission-system'
+import { canModerateUser } from '@/utils/permission-system'
 
-/** Mirrors the server's checks. */
 export function getBanObstacle(
   viewer: RouterOutput['users']['me'] | undefined,
   user: AdminUser,
@@ -12,7 +11,7 @@ export function getBanObstacle(
   const name = getUserName(user)
   if (user.isBanned) return `${name} is already banned.`
   if (viewer?.id === user.id) return 'You cannot ban yourself.'
-  if (viewer && !canBanUser(viewer.role, user.role)) {
+  if (viewer && !canModerateUser(viewer.role, user.role)) {
     return `You cannot ban ${name}, who has the role ${formatUserRole(user.role)}.`
   }
   return null
