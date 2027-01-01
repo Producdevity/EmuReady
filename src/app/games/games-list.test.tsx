@@ -38,7 +38,7 @@ describe('games list', () => {
   const list = vi.fn<(input: unknown) => unknown>()
   const saveSettings = vi.fn<(input: unknown) => unknown>()
   let currentUser: () => unknown
-  let preferences: unknown
+  let preferences: object
 
   beforeEach(() => {
     window.localStorage.clear()
@@ -89,7 +89,10 @@ describe('games list', () => {
       'pcListings.presets.get': () => [],
       'userPreferences.get': () => preferences,
       'userPreferences.update': saveSettings,
-      'userPreferences.bulkUpdateDevices': () => [],
+      'userPreferences.removeDevice': () => {
+        preferences = { ...preferences, devicePreferences: [] }
+        return { success: true }
+      },
       'reportBrowse.options': () => [
         { id: id(7), name: 'Odin 2', group: 'AYN', detail: null, ratings: [1] },
       ],

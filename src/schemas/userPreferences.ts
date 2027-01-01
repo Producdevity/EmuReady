@@ -16,14 +16,15 @@ export const UpdateUserPreferencesSchema = z.object({
   followedGamesVisible: z.boolean().optional(),
 })
 
-export const BulkUpdateDevicePreferencesSchema = z.object({
+export const AddDevicePreferencesSchema = z.object({
   deviceIds: z.array(z.uuid()),
-})
-
-export const AddDevicePreferencesSchema = BulkUpdateDevicePreferencesSchema.extend({
   startsWithDevices: z.boolean(),
 })
 export type AddDevicePreferences = z.output<typeof AddDevicePreferencesSchema>
+
+export const RemoveDevicePreferenceSchema = z.object({
+  deviceId: z.uuid(),
+})
 
 export const BulkUpdateSocPreferencesSchema = z.object({
   socIds: z.array(z.uuid()),

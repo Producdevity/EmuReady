@@ -6,6 +6,7 @@ import {
   useDeviceOptions,
 } from '@/features/hardware/device/client/hooks/useDeviceOptions'
 import { toSocOption, useSocOptions } from '@/features/hardware/soc/client/hooks/useSocOptions'
+import { useAccountDevices } from '@/hooks/useAccountDevices'
 import { trackEvent } from '@/lib/analytics'
 import { api } from '@/lib/api'
 import toast from '@/lib/toast'
@@ -18,24 +19,10 @@ export function DeviceSettings() {
   const { query, preferences, change } = usePreferences('general')
   const deviceOptions = useDeviceOptions()
   const socOptions = useSocOptions()
-
-  const saveDevices = api.userPreferences.bulkUpdateDevices.useMutation({
-    // Both lists are saved one after the other, so an older answer never wins.
-    scope: { id: 'user-preferences' },
-    onSuccess: (devicePreferences) => {
-      utils.userPreferences.get.setData(
-        undefined,
-        (current) => current && { ...current, devicePreferences },
-      )
-      trackEvent('preference_update', { preference_type: 'device' })
-      return utils.invalidate()
-    },
-    onError: (error) => {
-      toast.error(getErrorMessage(error, 'Your devices could not be saved'))
-    },
-  })
+  const accountDevices = useAccountDevices()
 
   const saveSocs = api.userPreferences.bulkUpdateSocs.useMutation({
+    // One save after the other, so an older answer never wins.
     scope: { id: 'user-preferences' },
     onSuccess: (socPreferences) => {
       utils.userPreferences.get.setData(
@@ -72,7 +59,10 @@ export function DeviceSettings() {
         emptyText="No devices added"
         saved={preferences.devicePreferences.map((item) => toDeviceOption(item.device))}
         options={deviceOptions}
-        onSave={(deviceIds) => settled(saveDevices.mutateAsync({ deviceIds }))}
+        onAdd={(deviceId) =>
+          settled(accountDevices.add({ deviceIds: [deviceId], startsWithDevices: false }))
+        }
+        onRemove={(deviceId) => settled(accountDevices.remove(deviceId))}
       />
       <HardwareList
         title="Your chips"
@@ -82,7 +72,8 @@ export function DeviceSettings() {
         emptyText="No chips added"
         saved={preferences.socPreferences.map((item) => toSocOption(item.soc))}
         options={socOptions}
-        onSave={(socIds) => settled(saveSocs.mutateAsync({ socIds }))}
+        onAdd={(_, socIds) => settled(saveSocs.mutateAsync({ socIds }))}
+        onRemove={(_, socIds) => settled(saveSocs.mutateAsync({ socIds }))}
       />
       <PcPresets />
       <Section title="Games and Reports">

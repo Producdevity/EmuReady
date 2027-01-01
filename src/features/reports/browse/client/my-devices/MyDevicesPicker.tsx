@@ -41,9 +41,8 @@ export function MyDevicesPicker(props: Props) {
   }
 
   function toggle({ id, name }: FilterOption) {
-    const { devices, save } = myDevices
-    const next = isOwn(id) ? devices.filter((own) => own.id !== id) : [...devices, { id, name }]
-    save(next).catch(() => undefined)
+    const saving = isOwn(id) ? myDevices.remove(id) : myDevices.add({ id, name })
+    saving.catch(() => undefined)
   }
 
   function renderSection(title: string, sectionOptions: FilterOption[]) {

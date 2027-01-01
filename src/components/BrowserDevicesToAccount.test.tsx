@@ -4,6 +4,7 @@ import { beforeEach, expect, it, vi } from 'vitest'
 import * as z from 'zod'
 import storageKeys from '@/data/storageKeys'
 import { useMyDevices } from '@/hooks/useMyDevices'
+import { AddDevicePreferencesSchema, RemoveDevicePreferenceSchema } from '@/schemas/userPreferences'
 import { createApiWrapper } from '@/test/api'
 import { BrowserDevicesToAccount } from './BrowserDevicesToAccount'
 import type * as Clerk from '@clerk/nextjs'
@@ -24,6 +25,7 @@ const pocket = { id: '00000000-0000-4000-a000-000000000003', name: 'Retroid Pock
 
 const accounts = new Map<string, string[]>()
 const addDevices = vi.fn<(input: unknown) => void>()
+const removeDevice = vi.fn<() => Promise<void> | void>()
 const readPreferences = vi.fn<() => void>()
 
 function toPreferences() {
@@ -42,10 +44,10 @@ function save(deviceIds: string[]) {
 }
 
 function readIds(input: unknown) {
-  return z.object({ deviceIds: z.array(z.string()) }).parse(input).deviceIds
+  return AddDevicePreferencesSchema.parse(input).deviceIds
 }
 
-function visit(userId: string | null) {
+function openPage(userId: string | null) {
   session.user = userId ? { id: userId } : null
   session.isSignedIn = userId !== null
   const Api = createApiWrapper({
@@ -59,9 +61,14 @@ function visit(userId: string | null) {
       const devicePreferences = save([...new Set([...saved, ...readIds(input)])])
       return { devicePreferences, defaultToUserDevices: saved.length === 0 }
     },
-    'userPreferences.bulkUpdateDevices': (input) => save(readIds(input)),
+    'userPreferences.removeDevice': async (input) => {
+      await removeDevice()
+      const { deviceId } = RemoveDevicePreferenceSchema.parse(input)
+      save((accounts.get(session.user?.id ?? '') ?? []).filter((id) => id !== deviceId))
+      return { success: true }
+    },
   })
-  function Page(props: PropsWithChildren) {
+  return function Page(props: PropsWithChildren) {
     return (
       <Api>
         <BrowserDevicesToAccount />
@@ -69,7 +76,10 @@ function visit(userId: string | null) {
       </Api>
     )
   }
-  return renderHook(() => useMyDevices(), { wrapper: Page })
+}
+
+function visit(userId: string | null) {
+  return renderHook(() => useMyDevices(), { wrapper: openPage(userId) })
 }
 
 function readStored(key: string): unknown {
@@ -80,12 +90,14 @@ beforeEach(() => {
   window.localStorage.clear()
   accounts.clear()
   addDevices.mockReset()
+  removeDevice.mockReset()
   readPreferences.mockReset()
 })
 
 async function chooseSignedOut() {
   const page = visit(null)
-  await act(() => page.result.current.save([deck, pocket], pocket.id))
+  await act(() => page.result.current.add(deck))
+  await act(() => page.result.current.add(pocket, pocket.id))
   page.unmount()
 }
 
@@ -110,7 +122,7 @@ it('does not bring back a device that was removed from the account later', async
   await chooseSignedOut()
   const first = visit('first')
   await waitFor(() => expect(accounts.get('first')).toEqual([deck.id, pocket.id]))
-  await act(() => first.result.current.save([deck]))
+  await act(() => first.result.current.remove(pocket.id))
   first.unmount()
 
   const second = visit('first')
@@ -170,12 +182,67 @@ it('does not add a device that was removed after an error', async () => {
   failOnce()
   const first = visit('first')
   await waitFor(() => expect(addDevices).toHaveBeenCalledOnce())
-  await act(() => first.result.current.save([deck]))
+  await act(() => first.result.current.remove(pocket.id))
   first.unmount()
 
   const second = visit('first')
-  await waitFor(() => expect(second.result.current.devices).toEqual([deck]))
-  expect(addDevices).toHaveBeenCalledOnce()
+  await waitFor(() => expect(accounts.get('first')).toEqual([deck.id]))
+  expect(second.result.current.devices).toEqual([deck])
+})
+
+it.each([
+  { change: 'adding the waiting ones', removed: [] },
+  { change: 'removing one', removed: [deck.id, pocket.id] },
+])('keeps a device another page adds to the browser while $change', async ({ removed }) => {
+  function addOnAnotherPage() {
+    const key = storageKeys.reportFilters.myDevices
+    const waiting = z.array(z.unknown()).parse(readStored(key))
+    window.localStorage.setItem(key, JSON.stringify([...waiting, odin]))
+  }
+  await chooseSignedOut()
+  if (removed.length > 0) failOnce()
+  else addDevices.mockImplementationOnce(addOnAnotherPage)
+  const { result } = visit('first')
+  await waitFor(() => expect(addDevices).toHaveBeenCalled())
+
+  for (const [index, id] of removed.entries()) {
+    if (index > 0) addOnAnotherPage()
+    await act(() => result.current.remove(id))
+  }
+  await waitFor(() => expect(readStored(storageKeys.reportFilters.myDevices)).toEqual([odin]))
+  expect(readStored(storageKeys.reportFilters.myDevicesAccount)).toBe('first')
+})
+
+it('does not add a waiting device again while it is being removed', async () => {
+  await chooseSignedOut()
+  failOnce()
+  const removing = Promise.withResolvers<void>()
+  removeDevice.mockReturnValueOnce(removing.promise)
+  const { result } = renderHook(() => ({ list: useMyDevices(), button: useMyDevices() }), {
+    wrapper: openPage('first'),
+  })
+  await waitFor(() => expect(addDevices).toHaveBeenCalledOnce())
+
+  await act(async () => {
+    const removed = result.current.list.remove(deck.id)
+    await vi.waitFor(() => expect(removeDevice).toHaveBeenCalled())
+    const added = result.current.button.add(odin)
+    removing.resolve()
+    await Promise.all([removed, added])
+  })
+  expect(accounts.get('first')).toEqual([pocket.id, odin.id])
+})
+
+it('saves the waiting devices together with the next one', async () => {
+  await chooseSignedOut()
+  failOnce()
+  const { result } = visit('first')
+  await waitFor(() => expect(addDevices).toHaveBeenCalledOnce())
+  await act(() => result.current.add(odin))
+
+  expect(accounts.get('first')).toEqual([deck.id, pocket.id, odin.id])
+  expect(readStored(storageKeys.reportFilters.myDevices)).toEqual([])
+  expect(result.current.chosenDevice).toEqual(pocket)
 })
 
 it('changes nothing in the account until its devices are loaded', async () => {
@@ -204,7 +271,7 @@ it('saves no other device while the ones of the account are not loaded', async (
 
   const { result } = visit('first')
   await waitFor(() => expect(result.current.loadError).not.toBeNull())
-  await act(() => result.current.save([deck, pocket], pocket.id))
+  await act(() => result.current.add(pocket, pocket.id))
 
   expect(accounts.get('first')).toEqual([odin.id])
   expect(readStored(storageKeys.reportFilters.myDevices)).toEqual([deck])
@@ -220,7 +287,7 @@ it('leaves the devices of another account in the browser alone', async () => {
 
   const second = visit('second')
   await waitFor(() => expect(second.result.current.isPending).toBe(false))
-  await act(() => second.result.current.save([odin]))
+  await act(() => second.result.current.add(odin))
   expect(accounts.get('second')).toEqual([odin.id])
   second.unmount()
 
