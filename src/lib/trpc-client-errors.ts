@@ -44,7 +44,7 @@ export function getServerAnswer(error: unknown): string | null {
 export function getLoadErrorReason(error: unknown): string {
   if (!navigator.onLine) return 'There is no internet connection.'
   if (isOverRequestLimit(error)) {
-    return 'Too many requests came from your connection. Wait 3 minutes, then try again.'
+    return 'Too many requests. Wait 3 minutes, then try again.'
   }
   return 'The server did not respond.'
 }

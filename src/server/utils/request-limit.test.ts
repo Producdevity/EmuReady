@@ -39,3 +39,17 @@ it('starts again when the window ends, counted from the first request', () => {
   pass(2)
   expect(() => limit.consume('one')).not.toThrow()
 })
+
+it('gives a request back only to the window it was counted in', () => {
+  const limit = new RequestLimit({ max: 1, windowMs: WINDOW })
+  limit.take('one')
+  const giveBackFirst = limit.prepareGiveBack('one')
+  pass(WINDOW + 1)
+  limit.take('one')
+  const giveBackSecond = limit.prepareGiveBack('one')
+
+  giveBackFirst()
+  expect(limit.take('one').isAllowed).toBe(false)
+  giveBackSecond()
+  expect(limit.take('one').isAllowed).toBe(true)
+})

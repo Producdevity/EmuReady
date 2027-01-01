@@ -8,6 +8,7 @@ const ANONYMOUS_REQUESTS = 100
 /** The app sends most queries on their own: fast browsing takes 260 requests, 690 in old versions. */
 const SIGNED_IN_REQUESTS = 1_000
 const FAILED_CREDENTIAL_CHECKS = 100
+const LOGGED_REFUSALS = 1
 const AUTOMATED_TEST_REQUESTS = 10_000
 const LOCAL_CLIENTS = new Set(['::1', '127.0.0.1', 'localhost', 'unknown'])
 
@@ -21,6 +22,7 @@ const createRequestLimits = () => ({
   anonymous: createLimit(ANONYMOUS_REQUESTS),
   signedIn: createLimit(SIGNED_IN_REQUESTS),
   failedCredentialChecks: createLimit(FAILED_CREDENTIAL_CHECKS),
+  refusalLogs: createLimit(LOGGED_REFUSALS),
 })
 
 declare global {
@@ -56,5 +58,8 @@ export function countRequest(
 /** Counts the check as failed until the returned function is called. */
 export function startCredentialCheck(clientIdentifier: string): () => void {
   takeOrRefuse(limits.failedCredentialChecks, clientIdentifier, clientIdentifier)
-  return () => limits.failedCredentialChecks.giveBack(clientIdentifier)
+  return limits.failedCredentialChecks.prepareGiveBack(clientIdentifier)
 }
+
+export const shouldLogRefusal = (clientIdentifier: string) =>
+  limits.refusalLogs.take(clientIdentifier).isAllowed

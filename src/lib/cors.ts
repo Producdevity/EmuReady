@@ -29,7 +29,13 @@ const CORS_ALLOWED_HEADERS = [
   'x-auth-token',
   'x-trpc-source',
 ].join(', ')
-const CORS_EXPOSED_HEADERS = ['Content-Type', 'x-trpc-source'].join(', ')
+const CORS_EXPOSED_HEADERS = [
+  'Content-Type',
+  'x-trpc-source',
+  'Retry-After',
+  'X-RateLimit-Limit',
+  'X-RateLimit-Window',
+].join(', ')
 
 function addMissingOrigins(origins: string[], additionalOrigins: string[]) {
   for (const origin of additionalOrigins) {

@@ -1,7 +1,7 @@
 import { auth } from '@clerk/nextjs/server'
 import { fetchRequestHandler } from '@trpc/server/adapters/fetch'
 import { connection, type NextRequest } from 'next/server'
-import { getLimitHeaders } from '@/features/api-access/request-limits/server/limit-headers'
+import { addLimitHeaders } from '@/features/api-access/request-limits/server/limit-headers'
 import { refuseRequest } from '@/features/api-access/request-limits/server/refuse-request'
 import { countRequest } from '@/features/api-access/request-limits/server/request-limits'
 import { RequestRefusedError } from '@/features/api-access/request-limits/server/request-refused-error'
@@ -46,9 +46,7 @@ async function handler(req: NextRequest) {
     const { userId } = await auth()
     const limit = countRequest(getClientIdentifier(req.headers), userId)
     const response = await answer(req)
-    for (const [name, value] of Object.entries(getLimitHeaders(limit))) {
-      response.headers.set(name, value)
-    }
+    addLimitHeaders(response, limit)
     return response
   } catch (error) {
     if (error instanceof RequestRefusedError) return refuseRequest(req, error)

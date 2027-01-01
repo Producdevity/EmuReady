@@ -35,18 +35,34 @@ vi.mock('@/server/services/api-access.service', async (importOriginal) => ({
 }))
 vi.mock('@/server/api/root', async () => {
   const { createTRPCRouter, publicProcedure } = await import('@/server/api/trpc')
-  return { appRouter: createTRPCRouter({ ping: publicProcedure.query(() => 'ok') }) }
+  return {
+    appRouter: createTRPCRouter({
+      ping: publicProcedure.query(() => 'ok'),
+      cpus: createTRPCRouter({ options: publicProcedure.query(() => 'ok') }),
+    }),
+  }
 })
 vi.mock('@/server/api/routers/mobile', async () => {
   const { createMobileTRPCRouter, mobilePublicProcedure } = await import('./mobileContext')
-  return { mobileRouter: createMobileTRPCRouter({ ping: mobilePublicProcedure.query(() => 'ok') }) }
+  return {
+    mobileRouter: createMobileTRPCRouter({
+      ping: mobilePublicProcedure.query(() => 'ok'),
+      catalog: createMobileTRPCRouter({
+        getDeviceCompatibility: mobilePublicProcedure.query(() => 'ok'),
+      }),
+    }),
+  }
 })
+vi.mock('@/server/services/catalog.service', () => ({
+  getDeviceCompatibility: async () => ({ systems: [] }),
+}))
 
 const IP = '203.0.113.7'
 const ANONYMOUS_REQUESTS = 100
 const SIGNED_IN_REQUESTS = 1_000
 const WINDOW = ms.minutes(3)
 const KEY = 'ERK.prefix.payload'
+const DEVICE_ID = '7f1b6a52-2f1c-4c3e-9d55-1b0a3c9e4f21'
 const apiKey: AuthorizedKey = {
   id: 'key',
   isSystemKey: false,
@@ -59,6 +75,7 @@ const apiKey: AuthorizedKey = {
 let now = 0
 let callWeb: (request: NextRequest) => Promise<Response>
 let callMobile: (request: NextRequest) => Promise<Response>
+let callCatalog: (request: NextRequest) => Promise<Response>
 
 beforeEach(async () => {
   vi.resetModules()
@@ -79,6 +96,7 @@ beforeEach(async () => {
   mocks.authorize.mockResolvedValue(null)
   callWeb = (await import('@/app/api/trpc/[trpc]/route')).GET
   callMobile = (await import('@/app/api/mobile/trpc/[trpc]/route')).GET
+  callCatalog = (await import('@/app/api/catalog/compatibility/route')).GET
 })
 afterEach(() => {
   vi.useRealTimers()
@@ -96,8 +114,13 @@ function mobile(headers: Record<string, string> = {}, path = 'ping') {
   return callMobile(new NextRequest(url, { headers: { 'x-forwarded-for': IP, ...headers } }))
 }
 
-function web() {
-  const url = 'https://example.test/api/trpc/ping'
+function catalog(headers: Record<string, string>) {
+  const url = `https://example.test/api/catalog/compatibility?deviceId=${DEVICE_ID}`
+  return callCatalog(new NextRequest(url, { headers: { 'x-forwarded-for': IP, ...headers } }))
+}
+
+function web(path = 'ping') {
+  const url = `https://example.test/api/trpc/${path}`
   return callWeb(new NextRequest(url, { headers: { 'x-forwarded-for': IP } }))
 }
 
@@ -128,6 +151,26 @@ describe('without a key or a session', () => {
 
     pass(ms.minutes(2) + 1)
     expect((await mobile()).status).toBe(200)
+  })
+
+  it('keeps the limit of one client out of answers that a shared cache may keep', async () => {
+    for (const shared of [
+      await web('cpus.options'),
+      await mobile({}, 'catalog.getDeviceCompatibility'),
+    ]) {
+      expect(shared.headers.get('Cache-Control')).toMatch(/^public/)
+      expect(limitOf(shared)).toBeNull()
+    }
+    expect(limitOf(await web())).toBe('100')
+  })
+
+  it('logs a refused client once per window', async () => {
+    await repeat(ANONYMOUS_REQUESTS + 5, () => mobile())
+    expect(console.warn).toHaveBeenCalledOnce()
+
+    pass(WINDOW + 1)
+    await repeat(ANONYMOUS_REQUESTS + 5, () => mobile())
+    expect(console.warn).toHaveBeenCalledTimes(2)
   })
 
   it('counts a batch as one request', async () => {
@@ -197,8 +240,13 @@ describe('with an API key', () => {
     mocks.authorize.mockResolvedValue(key)
     mocks.consumeRequest.mockResolvedValue(null)
 
-    expect(await repeat(ANONYMOUS_REQUESTS, () => withKey())).toEqual([200])
-    expect((await withKey()).status).toBe(429)
+    expect(await repeat(ANONYMOUS_REQUESTS / 2, () => withKey())).toEqual([200])
+    expect(await repeat(ANONYMOUS_REQUESTS / 2, () => catalog({ 'x-api-key': KEY }))).toEqual([200])
+    for (const refused of [await withKey(), await catalog({ 'x-api-key': KEY })]) {
+      expect(refused.status).toBe(429)
+      expect(limitOf(refused)).toBe('100')
+      expect(refused.headers.get('Cache-Control')).toBe('private, no-store')
+    }
   })
 
   it('looks a key up once a minute, also an unknown one, and refuses it once expired', async () => {

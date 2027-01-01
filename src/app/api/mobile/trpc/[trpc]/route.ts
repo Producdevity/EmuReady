@@ -1,6 +1,6 @@
 import { fetchRequestHandler } from '@trpc/server/adapters/fetch'
 import { connection, type NextRequest, NextResponse } from 'next/server'
-import { getLimitHeaders } from '@/features/api-access/request-limits/server/limit-headers'
+import { addLimitHeaders } from '@/features/api-access/request-limits/server/limit-headers'
 import { refuseRequest } from '@/features/api-access/request-limits/server/refuse-request'
 import { RequestRefusedError } from '@/features/api-access/request-limits/server/request-refused-error'
 import { getCORSHeaders } from '@/lib/cors'
@@ -89,15 +89,16 @@ async function handler(req: NextRequest) {
       },
     })
 
-    Object.entries({ ...corsHeaders, ...(limit && getLimitHeaders(limit)) }).forEach(
-      ([key, value]) => {
-        setResponseHeader(response, key, value)
-      },
-    )
+    Object.entries(corsHeaders).forEach(([key, value]) => {
+      setResponseHeader(response, key, value)
+    })
+    if (limit) addLimitHeaders(response, limit)
 
     return response
   } catch (error) {
-    if (error instanceof RequestRefusedError) return refuseRequest(req, error, corsHeaders)
+    if (error instanceof RequestRefusedError) {
+      return refuseRequest(req, error, { headers: corsHeaders })
+    }
 
     logger.error('[Mobile tRPC] Handler error', error)
 

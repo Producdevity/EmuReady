@@ -1,6 +1,7 @@
 import { connection, type NextRequest, NextResponse } from 'next/server'
 import { ZodError } from 'zod'
 import { getLimitHeaders } from '@/features/api-access/request-limits/server/limit-headers'
+import { refuseRequest } from '@/features/api-access/request-limits/server/refuse-request'
 import { RequestRefusedError } from '@/features/api-access/request-limits/server/request-refused-error'
 import { validateAndConsumeApiKey } from '@/lib/api/validateApiKey'
 import { DomainError, ERROR_CODES, ERROR_HTTP_STATUS } from '@/lib/errors'
@@ -53,10 +54,9 @@ export async function GET(request: NextRequest) {
     })
   } catch (error) {
     if (error instanceof RequestRefusedError) {
-      return NextResponse.json(
-        { error: { code: ERROR_CODES.TOO_MANY_REQUESTS, message: error.message } },
-        { status: ERROR_HTTP_STATUS.TOO_MANY_REQUESTS, headers: getLimitHeaders(error.decision) },
-      )
+      return refuseRequest(request, error, {
+        body: { error: { code: ERROR_CODES.TOO_MANY_REQUESTS, message: error.message } },
+      })
     }
 
     if (error instanceof DomainError) {

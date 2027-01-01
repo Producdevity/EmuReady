@@ -15,29 +15,34 @@ export interface LimitDecision extends RequestLimitOptions {
 
 /** Counts per server process. */
 export class RequestLimit {
-  private readonly counts: LRUCache<string, number>
+  private readonly windows: LRUCache<string, { count: number }>
 
   constructor(private readonly options: RequestLimitOptions) {
-    this.counts = new LRUCache({
-      max: MAX_TRACKED_CLIENTS,
-      ttl: options.windowMs,
-      noUpdateTTL: true,
-    })
+    this.windows = new LRUCache({ max: MAX_TRACKED_CLIENTS, ttl: options.windowMs })
   }
 
   take(clientId: string): LimitDecision {
-    const count = this.counts.get(clientId) ?? 0
-    if (count >= this.options.max) {
-      const retryAfterMs = this.counts.getRemainingTTL(clientId)
+    const window = this.windows.get(clientId) ?? this.startWindow(clientId)
+    if (window.count >= this.options.max) {
+      const retryAfterMs = this.windows.getRemainingTTL(clientId)
       return { ...this.options, isAllowed: false, retryAfterMs }
     }
-    this.counts.set(clientId, count + 1)
+    window.count += 1
     return { ...this.options, isAllowed: true, retryAfterMs: 0 }
   }
 
-  giveBack(clientId: string): void {
-    const count = this.counts.get(clientId)
-    if (count) this.counts.set(clientId, count - 1)
+  private startWindow(clientId: string) {
+    const window = { count: 0 }
+    this.windows.set(clientId, window)
+    return window
+  }
+
+  /** The returned function takes one request off the current window, never off a later one. */
+  prepareGiveBack(clientId: string): () => void {
+    const window = this.windows.get(clientId)
+    return () => {
+      if (window && window.count > 0) window.count -= 1
+    }
   }
 
   consume(userId: string): void {
@@ -45,6 +50,6 @@ export class RequestLimit {
   }
 
   clear(): void {
-    this.counts.clear()
+    this.windows.clear()
   }
 }

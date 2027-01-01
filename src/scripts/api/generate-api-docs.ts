@@ -1275,7 +1275,7 @@ Send a \`User-Agent\` that starts with your app's name and version, such as \`My
 One HTTP request counts once, also when it is a batch.
 
 - **Without a key**: 100 requests in 3 minutes for each IP address. Reading needs no key.
-- **With your API key** in \`x-api-key\`: the quota of the key per minute, week and month counts instead, for all users of your app together. A key only changes the limit, never what you can read or change. An unknown, revoked or expired key counts as no key.
+- **With your API key** in \`x-api-key\`: the quota of the key per minute, week and month counts instead, for all users of your app together. A key only changes the limit, never what you can read or change. An unknown, revoked or expired key counts as no key, and a key without a quota leaves the limit per IP address or user in place.
 - **With the session token of a user**: 1,000 requests in 3 minutes for each user.
 
 Over the limit the answer is \`429\`. \`Retry-After\` says how many seconds to wait, \`X-RateLimit-Limit\` how many requests fit, and \`X-RateLimit-Window\` in how many milliseconds.
