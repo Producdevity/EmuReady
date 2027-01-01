@@ -18,6 +18,7 @@ import {
   findThreeDsTitleIdForGameName,
   getBestThreeDsTitleIdMatch,
   getThreeDsGamesStats,
+  loadThreeDsCatalog,
   type ThreeDsGameSearchResult,
 } from './threeDsGameSearch'
 
@@ -98,7 +99,10 @@ const providers: TitleIdProvider[] = [
       const match = getBestThreeDsTitleIdMatch(gameName)
       return match && (mapThreeDsResults([match])[0] ?? null)
     },
-    stats: async () => getThreeDsGamesStats(),
+    stats: async () => {
+      await loadThreeDsCatalog()
+      return getThreeDsGamesStats()
+    },
   },
   {
     id: 'steam',

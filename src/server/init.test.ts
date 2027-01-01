@@ -17,13 +17,11 @@ beforeEach(() => {
   vi.resetModules()
   vi.resetAllMocks()
   globalThis.serverInitialization = undefined
-  globalThis.serverServiceStatus = undefined
   mocks.notification.mockReturnValue(true)
 })
 
 afterEach(() => {
   globalThis.serverInitialization = undefined
-  globalThis.serverServiceStatus = undefined
 })
 
 describe('server startup', () => {
@@ -37,7 +35,7 @@ describe('server startup', () => {
     expect(mocks.notification).toHaveBeenCalledTimes(1)
     expect(mocks.switchGame).toHaveBeenCalledTimes(1)
     expect(mocks.logger.info).toHaveBeenCalledWith('[init] Notification worker started')
-    expect(mocks.logger.info).not.toHaveBeenCalledWith('[init] All server services initialized')
+    expect(mocks.logger.info).not.toHaveBeenCalledWith('[init] Switch game service initialized')
   })
 
   it('reports the notification worker as off when it did not start', async () => {
@@ -60,13 +58,10 @@ describe('server startup', () => {
 
     await server.initializeServerOnce()
 
-    await vi.waitFor(() => {
-      expect(mocks.logger.warn).toHaveBeenCalledWith(
-        '[init] Some services failed to initialize. They will be retried on next access.',
-      )
-    })
+    await vi.waitFor(() =>
+      expect(mocks.logger.error).toHaveBeenCalledWith(expect.any(String), upstreamError),
+    )
     expect(mocks.notification).toHaveBeenCalledTimes(1)
-    expect(mocks.logger.error).toHaveBeenCalledWith(expect.any(String), upstreamError)
     expect(mocks.logger.info).not.toHaveBeenCalledWith('[init] Switch game service initialized')
   })
 })

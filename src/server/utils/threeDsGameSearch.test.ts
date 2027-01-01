@@ -21,14 +21,18 @@ const byId = <T>(value: (title: (typeof TITLES)[number]) => T) =>
 const fetchMock = vi.fn<(url: string) => Promise<Response>>()
 
 function answerWithTitles(): void {
-  fetchMock.mockImplementation(async (url) =>
-    url.endsWith('/titles.json')
-      ? Response.json({
-          ...byId(({ id, code }) => ({ title_id: id, product_code: code })),
-          broken: null,
-        })
-      : Response.json({ ...byId(({ names }) => names), '00040000000DEF01': 42 }),
-  )
+  fetchMock.mockImplementation(async (url) => {
+    if (url === 'https://dantheman827.github.io/nus-info/titles.json') {
+      return Response.json({
+        ...byId(({ id, code }) => ({ title_id: id, product_code: code })),
+        broken: null,
+      })
+    }
+    if (url === 'https://dantheman827.github.io/nus-info/title-names.json') {
+      return Response.json({ ...byId(({ names }) => names), '00040000000DEF01': 42 })
+    }
+    throw new Error(`Unexpected address: ${url}`)
+  })
 }
 
 async function loadedSearch() {

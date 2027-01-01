@@ -2,31 +2,12 @@ import { startNotificationWorker } from '@/features/notifications/server/worker/
 import { startReportRetention } from '@/features/reports/delete/server/report-retention.job'
 import { logger } from '@/lib/logger'
 import { prisma } from '@/server/db'
-import { ms } from '@/utils/time'
 import { initializeSwitchGameService } from './utils/switchGameInit'
 import { loadThreeDsCatalog } from './utils/threeDsGameSearch'
 
-interface ServiceStatus {
-  initialized: boolean
-  lastAttempt: Date | null
-  failureCount: number
-}
-
 declare global {
-  var serverServiceStatus: Record<string, ServiceStatus> | undefined
   var serverInitialization: Promise<void> | undefined
 }
-
-const serviceStatus: Record<string, ServiceStatus> = globalThis.serverServiceStatus ?? {
-  switchGame: { initialized: false, lastAttempt: null, failureCount: 0 },
-}
-
-serviceStatus.switchGame ??= { initialized: false, lastAttempt: null, failureCount: 0 }
-
-if (process.env.NODE_ENV !== 'production') globalThis.serverServiceStatus = serviceStatus
-
-const MAX_RETRY_ATTEMPTS = 3
-const RETRY_DELAY_MS = ms.seconds(5)
 
 const isTestEnvironment =
   process.env.NODE_ENV === 'test' ||
@@ -43,36 +24,12 @@ function startNotifications(): void {
   )
 }
 
-async function initSwitchGameServiceWithRetry(): Promise<boolean> {
-  const status = serviceStatus.switchGame
-
-  if (status.initialized) return true
-
-  if (status.failureCount >= MAX_RETRY_ATTEMPTS) {
-    const timeSinceLastAttempt = status.lastAttempt
-      ? Date.now() - status.lastAttempt.getTime()
-      : Infinity
-
-    if (timeSinceLastAttempt < RETRY_DELAY_MS) return false
-
-    status.failureCount = 0
-  }
-
-  status.lastAttempt = new Date()
-
+async function startSwitchGames(): Promise<void> {
   try {
     await initializeSwitchGameService()
-    status.initialized = true
-    status.failureCount = 0
     logger.info('[init] Switch game service initialized')
-    return true
   } catch (error) {
-    status.failureCount++
-    logger.error(
-      `[init] Failed to initialize switch game service (attempt ${status.failureCount}/${MAX_RETRY_ATTEMPTS}):`,
-      error,
-    )
-    return false
+    logger.error('[init] Failed to initialize the Switch game service', error)
   }
 }
 
@@ -84,17 +41,7 @@ async function initializeServer(): Promise<void> {
 
   // Catalog warmups download external data, so startup does not wait for them.
   if (!isTestEnvironment) void loadThreeDsCatalog()
-  void initSwitchGameServiceWithRetry()
-    .then((isSwitchGameReady) => {
-      if (isSwitchGameReady) {
-        logger.info('[init] All server services initialized')
-      } else {
-        logger.warn(
-          '[init] Some services failed to initialize. They will be retried on next access.',
-        )
-      }
-    })
-    .catch((error: unknown) => logger.error('[init] Failed to initialize catalog services', error))
+  void startSwitchGames()
 }
 
 export function initializeServerOnce(): Promise<void> {
