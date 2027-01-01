@@ -3,7 +3,7 @@ import { useState } from 'react'
 import * as z from 'zod'
 import {
   type AdminApiKey,
-  formatLimit,
+  formatKeyLimit,
   getKeyName,
   getKeyStart,
   getKeyStatus,
@@ -75,7 +75,7 @@ const COLUMNS: AdminColumn<AdminApiKey>[] = [
     width: 8,
     sortField: 'monthlyQuota',
     inRow: 'detail',
-    render: (key) => (key.isSystemKey ? 'No limit' : formatLimit(key.monthlyQuota)),
+    render: (key) => formatKeyLimit(key, key.monthlyQuota),
   },
   {
     key: 'expires',
@@ -106,14 +106,14 @@ const COLUMNS: AdminColumn<AdminApiKey>[] = [
     label: 'Limit a week',
     width: 7.5,
     isOptional: true,
-    render: (key) => (key.isSystemKey ? 'No limit' : formatLimit(key.weeklyQuota)),
+    render: (key) => formatKeyLimit(key, key.weeklyQuota),
   },
   {
     key: 'burstQuota',
     label: 'Limit per minute',
     width: 9,
     isOptional: true,
-    render: (key) => (key.isSystemKey ? 'No limit' : formatLimit(key.burstQuota)),
+    render: (key) => formatKeyLimit(key, key.burstQuota),
   },
   {
     key: 'prefix',

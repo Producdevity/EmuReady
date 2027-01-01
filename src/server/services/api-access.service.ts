@@ -1,4 +1,9 @@
 import { API_KEY_LIMITS } from '@/data/constants'
+import {
+  apiKeyCache,
+  clearApiKeyCache,
+  type AuthorizedKey,
+} from '@/features/api-access/request-limits/server/api-key-cache'
 import { AppError, ResourceError } from '@/lib/errors'
 import { generateApiKey, parseApiKey, verifyApiKey } from '@/lib/security/apiKey'
 import {
@@ -13,9 +18,34 @@ import {
   ApiKeysRepository,
   ApiKeyUsageRepository,
   type ApiKeyWithUser,
+  getUsageWindow,
 } from '@/server/repositories/api-keys.repository'
+import { type LimitDecision } from '@/server/utils/request-limit'
 import { roleIncludesRole } from '@/utils/permission-system'
 import { type PrismaClient, ApiUsagePeriod, Role } from '@orm/client'
+
+interface KeyQuota {
+  period: ApiUsagePeriod
+  limit: number
+}
+
+class QuotaExceededError extends Error {
+  constructor(readonly quota: KeyQuota) {
+    super('The quota of the API key is used up')
+  }
+}
+
+/** From the shortest to the longest window. */
+function getQuotas(key: AuthorizedKey): KeyQuota[] {
+  if (key.isSystemKey) return []
+  return [
+    { period: ApiUsagePeriod.MINUTE, limit: key.burstQuota },
+    { period: ApiUsagePeriod.WEEK, limit: key.weeklyQuota },
+    { period: ApiUsagePeriod.MONTH, limit: key.monthlyQuota },
+  ].filter((quota) => quota.limit > 0)
+}
+
+export const hasOwnQuota = (key: AuthorizedKey) => getQuotas(key).length > 0
 
 interface GenerateKeyResult {
   apiKey: ApiKeyWithUser
@@ -94,6 +124,7 @@ class ApiAccessService {
         isSystemKey: current.isSystemKey,
       })
     })
+    clearApiKeyCache()
 
     return { apiKey, plaintext: generated.key }
   }
@@ -101,11 +132,14 @@ class ApiAccessService {
   async revokeKey(actor: RoleHolder, keyId: string): Promise<void> {
     await this.writableKey(actor, keyId)
     await this.apiKeys.revoke(keyId)
+    clearApiKeyCache()
   }
 
   async updateQuota(actor: RoleHolder, input: UpdateApiKeyQuotaInput) {
     await this.writableKey(actor, input.id)
-    return this.apiKeys.updateQuotas(input)
+    const updated = await this.apiKeys.updateQuotas(input)
+    clearApiKeyCache()
+    return updated
   }
 
   async list(input: ListApiKeysInput) {
@@ -141,27 +175,51 @@ class ApiAccessService {
     return apiKey
   }
 
-  async consumeRequest(apiKey: ApiKeyWithUser, now = new Date()): Promise<void> {
-    if (apiKey.isSystemKey) {
+  /** Null when the key has no quota of its own. */
+  async consumeRequest(apiKey: AuthorizedKey, now = new Date()): Promise<LimitDecision | null> {
+    const quotas = getQuotas(apiKey)
+    if (quotas.length === 0) {
       await this.apiKeys.markUsage(apiKey.id, now)
-      return
+      return null
     }
 
-    await this.prisma.$transaction(async (tx) => {
-      const usageRepo = new ApiKeyUsageRepository(tx)
-      const keyRepo = new ApiKeysRepository(tx)
+    const exhausted = apiKeyCache.exhaustedQuotas.get(apiKey.id)
+    if (exhausted && exhausted.endsAt > now.getTime()) {
+      const { endsAt, ...limit } = exhausted
+      return { ...limit, isAllowed: false, retryAfterMs: endsAt - now.getTime() }
+    }
 
-      await usageRepo.incrementWithinLimit(apiKey.id, ApiUsagePeriod.MINUTE, apiKey.burstQuota, now)
-      await usageRepo.incrementWithinLimit(apiKey.id, ApiUsagePeriod.WEEK, apiKey.weeklyQuota, now)
-      await usageRepo.incrementWithinLimit(
-        apiKey.id,
-        ApiUsagePeriod.MONTH,
-        apiKey.monthlyQuota,
-        now,
-      )
+    const exceeded = await this.takeFromQuotas(apiKey.id, quotas, now)
+    const { limit: max, period } = exceeded ?? quotas[0]
+    const { start, end } = getUsageWindow(period, now)
+    const windowMs = end.getTime() - start.getTime()
+    if (!exceeded) return { max, windowMs, isAllowed: true, retryAfterMs: 0 }
 
-      await keyRepo.markUsage(apiKey.id, now)
-    })
+    const endsAt = end.getTime()
+    apiKeyCache.exhaustedQuotas.set(apiKey.id, { max, windowMs, endsAt })
+    return { max, windowMs, isAllowed: false, retryAfterMs: endsAt - now.getTime() }
+  }
+
+  /** Returns the quota that has no room left, and then counts nothing. */
+  private async takeFromQuotas(
+    keyId: string,
+    quotas: KeyQuota[],
+    now: Date,
+  ): Promise<KeyQuota | null> {
+    try {
+      await this.prisma.$transaction(async (tx) => {
+        const usage = new ApiKeyUsageRepository(tx)
+        for (const quota of quotas) {
+          const hasRoom = await usage.incrementWithinLimit(keyId, quota.period, quota.limit, now)
+          if (!hasRoom) throw new QuotaExceededError(quota)
+        }
+        await new ApiKeysRepository(tx).markUsage(keyId, now)
+      })
+      return null
+    } catch (error) {
+      if (error instanceof QuotaExceededError) return error.quota
+      throw error
+    }
   }
 
   async getAdminStats() {

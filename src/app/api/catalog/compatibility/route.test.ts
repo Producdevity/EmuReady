@@ -1,6 +1,7 @@
 import { NextRequest } from 'next/server'
 import { beforeEach, describe, expect, it, vi } from 'vitest'
 import { ClientUsageRecorder } from '@/features/api-access/client-usage/server/client-usage.recorder'
+import { RequestRefusedError } from '@/features/api-access/request-limits/server/request-refused-error'
 import { AppError } from '@/lib/errors'
 
 const mocks = vi.hoisted(() => ({
@@ -38,7 +39,7 @@ function get(query: Record<string, string>) {
 describe('GET /api/catalog/compatibility', () => {
   beforeEach(() => {
     vi.clearAllMocks()
-    mocks.validateAndConsumeApiKey.mockResolvedValue(undefined)
+    mocks.validateAndConsumeApiKey.mockResolvedValue(null)
     mocks.getDeviceCompatibility.mockResolvedValue({ systems: [] })
   })
 
@@ -89,6 +90,19 @@ describe('GET /api/catalog/compatibility', () => {
       error: { code: 'UNAUTHORIZED', message: 'API key required' },
     })
     expect(mocks.getDeviceCompatibility).not.toHaveBeenCalled()
+  })
+
+  it('says which quota is used up and when to come back', async () => {
+    mocks.validateAndConsumeApiKey.mockRejectedValue(
+      new RequestRefusedError({ isAllowed: false, max: 50, windowMs: 60_000, retryAfterMs: 9_001 }),
+    )
+
+    const response = await get({ deviceId })
+
+    expect(response.status).toBe(429)
+    await expect(response.json()).resolves.toMatchObject({ error: { code: 'TOO_MANY_REQUESTS' } })
+    expect(response.headers.get('X-RateLimit-Limit')).toBe('50')
+    expect(response.headers.get('Retry-After')).toBe('10')
   })
 
   it('answers invalid query parameters with 400 and the reason', async () => {

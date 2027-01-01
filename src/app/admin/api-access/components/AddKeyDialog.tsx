@@ -99,12 +99,12 @@ export function AddKeyDialog(props: Props) {
         draft={limits}
         errors={isChecked ? limitsErrors : {}}
         onChange={(changes) => setLimits((current) => ({ ...current, ...changes }))}
-        isUnlimited={isSystemKey}
+        isSystemKey={isSystemKey}
       />
       {props.canAddSystemKey && (
         <SwitchField
-          label="System key without limits"
-          hint="Only for the apps of EmuReady itself"
+          label="System key"
+          hint="Only for the apps of EmuReady itself. It gets the normal limit per IP address or user."
           checked={isSystemKey}
           onChange={setIsSystemKey}
         />

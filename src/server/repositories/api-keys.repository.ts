@@ -1,6 +1,15 @@
-import { startOfMinute, startOfWeek, startOfMonth, subDays, subHours } from 'date-fns'
+import {
+  addMinutes,
+  addMonths,
+  addWeeks,
+  startOfMinute,
+  startOfMonth,
+  startOfWeek,
+  subDays,
+  subHours,
+} from 'date-fns'
 import { API_KEY_LIMITS } from '@/data/constants'
-import { AppError, ResourceError } from '@/lib/errors'
+import { ResourceError } from '@/lib/errors'
 import { logger } from '@/lib/logger'
 import {
   CreateApiKeySchema,
@@ -13,10 +22,23 @@ import { ApiUsagePeriod, Prisma } from '@orm/client'
 import { BaseRepository } from './base.repository'
 import type { PaginationResult } from '@/schemas/pagination'
 
-const USAGE_WINDOW_FACTORY: Record<ApiUsagePeriod, (now: Date) => Date> = {
-  [ApiUsagePeriod.MINUTE]: (now) => startOfMinute(now),
-  [ApiUsagePeriod.WEEK]: (now) => startOfWeek(now, { weekStartsOn: 1 }),
-  [ApiUsagePeriod.MONTH]: (now) => startOfMonth(now),
+const USAGE_WINDOW_FACTORY: Record<ApiUsagePeriod, (now: Date) => { start: Date; end: Date }> = {
+  [ApiUsagePeriod.MINUTE]: (now) => {
+    const start = startOfMinute(now)
+    return { start, end: addMinutes(start, 1) }
+  },
+  [ApiUsagePeriod.WEEK]: (now) => {
+    const start = startOfWeek(now, { weekStartsOn: 1 })
+    return { start, end: addWeeks(start, 1) }
+  },
+  [ApiUsagePeriod.MONTH]: (now) => {
+    const start = startOfMonth(now)
+    return { start, end: addMonths(start, 1) }
+  },
+}
+
+export function getUsageWindow(period: ApiUsagePeriod, now: Date) {
+  return USAGE_WINDOW_FACTORY[period](now)
 }
 
 /** The longest look back at minutes is the total of the last 24 hours. */
@@ -302,67 +324,39 @@ export class ApiKeyUsageRepository extends BaseRepository {
     period: ApiUsagePeriod,
     limit: number,
     now: Date,
-  ): Promise<void> {
-    if (limit <= 0) return
+  ): Promise<boolean> {
+    const windowStart = getUsageWindow(period, now).start
 
-    const windowStart = USAGE_WINDOW_FACTORY[period](now)
+    const increment = async () => {
+      const { count } = await this.handleDatabaseOperation(
+        () =>
+          this.prisma.apiKeyUsage.updateMany({
+            where: { apiKeyId, period, windowStart, requestCount: { lt: limit } },
+            data: { requestCount: { increment: 1 }, lastRequestAt: now },
+          }),
+        'api key usage increment',
+      )
+      return count === 1
+    }
+    if (await increment()) return true
 
-    const updateResult = await this.handleDatabaseOperation(
+    // PostgreSQL aborts the whole transaction on a duplicate row, so it is skipped instead.
+    const created = await this.handleDatabaseOperation(
       () =>
-        this.prisma.apiKeyUsage.updateMany({
-          where: {
+        this.prisma.apiKeyUsage.createMany({
+          data: {
             apiKeyId,
             period,
             windowStart,
-            requestCount: { lt: limit },
-          },
-          data: {
-            requestCount: { increment: 1 },
+            requestCount: 1,
+            firstRequestAt: now,
             lastRequestAt: now,
           },
+          skipDuplicates: true,
         }),
-      'api key usage increment',
+      'api key usage window',
     )
-    if (updateResult.count === 1) return
-
-    try {
-      await this.prisma.apiKeyUsage.create({
-        data: {
-          apiKeyId,
-          period,
-          windowStart,
-          requestCount: 1,
-          firstRequestAt: now,
-          lastRequestAt: now,
-        },
-      })
-      return
-    } catch (error) {
-      if (error instanceof Prisma.PrismaClientKnownRequestError && error.code === 'P2002') {
-        const retryResult = await this.handleDatabaseOperation(
-          () =>
-            this.prisma.apiKeyUsage.updateMany({
-              where: {
-                apiKeyId,
-                period,
-                windowStart,
-                requestCount: { lt: limit },
-              },
-              data: {
-                requestCount: { increment: 1 },
-                lastRequestAt: now,
-              },
-            }),
-          'api key usage increment retry',
-        )
-
-        if (retryResult.count === 1) return
-      } else {
-        throw error
-      }
-    }
-
-    AppError.tooManyRequests()
+    return created.count === 1 || increment()
   }
 
   async getSeries(

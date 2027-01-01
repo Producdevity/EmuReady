@@ -12,8 +12,7 @@ interface Props {
   draft: LimitsDraft
   errors: LimitsErrors
   onChange: (changes: Partial<LimitsDraft>) => void
-  /** A system key has no limits, but can expire. */
-  isUnlimited?: boolean
+  isSystemKey?: boolean
 }
 
 export function LimitsFields(props: Props) {
@@ -23,14 +22,14 @@ export function LimitsFields(props: Props) {
     <div className="space-y-2">
       <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
         {LIMITS.map(({ key, label }) => (
-          <FormField key={key} label={label} error={props.isUnlimited ? undefined : errors[key]}>
+          <FormField key={key} label={label} error={props.isSystemKey ? undefined : errors[key]}>
             {(field) => (
               <Input
                 {...field}
                 inputMode="numeric"
-                value={props.isUnlimited ? '' : draft[key]}
-                placeholder={props.isUnlimited ? 'No limit' : undefined}
-                disabled={props.isUnlimited}
+                value={props.isSystemKey ? '' : draft[key]}
+                placeholder={props.isSystemKey ? 'Normal limit' : undefined}
+                disabled={props.isSystemKey}
                 onChange={(event) => onChange({ [key]: event.target.value.trim() })}
               />
             )}
@@ -42,7 +41,12 @@ export function LimitsFields(props: Props) {
           onChange={(expiresAt) => onChange({ expiresAt })}
         />
       </div>
-      {!props.isUnlimited && <p className="text-sm text-soft">0 means no limit.</p>}
+      {!props.isSystemKey && (
+        <p className="text-sm text-soft">
+          0 means no limit for that period. With 0 in all three, the key gets the normal limit per
+          IP address or user.
+        </p>
+      )}
     </div>
   )
 }

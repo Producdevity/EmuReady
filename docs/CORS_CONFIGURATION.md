@@ -26,10 +26,11 @@ NEXT_PUBLIC_ALLOWED_ORIGINS="https://abc123.ngrok.io,https://partner.example.com
 
 For `/api/trpc/*` and `/api/mobile/trpc/*`:
 
-1. Requests are rate limited per client (100 per 3 minutes, counted per server process). Over the limit returns `429`.
-2. The request needs an `Origin` or `Referer` that is same-origin or in the allowed list.
-3. A request with neither header passes only if `x-api-key` equals `INTERNAL_API_KEY`.
-4. Mobile tRPC paths skip step 3. A request without `Origin` and `Referer`, as sent by native apps, is allowed. A request that has either header must still pass step 2.
+1. The request needs an `Origin` or `Referer` that is same-origin or in the allowed list.
+2. A request with neither header passes only if `x-api-key` equals `INTERNAL_API_KEY`.
+3. Mobile tRPC paths skip step 2. A request without `Origin` and `Referer`, as sent by native apps, is allowed. A request that has either header must still pass step 1.
+
+The route handlers count requests after these checks, see [Request limits](MOBILE_API.md#request-limits).
 
 Automated test runs (`NEXT_PUBLIC_APP_ENV=test` or `PLAYWRIGHT_TEST=true`) skip the origin check.
 

@@ -12,6 +12,7 @@ import {
   ResourceError,
 } from '@/lib/errors'
 import { prisma } from '@/server/db'
+import { admitMobileRequest } from './mobile-client'
 import {
   createMobileTRPCFetchContext,
   createMobileTRPCRouter,
@@ -38,6 +39,7 @@ vi.mock('@clerk/nextjs/server', () => ({ auth: mocks.auth }))
 vi.mock('@/lib/logger', () => ({ logger: { error: mocks.loggerError } }))
 vi.mock('@/server/db', () => ({ prisma: {} }))
 vi.mock('@/server/services/api-access.service', () => ({
+  hasOwnQuota: () => true,
   createApiAccessService: () => ({
     authorize: mocks.authorizeApiKey,
     consumeRequest: mocks.consumeRequest,
@@ -97,7 +99,11 @@ async function requestMobile(path: string, headers?: HeadersInit) {
       endpoint: '/api/mobile/trpc',
       req: new Request(`https://example.test/api/mobile/trpc/${path}`, { headers }),
       router: mobileRouter,
-      createContext: createMobileTRPCFetchContext,
+      createContext: async (options) =>
+        createMobileTRPCFetchContext(
+          options,
+          (await admitMobileRequest(options.req.headers)).client,
+        ),
       onError: (options) => reportTRPCError(options.error, options.path),
     }),
   )
@@ -252,11 +258,16 @@ describe('errors outside a procedure body', () => {
     expect(error).toMatchObject({ code: 'FORBIDDEN' })
   })
 
-  it('converts an error thrown by the mobile rate limit', async () => {
+  it('answers a used up API key quota as a tRPC error', async () => {
     mocks.authorizeApiKey.mockResolvedValue({ id: 'key' })
-    mocks.consumeRequest.mockImplementation(async () => AppError.tooManyRequests())
+    mocks.consumeRequest.mockResolvedValue({
+      isAllowed: false,
+      max: 1,
+      windowMs: 1,
+      retryAfterMs: 1,
+    })
 
-    expect(await requestMobile('fail', { 'x-api-key': 'key' })).toMatchObject({
+    expect(await requestMobile('fail', { 'x-api-key': 'ERK.prefix.key' })).toMatchObject({
       status: 429,
       error: { data: { code: 'TOO_MANY_REQUESTS' } },
     })
@@ -265,7 +276,9 @@ describe('errors outside a procedure body', () => {
   it('converts an error thrown while creating the mobile context', async () => {
     mocks.authorizeApiKey.mockResolvedValue(null)
 
-    expect(await requestMobile('fail', { authorization: 'ApiKey unknown' })).toMatchObject({
+    expect(
+      await requestMobile('fail', { authorization: 'ApiKey ERK.prefix.unknown' }),
+    ).toMatchObject({
       status: 401,
       error: { message: 'Invalid API key', data: { code: 'UNAUTHORIZED' } },
     })

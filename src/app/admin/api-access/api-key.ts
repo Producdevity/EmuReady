@@ -14,8 +14,16 @@ export const getKeyName = (key: Pick<AdminApiKey, 'name'>) => key.name ?? 'Unnam
 /** The only part of a key the server keeps in readable form. */
 export const getKeyStart = (key: Pick<AdminApiKey, 'prefix'>) => `ERK.${key.prefix}…`
 
+type KeyLimits = Pick<AdminApiKey, 'isSystemKey' | 'monthlyQuota' | 'weeklyQuota' | 'burstQuota'>
+
+export const hasOwnLimits = (key: KeyLimits) =>
+  !key.isSystemKey && Math.max(key.monthlyQuota, key.weeklyQuota, key.burstQuota) > 0
+
 /** The server does not count or limit requests where the limit is 0. */
 export const formatLimit = (limit: number) => (limit > 0 ? limit.toLocaleString('en') : 'No limit')
+
+export const formatKeyLimit = (key: KeyLimits, limit: number) =>
+  hasOwnLimits(key) ? formatLimit(limit) : 'Normal limit'
 
 export function getKeyStatus(key: Pick<AdminApiKey, 'isSystemKey' | 'revokedAt' | 'expiresAt'>): {
   label: string

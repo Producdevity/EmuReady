@@ -1,23 +1,12 @@
 import { clerkMiddleware } from '@clerk/nextjs/server'
 import { NextResponse } from 'next/server'
+import { getClientIdentifier } from '@/lib/client-identifier'
 import { getAllowedOrigins, getOriginFromUrl, isAllowedRequestOrigin } from '@/lib/cors'
 import { env } from '@/lib/env'
 import { getCatalogRedirect } from '@/lib/old-catalog-address'
-import { ms } from '@/utils/time'
 import type { NextRequest, NextFetchEvent } from 'next/server'
 
-// Process-local rate limiting only; counts are not shared across server instances.
-// TODO(EMU-59): rate-limit at Cloudflare before traffic reaches Next.
-const rateLimitMap = new Map<string, { count: number; resetTime: number }>()
-
-const IS_AUTOMATED_TEST_ENVIRONMENT =
-  env.APP_ENV === 'test' || env.IS_TEST_BUILD || process.env.PLAYWRIGHT_TEST === 'true'
-const IS_LOCAL_DEVELOPMENT_ENVIRONMENT = env.APP_ENV === 'local' || env.IS_DEVELOPMENT_BUILD
-const RATE_LIMIT_REQUESTS = IS_AUTOMATED_TEST_ENVIRONMENT ? 10000 : 100
-const RATE_LIMIT_WINDOW = ms.minutes(3)
-const RATE_LIMIT_CLEANUP_SAMPLE_RATE = 0.01
 const DEV_NO_STORE_HOSTS = new Set(['dev.emuready.com'])
-const LOCAL_RATE_LIMIT_BYPASS_IDENTIFIERS = new Set(['::1', '127.0.0.1', 'localhost', 'unknown'])
 
 function applyDevNoStoreHeader<T extends NextResponse | Response>(
   response: T,
@@ -32,57 +21,6 @@ function applyDevNoStoreHeader<T extends NextResponse | Response>(
   response.headers.set('Cache-Control', 'no-store, no-cache, must-revalidate')
   response.headers.set('Pragma', 'no-cache')
   return response
-}
-
-export function getClientIdentifier(req: NextRequest): string {
-  // Clients can forge cf-connecting-ip unless the origin is reachable only through Cloudflare.
-  if (process.env.TRUST_CF_CONNECTING_IP === 'true') {
-    const cfConnectingIp = req.headers.get('cf-connecting-ip')
-    if (cfConnectingIp) return cfConnectingIp.trim()
-  }
-
-  const forwarded = req.headers.get('x-forwarded-for')
-  if (forwarded) return forwarded.split(',')[0].trim()
-
-  const realIp = req.headers.get('x-real-ip')
-  if (realIp) return realIp.trim()
-
-  return 'unknown'
-}
-
-function shouldBypassRateLimit(identifier: string): boolean {
-  if (process.env.DISABLE_RATE_LIMIT === 'true') return true
-
-  if (!IS_AUTOMATED_TEST_ENVIRONMENT && !IS_LOCAL_DEVELOPMENT_ENVIRONMENT) return false
-
-  return LOCAL_RATE_LIMIT_BYPASS_IDENTIFIERS.has(identifier)
-}
-
-function checkRateLimit(identifier: string): boolean {
-  if (shouldBypassRateLimit(identifier)) return true
-
-  const now = Date.now()
-
-  if (Math.random() < RATE_LIMIT_CLEANUP_SAMPLE_RATE) {
-    for (const [key, value] of rateLimitMap.entries()) {
-      if (now > value.resetTime) rateLimitMap.delete(key)
-    }
-  }
-
-  const userLimit = rateLimitMap.get(identifier)
-
-  if (!userLimit || now > userLimit.resetTime) {
-    rateLimitMap.set(identifier, {
-      count: 1,
-      resetTime: now + RATE_LIMIT_WINDOW,
-    })
-    return true
-  }
-
-  if (userLimit.count >= RATE_LIMIT_REQUESTS) return false
-
-  userLimit.count++
-  return true
 }
 
 function hasRequestOriginMetadata(req: NextRequest): boolean {
@@ -142,35 +80,13 @@ function protectTRPCAPI(req: NextRequest): NextResponse | null {
 
   if (isMobileTRPC && req.method === 'OPTIONS') return null
 
-  const clientId = getClientIdentifier(req)
-
-  const skipRateLimit = shouldBypassRateLimit(clientId)
-
-  if (!skipRateLimit && !checkRateLimit(clientId)) {
-    console.warn(`Rate limit exceeded for client: ${clientId}, path: ${pathname}`)
-    return applyDevNoStoreHeader(
-      NextResponse.json(
-        { error: 'Rate limit exceeded. Please try again later.' },
-        {
-          status: 429,
-          headers: {
-            'Retry-After': Math.floor(RATE_LIMIT_WINDOW / 1000).toString(),
-            'X-RateLimit-Limit': RATE_LIMIT_REQUESTS.toString(),
-            'X-RateLimit-Window': RATE_LIMIT_WINDOW.toString(),
-          },
-        },
-      ),
-      req,
-    )
-  }
-
   const hasInvalidOrigin =
-    !IS_AUTOMATED_TEST_ENVIRONMENT &&
+    !env.IS_AUTOMATED_TEST &&
     (isMobileTRPC ? hasRequestOriginMetadata(req) && !isValidOrigin(req) : !isValidOrigin(req))
 
   if (hasInvalidOrigin) {
     console.warn(
-      `Invalid origin for client: ${clientId}, origin: ${req.headers.get('origin')}, referer: ${req.headers.get('referer')}, path: ${pathname}`,
+      `Invalid origin for client: ${getClientIdentifier(req.headers)}, origin: ${req.headers.get('origin')}, referer: ${req.headers.get('referer')}, path: ${pathname}`,
     )
     return applyDevNoStoreHeader(
       NextResponse.json(
@@ -190,8 +106,6 @@ function protectTRPCAPI(req: NextRequest): NextResponse | null {
   const response = applyDevNoStoreHeader(NextResponse.next(), req)
   response.headers.set('X-Content-Type-Options', 'nosniff')
   response.headers.set('X-Frame-Options', 'DENY')
-  response.headers.set('X-RateLimit-Limit', RATE_LIMIT_REQUESTS.toString())
-  response.headers.set('X-RateLimit-Window', RATE_LIMIT_WINDOW.toString())
   return response
 }
 

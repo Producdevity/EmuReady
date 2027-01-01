@@ -1,6 +1,11 @@
+import { findApiKey } from '@/features/api-access/request-limits/server/find-api-key'
+import { countRequest } from '@/features/api-access/request-limits/server/request-limits'
+import { RequestRefusedError } from '@/features/api-access/request-limits/server/request-refused-error'
+import { getClientIdentifier } from '@/lib/client-identifier'
 import { AppError, ResourceError } from '@/lib/errors'
 import { prisma } from '@/server/db'
-import { createApiAccessService } from '@/server/services/api-access.service'
+import { createApiAccessService, hasOwnQuota } from '@/server/services/api-access.service'
+import { type LimitDecision } from '@/server/utils/request-limit'
 import type { NextRequest } from 'next/server'
 
 function extractApiKeyFromRequest(request: NextRequest): string | null {
@@ -15,7 +20,10 @@ function extractApiKeyFromRequest(request: NextRequest): string | null {
   return null
 }
 
-export async function validateAndConsumeApiKey(request: NextRequest): Promise<void> {
+/** Throws a RequestRefusedError over the limit. */
+export async function validateAndConsumeApiKey(
+  request: NextRequest,
+): Promise<LimitDecision | null> {
   const rawKey = extractApiKeyFromRequest(request)
 
   if (!rawKey) {
@@ -24,10 +32,13 @@ export async function validateAndConsumeApiKey(request: NextRequest): Promise<vo
     )
   }
 
-  const apiAccessService = createApiAccessService(prisma)
-  const validatedKey = await apiAccessService.authorize(rawKey)
+  const clientIdentifier = getClientIdentifier(request.headers)
+  const validatedKey = await findApiKey(rawKey, clientIdentifier)
 
   if (!validatedKey) throw ResourceError.apiKey.invalid()
 
-  await apiAccessService.consumeRequest(validatedKey)
+  const addressLimit = hasOwnQuota(validatedKey) ? null : countRequest(clientIdentifier, null)
+  const usage = await createApiAccessService(prisma).consumeRequest(validatedKey)
+  if (usage && !usage.isAllowed) throw new RequestRefusedError(usage)
+  return usage ?? addressLimit
 }

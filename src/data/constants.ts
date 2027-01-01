@@ -43,10 +43,11 @@ export const GAME_SUBMISSION_LIMITS = {
   BUFFER: 5,
 } as const
 
+/** The defaults allow more than an address gets without a key, which is up to 48,000 requests a day. */
 export const API_KEY_LIMITS = {
-  DEFAULT_MONTHLY: 10_000,
-  DEFAULT_WEEKLY: 2_500,
-  DEFAULT_BURST_PER_MINUTE: 100,
+  DEFAULT_MONTHLY: 1_500_000,
+  DEFAULT_WEEKLY: 350_000,
+  DEFAULT_BURST_PER_MINUTE: 300,
   USAGE_SERIES_LIMIT: 30,
 } as const
 

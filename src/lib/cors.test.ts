@@ -98,7 +98,9 @@ describe('getCORSHeaders', () => {
     expect(headers['Access-Control-Allow-Headers']).toContain('x-api-key')
     expect(headers['Access-Control-Allow-Headers']).toContain('x-auth-token')
     expect(headers['Access-Control-Allow-Headers']).toContain('x-trpc-source')
-    expect(headers['Access-Control-Expose-Headers']).toContain('x-trpc-source')
+    expect(headers['Access-Control-Expose-Headers']).toBe(
+      'Content-Type, x-trpc-source, Retry-After, X-RateLimit-Limit, X-RateLimit-Window',
+    )
     expect(headers.Vary).toBe('Origin')
   })
 

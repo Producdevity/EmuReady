@@ -5,6 +5,7 @@ import {
   getKeyName,
   getKeyStart,
   getKeyStatus,
+  hasOwnLimits,
 } from '@/app/admin/api-access/api-key'
 import { getLastWeeks, getThisMonth } from '@/app/admin/api-access/usage-windows'
 import { AdminErrorState, PlainDetails } from '@/components/admin'
@@ -80,7 +81,7 @@ export function KeyDetails(props: Props) {
         </section>
       )}
       <PlainDetails className="mt-4">
-        {isCounted && (
+        {hasOwnLimits(apiKey) ? (
           <>
             <DetailRow label="This month">{describeUse(thisMonth, apiKey.monthlyQuota)}</DetailRow>
             <DetailRow label="This week">
@@ -88,6 +89,8 @@ export function KeyDetails(props: Props) {
             </DetailRow>
             <DetailRow label="Limit per minute">{formatLimit(apiKey.burstQuota)}</DetailRow>
           </>
+        ) : (
+          <DetailRow label="Limit">Normal limit per IP address or user</DetailRow>
         )}
         <DetailRow label="Requests in total">{apiKey.requestCount.toLocaleString('en')}</DetailRow>
         <DetailRow label="Last used">

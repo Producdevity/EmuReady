@@ -1,5 +1,7 @@
 import { subDays, subHours } from 'date-fns'
 import { afterAll, beforeEach, describe, expect, it, vi } from 'vitest'
+import { API_KEY_LIMITS } from '@/data/constants'
+import { findApiKey } from '@/features/api-access/request-limits/server/find-api-key'
 import { apiKeysRouter } from '@/server/api/routers/apiKeys'
 import { ApiKeyUsageRepository } from '@/server/repositories/api-keys.repository'
 import { createApiAccessService } from '@/server/services/api-access.service'
@@ -252,5 +254,73 @@ describe('API keys', () => {
 
     await expect(caller.rotate(missing)).rejects.toMatchObject({ code: 'NOT_FOUND' })
     await expect(caller.adminRotate(missing)).rejects.toMatchObject({ code: 'NOT_FOUND' })
+  })
+})
+
+describe('API key quotas', () => {
+  const now = new Date('2030-01-02T03:04:30.000Z')
+  const quotas = { burstQuota: 0, weeklyQuota: 0, monthlyQuota: 0 }
+
+  async function issueKey(limits: Partial<typeof quotas>) {
+    const { user, caller: admin } = await callerAs(Role.ADMIN)
+    const service = createApiAccessService(db)
+    const issued = await service.createKeyForUser(user.id, { ...quotas, ...limits })
+    return { admin, service, ...issued }
+  }
+
+  it('lets exactly the quota through when requests arrive together, until the minute ends', async () => {
+    const { service, apiKey } = await issueKey({ burstQuota: 3 })
+
+    const answers = await Promise.all(
+      Array.from({ length: 5 }, () => service.consumeRequest(apiKey, now)),
+    )
+
+    expect(answers.filter((answer) => answer?.isAllowed)).toHaveLength(3)
+    expect(await service.consumeRequest(apiKey, now)).toEqual({
+      isAllowed: false,
+      max: 3,
+      windowMs: 60_000,
+      retryAfterMs: 30_000,
+    })
+    const nextMinute = new Date('2030-01-02T03:05:00.000Z')
+    expect(await service.consumeRequest(apiKey, nextMinute)).toMatchObject({ isAllowed: true })
+  })
+
+  it('names the quota that is used up, counts nothing for it, and works again once raised', async () => {
+    const { admin, service, apiKey } = await issueKey({ burstQuota: 10, weeklyQuota: 1 })
+    await service.consumeRequest(apiKey, now)
+
+    expect(await service.consumeRequest(apiKey, now)).toMatchObject({ isAllowed: false, max: 1 })
+    const minute = await db.apiKeyUsage.findFirst({
+      where: { apiKeyId: apiKey.id, period: ApiUsagePeriod.MINUTE },
+    })
+    expect(minute?.requestCount).toBe(1)
+
+    const raised = await admin.adminUpdateQuota({ id: apiKey.id, weeklyQuota: 5 })
+    expect(await service.consumeRequest(raised, now)).toMatchObject({ isAllowed: true, max: 10 })
+  })
+
+  it('gives a new key the default limits, whoever adds it', async () => {
+    const { user, caller: admin } = await callerAs(Role.ADMIN)
+
+    for (const { apiKey } of [
+      await admin.create({}),
+      await admin.adminCreate({ userId: user.id }),
+    ]) {
+      expect(apiKey).toMatchObject({
+        burstQuota: API_KEY_LIMITS.DEFAULT_BURST_PER_MINUTE,
+        weeklyQuota: API_KEY_LIMITS.DEFAULT_WEEKLY,
+        monthlyQuota: API_KEY_LIMITS.DEFAULT_MONTHLY,
+      })
+    }
+  })
+
+  it('stops a remembered key as soon as it is revoked', async () => {
+    const { admin, apiKey, plaintext } = await issueKey({ burstQuota: 3 })
+    expect(await findApiKey(plaintext, '203.0.113.7')).toMatchObject({ id: apiKey.id })
+
+    await admin.adminRevoke({ id: apiKey.id })
+
+    expect(await findApiKey(plaintext, '203.0.113.7')).toBeNull()
   })
 })
