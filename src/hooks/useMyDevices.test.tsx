@@ -45,7 +45,7 @@ function renderDevices() {
         accountDevices = [deck, odin, pocket, thor].filter(
           (device) => deviceIds.includes(device.id) || accountDevices.includes(device),
         )
-        return { devicePreferences: toPreferences(), defaultToUserDevices: true }
+        return { devicePreferences: toPreferences(), defaultToUserDevices: false }
       },
       'userPreferences.removeDevice': async (input) => {
         await startSaving()
@@ -80,6 +80,16 @@ it('keeps the first device chosen when more are added', async () => {
 
   expect(result.current.devices).toEqual([odin, deck])
   expect(result.current.chosenDevice).toEqual(deck)
+})
+
+it('keeps a device another page adds to the browser', async () => {
+  const { result } = renderDevices()
+  await act(() => result.current.add(deck))
+
+  const stored = JSON.stringify([deck, pocket])
+  window.localStorage.setItem(storageKeys.reportFilters.myDevices, stored)
+  await act(() => result.current.add(odin))
+  expect(result.current.devices).toEqual([odin, pocket, deck])
 })
 
 it('chooses the next device by name when the chosen one is removed', async () => {

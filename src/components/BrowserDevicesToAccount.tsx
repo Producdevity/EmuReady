@@ -12,7 +12,7 @@ import { BooleanPreferenceSchema } from '@/schemas/preferences'
 export function BrowserDevicesToAccount() {
   const userId = useUser().user?.id
   const utils = api.useUtils()
-  const { waitingFor, reserveFor, save } = useBrowserDevices()
+  const { waitingFor, reserveFor, remove } = useBrowserDevices()
   const [startsWithDevices] = useLocalStorage(
     storageKeys.reportFilters.usesMyDevice,
     true,
@@ -25,9 +25,9 @@ export function BrowserDevicesToAccount() {
   })
   const { mutate: addDevices } = api.userPreferences.addDevices.useMutation({
     scope: { id: 'user-preferences' },
-    onSuccess: (added) => {
+    onSuccess: (added, { deviceIds }) => {
       utils.userPreferences.get.setData(undefined, (current) => current && { ...current, ...added })
-      save([])
+      remove(deviceIds)
     },
   })
 

@@ -24,6 +24,7 @@ const pocket = { id: '00000000-0000-4000-a000-000000000003', name: 'Retroid Pock
 
 const accounts = new Map<string, string[]>()
 const addDevices = vi.fn<(input: unknown) => void>()
+const removeDevice = vi.fn<() => void>()
 const readPreferences = vi.fn<() => void>()
 
 function toPreferences() {
@@ -60,6 +61,7 @@ function visit(userId: string | null) {
       return { devicePreferences, defaultToUserDevices: saved.length === 0 }
     },
     'userPreferences.removeDevice': (input) => {
+      removeDevice()
       const { deviceId } = RemoveDevicePreferenceSchema.parse(input)
       save((accounts.get(session.user?.id ?? '') ?? []).filter((id) => id !== deviceId))
       return { success: true }
@@ -84,6 +86,7 @@ beforeEach(() => {
   window.localStorage.clear()
   accounts.clear()
   addDevices.mockReset()
+  removeDevice.mockReset()
   readPreferences.mockReset()
 })
 
@@ -181,6 +184,28 @@ it('does not add a device that was removed after an error', async () => {
   const second = visit('first')
   await waitFor(() => expect(accounts.get('first')).toEqual([deck.id]))
   expect(second.result.current.devices).toEqual([deck])
+})
+
+it.each([
+  { change: 'adding the waiting ones', removed: [] },
+  { change: 'removing one', removed: [deck.id, pocket.id] },
+])('keeps a device another page adds to the browser while $change', async ({ removed }) => {
+  function addOnAnotherPage() {
+    const waiting = removed.length > 0 ? [pocket, odin] : [deck, pocket, odin]
+    window.localStorage.setItem(storageKeys.reportFilters.myDevices, JSON.stringify(waiting))
+  }
+  await chooseSignedOut()
+  if (removed.length > 0) failOnce()
+  else addDevices.mockImplementationOnce(addOnAnotherPage)
+  const { result } = visit('first')
+  await waitFor(() => expect(addDevices).toHaveBeenCalled())
+
+  for (const [index, id] of removed.entries()) {
+    if (index > 0) removeDevice.mockImplementationOnce(addOnAnotherPage)
+    await act(() => result.current.remove(id))
+  }
+  await waitFor(() => expect(readStored(storageKeys.reportFilters.myDevices)).toEqual([odin]))
+  expect(readStored(storageKeys.reportFilters.myDevicesAccount)).toBe('first')
 })
 
 it('saves the waiting devices together with the next one', async () => {

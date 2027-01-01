@@ -339,6 +339,10 @@ it('keeps the devices of the account when the window was opened before they were
 
   await pointer.click(await within(dialog).findByRole('checkbox', { name: /Thor/ }))
   await waitFor(() => expect(ownDevices).toEqual([odin, deck]))
+  expect(addDevices).toHaveBeenCalledExactlyOnceWith({
+    deviceIds: [deck.id],
+    startsWithDevices: true,
+  })
 })
 
 it('offers to load the devices again in the device window', async () => {

@@ -117,13 +117,14 @@ export function useMyDevices() {
     add: (device: MyDevice, nextChosenId = chosenDevice?.id ?? device.id) =>
       change([...devices, device], nextChosenId, async () => {
         if (isSignedIn) {
+          const waitingIds = waiting.map(({ id }) => id)
           await accountDevices.add({
-            deviceIds: [...waiting, device].map(({ id }) => id),
+            deviceIds: [...waitingIds, device.id],
             startsWithDevices: waiting.length === 0 || isStart,
           })
-          if (waiting.length > 0) browser.save([])
+          if (waiting.length > 0) browser.remove(waitingIds)
         } else {
-          browser.save([...devices, device])
+          browser.add(device)
           if (devices.length === 0) setIsStart(true)
         }
       }),
@@ -133,7 +134,7 @@ export function useMyDevices() {
         chosenDevice?.id ?? null,
         async () => {
           if (isSignedIn) await accountDevices.remove(deviceId)
-          if (!isSignedIn || waiting.length > 0) browser.remove(deviceId)
+          if (!isSignedIn || waiting.length > 0) browser.remove([deviceId])
         },
       ),
   }
