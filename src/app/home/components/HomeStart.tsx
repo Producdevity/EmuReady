@@ -23,10 +23,9 @@ export function HomeStart() {
   }, [device?.id])
 
   async function add(added: MyDevice) {
-    const { devices, chooseDevice, save } = myDevices
     isAdding.current = true
-    if (devices.some((own) => own.id === added.id)) chooseDevice(added.id)
-    else await save([...devices, added], added.id)
+    if (myDevices.devices.some((own) => own.id === added.id)) myDevices.chooseDevice(added.id)
+    else await myDevices.add(added, added.id)
     showChosen()
   }
 

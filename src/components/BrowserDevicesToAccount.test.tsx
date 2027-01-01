@@ -1,9 +1,9 @@
 import { act, renderHook, waitFor } from '@testing-library/react'
 import { type PropsWithChildren } from 'react'
 import { beforeEach, expect, it, vi } from 'vitest'
-import * as z from 'zod'
 import storageKeys from '@/data/storageKeys'
 import { useMyDevices } from '@/hooks/useMyDevices'
+import { AddDevicePreferencesSchema, RemoveDevicePreferenceSchema } from '@/schemas/userPreferences'
 import { createApiWrapper } from '@/test/api'
 import { BrowserDevicesToAccount } from './BrowserDevicesToAccount'
 import type * as Clerk from '@clerk/nextjs'
@@ -42,7 +42,7 @@ function save(deviceIds: string[]) {
 }
 
 function readIds(input: unknown) {
-  return z.object({ deviceIds: z.array(z.string()) }).parse(input).deviceIds
+  return AddDevicePreferencesSchema.parse(input).deviceIds
 }
 
 function visit(userId: string | null) {
@@ -59,7 +59,11 @@ function visit(userId: string | null) {
       const devicePreferences = save([...new Set([...saved, ...readIds(input)])])
       return { devicePreferences, defaultToUserDevices: saved.length === 0 }
     },
-    'userPreferences.bulkUpdateDevices': (input) => save(readIds(input)),
+    'userPreferences.removeDevice': (input) => {
+      const { deviceId } = RemoveDevicePreferenceSchema.parse(input)
+      save((accounts.get(session.user?.id ?? '') ?? []).filter((id) => id !== deviceId))
+      return { success: true }
+    },
   })
   function Page(props: PropsWithChildren) {
     return (
@@ -85,7 +89,8 @@ beforeEach(() => {
 
 async function chooseSignedOut() {
   const page = visit(null)
-  await act(() => page.result.current.save([deck, pocket], pocket.id))
+  await act(() => page.result.current.add(deck))
+  await act(() => page.result.current.add(pocket, pocket.id))
   page.unmount()
 }
 
@@ -110,7 +115,7 @@ it('does not bring back a device that was removed from the account later', async
   await chooseSignedOut()
   const first = visit('first')
   await waitFor(() => expect(accounts.get('first')).toEqual([deck.id, pocket.id]))
-  await act(() => first.result.current.save([deck]))
+  await act(() => first.result.current.remove(pocket.id))
   first.unmount()
 
   const second = visit('first')
@@ -170,12 +175,24 @@ it('does not add a device that was removed after an error', async () => {
   failOnce()
   const first = visit('first')
   await waitFor(() => expect(addDevices).toHaveBeenCalledOnce())
-  await act(() => first.result.current.save([deck]))
+  await act(() => first.result.current.remove(pocket.id))
   first.unmount()
 
   const second = visit('first')
-  await waitFor(() => expect(second.result.current.devices).toEqual([deck]))
-  expect(addDevices).toHaveBeenCalledOnce()
+  await waitFor(() => expect(accounts.get('first')).toEqual([deck.id]))
+  expect(second.result.current.devices).toEqual([deck])
+})
+
+it('saves the waiting devices together with the next one', async () => {
+  await chooseSignedOut()
+  failOnce()
+  const { result } = visit('first')
+  await waitFor(() => expect(addDevices).toHaveBeenCalledOnce())
+  await act(() => result.current.add(odin))
+
+  expect(accounts.get('first')).toEqual([deck.id, pocket.id, odin.id])
+  expect(readStored(storageKeys.reportFilters.myDevices)).toEqual([])
+  expect(result.current.chosenDevice).toEqual(pocket)
 })
 
 it('changes nothing in the account until its devices are loaded', async () => {
@@ -204,7 +221,7 @@ it('saves no other device while the ones of the account are not loaded', async (
 
   const { result } = visit('first')
   await waitFor(() => expect(result.current.loadError).not.toBeNull())
-  await act(() => result.current.save([deck, pocket], pocket.id))
+  await act(() => result.current.add(pocket, pocket.id))
 
   expect(accounts.get('first')).toEqual([odin.id])
   expect(readStored(storageKeys.reportFilters.myDevices)).toEqual([deck])
@@ -220,7 +237,7 @@ it('leaves the devices of another account in the browser alone', async () => {
 
   const second = visit('second')
   await waitFor(() => expect(second.result.current.isPending).toBe(false))
-  await act(() => second.result.current.save([odin]))
+  await act(() => second.result.current.add(odin))
   expect(accounts.get('second')).toEqual([odin.id])
   second.unmount()
 

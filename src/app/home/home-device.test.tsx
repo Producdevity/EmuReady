@@ -4,6 +4,7 @@ import { type PropsWithChildren } from 'react'
 import { beforeEach, expect, it, vi } from 'vitest'
 import * as z from 'zod'
 import storageKeys from '@/data/storageKeys'
+import { AddDevicePreferencesSchema, RemoveDevicePreferenceSchema } from '@/schemas/userPreferences'
 import { createApiWrapper } from '@/test/api'
 import { UrlProvider } from '@/test/navigation'
 import { HomeGames } from './components/HomeGames'
@@ -61,7 +62,8 @@ const report = {
 const readGames = vi.fn<(input: unknown) => unknown>()
 let ownDevices = [odin]
 const readPreferences = vi.fn<() => Promise<void> | void>()
-const saveDevices = vi.fn<(input: unknown) => unknown>()
+const addDevices = vi.fn<(input: unknown) => unknown>()
+const removeDevice = vi.fn<(input: unknown) => unknown>()
 const readReports = vi.fn<(input: unknown) => unknown>()
 const readRatings = vi.fn<(input: unknown) => unknown>()
 
@@ -110,7 +112,8 @@ function renderHome(path = '/') {
       await readPreferences()
       return { devicePreferences: toPreferences() }
     },
-    'userPreferences.bulkUpdateDevices': saveDevices,
+    'userPreferences.addDevices': addDevices,
+    'userPreferences.removeDevice': removeDevice,
   })
   return render(
     <>
@@ -144,10 +147,17 @@ beforeEach(() => {
   readReports.mockReset().mockReturnValue({ listings: [report] })
   ownDevices = [odin]
   readPreferences.mockReset()
-  saveDevices.mockReset().mockImplementation((input) => {
-    const { deviceIds } = z.object({ deviceIds: z.array(z.string()) }).parse(input)
-    ownDevices = [odin, deck].filter(({ id }) => deviceIds.includes(id))
-    return toPreferences()
+  addDevices.mockReset().mockImplementation((input) => {
+    const { deviceIds } = AddDevicePreferencesSchema.parse(input)
+    ownDevices = [odin, deck].filter(
+      (device) => deviceIds.includes(device.id) || ownDevices.includes(device),
+    )
+    return { devicePreferences: toPreferences(), defaultToUserDevices: true }
+  })
+  removeDevice.mockReset().mockImplementation((input) => {
+    const { deviceId } = RemoveDevicePreferenceSchema.parse(input)
+    ownDevices = ownDevices.filter(({ id }) => id !== deviceId)
+    return { success: true }
   })
 })
 
@@ -296,7 +306,7 @@ it('offers to load the devices of the account again and saves nothing until then
 
   await pointer.click(screen.getByRole('button', { name: 'Try again' }))
   expect(await screen.findByRole('heading', { level: 1, name: 'AYN Odin 2' })).toBeVisible()
-  expect(saveDevices).not.toHaveBeenCalled()
+  expect(addDevices).not.toHaveBeenCalled()
 })
 
 it('adds no device until the ones of the account are loaded', async () => {
@@ -311,7 +321,7 @@ it('adds no device until the ones of the account are loaded', async () => {
   expect(tile).toBeDisabled()
   await act(async () => loading.reject(new Error('Offline')))
 
-  expect(saveDevices).not.toHaveBeenCalled()
+  expect(addDevices).not.toHaveBeenCalled()
   expect(await screen.findByText('Your devices could not be loaded')).toBeVisible()
 })
 
@@ -328,7 +338,7 @@ it('keeps the devices of the account when the window was opened before they were
   await act(async () => loading.resolve())
 
   await pointer.click(await within(dialog).findByRole('checkbox', { name: /Thor/ }))
-  await waitFor(() => expect(saveDevices).toHaveBeenCalledWith({ deviceIds: [odin.id, deck.id] }))
+  await waitFor(() => expect(ownDevices).toEqual([odin, deck]))
 })
 
 it('offers to load the devices again in the device window', async () => {
@@ -349,9 +359,11 @@ it('offers to load the devices again in the device window', async () => {
   await pointer.click(thor)
   await waitFor(() => expect(thor).toBeChecked())
   await pointer.click(thor)
-  await waitFor(() => expect(saveDevices).toHaveBeenCalledTimes(2))
-  expect(saveDevices).toHaveBeenNthCalledWith(1, { deviceIds: [odin.id, deck.id] })
-  expect(saveDevices).toHaveBeenNthCalledWith(2, { deviceIds: [odin.id] })
+  await waitFor(() => expect(removeDevice).toHaveBeenCalledExactlyOnceWith({ deviceId: deck.id }))
+  expect(addDevices).toHaveBeenCalledExactlyOnceWith({
+    deviceIds: [deck.id],
+    startsWithDevices: true,
+  })
   await waitFor(() => expect(thor).not.toBeChecked())
   expect(within(dialog).getByRole('checkbox', { name: /Odin 2/ })).toBeChecked()
 })
@@ -369,17 +381,18 @@ it('adds the first of two devices that are pressed quickly', async () => {
 
   const title = await screen.findByRole('heading', { level: 1, name: 'AYN Thor' })
   await waitFor(() => expect(within(title).getByRole('button')).toHaveFocus())
-  expect(saveDevices).toHaveBeenCalledExactlyOnceWith({ deviceIds: [deck.id] })
+  expect(ownDevices).toEqual([deck])
+  expect(addDevices).toHaveBeenCalledOnce()
 })
 
 async function closeWindowWhileSaving(saving: Promise<void>) {
   const pointer = userEvent.setup()
   user.isSignedIn = true
   ownDevices = []
-  saveDevices.mockImplementationOnce(async () => {
+  addDevices.mockImplementationOnce(async () => {
     await saving
     ownDevices = [deck]
-    return toPreferences()
+    return { devicePreferences: toPreferences(), defaultToUserDevices: true }
   })
   renderHome('/?deviceId=all')
 

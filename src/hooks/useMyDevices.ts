@@ -1,10 +1,11 @@
 import { useUser } from '@clerk/nextjs'
+import { useRef } from 'react'
 import * as z from 'zod'
 import storageKeys from '@/data/storageKeys'
+import { useAccountDevices } from '@/hooks/useAccountDevices'
 import { type MyDevice, useBrowserDevices } from '@/hooks/useBrowserDevices'
 import { useIsVisitor } from '@/hooks/useIsVisitor'
 import { useLocalStorage } from '@/hooks/useLocalStorage'
-import { trackEvent } from '@/lib/analytics'
 import { api } from '@/lib/api'
 import toast from '@/lib/toast'
 import { BooleanPreferenceSchema } from '@/schemas/preferences'
@@ -36,19 +37,8 @@ export function useMyDevices() {
     null,
     ChosenIdSchema,
   )
-  const saveMutation = api.userPreferences.bulkUpdateDevices.useMutation({
-    scope: { id: 'hardware-preferences' },
-    onSuccess: (devicePreferences) => {
-      utils.userPreferences.get.setData(undefined, (current) =>
-        current ? { ...current, devicePreferences } : current,
-      )
-      trackEvent('preference_update', { preference_type: 'device' })
-    },
-    onError: (error) => {
-      toast.error(getErrorMessage(error))
-      return utils.userPreferences.get.invalidate()
-    },
-  })
+  const accountDevices = useAccountDevices()
+  const isBusy = useRef(false)
 
   const startMutation = api.userPreferences.update.useMutation({
     scope: { id: 'user-preferences' },
@@ -83,6 +73,21 @@ export function useMyDevices() {
     startMutation.mutate({ defaultToUserDevices: isStart })
   }
 
+  async function change(next: MyDevice[], nextChosenId: string | null, save: () => Promise<void>) {
+    if (preferencesQuery.isLoadingError) {
+      toast.error('Your devices could not be loaded')
+      return void preferencesQuery.refetch()
+    }
+    if (isPending || isBusy.current) return
+    isBusy.current = true
+    await save().finally(() => {
+      isBusy.current = false
+    })
+    const nextChosen = findChosen(sortByName(next), nextChosenId)
+    // A device chosen while the list was being saved stays chosen.
+    chooseDevice((current) => (current === chosenId ? (nextChosen?.id ?? null) : current))
+  }
+
   const isAccountStart = isSignedIn === true && (saved.length > 0 || waiting.length === 0)
   const isStart = isAccountStart ? preferences?.defaultToUserDevices === true : isStartHere
 
@@ -108,28 +113,29 @@ export function useMyDevices() {
       isSignedIn && preferences?.defaultToUserSocs
         ? preferences.socPreferences.map((preference) => preference.socId)
         : NO_IDS,
-    isSaving: saveMutation.isPending,
-    save: async (next: MyDevice[], nextChosenId = chosenDevice?.id ?? chosenId) => {
-      if (preferencesQuery.isLoadingError) {
-        toast.error('Your devices could not be loaded')
-        return void preferencesQuery.refetch()
-      }
-      // A list that is replaced as a whole must be made from the current one.
-      const isSaving =
-        saveMutation.isPending || utils.userPreferences.bulkUpdateDevices.isMutating()
-      if (isPending || isSaving) return
-      if (isSignedIn) {
-        await saveMutation.mutateAsync({ deviceIds: next.map((device) => device.id) })
-        if (waiting.length > 0) browser.save([])
-      } else {
-        browser.save(next)
-      }
-      const nextChosen = findChosen(sortByName(next), nextChosenId)
-      // A device chosen while the list was being saved stays chosen.
-      chooseDevice((current) => (current === chosenId ? (nextChosen?.id ?? null) : current))
-      const isFirst = saved.length === 0 && next.length > 0
-      if (isFirst && (waiting.length === 0 || isStart)) setIsStart(true)
-    },
+    isSaving: accountDevices.isSaving,
+    add: (device: MyDevice, nextChosenId = chosenDevice?.id ?? device.id) =>
+      change([...devices, device], nextChosenId, async () => {
+        if (isSignedIn) {
+          await accountDevices.add({
+            deviceIds: [...waiting, device].map(({ id }) => id),
+            startsWithDevices: waiting.length === 0 || isStart,
+          })
+          if (waiting.length > 0) browser.save([])
+        } else {
+          browser.save([...devices, device])
+          if (devices.length === 0) setIsStart(true)
+        }
+      }),
+    remove: (deviceId: string) =>
+      change(
+        devices.filter(({ id }) => id !== deviceId),
+        chosenDevice?.id ?? null,
+        async () => {
+          if (isSignedIn) await accountDevices.remove(deviceId)
+          if (!isSignedIn || waiting.length > 0) browser.remove(deviceId)
+        },
+      ),
   }
 }
 

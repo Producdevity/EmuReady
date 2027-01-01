@@ -2,8 +2,9 @@ import { act, fireEvent, render, screen, waitFor } from '@testing-library/react'
 import { beforeEach, describe, expect, it, vi } from 'vitest'
 import toast from '@/lib/toast'
 import {
-  BulkUpdateDevicePreferencesSchema,
+  AddDevicePreferencesSchema,
   BulkUpdateSocPreferencesSchema,
+  RemoveDevicePreferenceSchema,
 } from '@/schemas/userPreferences'
 import { createApiWrapper } from '@/test/api'
 import { type RouterOutput } from '@/types/trpc'
@@ -61,12 +62,12 @@ const unsaved: Preferences = {
 
 let saved: Preferences
 let isReloadBroken: boolean
-const saveDevices = vi.fn<(input: unknown) => Promise<unknown>>()
+const addDevices = vi.fn<(input: unknown) => Promise<unknown>>()
+const removeDevice = vi.fn<(input: unknown) => unknown>()
 const saveSocs = vi.fn<(input: unknown) => Promise<unknown>>()
 const saveSettings = vi.fn()
 
-async function storeDevices(input: unknown) {
-  const { deviceIds } = BulkUpdateDevicePreferencesSchema.parse(input)
+function storeDevices(deviceIds: string[]) {
   const devicePreferences = devices
     .filter((device) => deviceIds.includes(device.id))
     .map((device) => ({
@@ -78,6 +79,22 @@ async function storeDevices(input: unknown) {
     }))
   saved = { ...saved, devicePreferences }
   return devicePreferences
+}
+
+function savedIds() {
+  return saved.devicePreferences.map(({ deviceId }) => deviceId)
+}
+
+async function storeAdded(input: unknown) {
+  const { deviceIds } = AddDevicePreferencesSchema.parse(input)
+  const devicePreferences = storeDevices([...savedIds(), ...deviceIds])
+  return { devicePreferences, defaultToUserDevices: saved.defaultToUserDevices }
+}
+
+function storeRemoved(input: unknown) {
+  const { deviceId } = RemoveDevicePreferenceSchema.parse(input)
+  storeDevices(savedIds().filter((id) => id !== deviceId))
+  return { success: true }
 }
 
 async function storeSocs(input: unknown) {
@@ -104,7 +121,8 @@ async function renderSettings() {
         return saved
       },
       'userPreferences.update': saveSettings,
-      'userPreferences.bulkUpdateDevices': saveDevices,
+      'userPreferences.addDevices': addDevices,
+      'userPreferences.removeDevice': removeDevice,
       'userPreferences.bulkUpdateSocs': saveSocs,
       'devices.options': () => ({ devices, hasMore: false }),
       'socs.options': () => ({ socs: [soc], hasMore: false }),
@@ -133,7 +151,8 @@ function shownNames() {
 beforeEach(() => {
   saved = unsaved
   isReloadBroken = false
-  saveDevices.mockReset().mockImplementation(storeDevices)
+  addDevices.mockReset().mockImplementation(storeAdded)
+  removeDevice.mockReset().mockImplementation(storeRemoved)
   saveSocs.mockReset().mockImplementation(storeSocs)
   saveSettings.mockReset().mockReturnValue({})
 })
@@ -141,29 +160,29 @@ beforeEach(() => {
 describe('devices and chips', () => {
   it('shows a later choice at once and saves one after the other', async () => {
     const first = Promise.withResolvers<void>()
-    saveDevices.mockImplementationOnce(async (input) => {
+    addDevices.mockImplementationOnce(async (input) => {
       await first.promise
-      return storeDevices(input)
+      return storeAdded(input)
     })
     await renderSettings()
 
     await add('Add device', /Odin/)
-    await waitFor(() => expect(saveDevices).toHaveBeenCalledTimes(1))
+    await waitFor(() => expect(addDevices).toHaveBeenCalledTimes(1))
     await add('Add device', /Thor/)
     expect(shownNames()).toEqual(['AYN Odin', 'AYN Thor'])
     await add('Add chip', /Snapdragon/)
-    expect(saveDevices).toHaveBeenCalledTimes(1)
+    expect(addDevices).toHaveBeenCalledTimes(1)
     expect(saveSocs).not.toHaveBeenCalled()
 
     await act(async () => first.resolve())
     await waitFor(() => expect(saveSocs).toHaveBeenCalledWith({ socIds: [socId] }))
-    expect(saveDevices).toHaveBeenLastCalledWith({ deviceIds: [odinId, thorId] })
+    expect(savedIds()).toEqual([odinId, thorId])
     await waitFor(() => expect(saved.socPreferences).toHaveLength(1))
     expect(shownNames()).toEqual(['AYN Odin', 'AYN Thor', 'Qualcomm Snapdragon 8'])
   })
 
   it('goes back to the saved list when the last save fails', async () => {
-    saveDevices.mockRejectedValue(new Error('Save failed'))
+    addDevices.mockRejectedValue(new Error('Save failed'))
     await renderSettings()
     await add('Add device', /Odin/)
     await waitFor(() => expect(toast.error).toHaveBeenCalledWith('Save failed'))
@@ -171,34 +190,45 @@ describe('devices and chips', () => {
     expect(screen.getByText('No devices added')).toBeInTheDocument()
   })
 
-  it.each(['is saved', 'fails'])(
-    'keeps the last list when an older one with the same devices %s',
-    async (outcome) => {
-      const gates = [Promise.withResolvers<void>(), Promise.withResolvers<void>()]
-      for (const gate of gates) {
-        saveDevices.mockImplementationOnce(async (input) => {
-          await gate.promise
-          return storeDevices(input)
-        })
-      }
-      await renderSettings()
-      await add('Add device', /Odin/)
-      await waitFor(() => expect(saveDevices).toHaveBeenCalledTimes(1))
-      await add('Add device', /Thor/)
-      remove('AYN Thor')
+  it.each([
+    { outcome: 'is saved', expected: ['AYN Odin'] },
+    { outcome: 'fails', expected: [] },
+  ])('keeps the last choice until an older one $outcome', async ({ outcome, expected }) => {
+    const older = Promise.withResolvers<void>()
+    addDevices.mockImplementationOnce(async (input) => {
+      await older.promise
+      return storeAdded(input)
+    })
+    await renderSettings()
+    await add('Add device', /Odin/)
+    await waitFor(() => expect(addDevices).toHaveBeenCalledTimes(1))
+    await add('Add device', /Thor/)
+    remove('AYN Thor')
+    expect(shownNames()).toEqual(['AYN Odin'])
+    expect(removeDevice).not.toHaveBeenCalled()
 
-      await act(async () => {
-        if (outcome === 'fails') gates[0].reject(new Error('Older save failed'))
-        else gates[0].resolve()
-      })
-      await waitFor(() => expect(saveDevices).toHaveBeenCalledTimes(2))
-      await act(async () => gates[1].resolve())
-      await waitFor(() => expect(saveDevices).toHaveBeenCalledTimes(3))
-      expect(shownNames()).toEqual(['AYN Odin'])
-      await waitFor(() => expect(saved.devicePreferences).toHaveLength(1))
-      expect(shownNames()).toEqual(['AYN Odin'])
-    },
-  )
+    await act(async () => {
+      if (outcome === 'fails') older.reject(new Error('Older save failed'))
+      else older.resolve()
+    })
+    await waitFor(() => expect(removeDevice).toHaveBeenCalledWith({ deviceId: thorId }))
+    await waitFor(() => expect(shownNames()).toEqual(expected))
+    expect(savedIds()).toHaveLength(expected.length)
+  })
+
+  it.each([
+    { change: 'adds', before: [], expected: ['AYN Odin', 'AYN Thor'] },
+    { change: 'removes', before: [odinId], expected: ['AYN Thor'] },
+  ])('keeps a device added elsewhere when an open page $change one', async (testCase) => {
+    storeDevices(testCase.before)
+    await renderSettings()
+    storeDevices([...testCase.before, thorId])
+
+    if (testCase.change === 'adds') await add('Add device', /Odin/)
+    else remove('AYN Odin')
+    await waitFor(() => expect(shownNames()).toEqual(testCase.expected))
+    expect(savedIds()).toHaveLength(testCase.expected.length)
+  })
 
   it.each([
     { button: 'Add device', option: /Odin/, name: 'AYN Odin' },

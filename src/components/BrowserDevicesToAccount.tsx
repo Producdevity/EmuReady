@@ -24,7 +24,7 @@ export function BrowserDevicesToAccount() {
     enabled: waiting.length > 0,
   })
   const { mutate: addDevices } = api.userPreferences.addDevices.useMutation({
-    scope: { id: 'hardware-preferences' },
+    scope: { id: 'user-preferences' },
     onSuccess: (added) => {
       utils.userPreferences.get.setData(undefined, (current) => current && { ...current, ...added })
       save([])
