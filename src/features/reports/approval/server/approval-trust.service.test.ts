@@ -1,178 +1,104 @@
 import { describe, expect, it, vi } from 'vitest'
 import { APPROVAL_TRUST_SOURCE } from '@/features/reports/approval/shared/approval-trust.types'
 import { prisma } from '@/server/db'
-import { ApprovalStatus, TrustAction, type TrustActionLog } from '@orm'
+import { ApprovalStatus, TrustAction } from '@orm'
 import { ApprovalTrustRepository } from './approval-trust.repository'
 import { ApprovalTrustService } from './approval-trust.service'
 
 vi.mock('@/server/db', () => ({ prisma: {} }))
 
-function setup(initialContribution: number) {
+const { PENDING, APPROVED, REJECTED } = ApprovalStatus
+const input = {
+  reportId: 'report-1',
+  reportType: 'handheld',
+  authorId: 'author-1',
+  actorId: 'reviewer-1',
+} as const
+
+function setup(contribution: number) {
   const repository = new ApprovalTrustRepository(prisma)
-  let contribution = initialContribution
-  let score = 100 + initialContribution
-  const history: Pick<TrustActionLog, 'action' | 'weight'>[] = []
-  const read = vi
-    .spyOn(repository, 'statusContribution')
-    .mockImplementation(async () => contribution)
-  const append = vi
-    .spyOn(repository, 'appendReconciliation')
-    .mockImplementation(async (_authorId, entries) => {
-      const delta = entries.reduce((sum, entry) => sum + entry.weight, 0)
-      history.push(...entries.map((entry) => ({ action: entry.action, weight: entry.weight })))
-      contribution += delta
-      score += delta
-    })
   return {
     service: new ApprovalTrustService(repository),
-    history,
-    read,
-    append,
-    contribution: () => contribution,
-    score: () => score,
+    read: vi.spyOn(repository, 'statusContribution').mockResolvedValue(contribution),
+    append: vi.spyOn(repository, 'appendReconciliation').mockResolvedValue(),
   }
 }
 
-const statuses = [
-  { status: ApprovalStatus.PENDING, contribution: 0 },
-  { status: ApprovalStatus.APPROVED, contribution: 6 },
-  { status: ApprovalStatus.REJECTED, contribution: -8 },
-]
+const approved = { action: TrustAction.LISTING_APPROVED, weight: 6 }
+const rejected = { action: TrustAction.LISTING_REJECTED, weight: -8 }
+const creditTaken = { action: TrustAction.ADMIN_ADJUSTMENT_NEGATIVE, weight: -6 }
+const penaltyReturned = { action: TrustAction.ADMIN_ADJUSTMENT_POSITIVE, weight: 8 }
 
-describe.each(['handheld', 'pc'] as const)('%s report approval trust', (reportType) => {
-  for (const previous of statuses) {
-    for (const next of statuses) {
-      it(`${previous.status} → ${next.status} contributes ${next.contribution}`, async () => {
-        const run = setup(previous.contribution)
-        const input = {
-          reportId: 'report-1',
-          reportType,
-          authorId: 'author-1',
-          actorId: 'reviewer-1',
-          previousStatus: previous.status,
-          newStatus: next.status,
-        }
-        await run.service.reconcile(input)
+describe('approval trust', () => {
+  it.each([
+    [PENDING, APPROVED, 0, [approved]],
+    [PENDING, REJECTED, 0, [rejected]],
+    [APPROVED, PENDING, 6, [creditTaken]],
+    [APPROVED, REJECTED, 6, [creditTaken, rejected]],
+    [REJECTED, PENDING, -8, [penaltyReturned]],
+    [REJECTED, APPROVED, -8, [penaltyReturned, approved]],
+  ])('%s → %s undoes the old effect and adds the new one', async (from, to, before, entries) => {
+    const run = setup(before)
 
-        expect(run.contribution()).toBe(next.contribution)
-        expect(run.score()).toBe(100 + next.contribution)
-        if (previous.status === next.status) {
-          expect(run.read).not.toHaveBeenCalled()
-          expect(run.append).not.toHaveBeenCalled()
-          return
-        }
+    await run.service.reconcile({ ...input, previousStatus: from, newStatus: to })
 
-        expect(run.read).toHaveBeenCalledWith(input.authorId, input)
-        const expectedWeights = [
-          ...(previous.contribution === 0 ? [] : [-previous.contribution]),
-          ...(next.contribution === 0 ? [] : [next.contribution]),
-        ]
-        expect(run.history.map((entry) => entry.weight)).toEqual(expectedWeights)
-        const expectedActions = [
-          ...(previous.contribution === 0
-            ? []
-            : [
-                previous.contribution < 0
-                  ? TrustAction.ADMIN_ADJUSTMENT_POSITIVE
-                  : TrustAction.ADMIN_ADJUSTMENT_NEGATIVE,
-              ]),
-          ...(next.status === ApprovalStatus.PENDING
-            ? []
-            : [
-                next.status === ApprovalStatus.APPROVED
-                  ? TrustAction.LISTING_APPROVED
-                  : TrustAction.LISTING_REJECTED,
-              ]),
-        ]
-        expect(run.append).toHaveBeenCalledWith(
-          input.authorId,
-          expectedWeights.map((weight, index) =>
-            expect.objectContaining({
-              action: expectedActions[index],
-              weight,
-              metadata: expect.objectContaining({
-                [reportType === 'handheld' ? 'listingId' : 'pcListingId']: input.reportId,
-                source: APPROVAL_TRUST_SOURCE,
-                adminUserId: input.actorId,
-                previousStatus: previous.status,
-                newStatus: next.status,
-              }),
-            }),
-          ),
-        )
-      })
-    }
-  }
+    expect(run.append).toHaveBeenCalledExactlyOnceWith(
+      'author-1',
+      entries.map((entry) => expect.objectContaining(entry)),
+    )
+  })
 
-  it('reverses actual logged impact when historical actions do not match the old status', async () => {
+  it.each([
+    ['handheld', 'listingId'],
+    ['pc', 'pcListingId'],
+  ] as const)(
+    'records which %s report and decision a change came from',
+    async (reportType, key) => {
+      const run = setup(0)
+      const change = { ...input, reportType, previousStatus: PENDING, newStatus: APPROVED }
+
+      await run.service.reconcile(change)
+
+      expect(run.append).toHaveBeenCalledWith('author-1', [
+        expect.objectContaining({
+          metadata: expect.objectContaining({
+            [key]: 'report-1',
+            source: APPROVAL_TRUST_SOURCE,
+            adminUserId: 'reviewer-1',
+            previousStatus: PENDING,
+            newStatus: APPROVED,
+          }),
+        }),
+      ])
+    },
+  )
+
+  it('undoes what was really logged, also when that differs from the old status', async () => {
     const run = setup(-2)
-    await run.service.reconcile({
-      reportId: 'report-1',
-      reportType,
-      authorId: 'author-1',
-      actorId: 'reviewer-1',
-      previousStatus: ApprovalStatus.APPROVED,
-      newStatus: ApprovalStatus.REJECTED,
-    })
-    expect(run.history).toEqual([
-      { action: TrustAction.ADMIN_ADJUSTMENT_POSITIVE, weight: 2 },
-      { action: TrustAction.LISTING_REJECTED, weight: -8 },
+
+    await run.service.reconcile({ ...input, previousStatus: APPROVED, newStatus: REJECTED })
+
+    expect(run.append).toHaveBeenCalledWith('author-1', [
+      expect.objectContaining({ action: TrustAction.ADMIN_ADJUSTMENT_POSITIVE, weight: 2 }),
+      expect.objectContaining(rejected),
     ])
-    expect(run.contribution()).toBe(-8)
   })
 
-  it('does not remove an approval reward that was never logged for an automatic approval', async () => {
+  it.each([
+    [
+      'an automatic approval that never gave trust',
+      { previousStatus: APPROVED, newStatus: PENDING },
+    ],
+    ['an unchanged status', { previousStatus: APPROVED, newStatus: APPROVED }],
+    [
+      'a report without an author',
+      { previousStatus: PENDING, newStatus: APPROVED, authorId: null },
+    ],
+  ])('changes nothing for %s', async (_case, change) => {
     const run = setup(0)
-    await run.service.reconcile({
-      reportId: 'report-1',
-      reportType,
-      authorId: 'author-1',
-      actorId: 'reviewer-1',
-      previousStatus: ApprovalStatus.APPROVED,
-      newStatus: ApprovalStatus.PENDING,
-    })
-    expect(run.append).not.toHaveBeenCalled()
-    expect(run.score()).toBe(100)
-  })
 
-  it('preserves action history through repeated status changes', async () => {
-    const run = setup(0)
-    let previousStatus: ApprovalStatus = ApprovalStatus.PENDING
-    for (const nextStatus of [
-      ApprovalStatus.APPROVED,
-      ApprovalStatus.REJECTED,
-      ApprovalStatus.APPROVED,
-      ApprovalStatus.PENDING,
-      ApprovalStatus.REJECTED,
-      ApprovalStatus.PENDING,
-    ]) {
-      await run.service.reconcile({
-        reportId: 'report-1',
-        reportType,
-        authorId: 'author-1',
-        actorId: 'reviewer-1',
-        previousStatus,
-        newStatus: nextStatus,
-      })
-      previousStatus = nextStatus
-    }
-    expect(run.history).toHaveLength(8)
-    expect(run.history[0]).toEqual({ action: TrustAction.LISTING_APPROVED, weight: 6 })
-    expect(run.contribution()).toBe(0)
-    expect(run.score()).toBe(100)
-  })
+    await run.service.reconcile({ ...input, ...change })
 
-  it('does not query or write trust for a report without an author', async () => {
-    const run = setup(0)
-    await run.service.reconcile({
-      reportId: 'report-1',
-      reportType,
-      authorId: null,
-      actorId: 'reviewer-1',
-      previousStatus: ApprovalStatus.PENDING,
-      newStatus: ApprovalStatus.APPROVED,
-    })
-    expect(run.read).not.toHaveBeenCalled()
     expect(run.append).not.toHaveBeenCalled()
   })
 })

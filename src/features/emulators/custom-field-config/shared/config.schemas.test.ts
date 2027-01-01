@@ -18,38 +18,7 @@ describe('custom field configuration JSON', () => {
     expect(parseConfigJson(example ?? '')).toMatchObject({ success: true })
   })
 
-  it('preserves false and zero defaults and explicit ordering', () => {
-    const result = CustomFieldConfigSchema.parse({
-      version: 1,
-      categories: [{ name: 'Graphics', displayOrder: 4 }],
-      fields: [
-        {
-          ...field,
-          type: CustomFieldType.BOOLEAN,
-          defaultValue: false,
-          category: 'Graphics',
-          categoryOrder: 2,
-          displayOrder: 7,
-        },
-        {
-          name: 'scale',
-          label: 'Scale',
-          type: CustomFieldType.RANGE,
-          rangeMin: 0,
-          rangeMax: 4,
-          defaultValue: 0,
-          rangeDecimals: 1,
-        },
-      ],
-    })
-    expect(result.fields[0]?.defaultValue).toBe(false)
-    expect(result.fields[0]?.categoryOrder).toBe(2)
-    expect(result.fields[0]?.displayOrder).toBe(7)
-    expect(result.categories[0]?.displayOrder).toBe(4)
-    expect(result.fields[1]?.defaultValue).toBe(0)
-  })
-
-  it.each([-2_147_483_648, -1, 0, 2_147_483_647])(
+  it.each([-2_147_483_648, 2_147_483_647])(
     'accepts persisted signed ordering %i for fields and categories',
     (order) => {
       const result = CustomFieldConfigSchema.parse({

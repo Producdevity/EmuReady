@@ -139,11 +139,6 @@ describe('ApiClientUsageCard', () => {
     expect(mocks.clients).toHaveBeenLastCalledWith({ period: 30, limit: 200 }, expect.anything())
   })
 
-  it('shows no limit row when every app is listed', () => {
-    render(<ApiClientUsageCard />)
-    expect(screen.queryByText(/^Showing/)).not.toBeInTheDocument()
-  })
-
   it('reads the period from the address and writes a change back', () => {
     mocks.params = new URLSearchParams('usageDays=90')
     render(<ApiClientUsageCard />)

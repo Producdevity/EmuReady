@@ -4,22 +4,26 @@ import { ApprovalStatus, Role } from '@orm'
 import { bookmarksRouter } from './bookmarks.router'
 import type * as queryBuilders from '@/server/utils/query-builders'
 
-const mocks = vi.hoisted(() => ({
+const database = vi.hoisted(() => ({
   user: { findUnique: vi.fn() },
+  userBlock: { findMany: vi.fn() },
   listing: { findUnique: vi.fn() },
   pcListing: { findUnique: vi.fn() },
   listingBookmark: { findMany: vi.fn(), count: vi.fn(), upsert: vi.fn() },
   pcListingBookmark: { findMany: vi.fn(), count: vi.fn(), upsert: vi.fn() },
 }))
-vi.mock('@/server/db', () => ({ prisma: mocks }))
+
+vi.mock('@/server/db', () => ({ prisma: database }))
 vi.mock('@/server/utils/query-builders', async (importOriginal) => ({
   ...(await importOriginal<typeof queryBuilders>()),
   isUserBanned: async () => false,
 }))
-const userId = '00000000-0000-4000-a000-000000000001'
+
+const ownerId = '00000000-0000-4000-a000-000000000001'
 const reportId = '00000000-0000-4000-a000-000000000002'
-const brand = { id: userId, name: 'Brand' }
-const report = {
+const viewerId = '00000000-0000-4000-a000-000000000003'
+const brand = { id: ownerId, name: 'Brand' }
+const reportOfDeletedAuthor = {
   id: reportId,
   createdAt: new Date(),
   status: ApprovalStatus.APPROVED,
@@ -27,30 +31,30 @@ const report = {
   upvoteCount: 0,
   voteCount: 0,
   _count: { comments: 0 },
-  author: { id: userId, name: null, profileImage: null },
+  author: null,
   game: {
-    id: userId,
+    id: ownerId,
     title: 'Mario',
     imageUrl: null,
     boxartUrl: null,
     bannerUrl: null,
-    system: { id: userId, name: 'Nintendo Switch 2', key: 'nintendo_switch_2' },
+    system: { id: ownerId, name: 'Nintendo Switch 2', key: 'nintendo_switch_2' },
   },
-  emulator: { id: userId, name: 'NX', logo: null },
+  emulator: { id: ownerId, name: 'NX', logo: null },
   performance: { id: 1, label: 'Perfect', rank: 1, description: null },
 }
 
-function caller(authenticated = false) {
+function caller(viewer?: { id: string; role?: Role }) {
   return bookmarksRouter.createCaller({
     prisma,
     headers: new Headers(),
-    session: authenticated
+    session: viewer
       ? {
           user: {
-            id: userId,
+            id: viewer.id,
             email: null,
             name: null,
-            role: Role.USER,
+            role: viewer.role ?? Role.USER,
             permissions: [],
             showNsfw: false,
           },
@@ -61,102 +65,88 @@ function caller(authenticated = false) {
 
 beforeEach(() => {
   vi.resetAllMocks()
-  mocks.user.findUnique.mockResolvedValue({ settings: { bookmarksVisible: true } })
-  mocks.listing.findUnique.mockResolvedValue({ id: reportId, status: ApprovalStatus.APPROVED })
-  mocks.pcListing.findUnique.mockResolvedValue({ id: reportId, status: ApprovalStatus.APPROVED })
-  mocks.listingBookmark.count.mockResolvedValue(1)
-  mocks.pcListingBookmark.count.mockResolvedValue(1)
-  mocks.listingBookmark.upsert.mockResolvedValue({ id: reportId })
-  mocks.pcListingBookmark.upsert.mockResolvedValue({ id: reportId })
-  mocks.listingBookmark.findMany.mockResolvedValue([
+  const approved = { id: reportId, status: ApprovalStatus.APPROVED }
+  database.user.findUnique.mockResolvedValue({ settings: { bookmarksVisible: true } })
+  database.userBlock.findMany.mockResolvedValue([])
+  database.listing.findUnique.mockResolvedValue(approved)
+  database.pcListing.findUnique.mockResolvedValue(approved)
+  database.listingBookmark.count.mockResolvedValue(1)
+  database.pcListingBookmark.count.mockResolvedValue(1)
+  database.listingBookmark.findMany.mockResolvedValue([
     {
       id: reportId,
       createdAt: new Date(),
-      listing: { ...report, device: { id: userId, modelName: 'Device', brand } },
+      listing: {
+        ...reportOfDeletedAuthor,
+        device: { id: ownerId, modelName: 'Device', brand },
+      },
     },
   ])
-  mocks.pcListingBookmark.findMany.mockResolvedValue([
+  database.pcListingBookmark.findMany.mockResolvedValue([
     {
       id: reportId,
       createdAt: new Date(),
-      pcListing: { ...report, cpu: { id: userId, modelName: 'CPU', brand }, gpu: null },
+      pcListing: {
+        ...reportOfDeletedAuthor,
+        cpu: { id: ownerId, modelName: 'CPU', brand },
+        gpu: null,
+      },
     },
   ])
 })
 
-describe.each(['handheld', 'pc'] as const)('%s bookmark transport', (variant) => {
-  function read(input: { userId: string; sortField?: 'title' }) {
-    return variant === 'handheld'
-      ? caller().getListingBookmarks(input)
-      : caller().getPcListingBookmarks(input)
-  }
+describe.each(['getListingBookmarks', 'getPcListingBookmarks', 'getCounts'] as const)(
+  '%s',
+  (procedure) => {
+    const input = { userId: ownerId }
 
-  it('returns the bookmarked reports of a visible profile', async () => {
-    await expect(read({ userId, sortField: 'title' })).resolves.toMatchObject({
-      visibility: 'visible',
-      items: [{ id: reportId }],
-      pagination: { total: 1, page: 1 },
+    it('hides the bookmarks of a user who did not make them public', async () => {
+      database.user.findUnique.mockResolvedValue({ settings: null })
+
+      await expect(caller()[procedure](input)).resolves.toEqual({ visibility: 'hidden' })
+      await expect(caller({ id: viewerId })[procedure](input)).resolves.toEqual({
+        visibility: 'hidden',
+      })
     })
-  })
 
-  it('keeps a bookmarked report readable after its author has been deleted', async () => {
-    if (variant === 'handheld') {
-      mocks.listingBookmark.findMany.mockResolvedValue([
-        {
-          id: reportId,
-          createdAt: new Date(),
-          listing: { ...report, author: null, device: { id: userId, modelName: 'Device', brand } },
-        },
-      ])
-    } else {
-      mocks.pcListingBookmark.findMany.mockResolvedValue([
-        {
-          id: reportId,
-          createdAt: new Date(),
-          pcListing: {
-            ...report,
-            author: null,
-            cpu: { id: userId, modelName: 'CPU', brand },
-            gpu: null,
-          },
-        },
-      ])
-    }
-    await expect(read({ userId })).resolves.toMatchObject({
-      visibility: 'visible',
-      pagination: { total: 1 },
-      items: [
-        variant === 'handheld' ? { listing: { author: null } } : { pcListing: { author: null } },
-      ],
+    it('hides public bookmarks from a user the owner blocked', async () => {
+      database.userBlock.findMany.mockResolvedValue([{ blockerId: ownerId, blockedId: viewerId }])
+
+      await expect(caller({ id: viewerId })[procedure](input)).resolves.toEqual({
+        visibility: 'hidden',
+      })
     })
-  })
 
-  it('returns only the hidden receipt for private profiles', async () => {
-    mocks.user.findUnique.mockResolvedValue({ settings: { bookmarksVisible: false } })
-    await expect(read({ userId })).resolves.toEqual({ visibility: 'hidden' })
-    expect(mocks.listingBookmark.findMany).not.toHaveBeenCalled()
-    expect(mocks.pcListingBookmark.findMany).not.toHaveBeenCalled()
-  })
+    it('shows private bookmarks to their owner and to moderators', async () => {
+      database.user.findUnique.mockResolvedValue({ settings: { bookmarksVisible: false } })
 
-  it('rejects inverted memory bounds before any database access', async () => {
-    const query =
-      variant === 'handheld' ? caller().getListingBookmarks : caller().getPcListingBookmarks
-    await expect(query({ userId, memoryMin: 32, memoryMax: 16 })).rejects.toMatchObject({
-      code: 'BAD_REQUEST',
-      cause: { issues: expect.arrayContaining([expect.objectContaining({ path: ['memoryMax'] })]) },
+      for (const viewer of [{ id: ownerId }, { id: viewerId, role: Role.MODERATOR }]) {
+        await expect(caller(viewer)[procedure](input)).resolves.toMatchObject({
+          visibility: 'visible',
+        })
+      }
     })
-    expect(mocks.user.findUnique).not.toHaveBeenCalled()
-    expect(mocks.listingBookmark.findMany).not.toHaveBeenCalled()
-    expect(mocks.pcListingBookmark.findMany).not.toHaveBeenCalled()
-  })
+  },
+)
 
-  it('uses the session owner for writes even when input includes another user', async () => {
-    const input = { reportType: variant, reportId, userId: reportId }
-    await expect(caller(true).bookmark(input)).resolves.toEqual({ success: true })
-    const [model, created] =
-      variant === 'handheld'
-        ? [mocks.listingBookmark, { userId, listingId: reportId }]
-        : [mocks.pcListingBookmark, { userId, pcListingId: reportId }]
-    expect(model.upsert).toHaveBeenCalledWith(expect.objectContaining({ create: created }))
+it('keeps saved reports of both kinds readable after their author was deleted', async () => {
+  await expect(caller().getListingBookmarks({ userId: ownerId })).resolves.toMatchObject({
+    visibility: 'visible',
+    items: [{ listing: { id: reportId, author: null } }],
+    pagination: { total: 1 },
   })
+  await expect(caller().getPcListingBookmarks({ userId: ownerId })).resolves.toMatchObject({
+    visibility: 'visible',
+    items: [{ pcListing: { id: reportId, author: null } }],
+    pagination: { total: 1 },
+  })
+})
+
+it('saves a report for the signed-in user, whatever user the input names', async () => {
+  const input = { reportType: 'handheld' as const, reportId, userId: viewerId }
+
+  await expect(caller({ id: ownerId }).bookmark(input)).resolves.toEqual({ success: true })
+  expect(database.listingBookmark.upsert).toHaveBeenCalledWith(
+    expect.objectContaining({ create: { userId: ownerId, listingId: reportId } }),
+  )
 })

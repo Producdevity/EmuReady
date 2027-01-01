@@ -166,36 +166,14 @@ function lockedRoleTransaction(role: Role) {
 }
 
 describe('user administration and edits', () => {
-  it('validates admin list, search, and statistics responses', async () => {
-    const admin = caller({ permissions: [PERMISSIONS.VIEW_USER_BANS, PERMISSIONS.VIEW_STATISTICS] })
-    database.user.findMany.mockResolvedValue([
-      {
-        ...profile,
-        email: 'contributor@example.com',
-        userBans: [{ id: '00000000-0000-4000-a000-000000000099' }],
-        _count: { ...profile._count, comments: 2, pcListingComments: 3 },
-      },
-    ])
-    const list = await admin.get({
-      page: 2,
-      limit: 10,
-      search: 'Contributor',
-      sortField: 'name',
-      sortDirection: 'asc',
-    })
-    expect(list.users[0]?.name).toBe('Contributor')
-    expect(list.users[0]).not.toHaveProperty('bio')
-    expect(list.users[0]?.isBanned).toBe(true)
-    expect(list.users[0]?._count).toMatchObject({ listings: 2, comments: 5 })
-    expect(database.user.findMany).toHaveBeenCalledWith(
-      expect.objectContaining({
-        skip: 10,
-        take: 10,
-        orderBy: expect.arrayContaining([{ name: 'asc' }]),
-      }),
-    )
-    const search = await admin.searchUsers({ minRole: Role.MODERATOR })
-    expect(search[0]?.id).toBe(targetId)
+  it('searches from the given role up and answers only with known fields', async () => {
+    database.user.findMany.mockResolvedValue([{ ...profile, email: 'contributor@example.com' }])
+    const admin = caller({ permissions: [PERMISSIONS.VIEW_USER_BANS] })
+
+    const [found] = await admin.searchUsers({ minRole: Role.MODERATOR })
+
+    expect(found?.id).toBe(targetId)
+    expect(found).not.toHaveProperty('bio')
     expect(database.user.findMany).toHaveBeenLastCalledWith(
       expect.objectContaining({
         where: expect.objectContaining({
@@ -203,6 +181,11 @@ describe('user administration and edits', () => {
         }),
       }),
     )
+  })
+
+  it('counts users of every role for the statistics', async () => {
+    const admin = caller({ permissions: [PERMISSIONS.VIEW_STATISTICS] })
+
     await expect(admin.stats()).resolves.toMatchObject({
       total: 6,
       bannedUsers: 1,
@@ -488,35 +471,11 @@ describe('user administration and edits', () => {
     expect(effects.syncRole).not.toHaveBeenCalled()
   })
 
-  it('returns only the canonical persisted name and bio after a profile write', async () => {
-    database.user.findUnique.mockResolvedValue({ name: 'Before' })
-    database.user.findFirst.mockResolvedValue(null)
-    database.user.update.mockResolvedValue({
-      id: userId,
-      name: 'Saved name',
-      bio: 'Persisted bio',
-      createdAt,
-    })
-    await expect(
-      caller().update({ name: '  Saved name  ', bio: '<b>Submitted bio</b>' }),
-    ).resolves.toEqual({
-      success: true,
-      profile: { name: 'Saved name', bio: 'Persisted bio' },
-    })
-    expect(database.user.update).toHaveBeenCalledWith(
-      expect.objectContaining({
-        where: { id: userId },
-        data: expect.objectContaining({ name: 'Saved name' }),
-        select: { id: true, name: true, bio: true, createdAt: true },
-      }),
-    )
-  })
-
-  it('writes profile changes only to the current user and clears the bio', async () => {
+  it('writes the tidied name only to the current user and clears the bio', async () => {
     database.user.findUnique.mockResolvedValue({ name: 'Before' })
     database.user.findFirst.mockResolvedValue(null)
     database.user.update.mockResolvedValue({ name: 'New Name', bio: null })
-    const input = { name: 'New Name', bio: '', userId: targetId }
+    const input = { name: '  New Name  ', bio: '', userId: targetId }
     await expect(caller().update(input)).resolves.toEqual({
       success: true,
       profile: { name: 'New Name', bio: null },

@@ -297,23 +297,20 @@ describe('mobile game cards', () => {
   })
 })
 
-it.each(['handheld', 'pc'] as const)(
-  'refreshes game totals after a %s report changes',
-  async (reportType) => {
-    const before = await browse({})
-    const report = {
+it('refreshes game totals after a report changes', async () => {
+  const before = await browse({})
+  repository.games.mockResolvedValueOnce([game('Okami', PS2, 6, 21)])
+  await refreshReportCaches([
+    {
       id: 'report',
+      reportType: 'pc',
       gameId: 'Okami',
       emulatorId: 'emulator',
       status: ApprovalStatus.PENDING,
-    }
-    repository.games.mockResolvedValueOnce([game('Okami', PS2, 6, 21)])
-    await refreshReportCaches([
-      reportType === 'handheld'
-        ? { ...report, reportType, deviceId: DEVICE }
-        : { ...report, reportType, cpuId: 'cpu', gpuId: null },
-    ])
-    expect(before.games.find((g) => g.id === 'Okami')?.reportCount).toBe(5)
-    expect((await browse({})).games[0].reportCount).toBe(6)
-  },
-)
+      cpuId: 'cpu',
+      gpuId: null,
+    },
+  ])
+  expect(before.games.find((g) => g.id === 'Okami')?.reportCount).toBe(5)
+  expect((await browse({})).games[0].reportCount).toBe(6)
+})

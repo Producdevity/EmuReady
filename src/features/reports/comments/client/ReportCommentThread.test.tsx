@@ -76,50 +76,50 @@ const kinds = [
   },
 ]
 
-describe.each(kinds)('$reportType report comments', (kind) => {
-  type ThreadPage = ReturnType<typeof threadPage>
-  const thread = vi.fn((input: unknown): ThreadPage | Promise<ThreadPage> =>
-    threadPage(input as ThreadInput),
+type ThreadPage = ReturnType<typeof threadPage>
+const thread = vi.fn((input: unknown): ThreadPage | Promise<ThreadPage> =>
+  threadPage(input as ThreadInput),
+)
+const create = vi.fn<(input: unknown) => unknown>()
+const onCommentsChange = vi.fn()
+
+beforeEach(() => {
+  stored = Array.from({ length: 25 }, (_, index) => comment(index + 1))
+  thread.mockReset().mockImplementation((input) => threadPage(input as ThreadInput))
+  onCommentsChange.mockClear()
+  create.mockReset().mockReturnValue({ id: 'new' })
+})
+
+afterEach(() => window.history.replaceState(null, '', '/'))
+
+function renderThread(kind = kinds[0]) {
+  render(
+    <ConfirmDialogProvider>
+      <ReportCommentThread
+        reportType={kind.reportType}
+        reportId={reportId}
+        reportOwnerId={null}
+        emulatorId="00000000-0000-4000-a000-000000000003"
+        onBlockUser={vi.fn()}
+        onCommentsChange={onCommentsChange}
+      />
+    </ConfirmDialogProvider>,
+    {
+      wrapper: createApiWrapper({
+        [kind.threadPath]: thread,
+        [kind.createPath]: create,
+        [kind.votePath]: () => ({ success: true }),
+        'users.me': () => viewer,
+        'verifiedDevelopers.isVerifiedDeveloper': () => false,
+      }),
+    },
   )
-  const create = vi.fn<(input: unknown) => unknown>()
-  const onCommentsChange = vi.fn()
+}
 
-  beforeEach(() => {
-    stored = Array.from({ length: 25 }, (_, index) => comment(index + 1))
-    thread.mockReset().mockImplementation((input) => threadPage(input as ThreadInput))
-    onCommentsChange.mockClear()
-    create.mockReset().mockReturnValue({ id: 'new' })
-  })
-
-  afterEach(() => window.history.replaceState(null, '', '/'))
-
-  function renderThread() {
-    render(
-      <ConfirmDialogProvider>
-        <ReportCommentThread
-          reportType={kind.reportType}
-          reportId={reportId}
-          reportOwnerId={null}
-          emulatorId="00000000-0000-4000-a000-000000000003"
-          onBlockUser={vi.fn()}
-          onCommentsChange={onCommentsChange}
-        />
-      </ConfirmDialogProvider>,
-      {
-        wrapper: createApiWrapper({
-          [kind.threadPath]: thread,
-          [kind.createPath]: create,
-          [kind.votePath]: () => ({ success: true }),
-          'users.me': () => viewer,
-          'verifiedDevelopers.isVerifiedDeveloper': () => false,
-        }),
-      },
-    )
-  }
-
+describe.each(kinds)('$reportType report comments', (kind) => {
   it('shows the first page with the full count and loads the next page on request', async () => {
     const user = userEvent.setup()
-    renderThread()
+    renderThread(kind)
 
     expect(await screen.findByText('Comment number 20')).toBeInTheDocument()
     expect(screen.getByRole('heading', { name: '25 comments' })).toBeInTheDocument()
@@ -137,7 +137,7 @@ describe.each(kinds)('$reportType report comments', (kind) => {
   it('keeps showing a vote until the comments with it are loaded', async () => {
     const user = userEvent.setup()
     stored = [comment(1)]
-    renderThread()
+    renderThread(kind)
     const upvote = await screen.findByRole('button', { name: 'Upvote comment' })
     let answer: (page: ThreadPage) => void = () => undefined
     thread.mockImplementationOnce(() => new Promise((resolve) => (answer = resolve)))
@@ -152,6 +152,27 @@ describe.each(kinds)('$reportType report comments', (kind) => {
     expect(upvote).toHaveAttribute('aria-pressed', 'true')
   })
 
+  it('limits a new comment to the comment length and posts it to this report', async () => {
+    const user = userEvent.setup()
+    renderThread(kind)
+    await user.click(await screen.findByRole('button', { name: 'Write a comment' }))
+    const editor = await screen.findByRole('textbox')
+
+    expect(editor).toHaveAttribute('maxLength', String(CHAR_LIMITS.COMMENT))
+
+    await user.type(editor, 'Runs fine on my setup')
+    await user.click(screen.getByRole('button', { name: 'Post' }))
+
+    await waitFor(() =>
+      expect(create).toHaveBeenCalledWith(
+        expect.objectContaining({ reportId, content: 'Runs fine on my setup' }),
+      ),
+    )
+    await waitFor(() => expect(onCommentsChange).toHaveBeenCalledOnce())
+  })
+})
+
+describe('report comments', () => {
   it('starts again from the first page when the order changes', async () => {
     const user = userEvent.setup()
     renderThread()
@@ -217,24 +238,5 @@ describe.each(kinds)('$reportType report comments', (kind) => {
       expect(screen.getByRole('button', { name: 'Show more comments' })).toBeEnabled(),
     )
     expect(thread).toHaveBeenCalledTimes(10)
-  })
-
-  it('limits a new comment to the comment length and posts it to this report', async () => {
-    const user = userEvent.setup()
-    renderThread()
-    await user.click(await screen.findByRole('button', { name: 'Write a comment' }))
-    const editor = await screen.findByRole('textbox')
-
-    expect(editor).toHaveAttribute('maxLength', String(CHAR_LIMITS.COMMENT))
-
-    await user.type(editor, 'Runs fine on my setup')
-    await user.click(screen.getByRole('button', { name: 'Post' }))
-
-    await waitFor(() =>
-      expect(create).toHaveBeenCalledWith(
-        expect.objectContaining({ reportId, content: 'Runs fine on my setup' }),
-      ),
-    )
-    await waitFor(() => expect(onCommentsChange).toHaveBeenCalledOnce())
   })
 })
