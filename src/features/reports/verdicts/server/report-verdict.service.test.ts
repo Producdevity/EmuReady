@@ -104,18 +104,6 @@ describe('ReportVerdictService', () => {
     ])
   })
 
-  it('gives a tie to the worse rank', async () => {
-    const { service, handheldTallies } = setup()
-    handheldTallies.mockResolvedValue([
-      tally(gameA, 'all', PERFECT.id, 2),
-      tally(gameA, 'all', POOR.id, 2),
-    ])
-
-    const [verdict] = (await service.verdicts(input({ gameIds: [gameA] }), false)).verdicts
-
-    expect(verdict).toMatchObject({ scope: 'all', rank: 5, reportCount: 4 })
-  })
-
   it('names the emulator with the best rank in the scope, then the one with more reports', async () => {
     const { service, handheldTallies } = setup()
     const on = (

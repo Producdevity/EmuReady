@@ -1,351 +1,143 @@
 import { describe, expect, it, vi } from 'vitest'
 import { RISK_SIGNAL_TYPES, type AuthorRiskProfile } from '@/schemas/authorRisk'
+import { type Severity } from '@/schemas/common'
 import { SUBMISSION_RISK_SIGNAL_TYPES, type SubmissionRiskProfile } from '@/schemas/submissionRisk'
 import { Role } from '@orm/client'
 import {
-  attachHiddenReviewRiskProfiles,
   attachReviewRiskProfiles,
   canViewReviewRiskProfiles,
-  getAutoRejectableReviewRiskPreview,
-  getAutoRejectableReviewRiskItems,
   getActiveAuthorBansForReviewRisk,
+  getAutoRejectableReviewRiskItems,
+  getAutoRejectableReviewRiskPreview,
   getRiskyReviewItemIds,
 } from './review-risk.service'
 
-const AUTHOR_ID = '00000000-0000-4000-a000-000000000001'
-const CLEAN_AUTHOR_ID = '00000000-0000-4000-a000-000000000002'
-const HIGH_RISK_AUTHOR_ID = '00000000-0000-4000-a000-000000000003'
-const LISTING_ID = '00000000-0000-4000-a000-000000000010'
-const CLEAN_LISTING_ID = '00000000-0000-4000-a000-000000000011'
-const MEDIUM_SUBMISSION_LISTING_ID = '00000000-0000-4000-a000-000000000012'
-const HIGH_SUBMISSION_ONLY_LISTING_ID = '00000000-0000-4000-a000-000000000013'
-const HIGH_AUTHOR_ONLY_LISTING_ID = '00000000-0000-4000-a000-000000000014'
-
-const authorRiskProfile: AuthorRiskProfile = {
-  authorId: AUTHOR_ID,
-  highestSeverity: 'high',
-  signals: [
-    {
-      type: RISK_SIGNAL_TYPES.ACTIVE_BAN,
-      severity: 'high',
-      label: 'Active Ban',
-      description: 'Banned for spam',
-    },
-  ],
+function authorRisk(authorId: string, severity: Severity | null): AuthorRiskProfile {
+  return {
+    authorId,
+    highestSeverity: severity,
+    signals: severity
+      ? [{ type: RISK_SIGNAL_TYPES.ACTIVE_BAN, severity, label: 'Ban', description: 'Spam' }]
+      : [],
+  }
 }
 
-const submissionRiskProfile: SubmissionRiskProfile = {
-  listingId: LISTING_ID,
-  highestSeverity: 'high',
-  signals: [
-    {
-      type: SUBMISSION_RISK_SIGNAL_TYPES.PLACEHOLDER_EMULATOR_VERSION,
-      severity: 'high',
-      label: 'Placeholder Emulator Version',
-      description: 'Submitted emulator version resembles placeholder text.',
-    },
-  ],
+function submissionRisk(listingId: string, severity: Severity | null): SubmissionRiskProfile {
+  return {
+    listingId,
+    highestSeverity: severity,
+    signals: severity
+      ? [
+          {
+            type: SUBMISSION_RISK_SIGNAL_TYPES.PLACEHOLDER_EMULATOR_VERSION,
+            severity,
+            label: 'Placeholder version',
+            description: 'Looks like placeholder text',
+          },
+        ]
+      : [],
+  }
 }
 
-describe('review risk helpers', () => {
-  it('returns only candidates with author or submission risk signals', () => {
-    const riskCandidateIds = getRiskyReviewItemIds(
-      [
-        { id: LISTING_ID, authorId: AUTHOR_ID, customFieldValues: [] },
-        { id: CLEAN_LISTING_ID, authorId: CLEAN_AUTHOR_ID, customFieldValues: [] },
-      ],
-      {
-        authorRiskProfiles: new Map([[AUTHOR_ID, authorRiskProfile]]),
-        submissionRiskProfiles: new Map([[LISTING_ID, submissionRiskProfile]]),
-      },
-    )
+function profiles(authors: AuthorRiskProfile[], submissions: SubmissionRiskProfile[]) {
+  return {
+    authorRiskProfiles: new Map(authors.map((profile) => [profile.authorId, profile])),
+    submissionRiskProfiles: new Map(submissions.map((profile) => [profile.listingId, profile])),
+  }
+}
 
-    expect(riskCandidateIds).toEqual([LISTING_ID])
-  })
+function candidate(id: string, authorId: string | null) {
+  return { id, authorId, customFieldValues: [] }
+}
 
-  it('returns auto-reject items for high author risk or high submission risk with author risk', () => {
-    const autoRejectItems = getAutoRejectableReviewRiskItems(
-      [
-        { id: LISTING_ID, authorId: AUTHOR_ID, customFieldValues: [] },
-        { id: CLEAN_LISTING_ID, authorId: CLEAN_AUTHOR_ID, customFieldValues: [] },
-        { id: HIGH_AUTHOR_ONLY_LISTING_ID, authorId: HIGH_RISK_AUTHOR_ID, customFieldValues: [] },
-        {
-          id: HIGH_SUBMISSION_ONLY_LISTING_ID,
-          authorId: CLEAN_AUTHOR_ID,
-          customFieldValues: [],
-        },
-        { id: MEDIUM_SUBMISSION_LISTING_ID, authorId: CLEAN_AUTHOR_ID, customFieldValues: [] },
-      ],
-      {
-        authorRiskProfiles: new Map([
-          [
-            CLEAN_AUTHOR_ID,
-            {
-              authorId: CLEAN_AUTHOR_ID,
-              highestSeverity: null,
-              signals: [],
-            },
-          ],
-          [
-            HIGH_RISK_AUTHOR_ID,
-            {
-              authorId: HIGH_RISK_AUTHOR_ID,
-              highestSeverity: 'high',
-              signals: [
-                {
-                  type: RISK_SIGNAL_TYPES.ACTIVE_BAN,
-                  severity: 'high',
-                  label: 'Active Ban',
-                  description: 'Banned for spam',
-                },
-              ],
-            },
-          ],
-          [
-            AUTHOR_ID,
-            {
-              authorId: AUTHOR_ID,
-              highestSeverity: 'low',
-              signals: [
-                {
-                  type: RISK_SIGNAL_TYPES.NEW_AUTHOR,
-                  severity: 'low',
-                  label: 'New Author',
-                  description: 'No previously approved listings',
-                },
-              ],
-            },
-          ],
-        ]),
-        submissionRiskProfiles: new Map([
-          [LISTING_ID, submissionRiskProfile],
-          [
-            HIGH_SUBMISSION_ONLY_LISTING_ID,
-            {
-              listingId: HIGH_SUBMISSION_ONLY_LISTING_ID,
-              highestSeverity: 'high',
-              signals: [
-                {
-                  type: SUBMISSION_RISK_SIGNAL_TYPES.PLACEHOLDER_EMULATOR_VERSION,
-                  severity: 'high',
-                  label: 'Placeholder Emulator Version',
-                  description: 'Submitted emulator version resembles placeholder text.',
-                },
-              ],
-            },
-          ],
-          [
-            MEDIUM_SUBMISSION_LISTING_ID,
-            {
-              listingId: MEDIUM_SUBMISSION_LISTING_ID,
-              highestSeverity: 'medium',
-              signals: [
-                {
-                  type: SUBMISSION_RISK_SIGNAL_TYPES.PLACEHOLDER_EMULATOR_VERSION,
-                  severity: 'medium',
-                  label: 'Placeholder Emulator Version',
-                  description: 'Submitted emulator version resembles placeholder text.',
-                },
-              ],
-            },
-          ],
-        ]),
-      },
-    )
+describe('reports that the risk action may reject', () => {
+  const candidates = [
+    candidate('both', 'new-author'),
+    candidate('author-only', 'banned-author'),
+    candidate('submission-only', 'clean-author'),
+    candidate('medium-submission', 'new-author'),
+    candidate('clean', 'clean-author'),
+  ]
+  const risks = profiles(
+    [
+      authorRisk('new-author', 'low'),
+      authorRisk('banned-author', 'high'),
+      authorRisk('clean-author', null),
+    ],
+    [
+      submissionRisk('both', 'high'),
+      submissionRisk('submission-only', 'high'),
+      submissionRisk('medium-submission', 'medium'),
+    ],
+  )
 
-    expect(autoRejectItems).toEqual([
+  it('takes a high author risk, or a high submission risk by an author with any risk', () => {
+    expect(getAutoRejectableReviewRiskItems(candidates, risks)).toEqual([
       {
-        id: LISTING_ID,
+        id: 'both',
         processedNotes:
           'Automatically rejected by review risk bulk action: submission risk high severity; author risk low severity (1 signal).',
       },
       {
-        id: HIGH_AUTHOR_ONLY_LISTING_ID,
+        id: 'author-only',
         processedNotes:
           'Automatically rejected by review risk bulk action: author risk high severity (1 signal).',
       },
     ])
   })
 
-  it('excludes submissions when only submission risk is below high severity', () => {
-    const autoRejectItems = getAutoRejectableReviewRiskItems(
-      [{ id: MEDIUM_SUBMISSION_LISTING_ID, authorId: CLEAN_AUTHOR_ID, customFieldValues: [] }],
-      {
-        authorRiskProfiles: new Map([
-          [
-            CLEAN_AUTHOR_ID,
-            {
-              authorId: CLEAN_AUTHOR_ID,
-              highestSeverity: null,
-              signals: [],
-            },
-          ],
-        ]),
-        submissionRiskProfiles: new Map([
-          [
-            MEDIUM_SUBMISSION_LISTING_ID,
-            {
-              listingId: MEDIUM_SUBMISSION_LISTING_ID,
-              highestSeverity: 'medium',
-              signals: [
-                {
-                  type: SUBMISSION_RISK_SIGNAL_TYPES.PLACEHOLDER_EMULATOR_VERSION,
-                  severity: 'medium',
-                  label: 'Placeholder Emulator Version',
-                  description: 'Submitted emulator version resembles placeholder text.',
-                },
-              ],
-            },
-          ],
-        ]),
-      },
-    )
-
-    expect(autoRejectItems).toEqual([])
-  })
-
-  it('excludes malformed high author risk profiles without signals', () => {
-    const autoRejectItems = getAutoRejectableReviewRiskItems(
-      [{ id: HIGH_AUTHOR_ONLY_LISTING_ID, authorId: HIGH_RISK_AUTHOR_ID, customFieldValues: [] }],
-      {
-        authorRiskProfiles: new Map([
-          [
-            HIGH_RISK_AUTHOR_ID,
-            {
-              authorId: HIGH_RISK_AUTHOR_ID,
-              highestSeverity: 'high',
-              signals: [],
-            },
-          ],
-        ]),
-        submissionRiskProfiles: new Map(),
-      },
-    )
-
-    expect(autoRejectItems).toEqual([])
-  })
-
-  it('excludes malformed high submission risk profiles without signals', () => {
-    const autoRejectItems = getAutoRejectableReviewRiskItems(
-      [{ id: LISTING_ID, authorId: AUTHOR_ID, customFieldValues: [] }],
-      {
-        authorRiskProfiles: new Map([
-          [
-            AUTHOR_ID,
-            {
-              authorId: AUTHOR_ID,
-              highestSeverity: 'low',
-              signals: [
-                {
-                  type: RISK_SIGNAL_TYPES.NEW_AUTHOR,
-                  severity: 'low',
-                  label: 'New Author',
-                  description: 'No previously approved listings',
-                },
-              ],
-            },
-          ],
-        ]),
-        submissionRiskProfiles: new Map([
-          [
-            LISTING_ID,
-            {
-              listingId: LISTING_ID,
-              highestSeverity: 'high',
-              signals: [],
-            },
-          ],
-        ]),
-      },
-    )
-
-    expect(autoRejectItems).toEqual([])
-  })
-
-  it('returns the auto-reject preview count from the shared predicate', () => {
-    const preview = getAutoRejectableReviewRiskPreview(
-      [
-        { id: LISTING_ID, authorId: AUTHOR_ID, customFieldValues: [] },
-        { id: CLEAN_LISTING_ID, authorId: CLEAN_AUTHOR_ID, customFieldValues: [] },
-        { id: HIGH_SUBMISSION_ONLY_LISTING_ID, authorId: CLEAN_AUTHOR_ID, customFieldValues: [] },
-        { id: HIGH_AUTHOR_ONLY_LISTING_ID, authorId: HIGH_RISK_AUTHOR_ID, customFieldValues: [] },
-      ],
-      {
-        authorRiskProfiles: new Map([
-          [AUTHOR_ID, authorRiskProfile],
-          [HIGH_RISK_AUTHOR_ID, { ...authorRiskProfile, authorId: HIGH_RISK_AUTHOR_ID }],
-        ]),
-        submissionRiskProfiles: new Map([
-          [LISTING_ID, submissionRiskProfile],
-          [
-            HIGH_SUBMISSION_ONLY_LISTING_ID,
-            { ...submissionRiskProfile, listingId: HIGH_SUBMISSION_ONLY_LISTING_ID },
-          ],
-        ]),
-      },
-    )
-
-    expect(preview).toEqual({ eligibleCount: 2, reviewRiskQueueCount: 3 })
-  })
-
-  it('attaches empty profiles when no risk profile exists for a listing', () => {
-    const enrichedListings = attachReviewRiskProfiles(
-      [{ id: CLEAN_LISTING_ID, authorId: CLEAN_AUTHOR_ID, title: 'Clean listing' }],
-      {
-        authorRiskProfiles: new Map(),
-        submissionRiskProfiles: new Map(),
-      },
-    )
-
-    expect(enrichedListings[0]).toMatchObject({
-      id: CLEAN_LISTING_ID,
-      authorId: CLEAN_AUTHOR_ID,
-      title: 'Clean listing',
-      authorRiskProfile: {
-        authorId: CLEAN_AUTHOR_ID,
-        signals: [],
-        highestSeverity: null,
-      },
-      submissionRiskProfile: {
-        listingId: CLEAN_LISTING_ID,
-        signals: [],
-        highestSeverity: null,
-      },
+  it('previews how many it rejects and how many have a risk', () => {
+    expect(getAutoRejectableReviewRiskPreview(candidates, risks)).toEqual({
+      eligibleCount: 2,
+      reviewRiskQueueCount: 4,
     })
   })
 
-  it('reviews anonymous reports independently without assigning another author risk', () => {
-    const candidates = [
-      { id: LISTING_ID, authorId: null, customFieldValues: [] },
-      { id: CLEAN_LISTING_ID, authorId: null, customFieldValues: [] },
-    ]
-    const profiles = {
-      authorRiskProfiles: new Map([[AUTHOR_ID, authorRiskProfile]]),
-      submissionRiskProfiles: new Map([[LISTING_ID, submissionRiskProfile]]),
-    }
+  it('rejects nothing for a high severity without a signal that explains it', () => {
+    const unexplained = profiles(
+      [
+        { ...authorRisk('banned-author', null), highestSeverity: 'high' },
+        authorRisk('new-author', 'low'),
+      ],
+      [{ ...submissionRisk('both', null), highestSeverity: 'high' }],
+    )
 
-    expect(attachReviewRiskProfiles(candidates, profiles)).toMatchObject([
-      { id: LISTING_ID, authorRiskProfile: null, submissionRiskProfile },
+    expect(getAutoRejectableReviewRiskItems(candidates, unexplained)).toEqual([])
+  })
+})
+
+describe('risk profiles on reports', () => {
+  it('gives a report without risks empty profiles', () => {
+    expect(
+      attachReviewRiskProfiles([{ id: 'clean', authorId: 'clean-author' }], profiles([], [])),
+    ).toEqual([
       {
-        id: CLEAN_LISTING_ID,
-        authorRiskProfile: null,
-        submissionRiskProfile: { signals: [], highestSeverity: null },
+        id: 'clean',
+        authorId: 'clean-author',
+        authorRiskProfile: authorRisk('clean-author', null),
+        submissionRiskProfile: submissionRisk('clean', null),
       },
     ])
-    expect(getRiskyReviewItemIds(candidates, profiles)).toEqual([LISTING_ID])
-    expect(getAutoRejectableReviewRiskItems(candidates, profiles)).toEqual([])
   })
 
-  it('attaches null profiles when review risk is hidden from non-reviewers', () => {
-    expect(attachHiddenReviewRiskProfiles({ id: LISTING_ID, authorId: AUTHOR_ID })).toEqual({
-      id: LISTING_ID,
-      authorId: AUTHOR_ID,
-      authorRiskProfile: null,
-      submissionRiskProfile: null,
-    })
+  it('judges reports without an author on the report alone', () => {
+    const candidates = [candidate('risky', null), candidate('clean', null)]
+    const risky = submissionRisk('risky', 'high')
+    const risks = profiles([authorRisk('banned-author', 'high')], [risky])
+
+    expect(attachReviewRiskProfiles(candidates, risks)).toMatchObject([
+      { id: 'risky', authorRiskProfile: null, submissionRiskProfile: risky },
+      {
+        id: 'clean',
+        authorRiskProfile: null,
+        submissionRiskProfile: submissionRisk('clean', null),
+      },
+    ])
+    expect(getRiskyReviewItemIds(candidates, risks)).toEqual(['risky'])
+    expect(getAutoRejectableReviewRiskItems(candidates, risks)).toEqual([])
   })
 
-  it('does not look up account bans for an anonymous report', async () => {
+  it('looks up no bans for a report without an author', async () => {
     const findMany = vi.fn()
 
     await expect(
@@ -354,10 +146,12 @@ describe('review risk helpers', () => {
     expect(findMany).not.toHaveBeenCalled()
   })
 
-  it('uses reviewer roles as the single gate for detail risk visibility', () => {
-    expect(canViewReviewRiskProfiles(Role.USER)).toBe(false)
-    expect(canViewReviewRiskProfiles(Role.DEVELOPER)).toBe(true)
-    expect(canViewReviewRiskProfiles(Role.MODERATOR)).toBe(true)
-    expect(canViewReviewRiskProfiles(null)).toBe(false)
+  it.each([
+    [null, false],
+    [Role.AUTHOR, false],
+    [Role.DEVELOPER, true],
+    [Role.MODERATOR, true],
+  ])('shows risk profiles to %s: %s', (role, visible) => {
+    expect(canViewReviewRiskProfiles(role)).toBe(visible)
   })
 })

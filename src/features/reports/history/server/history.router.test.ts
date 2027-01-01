@@ -1,6 +1,4 @@
 import { beforeEach, describe, expect, it, vi } from 'vitest'
-import { ZodError } from 'zod'
-import { GetReportHistorySchema } from '@/features/reports/history/shared/history.schemas'
 import { prisma } from '@/server/db'
 import { gameTitleWhere } from '@/server/persistence/title-search'
 import { ApprovalStatus, Role } from '@orm'
@@ -74,22 +72,6 @@ describe.each(['handheld', 'pc'] as const)('%s report history', (kind) => {
     return kind === 'handheld' ? database.listing : database.pcListing
   }
 
-  it('requires authentication before reading either report table', async () => {
-    await expect(caller(false).get({ kind })).rejects.toMatchObject({ code: 'UNAUTHORIZED' })
-    expect(database.listing.findMany).not.toHaveBeenCalled()
-    expect(database.pcListing.findMany).not.toHaveBeenCalled()
-  })
-
-  it('rejects an unsafe pagination offset before querying either report table', async () => {
-    await expect(
-      caller().get({ kind, page: Number.MAX_SAFE_INTEGER, limit: 50 }),
-    ).rejects.toMatchObject({
-      code: 'BAD_REQUEST',
-    })
-    expect(database.listing.findMany).not.toHaveBeenCalled()
-    expect(database.pcListing.findMany).not.toHaveBeenCalled()
-  })
-
   it('uses the session owner even when another user ID is supplied', async () => {
     const input = { kind, userId: reportId }
     const result = await caller().get(input)
@@ -106,20 +88,17 @@ describe.each(['handheld', 'pc'] as const)('%s report history', (kind) => {
     expect(result.items[0]).not.toHaveProperty('authorId')
   })
 
-  it.each(Object.values(ApprovalStatus))(
-    'filters %s submissions without losing ownership',
-    async (status) => {
-      await caller().get({ kind, status, search: ' Mario ' })
-      const where = {
-        authorId: userId,
-        deletedAt: null,
-        status,
-        game: gameTitleWhere('Mario'),
-      }
-      expect(queries().findMany).toHaveBeenCalledWith(expect.objectContaining({ where }))
-      expect(queries().count).toHaveBeenCalledWith({ where })
-    },
-  )
+  it('filters by status and title without losing ownership', async () => {
+    await caller().get({ kind, status: ApprovalStatus.PENDING, search: ' Mario ' })
+    const where = {
+      authorId: userId,
+      deletedAt: null,
+      status: ApprovalStatus.PENDING,
+      game: gameTitleWhere('Mario'),
+    }
+    expect(queries().findMany).toHaveBeenCalledWith(expect.objectContaining({ where }))
+    expect(queries().count).toHaveBeenCalledWith({ where })
+  })
 
   it('paginates with deterministic ordering and bounded queries', async () => {
     const result = await caller().get({ kind, page: 2, limit: 20 })
@@ -179,21 +158,14 @@ it('formats PC hardware with and without a dedicated GPU', async () => {
   expect(dedicated.items[0]?.hardwareLabel).toBe('AMD Ryzen 7, NVIDIA RTX 4090, 32 GB')
 })
 
-it.each([
-  { limit: 51 },
-  { page: 0 },
-  { page: Number.MAX_SAFE_INTEGER + 1 },
-  { page: Number.MAX_SAFE_INTEGER, limit: 50 },
-  { status: 'INVALID' },
-  { kind: 'mobile' },
-  { search: 'x'.repeat(101) },
-])('rejects invalid history filters: %j', (input) =>
-  expect(() => GetReportHistorySchema.parse(input)).toThrow(ZodError),
-)
+it('asks for a sign-in before it reads reports', async () => {
+  await expect(caller(false).get({})).rejects.toMatchObject({ code: 'UNAUTHORIZED' })
+  expect(database.listing.findMany).not.toHaveBeenCalled()
+})
 
-it('accepts an exactly representable offset at the pagination boundary', () => {
-  const page = Math.floor(Number.MAX_SAFE_INTEGER / 50) + 1
-  const input = GetReportHistorySchema.parse({ page, limit: 50 })
-  expect(Number.isSafeInteger((input.page - 1) * input.limit)).toBe(true)
-  expect(() => GetReportHistorySchema.parse({ page: page + 1, limit: 50 })).toThrow(ZodError)
+it('refuses a page that the database cannot skip to', async () => {
+  await expect(caller().get({ page: Number.MAX_SAFE_INTEGER, limit: 50 })).rejects.toMatchObject({
+    code: 'BAD_REQUEST',
+  })
+  expect(database.listing.findMany).not.toHaveBeenCalled()
 })

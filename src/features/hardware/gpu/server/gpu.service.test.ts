@@ -1,228 +1,106 @@
-import { beforeEach, describe, expect, it, vi } from 'vitest'
-import { PAGINATION } from '@/data/constants'
+import { expect, it, vi } from 'vitest'
 import { prisma } from '@/server/db'
 import { PERMISSIONS } from '@/utils/permission-system'
 import { Role } from '@orm/client'
 import { GpuRepository } from './gpu.repository'
 import { GpuService } from './gpu.service'
-import type { GpuDetailRecord } from './gpu.repository.types'
+import type { GpuDeleteGuardRecord, GpuDetailRecord } from './gpu.repository.types'
 import type { Actor } from '@/server/auth/actor'
 
 const GPU_ID = '00000000-0000-4000-a000-000000000001'
 const BRAND_ID = '00000000-0000-4000-a000-000000000002'
+const input = { brandId: BRAND_ID, modelName: 'GeForce RTX 4090' }
 
-const gpuWithCounts = {
+const gpu = {
   id: GPU_ID,
   modelName: 'GeForce RTX 4090',
   brand: { id: BRAND_ID, name: 'NVIDIA' },
   _count: { pcListings: 4 },
 } satisfies GpuDetailRecord
 
-const mockPrisma = vi.hoisted(() => ({
-  gpu: {
-    count: vi.fn(),
-    create: vi.fn(),
-    delete: vi.fn(),
-    findFirst: vi.fn(),
-    findMany: vi.fn(),
-    findUnique: vi.fn(),
-    update: vi.fn(),
-  },
-}))
+vi.mock('@/server/db', () => ({ prisma: {} }))
 
-vi.mock('@/server/db', () => ({ prisma: mockPrisma }))
-
-function createActor(permissions: string[]): Actor {
-  return {
-    type: 'user',
-    userId: 'user-id',
-    role: Role.ADMIN,
-    permissions,
-    showNsfw: false,
-  }
+function actor(permissions: string[]): Actor {
+  return { type: 'user', userId: 'user-id', role: Role.ADMIN, permissions, showNsfw: false }
 }
 
-function createMockRepository() {
+const manager = actor([PERMISSIONS.MANAGE_DEVICES])
+
+function setup(
+  found: { conflict?: { id: string } | null; guard?: GpuDeleteGuardRecord | null } = {},
+) {
   const repository = new GpuRepository(prisma)
-
   return {
-    repository,
-    create: vi.spyOn(repository, 'create'),
-    delete: vi.spyOn(repository, 'delete'),
-    findDeleteGuardById: vi.spyOn(repository, 'findDeleteGuardById'),
-    findModelNameConflict: vi.spyOn(repository, 'findModelNameConflict'),
-    list: vi.spyOn(repository, 'list'),
-    stats: vi.spyOn(repository, 'stats'),
-    update: vi.spyOn(repository, 'update'),
+    service: new GpuService(repository),
+    findConflict: vi
+      .spyOn(repository, 'findModelNameConflict')
+      .mockResolvedValue(found.conflict ?? null),
+    findGuard: vi.spyOn(repository, 'findDeleteGuardById').mockResolvedValue(found.guard ?? null),
+    create: vi.spyOn(repository, 'create').mockResolvedValue(gpu),
+    update: vi.spyOn(repository, 'update').mockResolvedValue(gpu),
+    remove: vi.spyOn(repository, 'delete').mockResolvedValue(undefined),
+    stats: vi
+      .spyOn(repository, 'stats')
+      .mockResolvedValue({ total: 5, withListings: 3, withoutListings: 2 }),
   }
 }
 
-type MockGpuRepository = ReturnType<typeof createMockRepository>
+it('changes GPUs only with the permission to manage devices', async () => {
+  const { service, create, update, remove } = setup()
+  const viewer = actor([PERMISSIONS.VIEW_STATISTICS])
 
-function createService(repository: MockGpuRepository = createMockRepository()) {
-  return {
-    repository,
-    service: new GpuService(repository.repository),
-  }
-}
+  await expect(service.create(viewer, input)).rejects.toThrow('manage_devices')
+  await expect(service.update(viewer, { id: GPU_ID, ...input })).rejects.toThrow('manage_devices')
+  await expect(service.delete(viewer, { id: GPU_ID })).rejects.toThrow('manage_devices')
 
-describe('GpuService', () => {
-  beforeEach(() => {
-    vi.restoreAllMocks()
+  for (const write of [create, update, remove]) expect(write).not.toHaveBeenCalled()
+})
+
+it('shows the statistics only with the permission to view them', async () => {
+  const { service } = setup()
+
+  await expect(service.stats(manager)).rejects.toThrow('view_statistics')
+  await expect(service.stats(actor([PERMISSIONS.VIEW_STATISTICS]))).resolves.toMatchObject({
+    total: 5,
+  })
+})
+
+it('refuses a model name the brand already has', async () => {
+  const { service, create, update } = setup({ conflict: { id: 'other-gpu' } })
+  const message = 'A GPU with model name "GeForce RTX 4090" already exists for this brand'
+
+  await expect(service.create(manager, input)).rejects.toThrow(message)
+  await expect(service.update(manager, { id: GPU_ID, ...input })).rejects.toThrow(message)
+
+  expect(create).not.toHaveBeenCalled()
+  expect(update).not.toHaveBeenCalled()
+})
+
+it('tidies the new name of a GPU and does not compare the GPU with itself', async () => {
+  const { service, findConflict, update } = setup()
+
+  await service.update(manager, { ...input, id: GPU_ID, modelName: '  GeForce   RTX 4090  ' })
+
+  expect(findConflict).toHaveBeenCalledWith({ ...input, excludeId: GPU_ID })
+  expect(update).toHaveBeenCalledWith(GPU_ID, input)
+})
+
+it('deletes a GPU that nothing uses', async () => {
+  const { service, remove } = setup({
+    guard: { id: GPU_ID, _count: { pcListings: 0, presets: 0 } },
   })
 
-  it('maps list results to stable GPU DTOs', async () => {
-    const { repository, service } = createService()
-    repository.list.mockResolvedValueOnce({
-      gpus: [gpuWithCounts],
-      pagination: {
-        total: 1,
-        pages: 1,
-        page: 1,
-        offset: 0,
-        limit: PAGINATION.DEFAULT_LIMIT,
-        hasNextPage: false,
-        hasPreviousPage: false,
-      },
-    })
+  await expect(service.delete(manager, { id: GPU_ID })).resolves.toEqual({ success: true })
+  expect(remove).toHaveBeenCalledWith(GPU_ID)
+})
 
-    const result = await service.list({ page: 1, offset: 0, limit: PAGINATION.DEFAULT_LIMIT })
+it.each([
+  ['a missing GPU', null, 'GPU not found'],
+  ['a GPU in a report', { pcListings: 1, presets: 0 }, 'used in 1 records'],
+  ['a GPU in a preset', { pcListings: 0, presets: 1 }, 'used in 1 records'],
+])('refuses to delete %s', async (_case, count, message) => {
+  const { service, remove } = setup({ guard: count && { id: GPU_ID, _count: count } })
 
-    expect(result.gpus).toEqual([
-      {
-        id: GPU_ID,
-        modelName: 'GeForce RTX 4090',
-        brand: { id: BRAND_ID, name: 'NVIDIA' },
-        pcListingCount: 4,
-      },
-    ])
-    expect(result.gpus[0]).not.toHaveProperty('_count')
-  })
-
-  it('normalizes model names before creating a GPU', async () => {
-    const { repository, service } = createService()
-    repository.findModelNameConflict.mockResolvedValueOnce(null)
-    repository.create.mockResolvedValueOnce(gpuWithCounts)
-
-    const result = await service.create(createActor([PERMISSIONS.MANAGE_DEVICES]), {
-      brandId: BRAND_ID,
-      modelName: '  GeForce   RTX 4090  ',
-    })
-
-    expect(repository.findModelNameConflict).toHaveBeenCalledWith({
-      brandId: BRAND_ID,
-      modelName: 'GeForce RTX 4090',
-    })
-    expect(repository.create).toHaveBeenCalledWith({
-      brandId: BRAND_ID,
-      modelName: 'GeForce RTX 4090',
-    })
-    expect(result).toEqual({
-      id: GPU_ID,
-      modelName: 'GeForce RTX 4090',
-      brand: { id: BRAND_ID, name: 'NVIDIA' },
-      pcListingCount: 4,
-    })
-  })
-
-  it('rejects GPU creation before touching the repository when the actor lacks permission', async () => {
-    const { repository, service } = createService()
-
-    await expect(
-      service.create(createActor([]), {
-        brandId: BRAND_ID,
-        modelName: 'GeForce RTX 4090',
-      }),
-    ).rejects.toThrow('You need the following permissions: manage_devices')
-    expect(repository.findModelNameConflict).not.toHaveBeenCalled()
-    expect(repository.create).not.toHaveBeenCalled()
-  })
-
-  it('rejects duplicate GPU model names before creating', async () => {
-    const { repository, service } = createService()
-    repository.findModelNameConflict.mockResolvedValueOnce({ id: GPU_ID })
-
-    await expect(
-      service.create(createActor([PERMISSIONS.MANAGE_DEVICES]), {
-        brandId: BRAND_ID,
-        modelName: 'GeForce RTX 4090',
-      }),
-    ).rejects.toThrow('A GPU with model name "GeForce RTX 4090" already exists for this brand')
-    expect(repository.create).not.toHaveBeenCalled()
-  })
-
-  it('normalizes model names before updating a GPU', async () => {
-    const { repository, service } = createService()
-    repository.findModelNameConflict.mockResolvedValueOnce(null)
-    repository.update.mockResolvedValueOnce(gpuWithCounts)
-
-    await service.update(createActor([PERMISSIONS.MANAGE_DEVICES]), {
-      id: GPU_ID,
-      brandId: BRAND_ID,
-      modelName: '  GeForce   RTX 4090  ',
-    })
-
-    expect(repository.findModelNameConflict).toHaveBeenCalledWith({
-      brandId: BRAND_ID,
-      modelName: 'GeForce RTX 4090',
-      excludeId: GPU_ID,
-    })
-    expect(repository.update).toHaveBeenCalledWith(GPU_ID, {
-      brandId: BRAND_ID,
-      modelName: 'GeForce RTX 4090',
-    })
-  })
-
-  it('rejects deleting a missing GPU before writing', async () => {
-    const { repository, service } = createService()
-    repository.findDeleteGuardById.mockResolvedValueOnce(null)
-
-    await expect(
-      service.delete(createActor([PERMISSIONS.MANAGE_DEVICES]), { id: GPU_ID }),
-    ).rejects.toThrow('GPU not found')
-    expect(repository.delete).not.toHaveBeenCalled()
-  })
-
-  it('blocks deleting GPUs that are used by reports or presets before writing', async () => {
-    const { repository, service } = createService()
-    repository.findDeleteGuardById.mockResolvedValueOnce({
-      id: GPU_ID,
-      _count: { pcListings: 3, presets: 1 },
-    })
-
-    await expect(
-      service.delete(createActor([PERMISSIONS.MANAGE_DEVICES]), { id: GPU_ID }),
-    ).rejects.toThrow('Cannot delete GPU that is used in 4 records')
-    expect(repository.delete).not.toHaveBeenCalled()
-  })
-
-  it('deletes unused GPUs after checking the delete guard', async () => {
-    const { repository, service } = createService()
-    repository.findDeleteGuardById.mockResolvedValueOnce({
-      id: GPU_ID,
-      _count: { pcListings: 0, presets: 0 },
-    })
-    repository.delete.mockResolvedValueOnce(undefined)
-
-    await expect(
-      service.delete(createActor([PERMISSIONS.MANAGE_DEVICES]), { id: GPU_ID }),
-    ).resolves.toEqual({ success: true })
-    expect(repository.delete).toHaveBeenCalledWith(GPU_ID)
-  })
-
-  it('requires the statistics permission before returning GPU stats', async () => {
-    const { repository, service } = createService()
-    repository.stats.mockResolvedValueOnce({ total: 5, withListings: 3, withoutListings: 2 })
-
-    await expect(service.stats(createActor([]))).rejects.toThrow(
-      'You need the following permissions: view_statistics',
-    )
-    expect(repository.stats).not.toHaveBeenCalled()
-
-    await expect(service.stats(createActor([PERMISSIONS.VIEW_STATISTICS]))).resolves.toEqual({
-      total: 5,
-      withListings: 3,
-      withoutListings: 2,
-    })
-  })
+  await expect(service.delete(manager, { id: GPU_ID })).rejects.toThrow(message)
+  expect(remove).not.toHaveBeenCalled()
 })

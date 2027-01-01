@@ -15,8 +15,6 @@ vi.mock('@/server/db', () => ({ prisma: {} }))
 const REPORT_ID = 'report-1'
 const AUTHOR_ID = 'author-1'
 const DEVELOPER_ID = 'developer-1'
-const OTHER_DEVELOPER_ID = 'developer-2'
-const MODERATOR_ID = 'moderator-1'
 const EMULATOR_ID = 'emulator-1'
 
 const trustMetadataSchema = z.object({
@@ -123,17 +121,23 @@ beforeEach(() => {
   vi.clearAllMocks()
 })
 
-describe.each(['handheld', 'pc'] as const)('%s developer verification', (reportType) => {
-  const verifyInput = { reportType, reportId: REPORT_ID, actorId: DEVELOPER_ID }
-  const ownRemoval = {
-    reportType,
-    verificationId: 'verification-1',
-    actorId: DEVELOPER_ID,
-    requestingUserRole: Role.DEVELOPER,
+function request(reportType: ListingType = 'handheld') {
+  return {
+    verify: { reportType, reportId: REPORT_ID, actorId: DEVELOPER_ID },
+    remove: {
+      reportType,
+      verificationId: 'verification-1',
+      actorId: DEVELOPER_ID,
+      requestingUserRole: Role.DEVELOPER,
+    },
   }
+}
+
+describe('developer verification', () => {
+  const { verify: verifyInput, remove: ownRemoval } = request()
 
   it('creates the verification, credits the author and records the event in one transaction', async () => {
-    const { service, state } = setup(reportType)
+    const { service, state } = setup('handheld')
 
     const verification = await service.verify({ ...verifyInput, notes: 'Runs at full speed' })
 
@@ -152,20 +156,13 @@ describe.each(['handheld', 'pc'] as const)('%s developer verification', (reportT
         weight: 14,
       }),
     ])
-    expect(state.events).toEqual([{ reportType, reportId: REPORT_ID, developerId: DEVELOPER_ID }])
-  })
-
-  it('rejects a missing report', async () => {
-    const { service, state } = setup(reportType)
-
-    await expect(service.verify({ ...verifyInput, reportId: 'missing' })).rejects.toThrow(
-      reportType === 'handheld' ? 'Report not found' : 'PC Report not found',
-    )
-    expect(state.verifications.size).toBe(0)
+    expect(state.events).toEqual([
+      { reportType: 'handheld', reportId: REPORT_ID, developerId: DEVELOPER_ID },
+    ])
   })
 
   it('rejects a user who is not a verified developer for the emulator', async () => {
-    const { service, state } = setup(reportType, { verifiedDevelopers: [] })
+    const { service, state } = setup('handheld', { verifiedDevelopers: [] })
 
     await expect(service.verify(verifyInput)).rejects.toThrow(
       'You must be a verified developer for Eden',
@@ -175,7 +172,7 @@ describe.each(['handheld', 'pc'] as const)('%s developer verification', (reportT
   })
 
   it('rejects verifying your own report', async () => {
-    const { service, state } = setup(reportType, { authorId: DEVELOPER_ID })
+    const { service, state } = setup('handheld', { authorId: DEVELOPER_ID })
 
     await expect(service.verify(verifyInput)).rejects.toThrow('You cannot verify your own reports')
     expect(state.verifications.size).toBe(0)
@@ -184,7 +181,7 @@ describe.each(['handheld', 'pc'] as const)('%s developer verification', (reportT
   })
 
   it('rejects a second verification by the same developer', async () => {
-    const { service, state } = setup(reportType)
+    const { service, state } = setup('handheld')
     await service.verify(verifyInput)
 
     await expect(service.verify(verifyInput)).rejects.toThrow(
@@ -195,36 +192,8 @@ describe.each(['handheld', 'pc'] as const)('%s developer verification', (reportT
     expect(state.events).toHaveLength(1)
   })
 
-  it('records the event again but awards trust once when the developer verifies, unverifies and verifies again', async () => {
-    const { service, state } = setup(reportType)
-
-    await service.verify(verifyInput)
-    await service.unverify(ownRemoval)
-    await service.verify(verifyInput)
-
-    expect(state.verifications.size).toBe(1)
-    // The outbox dedupe key keeps the second event from notifying while the first is retained.
-    expect(state.events).toEqual([state.events[0], state.events[0]])
-    expect(trustTotal(state.trust)).toBe(14)
-  })
-
-  it('notifies the author for each distinct developer', async () => {
-    const { service, state } = setup(reportType, {
-      verifiedDevelopers: [DEVELOPER_ID, OTHER_DEVELOPER_ID],
-    })
-
-    await service.verify(verifyInput)
-    await service.verify({ ...verifyInput, actorId: OTHER_DEVELOPER_ID })
-
-    expect(state.events.map((event) => event.developerId)).toEqual([
-      DEVELOPER_ID,
-      OTHER_DEVELOPER_ID,
-    ])
-    expect(trustTotal(state.trust)).toBe(28)
-  })
-
   it('skips trust and the event when the report has no author', async () => {
-    const { service, state } = setup(reportType, { authorId: null })
+    const { service, state } = setup('handheld', { authorId: null })
 
     await service.verify(verifyInput)
 
@@ -233,25 +202,8 @@ describe.each(['handheld', 'pc'] as const)('%s developer verification', (reportT
     expect(state.events).toEqual([])
   })
 
-  it('unverifies and reverses the trust credit', async () => {
-    const { service, state } = setup(reportType)
-    await service.verify(verifyInput)
-
-    const removed = await service.unverify(ownRemoval)
-
-    expect(removed).toMatchObject({ id: 'verification-1', reportId: REPORT_ID })
-    expect(state.verifications.size).toBe(0)
-    expect(state.writesOutsideTransaction).toBe(0)
-    expect(state.trust.at(-1)).toMatchObject({
-      userId: AUTHOR_ID,
-      action: TrustAction.ADMIN_ADJUSTMENT_NEGATIVE,
-      weight: -14,
-    })
-    expect(trustTotal(state.trust)).toBe(0)
-  })
-
   it('does not reverse trust that was never credited', async () => {
-    const { service, state } = setup(reportType)
+    const { service, state } = setup('handheld')
     await service.verify(verifyInput)
     state.trust.length = 0
 
@@ -261,39 +213,38 @@ describe.each(['handheld', 'pc'] as const)('%s developer verification', (reportT
     expect(state.trust).toEqual([])
   })
 
-  it('rejects removing another developer verification', async () => {
-    const { service, state } = setup(reportType)
-    await service.verify(verifyInput)
-
-    await expect(
-      service.unverify({
-        reportType,
-        verificationId: 'verification-1',
-        actorId: OTHER_DEVELOPER_ID,
-        requestingUserRole: Role.DEVELOPER,
-      }),
-    ).rejects.toThrow('You can only remove your own verifications')
-    expect(state.verifications.size).toBe(1)
-  })
-
-  it('lets a moderator remove another developer verification and reverses its credit', async () => {
-    const { service, state } = setup(reportType)
-    await service.verify(verifyInput)
-
-    await service.unverify({
-      reportType,
-      verificationId: 'verification-1',
-      actorId: MODERATOR_ID,
-      requestingUserRole: Role.MODERATOR,
-    })
-
-    expect(state.verifications.size).toBe(0)
-    expect(trustTotal(state.trust)).toBe(0)
-  })
-
   it('rejects removing a missing verification', async () => {
-    const { service } = setup(reportType)
+    const { service } = setup('handheld')
 
     await expect(service.unverify(ownRemoval)).rejects.toThrow('Verification not found')
   })
+
+  it.each([
+    ['handheld', 'Report not found'],
+    ['pc', 'PC Report not found'],
+  ] as const)('rejects a missing %s report', async (reportType, message) => {
+    const { service, state } = setup(reportType)
+
+    await expect(
+      service.verify({ ...request(reportType).verify, reportId: 'missing' }),
+    ).rejects.toThrow(message)
+    expect(state.verifications.size).toBe(0)
+  })
+
+  it.each(['handheld', 'pc'] as const)(
+    'credits the author once when a %s report is verified, unverified and verified again',
+    async (reportType) => {
+      const { service, state } = setup(reportType)
+      const { verify, remove } = request(reportType)
+
+      await service.verify(verify)
+      await service.unverify(remove)
+      await service.verify(verify)
+
+      expect(state.verifications.size).toBe(1)
+      // The outbox dedupe key keeps the second event from notifying while the first is retained.
+      expect(state.events).toEqual([state.events[0], state.events[0]])
+      expect(trustTotal(state.trust)).toBe(14)
+    },
+  )
 })

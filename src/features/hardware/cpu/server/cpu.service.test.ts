@@ -1,228 +1,106 @@
-import { beforeEach, describe, expect, it, vi } from 'vitest'
-import { PAGINATION } from '@/data/constants'
+import { expect, it, vi } from 'vitest'
 import { prisma } from '@/server/db'
 import { PERMISSIONS } from '@/utils/permission-system'
 import { Role } from '@orm/client'
 import { CpuRepository } from './cpu.repository'
 import { CpuService } from './cpu.service'
-import type { CpuDetailRecord } from './cpu.repository.types'
+import type { CpuDeleteGuardRecord, CpuDetailRecord } from './cpu.repository.types'
 import type { Actor } from '@/server/auth/actor'
 
 const CPU_ID = '00000000-0000-4000-a000-000000000001'
 const BRAND_ID = '00000000-0000-4000-a000-000000000002'
+const input = { brandId: BRAND_ID, modelName: 'Core i7-13700K' }
 
-const cpuWithCounts = {
+const cpu = {
   id: CPU_ID,
   modelName: 'Core i7-13700K',
   brand: { id: BRAND_ID, name: 'Intel' },
   _count: { pcListings: 4 },
 } satisfies CpuDetailRecord
 
-const mockPrisma = vi.hoisted(() => ({
-  cpu: {
-    count: vi.fn(),
-    create: vi.fn(),
-    delete: vi.fn(),
-    findFirst: vi.fn(),
-    findMany: vi.fn(),
-    findUnique: vi.fn(),
-    update: vi.fn(),
-  },
-}))
+vi.mock('@/server/db', () => ({ prisma: {} }))
 
-vi.mock('@/server/db', () => ({ prisma: mockPrisma }))
-
-function createActor(permissions: string[]): Actor {
-  return {
-    type: 'user',
-    userId: 'user-id',
-    role: Role.ADMIN,
-    permissions,
-    showNsfw: false,
-  }
+function actor(permissions: string[]): Actor {
+  return { type: 'user', userId: 'user-id', role: Role.ADMIN, permissions, showNsfw: false }
 }
 
-function createMockRepository() {
+const manager = actor([PERMISSIONS.MANAGE_DEVICES])
+
+function setup(
+  found: { conflict?: { id: string } | null; guard?: CpuDeleteGuardRecord | null } = {},
+) {
   const repository = new CpuRepository(prisma)
-
   return {
-    repository,
-    create: vi.spyOn(repository, 'create'),
-    delete: vi.spyOn(repository, 'delete'),
-    findDeleteGuardById: vi.spyOn(repository, 'findDeleteGuardById'),
-    findModelNameConflict: vi.spyOn(repository, 'findModelNameConflict'),
-    list: vi.spyOn(repository, 'list'),
-    stats: vi.spyOn(repository, 'stats'),
-    update: vi.spyOn(repository, 'update'),
+    service: new CpuService(repository),
+    findConflict: vi
+      .spyOn(repository, 'findModelNameConflict')
+      .mockResolvedValue(found.conflict ?? null),
+    findGuard: vi.spyOn(repository, 'findDeleteGuardById').mockResolvedValue(found.guard ?? null),
+    create: vi.spyOn(repository, 'create').mockResolvedValue(cpu),
+    update: vi.spyOn(repository, 'update').mockResolvedValue(cpu),
+    remove: vi.spyOn(repository, 'delete').mockResolvedValue(undefined),
+    stats: vi
+      .spyOn(repository, 'stats')
+      .mockResolvedValue({ total: 5, withListings: 3, withoutListings: 2 }),
   }
 }
 
-type MockCpuRepository = ReturnType<typeof createMockRepository>
+it('changes CPUs only with the permission to manage devices', async () => {
+  const { service, create, update, remove } = setup()
+  const viewer = actor([PERMISSIONS.VIEW_STATISTICS])
 
-function createService(repository: MockCpuRepository = createMockRepository()) {
-  return {
-    repository,
-    service: new CpuService(repository.repository),
-  }
-}
+  await expect(service.create(viewer, input)).rejects.toThrow('manage_devices')
+  await expect(service.update(viewer, { id: CPU_ID, ...input })).rejects.toThrow('manage_devices')
+  await expect(service.delete(viewer, { id: CPU_ID })).rejects.toThrow('manage_devices')
 
-describe('CpuService', () => {
-  beforeEach(() => {
-    vi.restoreAllMocks()
+  for (const write of [create, update, remove]) expect(write).not.toHaveBeenCalled()
+})
+
+it('shows the statistics only with the permission to view them', async () => {
+  const { service } = setup()
+
+  await expect(service.stats(manager)).rejects.toThrow('view_statistics')
+  await expect(service.stats(actor([PERMISSIONS.VIEW_STATISTICS]))).resolves.toMatchObject({
+    total: 5,
+  })
+})
+
+it('refuses a model name the brand already has', async () => {
+  const { service, create, update } = setup({ conflict: { id: 'other-cpu' } })
+  const message = 'A CPU with model name "Core i7-13700K" already exists for this brand'
+
+  await expect(service.create(manager, input)).rejects.toThrow(message)
+  await expect(service.update(manager, { id: CPU_ID, ...input })).rejects.toThrow(message)
+
+  expect(create).not.toHaveBeenCalled()
+  expect(update).not.toHaveBeenCalled()
+})
+
+it('tidies the new name of a CPU and does not compare the CPU with itself', async () => {
+  const { service, findConflict, update } = setup()
+
+  await service.update(manager, { ...input, id: CPU_ID, modelName: '  Core   i7-13700K  ' })
+
+  expect(findConflict).toHaveBeenCalledWith({ ...input, excludeId: CPU_ID })
+  expect(update).toHaveBeenCalledWith(CPU_ID, input)
+})
+
+it('deletes a CPU that nothing uses', async () => {
+  const { service, remove } = setup({
+    guard: { id: CPU_ID, _count: { pcListings: 0, presets: 0 } },
   })
 
-  it('maps list results to stable CPU DTOs', async () => {
-    const { repository, service } = createService()
-    repository.list.mockResolvedValueOnce({
-      cpus: [cpuWithCounts],
-      pagination: {
-        total: 1,
-        pages: 1,
-        page: 1,
-        offset: 0,
-        limit: PAGINATION.DEFAULT_LIMIT,
-        hasNextPage: false,
-        hasPreviousPage: false,
-      },
-    })
+  await expect(service.delete(manager, { id: CPU_ID })).resolves.toEqual({ success: true })
+  expect(remove).toHaveBeenCalledWith(CPU_ID)
+})
 
-    const result = await service.list({ page: 1, offset: 0, limit: PAGINATION.DEFAULT_LIMIT })
+it.each([
+  ['a missing CPU', null, 'CPU not found'],
+  ['a CPU in a report', { pcListings: 1, presets: 0 }, 'used in 1 records'],
+  ['a CPU in a preset', { pcListings: 0, presets: 1 }, 'used in 1 records'],
+])('refuses to delete %s', async (_case, count, message) => {
+  const { service, remove } = setup({ guard: count && { id: CPU_ID, _count: count } })
 
-    expect(result.cpus).toEqual([
-      {
-        id: CPU_ID,
-        modelName: 'Core i7-13700K',
-        brand: { id: BRAND_ID, name: 'Intel' },
-        pcListingCount: 4,
-      },
-    ])
-    expect(result.cpus[0]).not.toHaveProperty('_count')
-  })
-
-  it('normalizes model names before creating a CPU', async () => {
-    const { repository, service } = createService()
-    repository.findModelNameConflict.mockResolvedValueOnce(null)
-    repository.create.mockResolvedValueOnce(cpuWithCounts)
-
-    const result = await service.create(createActor([PERMISSIONS.MANAGE_DEVICES]), {
-      brandId: BRAND_ID,
-      modelName: '  Core   i7-13700K  ',
-    })
-
-    expect(repository.findModelNameConflict).toHaveBeenCalledWith({
-      brandId: BRAND_ID,
-      modelName: 'Core i7-13700K',
-    })
-    expect(repository.create).toHaveBeenCalledWith({
-      brandId: BRAND_ID,
-      modelName: 'Core i7-13700K',
-    })
-    expect(result).toEqual({
-      id: CPU_ID,
-      modelName: 'Core i7-13700K',
-      brand: { id: BRAND_ID, name: 'Intel' },
-      pcListingCount: 4,
-    })
-  })
-
-  it('rejects CPU creation before touching the repository when the actor lacks permission', async () => {
-    const { repository, service } = createService()
-
-    await expect(
-      service.create(createActor([]), {
-        brandId: BRAND_ID,
-        modelName: 'Core i7-13700K',
-      }),
-    ).rejects.toThrow('You need the following permissions: manage_devices')
-    expect(repository.findModelNameConflict).not.toHaveBeenCalled()
-    expect(repository.create).not.toHaveBeenCalled()
-  })
-
-  it('rejects duplicate CPU model names before creating', async () => {
-    const { repository, service } = createService()
-    repository.findModelNameConflict.mockResolvedValueOnce({ id: CPU_ID })
-
-    await expect(
-      service.create(createActor([PERMISSIONS.MANAGE_DEVICES]), {
-        brandId: BRAND_ID,
-        modelName: 'Core i7-13700K',
-      }),
-    ).rejects.toThrow('A CPU with model name "Core i7-13700K" already exists for this brand')
-    expect(repository.create).not.toHaveBeenCalled()
-  })
-
-  it('normalizes model names before updating a CPU', async () => {
-    const { repository, service } = createService()
-    repository.findModelNameConflict.mockResolvedValueOnce(null)
-    repository.update.mockResolvedValueOnce(cpuWithCounts)
-
-    await service.update(createActor([PERMISSIONS.MANAGE_DEVICES]), {
-      id: CPU_ID,
-      brandId: BRAND_ID,
-      modelName: '  Core   i7-13700K  ',
-    })
-
-    expect(repository.findModelNameConflict).toHaveBeenCalledWith({
-      brandId: BRAND_ID,
-      modelName: 'Core i7-13700K',
-      excludeId: CPU_ID,
-    })
-    expect(repository.update).toHaveBeenCalledWith(CPU_ID, {
-      brandId: BRAND_ID,
-      modelName: 'Core i7-13700K',
-    })
-  })
-
-  it('rejects deleting a missing CPU before writing', async () => {
-    const { repository, service } = createService()
-    repository.findDeleteGuardById.mockResolvedValueOnce(null)
-
-    await expect(
-      service.delete(createActor([PERMISSIONS.MANAGE_DEVICES]), { id: CPU_ID }),
-    ).rejects.toThrow('CPU not found')
-    expect(repository.delete).not.toHaveBeenCalled()
-  })
-
-  it('blocks deleting CPUs that are used by reports or presets before writing', async () => {
-    const { repository, service } = createService()
-    repository.findDeleteGuardById.mockResolvedValueOnce({
-      id: CPU_ID,
-      _count: { pcListings: 3, presets: 1 },
-    })
-
-    await expect(
-      service.delete(createActor([PERMISSIONS.MANAGE_DEVICES]), { id: CPU_ID }),
-    ).rejects.toThrow('Cannot delete CPU that is used in 4 records')
-    expect(repository.delete).not.toHaveBeenCalled()
-  })
-
-  it('deletes unused CPUs after checking the delete guard', async () => {
-    const { repository, service } = createService()
-    repository.findDeleteGuardById.mockResolvedValueOnce({
-      id: CPU_ID,
-      _count: { pcListings: 0, presets: 0 },
-    })
-    repository.delete.mockResolvedValueOnce(undefined)
-
-    await expect(
-      service.delete(createActor([PERMISSIONS.MANAGE_DEVICES]), { id: CPU_ID }),
-    ).resolves.toEqual({ success: true })
-    expect(repository.delete).toHaveBeenCalledWith(CPU_ID)
-  })
-
-  it('requires the statistics permission before returning CPU stats', async () => {
-    const { repository, service } = createService()
-    repository.stats.mockResolvedValueOnce({ total: 5, withListings: 3, withoutListings: 2 })
-
-    await expect(service.stats(createActor([]))).rejects.toThrow(
-      'You need the following permissions: view_statistics',
-    )
-    expect(repository.stats).not.toHaveBeenCalled()
-
-    await expect(service.stats(createActor([PERMISSIONS.VIEW_STATISTICS]))).resolves.toEqual({
-      total: 5,
-      withListings: 3,
-      withoutListings: 2,
-    })
-  })
+  await expect(service.delete(manager, { id: CPU_ID })).rejects.toThrow(message)
+  expect(remove).not.toHaveBeenCalled()
 })

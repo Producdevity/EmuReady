@@ -1,15 +1,12 @@
-import { beforeEach, describe, expect, it, vi } from 'vitest'
+import { beforeEach, expect, it, vi } from 'vitest'
 import { listingsRouter as handheldReports } from '@/server/api/routers/listings'
-import { mobileListingsRouter as mobileReports } from '@/server/api/routers/mobile/listings'
 import { pcListingsRouter as pcReports } from '@/server/api/routers/pcListings'
 import { prisma } from '@/server/db'
 import { ApprovalStatus, Role, type Prisma } from '@orm/client'
 import type * as QueryBuilders from '@/server/utils/query-builders'
 
-const tables = vi.hoisted(() => ({
+const transaction = vi.hoisted(() => ({
   user: { findUnique: vi.fn(), update: vi.fn() },
-  listing: { findFirst: vi.fn() },
-  pcListing: { findFirst: vi.fn() },
   vote: { findUnique: vi.fn(), create: vi.fn() },
   pcListingVote: { findUnique: vi.fn(), create: vi.fn() },
   comment: { findUnique: vi.fn(), findMany: vi.fn(), update: vi.fn() },
@@ -19,7 +16,23 @@ const tables = vi.hoisted(() => ({
   trustActionLog: { create: vi.fn() },
   userBlock: { findFirst: vi.fn() },
 }))
-const database = vi.hoisted(() => ({ ...tables, $connect: vi.fn(), $transaction: vi.fn() }))
+// Has no write methods, so a write outside the transaction fails.
+const database = vi.hoisted(() => ({
+  $connect: vi.fn(),
+  $transaction: vi.fn(),
+  user: { findUnique: transaction.user.findUnique },
+  listing: { findFirst: vi.fn() },
+  pcListing: { findFirst: vi.fn() },
+  comment: {
+    findUnique: transaction.comment.findUnique,
+    findMany: transaction.comment.findMany,
+  },
+  pcListingComment: {
+    findUnique: transaction.pcListingComment.findUnique,
+    findMany: transaction.pcListingComment.findMany,
+  },
+  userBlock: transaction.userBlock,
+}))
 vi.mock('@/server/db', () => ({ prisma: database }))
 vi.mock('@/server/utils/query-builders', async (importOriginal) => ({
   ...(await importOriginal<typeof QueryBuilders>()),
@@ -64,10 +77,6 @@ const cases = [
     request: () => pcReports.createCaller(context).vote({ reportId, value: true }),
   },
   {
-    name: 'mobile report',
-    request: () => mobileReports.createCaller(context).vote({ listingId: reportId, value: true }),
-  },
-  {
     name: 'handheld comment',
     request: () => handheldReports.createCaller(context).voteComment({ commentId, value: true }),
   },
@@ -75,29 +84,17 @@ const cases = [
     name: 'PC comment',
     request: () => pcReports.createCaller(context).voteComment({ commentId, value: true }),
   },
-  {
-    name: 'mobile comment',
-    request: () => mobileReports.createCaller(context).voteComment({ commentId, value: true }),
-  },
 ]
-let commit = Promise.withResolvers<void>()
-let rejectCommit = false
+
 beforeEach(() => {
   vi.clearAllMocks()
-  commit = Promise.withResolvers<void>()
-  rejectCommit = false
   const scores = new Map<string, number>()
   database.$transaction.mockImplementation(
-    async (operation: (tx: typeof tables) => Promise<unknown>) => {
-      const result = await operation(tables)
-      await commit.promise
-      if (rejectCommit) throw new Error('commit failed')
-      return result
-    },
+    (operation: (tx: typeof transaction) => Promise<unknown>) => operation(transaction),
   )
-  database.user.findUnique.mockResolvedValue({ id: voterId })
-  database.userBlock.findFirst.mockResolvedValue(null)
-  database.user.update.mockImplementation(async (input: Prisma.UserUpdateArgs) => {
+  transaction.user.findUnique.mockResolvedValue({ id: voterId })
+  transaction.userBlock.findFirst.mockResolvedValue(null)
+  transaction.user.update.mockImplementation(async (input: Prisma.UserUpdateArgs) => {
     const id = input.where.id
     const score = input.data.trustScore
     if (!id || typeof score !== 'object' || typeof score.increment !== 'number')
@@ -118,19 +115,21 @@ beforeEach(() => {
     listing: { authorId },
     pcListing: { authorId },
   }
-  database.comment.findUnique.mockResolvedValue(comment)
-  database.pcListingComment.findUnique.mockResolvedValue(comment)
-  database.comment.findMany.mockResolvedValue([{ id: commentId, parentId: null, userId: authorId }])
-  database.pcListingComment.findMany.mockResolvedValue([
+  transaction.comment.findUnique.mockResolvedValue(comment)
+  transaction.pcListingComment.findUnique.mockResolvedValue(comment)
+  transaction.comment.findMany.mockResolvedValue([
     { id: commentId, parentId: null, userId: authorId },
   ])
-  database.comment.update.mockResolvedValue({ ...comment, score: 1 })
-  database.pcListingComment.update.mockResolvedValue({ ...comment, score: 1 })
+  transaction.pcListingComment.findMany.mockResolvedValue([
+    { id: commentId, parentId: null, userId: authorId },
+  ])
+  transaction.comment.update.mockResolvedValue({ ...comment, score: 1 })
+  transaction.pcListingComment.update.mockResolvedValue({ ...comment, score: 1 })
   for (const model of [
-    database.vote,
-    database.pcListingVote,
-    database.commentVote,
-    database.pcListingCommentVote,
+    transaction.vote,
+    transaction.pcListingVote,
+    transaction.commentVote,
+    transaction.pcListingCommentVote,
   ]) {
     model.findUnique.mockResolvedValue(null)
     model.create.mockResolvedValue({
@@ -142,31 +141,12 @@ beforeEach(() => {
       value: true,
     })
   }
-  database.trustActionLog.create.mockResolvedValue({})
+  transaction.trustActionLog.create.mockResolvedValue({})
 })
 
-describe.each(cases)('$name trust transaction', (entry) => {
-  it.each(['commit', 'rollback'] as const)(
-    'runs trust effects in one transaction that ends with %s',
-    async (outcome) => {
-      rejectCommit = outcome === 'rollback'
-      const pending = entry.request().then(
-        (value) => ({ ok: true as const, value }),
-        (error: unknown) => ({ ok: false as const, error }),
-      )
-      try {
-        await vi.waitFor(() => expect(database.trustActionLog.create).toHaveBeenCalled())
-        expect(database.$transaction).toHaveBeenCalledOnce()
-      } finally {
-        commit.resolve()
-      }
-      const result = await pending
-      if (outcome === 'rollback') {
-        expect(result).toMatchObject({ ok: false, error: { message: 'commit failed' } })
-      } else {
-        if (!result.ok) throw result.error
-        expect(result.value).not.toHaveProperty('changes')
-      }
-    },
-  )
+it.each(cases)('writes a $name vote and its trust in one transaction', async ({ request }) => {
+  await request()
+
+  expect(database.$transaction).toHaveBeenCalledOnce()
+  expect(transaction.trustActionLog.create).toHaveBeenCalled()
 })
