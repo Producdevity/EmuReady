@@ -22,6 +22,7 @@ import { type ApiAnswers, createApiWrapper, createTestQueryClient } from '@/test
 import { type RouterInput, type RouterOutput } from '@/types/trpc'
 import { ApprovalStatus, CustomFieldType, PcOs, Role } from '@orm'
 import { AddReportPage } from './AddReportPage'
+import { forgetLinkConfig } from './link-storage'
 import type * as Clerk from '@clerk/nextjs'
 
 const mocks = vi.hoisted(() => ({
@@ -194,7 +195,7 @@ beforeEach(() => {
   mocks.search = `gameId=${game.id}`
   lastReport = null
   lastPcReport = null
-  window.sessionStorage.clear()
+  forgetLinkConfig()
   window.history.replaceState(null, '', '/')
   otherEmulator = null
   definitions = fields.map((field) => ({ ...field, emulator, category: null }))
