@@ -250,9 +250,9 @@ export function attachReviewRiskProfiles<TListing extends { id: string; authorId
   }))
 }
 
-export function attachHiddenReviewRiskProfiles<
-  TListing extends { id: string; authorId: string | null },
->(listing: TListing): HiddenReviewRiskEnriched<TListing> {
+function attachHiddenReviewRiskProfiles<TListing extends { id: string; authorId: string | null }>(
+  listing: TListing,
+): HiddenReviewRiskEnriched<TListing> {
   return {
     ...listing,
     authorRiskProfile: null,

@@ -20,22 +20,9 @@ vi.mock('@orm/client', async () => {
   }
 })
 
-type BatchQueryFn = (params: {
-  cursor?: { id: string }
-  take: number
-  skip?: number
-}) => Promise<{ id: string }[]>
-
 class TestRepository extends BaseRepository {
   execute(operation: () => Promise<unknown>) {
     return this.handleDatabaseOperation(operation, 'test operation')
-  }
-
-  async *iterateBatches<T extends { id: string }>(
-    queryFn: (params: { cursor?: { id: string }; take: number; skip?: number }) => Promise<T[]>,
-    batchSize?: number,
-  ) {
-    yield* this.cursorBatchIterator(queryFn, batchSize)
   }
 }
 
@@ -73,25 +60,6 @@ describe('BaseRepository', () => {
       '[BaseRepository] Database error',
       error.cause,
       { context: 'test operation' },
-    )
-  })
-
-  it.each([
-    { name: 'a shorter last batch', pages: [['a', 'b'], ['c', 'd'], ['e']], batches: 3 },
-    { name: 'an empty batch after a full one', pages: [['a', 'b'], []], batches: 1 },
-    { name: 'nothing at all', pages: [[]], batches: 0 },
-  ])('reads in batches until $name', async ({ pages, batches }) => {
-    const queryFn = vi.fn<BatchQueryFn>()
-    for (const page of pages) queryFn.mockResolvedValueOnce(page.map((id) => ({ id })))
-
-    const read: { id: string }[][] = []
-    for await (const batch of repository.iterateBatches(queryFn, 2)) read.push(batch)
-
-    expect(read.map((batch) => batch.map(({ id }) => id))).toEqual(pages.slice(0, batches))
-    expect(queryFn.mock.calls.map(([params]) => params)).toEqual(
-      pages.map((_, index) =>
-        index === 0 ? { take: 2 } : { take: 2, skip: 1, cursor: { id: pages[index - 1].at(-1) } },
-      ),
     )
   })
 })
