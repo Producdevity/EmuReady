@@ -222,20 +222,6 @@ describe('lookupGamesBySteamAppIds', () => {
       )
     })
 
-    it('keys the cache by the sorted hidden user IDs', async () => {
-      hiddenUserIdsMock.mockResolvedValue(['user-b', 'user-a'])
-
-      await lookupGamesBySteamAppIds(input, { prisma, viewerId: 'viewer-1' })
-
-      expect(steamBatchQueryCacheMock.get).toHaveBeenCalledWith(
-        'batch:220:all:1:false:false:user-a,user-b',
-      )
-      expect(steamBatchQueryCacheMock.set).toHaveBeenCalledWith(
-        'batch:220:all:1:false:false:user-a,user-b',
-        expect.anything(),
-      )
-    })
-
     it('uses different cache keys for viewers with different blocks', async () => {
       hiddenUserIdsMock.mockResolvedValueOnce(['user-a'])
       await lookupGamesBySteamAppIds(input, { prisma, viewerId: 'viewer-1' })

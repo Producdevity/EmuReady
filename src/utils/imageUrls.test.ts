@@ -1,4 +1,6 @@
 import { describe, expect, it, vi } from 'vitest'
+import getImageUrl from './getImageUrl'
+import getSafePlaceholderImageUrl from './getSafePlaceholderImageUrl'
 import {
   getGameImageUrlValidationError,
   getImageRenderMode,
@@ -71,50 +73,40 @@ describe('imageUrls', () => {
     )
   })
 
-  it('allows verified store CDN hosts as known game image providers', () => {
-    expect(
-      isKnownGameImageProviderUrl(
-        'https://shared.akamai.steamstatic.com/store_item_assets/steam/apps/620/header.jpg?t=1745363004',
-      ),
-    ).toBe(true)
-    expect(
-      isKnownGameImageProviderUrl(
-        'https://cdn1.epicgames.com/offer/fn/EN_FNECO_36-00_Blade_2560x1440_2560x1440-f6621f69507135ac955fe3b0a3945aa1',
-      ),
-    ).toBe(true)
-    expect(
-      isKnownGameImageProviderUrl(
-        'https://cdn2.unrealengine.com/egs-rocketleague-psyonixllc-g1a-03-1920x1080-2ed8a1689f61.jpg',
-      ),
-    ).toBe(true)
-    expect(
-      isKnownGameImageProviderUrl(
-        'https://images.gog-statics.com/c75e674590b8947542c809924df30bbef2190341163dd08668e243c266be70c5_product_card_v2_mobile_slider_639.jpg',
-      ),
-    ).toBe(true)
+  it.each([
+    'https://shared.akamai.steamstatic.com/store_item_assets/steam/apps/620/header.jpg?t=1',
+    'https://cdn1.epicgames.com/offer/fn/blade',
+    'https://cdn2.unrealengine.com/egs-rocketleague.jpg',
+    'https://images.gog-statics.com/cover.jpg',
+  ])('knows the store that serves %s', (url) => {
+    expect(isKnownGameImageProviderUrl(url)).toBe(true)
   })
 
-  it('blocks localhost and private address literals', () => {
-    expect(getImageRenderMode('https://localhost/image.jpg')).toBe('invalid')
-    expect(getImageRenderMode('https://localhost./image.jpg')).toBe('invalid')
-    expect(getImageRenderMode('https://app.localhost/image.jpg')).toBe('invalid')
-    expect(getImageRenderMode('https://app.localhost./image.jpg')).toBe('invalid')
-    expect(getImageRenderMode('https://127.0.0.1/image.jpg')).toBe('invalid')
-    expect(getImageRenderMode('https://0177.0.0.1/image.jpg')).toBe('invalid')
-    expect(getImageRenderMode('https://2130706433/image.jpg')).toBe('invalid')
-    expect(getImageRenderMode('https://127.1/image.jpg')).toBe('invalid')
-    expect(getImageRenderMode('https://10.0.0.5/image.jpg')).toBe('invalid')
-    expect(getImageRenderMode('https://10.1/image.jpg')).toBe('invalid')
-    expect(getImageRenderMode('https://172.16.0.5/image.jpg')).toBe('invalid')
-    expect(getImageRenderMode('https://192.168.1.20/image.jpg')).toBe('invalid')
-    expect(getImageRenderMode('https://[::1]/image.jpg')).toBe('invalid')
-    expect(getImageRenderMode('https://[::ffff:127.0.0.1]/image.jpg')).toBe('invalid')
-    expect(getImageRenderMode('https://[::ffff:7f00:1]/image.jpg')).toBe('invalid')
-    expect(getImageRenderMode('https://[2002:0a00:1::]/image.jpg')).toBe('invalid')
-    expect(getImageRenderMode('https://[fc00::1]/image.jpg')).toBe('invalid')
-    expect(getImageRenderMode('https://[fd00::1]/image.jpg')).toBe('invalid')
-    expect(getImageRenderMode('https://[fe80::1]/image.jpg')).toBe('invalid')
-    expect(getImageRenderMode('https://example.com/image.jpg')).toBe('external-img')
+  it.each([
+    'localhost',
+    'localhost.',
+    'app.localhost',
+    'app.localhost.',
+    '127.0.0.1',
+    '0177.0.0.1',
+    '2130706433',
+    '127.1',
+    '10.0.0.5',
+    '10.1',
+    '172.16.0.5',
+    '192.168.1.20',
+    '[::1]',
+    '[::ffff:127.0.0.1]',
+    '[::ffff:7f00:1]',
+    '[2002:0a00:1::]',
+    '[fc00::1]',
+    '[fd00::1]',
+    '[fe80::1]',
+  ])('blocks the private address %s', (host) => {
+    expect(getImageRenderMode(`https://${host}/image.jpg`)).toBe('invalid')
+  })
+
+  it('does not block a public address inside IPv6', () => {
     expect(getImageRenderMode('https://[::ffff:8.8.8.8]/image.jpg')).toBe('external-img')
   })
 
@@ -137,4 +129,13 @@ describe('imageUrls', () => {
       'SVG game images are not allowed.',
     )
   })
+})
+
+it('shows a placeholder with the title instead of a missing or unsafe image', () => {
+  const placeholder = getSafePlaceholderImageUrl('Game')
+
+  for (const url of [null, 'http://example.com/a.jpg', '//example.com/a.jpg', 'not-a-url']) {
+    expect(getImageUrl(url, 'Game')).toBe(placeholder)
+  }
+  expect(getImageUrl(' https://example.com/a.jpg ', 'Game')).toBe('https://example.com/a.jpg')
 })

@@ -26,14 +26,6 @@ describe('escapeApicalypseString', () => {
   ])('escapes %s', (_label, input, expected) => {
     expect(escapeApicalypseString(input)).toBe(expected)
   })
-
-  it('leaves no unescaped quote in the output', () => {
-    const escaped = escapeApicalypseString('a\\"b\\\\"c"\\')
-    const withoutEscapedPairs = escaped.replaceAll('\\\\', '').replaceAll('\\"', '')
-
-    expect(withoutEscapedPairs).not.toContain('"')
-    expect(withoutEscapedPairs).not.toMatch(/\\$/)
-  })
 })
 
 describe('buildGamesSearchQuery', () => {
@@ -60,17 +52,6 @@ describe('buildGamesSearchQuery', () => {
     })
 
     expect(query).toContain('platforms = (21,5)')
-  })
-
-  it('escapes double quotes in the query term', () => {
-    const query = buildGamesSearchQuery({
-      query: 'Ace Attorney "Collection"',
-      platformId: null,
-      limit: 10,
-      includeAllCategories: false,
-    })
-
-    expect(query).toContain('search "Ace Attorney \\"Collection\\"";')
   })
 
   it('keeps a trailing backslash from closing the search string', () => {

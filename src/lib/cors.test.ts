@@ -70,59 +70,16 @@ describe('getAllowedOrigins', () => {
 })
 
 describe('isAllowedRequestOrigin', () => {
-  it('allows configured origins', async () => {
+  it.each([
+    { source: 'https://emuready.com/listings/abc', allowed: true },
+    { source: 'capacitor://localhost', allowed: true },
+    { source: 'https://attacker.example/listings', allowed: false },
+    { source: 'https://emuready.com.attacker.example/listings', allowed: false },
+    { source: null, allowed: false },
+  ])('answers $allowed for a request from $source', async ({ source, allowed }) => {
     const { isAllowedRequestOrigin } = await loadCors()
 
-    expect(
-      isAllowedRequestOrigin({
-        allowedOrigins,
-        source: 'https://emuready.com/listings',
-      }),
-    ).toBe(true)
-  })
-
-  it('allows request sources when their origin is configured', async () => {
-    const { isAllowedRequestOrigin } = await loadCors()
-
-    expect(
-      isAllowedRequestOrigin({
-        allowedOrigins,
-        source: 'https://emuready.com/listings/abc',
-      }),
-    ).toBe(true)
-  })
-
-  it('rejects request sources when their origin is not configured', async () => {
-    const { isAllowedRequestOrigin } = await loadCors()
-
-    expect(
-      isAllowedRequestOrigin({
-        allowedOrigins,
-        source: 'https://preview.example/listings/abc',
-      }),
-    ).toBe(false)
-  })
-
-  it('rejects unconfigured cross-origin requests', async () => {
-    const { isAllowedRequestOrigin } = await loadCors()
-
-    expect(
-      isAllowedRequestOrigin({
-        allowedOrigins,
-        source: 'https://attacker.example/listings',
-      }),
-    ).toBe(false)
-  })
-
-  it('rejects missing request sources', async () => {
-    const { isAllowedRequestOrigin } = await loadCors()
-
-    expect(
-      isAllowedRequestOrigin({
-        allowedOrigins,
-        source: null,
-      }),
-    ).toBe(false)
+    expect(isAllowedRequestOrigin({ allowedOrigins, source })).toBe(allowed)
   })
 })
 

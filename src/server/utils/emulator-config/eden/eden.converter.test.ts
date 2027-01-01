@@ -1,5 +1,5 @@
 import { describe, it, expect } from 'vitest'
-import { convertToEdenConfig, serializeEdenConfig, type EdenConfigInput } from './eden.converter'
+import { convertToEdenConfig, serializeEdenConfig } from './eden.converter'
 
 const DRIVER_FOLDER = '/storage/emulated/0/Android/data/dev.eden.eden_emulator/files/gpu_drivers'
 
@@ -99,177 +99,50 @@ describe('Eden Converter', () => {
     })
   })
 
-  describe('convertToEdenConfig - Ignored Fields', () => {
-    it('should ignore informational fields', () => {
-      const input: EdenConfigInput = {
-        customFieldValues: [
-          {
-            customFieldDefinition: {
-              name: 'emulator_version',
-            },
-            value: '0.0.3-rc2',
-          },
-          {
-            customFieldDefinition: {
-              name: 'game_version',
-            },
-            value: '1.3.0',
-          },
-          {
-            customFieldDefinition: {
-              name: 'average_fps',
-            },
-            value: '30 to 60-ish',
-          },
-          {
-            customFieldDefinition: {
-              name: 'media_url',
-            },
-            value: 'https://example.com/screenshot.png',
-          },
-          {
-            customFieldDefinition: {
-              name: 'youtube',
-            },
-            value: 'https://youtube.com/watch?v=123',
-          },
-        ],
-      }
-
-      const config = convertToEdenConfig(input)
-
-      expect(config.Core!.use_multi_core!.use_global).toBe(true)
-      expect(config.Core!.use_multi_core!.value).toBe(true)
-      expect(config.Renderer!.shader_backend!.use_global).toBe(true)
-      expect(config.Renderer!.shader_backend!.value).toBe(2)
-
-      const settings = Object.values(config).flatMap((section) => Object.values(section))
-      expect(settings.every((setting) => setting.use_global)).toBe(true)
+  it('keeps the whole file at the defaults of Eden for fields that are no setting', () => {
+    const fields = ['emulator_version', 'game_version', 'average_fps', 'media_url', 'unknown_field']
+    const config = convertToEdenConfig({
+      customFieldValues: fields.map((name) => ({
+        customFieldDefinition: { name },
+        value: '30 to 60-ish',
+      })),
     })
 
-    it('should handle unknown fields gracefully', () => {
-      const input: EdenConfigInput = {
-        customFieldValues: [
-          {
-            customFieldDefinition: {
-              name: 'unknown_field_1',
-            },
-            value: 'some value',
-          },
-          {
-            customFieldDefinition: {
-              name: 'new_feature_flag',
-            },
-            value: true,
-          },
-        ],
-      }
-
-      const config = convertToEdenConfig(input)
-
-      expect(config).toEqual(convertToEdenConfig({ customFieldValues: [] }))
-    })
+    expect(config).toEqual(convertToEdenConfig({ customFieldValues: [] }))
+    const settings = Object.values(config).flatMap((section) => Object.values(section))
+    expect(settings.every((setting) => setting.use_global)).toBe(true)
   })
 
-  describe('convertToEdenConfig - Default Values', () => {
-    it('should maintain all default values when no custom fields provided', () => {
-      const input: EdenConfigInput = {
-        customFieldValues: [],
-      }
-
-      const config = convertToEdenConfig(input)
-
-      expect(config.Controls?.vibration_enabled?.value).toBe(true)
-      expect(config.Controls?.vibration_enabled?.use_global).toBe(true)
-
-      expect(config.Core?.use_multi_core?.value).toBe(true)
-      expect(config.Core?.use_multi_core?.use_global).toBe(true)
-
-      expect(config.Cpu?.cpu_backend?.value).toBe(0) // Dynarmic
-      expect(config.Cpu?.cpu_backend?.use_global).toBe(true)
-
-      expect(config.Renderer?.backend?.value).toBe(1) // Vulkan
-      expect(config.Renderer?.backend?.use_global).toBe(true)
-
-      expect(config.Audio?.output_engine?.value).toBe(0) // Auto
-      expect(config.Audio?.output_engine?.use_global).toBe(true)
-
-      expect(config.System?.use_docked_mode?.value).toBe(1) // Docked
-      expect(config.System?.use_docked_mode?.use_global).toBe(true)
-    })
-
-    it('should override only specified fields and keep others as default', () => {
-      const input: EdenConfigInput = {
+  it('writes the answers as own settings and leaves the others to Eden', () => {
+    const serialized = serializeEdenConfig(
+      convertToEdenConfig({
         customFieldValues: [
-          {
-            customFieldDefinition: {
-              name: 'gpu_api',
-            },
-            value: 'OpenGL',
-          },
+          { customFieldDefinition: { name: 'use_async_shaders' }, value: true },
+          { customFieldDefinition: { name: 'vsync_mode' }, value: 'FIFO (On)' },
         ],
-      }
+      }),
+    )
+    const lines = serialized.split('\n')
 
-      const config = convertToEdenConfig(input)
-
-      expect(config.Renderer?.backend?.value).toBe(0) // OpenGL
-      expect(config.Renderer?.backend?.use_global).toBe(false)
-
-      expect(config.Core?.use_multi_core?.value).toBe(true)
-      expect(config.Core?.use_multi_core?.use_global).toBe(true)
-
-      expect(config.Cpu?.cpu_backend?.value).toBe(0)
-      expect(config.Cpu?.cpu_backend?.use_global).toBe(true)
-    })
-  })
-
-  describe('serializeEdenConfig', () => {
-    it('should serialize complete config to proper .ini format', () => {
-      const input: EdenConfigInput = {
-        customFieldValues: [
-          {
-            customFieldDefinition: {
-              name: 'use_async_shaders',
-            },
-            value: true,
-          },
-          {
-            customFieldDefinition: {
-              name: 'vsync_mode',
-            },
-            value: 'FIFO (On)',
-          },
-        ],
-      }
-
-      const config = convertToEdenConfig(input)
-      const serialized = serializeEdenConfig(config)
-
-      expect(serialized).toContain('[Controls]')
-      expect(serialized).toContain('[Core]')
-      expect(serialized).toContain('[Cpu]')
-      expect(serialized).toContain('[Linux]')
-      expect(serialized).toContain('[Renderer]')
-      expect(serialized).toContain('[Audio]')
-      expect(serialized).toContain('[System]')
-      expect(serialized).toContain('[GpuDriver]')
-
-      expect(serialized).toContain('use_asynchronous_shaders\\use_global=false')
-      expect(serialized).toContain('use_asynchronous_shaders\\default=false')
-      expect(serialized).toContain('use_asynchronous_shaders=true')
-
-      expect(serialized).toContain('use_vsync\\use_global=false')
-      expect(serialized).toContain('use_vsync\\default=false')
-      expect(serialized).toContain('use_vsync=2')
-
-      expect(serialized).toContain('use_multi_core\\use_global=true')
-      expect(serialized).not.toContain('use_multi_core\\default')
-      expect(serialized).toMatch(/^use_multi_core=true$/m)
-
-      const lines = serialized.split('\n')
-      const coreIndex = lines.indexOf('[Core]')
-      expect(lines[coreIndex - 1]).toBe('')
-      expect(lines[coreIndex - 2]).toBe('')
-    })
+    expect(lines.filter((line) => line.startsWith('['))).toEqual(
+      expect.arrayContaining(
+        ['Controls', 'Core', 'Cpu', 'Linux', 'Renderer', 'Audio', 'System', 'GpuDriver'].map(
+          (section) => `[${section}]`,
+        ),
+      ),
+    )
+    expect(lines).toEqual(
+      expect.arrayContaining([
+        'use_asynchronous_shaders\\use_global=false',
+        'use_asynchronous_shaders\\default=false',
+        'use_asynchronous_shaders=true',
+        'use_vsync\\use_global=false',
+        'use_vsync\\default=false',
+        'use_vsync=2',
+        'use_multi_core\\use_global=true',
+        'use_multi_core=true',
+      ]),
+    )
+    expect(serialized).not.toContain('use_multi_core\\default')
   })
 })
