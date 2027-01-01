@@ -32,9 +32,7 @@ export const ThreeDsByTitleIdSchema = z.record(z.string(), z.unknown())
 
 export const ThreeDsTitleSchema = z.object({
   title_id: z.string().startsWith('00040000'),
-  platform_device: z.literal('CTR'),
   product_code: z.string().nullish().catch(null),
-  languages: z.array(z.string()).nullish().catch(null),
 })
 
 /** Names by region code. An empty name is skipped like a missing one. */

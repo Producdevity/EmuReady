@@ -22547,8 +22547,8 @@
     },
     "/games.findThreeDsTitleId": {
       "get": {
-        "summary": "Find Nintendo 3DS title IDs by game name (fuzzy search)",
-        "description": "Find Nintendo 3DS title IDs by game name (fuzzy search)",
+        "summary": "Find Nintendo 3DS title IDs by game name. Exact names score 100; only without one come similar names",
+        "description": "Find Nintendo 3DS title IDs by game name. Exact names score 100; only without one come similar names",
         "tags": [
           "games"
         ],
@@ -22708,8 +22708,8 @@
     },
     "/games.getBestThreeDsTitleId": {
       "get": {
-        "summary": "Get the best matching Nintendo 3DS title ID for a game name",
-        "description": "Get the best matching Nintendo 3DS title ID for a game name",
+        "summary": "Get the Nintendo 3DS title ID of a game name, if only one title has that name",
+        "description": "Get the Nintendo 3DS title ID of a game name, if only one title has that name",
         "tags": [
           "games"
         ],

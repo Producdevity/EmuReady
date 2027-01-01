@@ -24,7 +24,7 @@ beforeEach(() => {
   vi.spyOn(console, 'log').mockImplementation(() => {})
   vi.spyOn(console, 'error').mockImplementation(() => {})
   globalThis.serverInitialization = undefined
-  globalThis.serverServiceStatus = undefined
+  globalThis.threeDsCatalogState = undefined
 })
 
 afterEach(() => {
@@ -34,7 +34,7 @@ afterEach(() => {
   vi.unstubAllGlobals()
   vi.restoreAllMocks()
   globalThis.serverInitialization = undefined
-  globalThis.serverServiceStatus = undefined
+  globalThis.threeDsCatalogState = undefined
 })
 
 describe('real catalog startup', () => {
@@ -45,7 +45,7 @@ describe('real catalog startup', () => {
 
     await server.initializeServerOnce()
     await vi.waitFor(() => {
-      expect(mocks.logger.info).toHaveBeenCalledWith('[init] All server services initialized')
+      expect(mocks.logger.info).toHaveBeenCalledWith('[init] Switch game service initialized')
     })
     expect(fetchMock).toHaveBeenCalled()
     expect(mocks.notification).toHaveBeenCalledTimes(1)

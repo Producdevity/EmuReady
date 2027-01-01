@@ -1,258 +1,142 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
-import {
-  clearThreeDsCachesForTests,
-  findThreeDsTitleIdForGameName,
-  getBestThreeDsTitleIdMatch,
-  getThreeDsGamesStats,
-  refreshThreeDsGamesData,
-} from './threeDsGameSearch'
+import { ms } from '@/utils/time'
 
-const TITLES_URL = 'https://dantheman827.github.io/nus-info/titles.json'
-const TITLE_NAMES_URL = 'https://dantheman827.github.io/nus-info/title-names.json'
+vi.mock('@/lib/logger', () => ({ logger: { info: vi.fn(), error: vi.fn() } }))
 
-const sampleTitles = {
-  '00040000001A5F00': {
-    title_id: '00040000001A5F00',
-    product_code: 'CTR-N-BABE',
-    platform_device: 'CTR',
-    languages: ['US', 'JP'],
-  },
-  '000400000019C200': {
-    title_id: '000400000019C200',
-    product_code: 'CTR-P-BNEP',
-    platform_device: 'CTR',
-    languages: ['US', 'GB'],
-  },
-  '01006A800016E800': {
-    title_id: '01006A800016E800',
-    product_code: 'HAC-BPAXA-USA',
-    platform_device: 'HAC',
-    languages: ['US'],
-  },
-}
+const TITLES = [
+  { id: '0004000000126100', code: 'CTR-P-BFGP', names: { GB: 'Monster Hunter™ 4 Ultimate' } },
+  { id: '0004000000126300', code: 'CTR-P-BFGE', names: { US: 'Monster Hunter™ 4 Ultimate' } },
+  { id: '00040000000AE400', code: 'CTR-P-AMHE', names: { US: 'MONSTER HUNTER 3 ULTIMATE' } },
+  { id: '0004000000185B00', code: 'CTR-P-BXXZ', names: { HK: 'MONSTER HUNTER® X (日文版)' } },
+  { id: '00040000001B5000', code: null, names: { US: 'Pokémon™ Ultra Sun' } },
+  { id: '0004000000164800', code: 'CTR-N-BNDA', names: { US: 'Pokémon™ Sun' } },
+  { id: '000400000014A300', code: 'CTR-N-NAHA', names: { US: 'Pokémon™ Sun Special Demo' } },
+  { id: '00040000000DEF00', code: 'CTR-P-AAAJ', names: { JP: 'ドラゴンクエスト' } },
+  { id: '01006A800016E000', code: 'HAC-BPAX', names: { US: 'Pokémon Scarlet' } },
+]
 
-const sampleNames = {
-  '00040000001A5F00': {
-    US: 'Mario Party Star Rush',
-    JP: 'マリオパーティースターラッシュ',
-  },
-  '000400000019C200': {
-    US: 'The Legend of Zelda: Tri Force Heroes',
-    GB: 'The Legend of Zelda: Tri Force Heroes',
-  },
-  '01006A800016E800': {
-    US: 'The Legend of Zelda: Tears of the Kingdom',
-  },
-}
+const byId = <T>(value: (title: (typeof TITLES)[number]) => T) =>
+  Object.fromEntries(TITLES.map((title) => [title.id, value(title)]))
 
-function toUrl(input: RequestInfo | URL): string {
-  if (typeof input === 'string') return input
-  if (input instanceof URL) return input.toString()
-  return input.url
-}
+const fetchMock = vi.fn<(url: string) => Promise<Response>>()
 
-function createJsonResponse(data: unknown): Response {
-  return new Response(JSON.stringify(data), {
-    status: 200,
-    headers: { 'Content-Type': 'application/json' },
-  })
-}
-
-type FetchMock = ReturnType<typeof vi.fn<typeof fetch>>
-
-function createFetchMock(): FetchMock {
-  return vi.fn<typeof fetch>(async (input) => {
-    const url = toUrl(input)
-    if (url === TITLES_URL) {
-      return createJsonResponse(sampleTitles)
-    }
-    if (url === TITLE_NAMES_URL) {
-      return createJsonResponse(sampleNames)
-    }
-
-    throw new Error(`Unexpected fetch URL: ${url}`)
-  })
-}
-
-describe('threeDsGameSearch', () => {
-  const originalFetch = global.fetch
-  let fetchMock: FetchMock
-
-  beforeEach(() => {
-    clearThreeDsCachesForTests()
-    fetchMock = createFetchMock()
-    global.fetch = fetchMock
-  })
-
-  afterEach(() => {
-    clearThreeDsCachesForTests()
-    global.fetch = originalFetch
-    vi.restoreAllMocks()
-  })
-
-  it.each(['headers', 'body'])(
-    'releases a load stalled while reading %s after its deadline',
-    async (phase) => {
-      const controller = new AbortController()
-      const deadline = new DOMException('Catalog deadline', 'TimeoutError')
-      const timeout = vi.spyOn(AbortSignal, 'timeout').mockReturnValue(controller.signal)
-      const network = Promise.withResolvers<Response>()
-      fetchMock.mockImplementation(async (_input, options) => {
-        const signal = options?.signal ?? controller.signal
-        if (phase === 'body') {
-          return new Response(
-            new ReadableStream<Uint8Array>({
-              start(stream) {
-                signal.addEventListener('abort', () => stream.error(signal.reason), { once: true })
-              },
-            }),
-          )
-        }
-        signal.addEventListener('abort', () => network.reject(signal.reason), { once: true })
-        return network.promise
+function answerWithTitles(): void {
+  fetchMock.mockImplementation(async (url) => {
+    if (url === 'https://dantheman827.github.io/nus-info/titles.json') {
+      return Response.json({
+        ...byId(({ id, code }) => ({ title_id: id, product_code: code })),
+        broken: null,
       })
-      const load = refreshThreeDsGamesData().catch((error: unknown) => error)
+    }
+    if (url === 'https://dantheman827.github.io/nus-info/title-names.json') {
+      return Response.json({ ...byId(({ names }) => names), '00040000000DEF01': 42 })
+    }
+    throw new Error(`Unexpected address: ${url}`)
+  })
+}
 
-      try {
-        expect(timeout).toHaveBeenCalledWith(30_000)
-        expect(fetchMock.mock.calls[0]?.[1]?.signal).toBe(controller.signal)
-        expect(fetchMock.mock.calls[1]?.[1]?.signal).toBe(controller.signal)
-        controller.abort(deadline)
-        expect(await load).toBe(deadline)
-        timeout.mockRestore()
-        fetchMock.mockImplementation(createFetchMock())
-        expect((await findThreeDsTitleIdForGameName('Mario Party Star Rush'))[0]?.titleId).toBe(
-          '00040000001A5F00',
-        )
-      } finally {
-        controller.abort(new Error('Test cleanup'))
-        if (phase === 'headers') network.reject(new Error('Test cleanup'))
-        await load
-      }
-    },
-  )
+async function loadedSearch() {
+  const search = await import('./threeDsGameSearch')
+  await search.loadThreeDsCatalog()
+  return search
+}
+
+beforeEach(() => {
+  vi.resetModules()
+  vi.useFakeTimers()
+  globalThis.threeDsCatalogState = undefined
+  fetchMock.mockReset()
+  answerWithTitles()
+  vi.stubGlobal('fetch', fetchMock)
+})
+
+afterEach(() => {
+  vi.useRealTimers()
+  vi.unstubAllGlobals()
+  globalThis.threeDsCatalogState = undefined
+})
+
+describe('the 3DS titles with the name of a game', () => {
+  it('are found in every region, without the ones that only look alike', async () => {
+    const search = await loadedSearch()
+
+    const results = search.findThreeDsTitleIdForGameName('Monster Hunter 4 Ultimate')
+
+    expect(results.map(({ titleId, region, score }) => [titleId, region, score])).toEqual([
+      ['0004000000126300', 'US', 100],
+      ['0004000000126100', 'GB', 100],
+    ])
+    expect(search.getBestThreeDsTitleIdMatch('Monster Hunter 4 Ultimate')).toBeNull()
+  })
 
   it.each([
-    { operation: 'refresh', oldFirst: true },
-    { operation: 'refresh', oldFirst: false },
-    { operation: 'clear', oldFirst: false },
-  ])('keeps refreshed data after $operation with oldFirst=$oldFirst', async (options) => {
-    const oldTitles = Promise.withResolvers<Response>()
-    const oldNames = Promise.withResolvers<Response>()
-    const freshTitles = Promise.withResolvers<Response>()
-    const freshNames = Promise.withResolvers<Response>()
-    const freshId = '00040000001A5F01'
-    const titles = { [freshId]: { title_id: freshId, platform_device: 'CTR' } }
-    const names = { [freshId]: { US: 'Mario Party Star Rush' } }
-    fetchMock
-      .mockReturnValueOnce(oldTitles.promise)
-      .mockReturnValueOnce(oldNames.promise)
-      .mockReturnValueOnce(freshTitles.promise)
-      .mockReturnValueOnce(freshNames.promise)
-    const lookup = findThreeDsTitleIdForGameName('Mario Party Star Rush')
-    if (options.operation === 'clear') clearThreeDsCachesForTests()
-    const reload =
-      options.operation === 'refresh'
-        ? refreshThreeDsGamesData()
-        : findThreeDsTitleIdForGameName('Mario Party Star Rush')
+    { game: 'Pokemon Ultra Sun', titleId: '00040000001B5000' },
+    { game: 'Pokémon Sun', titleId: '0004000000164800' },
+    { game: 'Monster Hunter X', titleId: '0004000000185B00' },
+    { game: 'ドラゴンクエスト', titleId: '00040000000DEF00' },
+  ])('give one best match for $game', async ({ game, titleId }) => {
+    const search = await loadedSearch()
 
-    try {
-      expect(fetchMock).toHaveBeenCalledTimes(4)
-      if (options.oldFirst) {
-        oldTitles.resolve(createJsonResponse(sampleTitles))
-        oldNames.resolve(createJsonResponse(sampleNames))
-        await lookup
-        const concurrent = findThreeDsTitleIdForGameName('Mario Party Star Rush')
-        expect(fetchMock).toHaveBeenCalledTimes(4)
-        freshTitles.resolve(createJsonResponse(titles))
-        freshNames.resolve(createJsonResponse(names))
-        await Promise.all([reload, concurrent])
-      } else {
-        freshTitles.resolve(createJsonResponse(titles))
-        freshNames.resolve(createJsonResponse(names))
-        await reload
-        oldTitles.resolve(createJsonResponse(sampleTitles))
-        oldNames.resolve(createJsonResponse(sampleNames))
-        await lookup
-      }
-      expect((await findThreeDsTitleIdForGameName('Mario Party Star Rush'))[0]?.titleId).toBe(
-        freshId,
-      )
-      expect((await getThreeDsGamesStats()).totalGames).toBe(1)
-      expect(fetchMock).toHaveBeenCalledTimes(4)
-    } finally {
-      oldTitles.resolve(createJsonResponse(sampleTitles))
-      oldNames.resolve(createJsonResponse(sampleNames))
-      freshTitles.resolve(createJsonResponse(titles))
-      freshNames.resolve(createJsonResponse(names))
-      await Promise.allSettled([lookup, reload])
-    }
+    expect(search.getBestThreeDsTitleIdMatch(game)?.titleId).toBe(titleId)
   })
 
-  it('finds title IDs for matching Nintendo 3DS games', async () => {
-    const results = await findThreeDsTitleIdForGameName('Mario Party Star Rush')
+  it('give way to similar names that no app starts without asking', async () => {
+    const search = await loadedSearch()
 
-    expect(results).toHaveLength(1)
-    expect(results[0]?.titleId).toBe('00040000001A5F00')
-    expect(results[0]?.name).toBe('Mario Party Star Rush')
-    expect(results[0]?.region).toBe('US')
-    expect(results[0]?.score).toBeGreaterThanOrEqual(70)
+    const results = search.findThreeDsTitleIdForGameName('Monster Hunter Ultimate')
+
+    expect(results.map(({ name }) => name)).toContain('MONSTER HUNTER 3 ULTIMATE')
+    expect(Math.max(...results.map(({ score }) => score))).toBeLessThan(70)
+    expect(search.getBestThreeDsTitleIdMatch('Monster Hunter Ultimate')).toBeNull()
   })
 
-  it('returns null when no strong match is found', async () => {
-    const titleId = await getBestThreeDsTitleIdMatch('Nonexistent Game Title')
-    expect(titleId).toBeNull()
-  })
+  it('are never demos or titles of another console', async () => {
+    const search = await loadedSearch()
 
-  it('caches dataset between lookups', async () => {
-    await findThreeDsTitleIdForGameName('Mario Party Star Rush')
-    await findThreeDsTitleIdForGameName('Tri Force Heroes')
-
-    expect(fetchMock).toHaveBeenCalledTimes(2)
-  })
-
-  it('shares the two dataset downloads between warmup and concurrent lookups', async () => {
-    const [, first, second, stats] = await Promise.all([
-      refreshThreeDsGamesData(),
-      findThreeDsTitleIdForGameName('Mario Party Star Rush'),
-      findThreeDsTitleIdForGameName('Mario Party Star Rush'),
-      getThreeDsGamesStats(),
-    ])
-
-    expect(fetchMock).toHaveBeenCalledTimes(2)
-    expect(first[0]?.titleId).toBe('00040000001A5F00')
-    expect(second).toEqual(first)
-    expect(stats.totalGames).toBe(2)
-  })
-
-  it('allows another download after a failed load', async () => {
-    fetchMock.mockRejectedValueOnce(new Error('Upstream unavailable'))
-
-    await expect(refreshThreeDsGamesData()).rejects.toThrow('Upstream unavailable')
-    const results = await findThreeDsTitleIdForGameName('Mario Party Star Rush')
-
-    expect(fetchMock).toHaveBeenCalledTimes(4)
-    expect(results[0]?.titleId).toBe('00040000001A5F00')
-  })
-
-  it('filters out non-3DS platform entries', async () => {
-    const results = await findThreeDsTitleIdForGameName('Tears of the Kingdom')
-    expect(results).toHaveLength(0)
-  })
-
-  it('skips odd titles and names and keeps the rest', async () => {
-    const titleId = '000400000019C200'
-    fetchMock.mockImplementation(async (input) =>
-      createJsonResponse(
-        toUrl(input) === TITLES_URL
-          ? { ...sampleTitles, broken: null, numeric: { title_id: 4, platform_device: 'CTR' } }
-          : { ...sampleNames, [titleId]: { ...sampleNames[titleId], JP: 42 } },
-      ),
+    const found = ['Pokémon Sun Special Demo', 'Pokémon Scarlet'].flatMap((name) =>
+      search.findThreeDsTitleIdForGameName(name).map(({ titleId }) => titleId),
     )
 
-    const results = await findThreeDsTitleIdForGameName('Tri Force Heroes')
+    expect(found).not.toContain('000400000014A300')
+    expect(found).not.toContain('01006A800016E000')
+  })
+})
 
-    expect(results[0]?.titleId).toBe(titleId)
-    expect((await getThreeDsGamesStats()).totalGames).toBe(2)
+describe('the source of the 3DS titles', () => {
+  it('never keeps a lookup waiting', async () => {
+    fetchMock.mockReturnValue(new Promise(() => {}))
+    const search = await import('./threeDsGameSearch')
+
+    expect(() => search.findThreeDsTitleIdForGameName('Pokémon Sun')).toThrow('not loaded')
+    expect(() => search.getBestThreeDsTitleIdMatch('Pokémon Sun')).toThrow('not loaded')
+    expect(fetchMock).toHaveBeenCalledTimes(2)
+  })
+
+  it('is counted once it is loaded, and as empty when it could not load', async () => {
+    const search = await import('./threeDsGameSearch')
+    await expect(search.getThreeDsGamesStats()).resolves.toMatchObject({ cacheStatus: 'hit' })
+
+    vi.resetModules()
+    globalThis.threeDsCatalogState = undefined
+    fetchMock.mockRejectedValue(new Error('GitHub is down'))
+    const failedSearch = await import('./threeDsGameSearch')
+    await expect(failedSearch.getThreeDsGamesStats()).resolves.toEqual({
+      totalGames: 0,
+      cacheStatus: 'empty',
+    })
+  })
+
+  it('is asked again a few minutes after it failed, not at every lookup', async () => {
+    fetchMock.mockRejectedValue(new Error('GitHub is down'))
+    const search = await loadedSearch()
+    expect(() => search.findThreeDsTitleIdForGameName('Pokémon Sun')).toThrow('not loaded')
+    expect(fetchMock).toHaveBeenCalledTimes(2)
+
+    answerWithTitles()
+    await vi.advanceTimersByTimeAsync(ms.minutes(5))
+
+    await vi.waitFor(() =>
+      expect(search.getBestThreeDsTitleIdMatch('Pokémon Sun')?.titleId).toBe('0004000000164800'),
+    )
   })
 })

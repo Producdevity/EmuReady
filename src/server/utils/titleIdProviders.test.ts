@@ -9,49 +9,59 @@ vi.mock('./switchGameSearch')
 vi.mock('./threeDsGameSearch')
 
 const game = { name: 'Game', normalizedTitle: 'game', score: 92 }
+const threeDsGame = {
+  ...game,
+  titleId: '00040000001A5F00',
+  region: 'US',
+  productCode: 'CTR-N-BABE',
+}
 
 beforeEach(() => {
   vi.resetAllMocks()
   vi.mocked(findSteamAppIdForGameName).mockResolvedValue([{ ...game, appId: '220' }])
   vi.mocked(findTitleIdForGameName).mockResolvedValue([{ ...game, titleId: '0100000000010000' }])
-  vi.mocked(findThreeDsTitleIdForGameName).mockResolvedValue([
-    { ...game, titleId: '00040000001A5F00', region: 'US', productCode: 'CTR-N-BABE' },
-  ])
+  vi.mocked(findThreeDsTitleIdForGameName).mockReturnValue([threeDsGame])
 })
 
 const providers = [
   {
     id: 'steam',
-    best: getBestSteamAppIdMatch,
     titleId: '220',
+    findsOne: () => vi.mocked(getBestSteamAppIdMatch).mockResolvedValue('220'),
+    findsNone: () => vi.mocked(getBestSteamAppIdMatch).mockResolvedValue(null),
     details: { region: undefined, productCode: null },
   },
   {
     id: 'nintendo_switch',
-    best: getBestTitleIdMatch,
     titleId: '0100000000010000',
+    findsOne: () => vi.mocked(getBestTitleIdMatch).mockResolvedValue('0100000000010000'),
+    findsNone: () => vi.mocked(getBestTitleIdMatch).mockResolvedValue(null),
     details: { region: undefined, productCode: null },
   },
   {
     id: 'nintendo_3ds',
-    best: getBestThreeDsTitleIdMatch,
-    titleId: '00040000001A5F00',
+    titleId: threeDsGame.titleId,
+    findsOne: () => vi.mocked(getBestThreeDsTitleIdMatch).mockReturnValue(threeDsGame),
+    findsNone: () => vi.mocked(getBestThreeDsTitleIdMatch).mockReturnValue(null),
     details: { region: 'US', productCode: 'CTR-N-BABE' },
   },
 ] as const
 
-describe.each(providers)('the title ids of $id', ({ id, best, titleId, details }) => {
-  it('come in the same shape as those of the other platforms', async () => {
-    await expect(searchTitleIds(id, 'Game', 5)).resolves.toMatchObject([
-      { ...game, titleId, providerId: id, ...details },
-    ])
-  })
+describe.each(providers)(
+  'the title ids of $id',
+  ({ id, titleId, details, findsOne, findsNone }) => {
+    it('come in the same shape as those of the other platforms', async () => {
+      await expect(searchTitleIds(id, 'Game', 5)).resolves.toMatchObject([
+        { ...game, titleId, providerId: id, ...details },
+      ])
+    })
 
-  it('have a best match only when the platform is sure of one', async () => {
-    vi.mocked(best).mockResolvedValueOnce(titleId)
-    await expect(getBestTitleIdResult(id, 'Game')).resolves.toMatchObject({ titleId })
+    it('have a best match only when the platform is sure of one', async () => {
+      findsOne()
+      await expect(getBestTitleIdResult(id, 'Game')).resolves.toMatchObject({ titleId })
 
-    vi.mocked(best).mockResolvedValueOnce(null)
-    await expect(getBestTitleIdResult(id, 'Game')).resolves.toBeNull()
-  })
-})
+      findsNone()
+      await expect(getBestTitleIdResult(id, 'Game')).resolves.toBeNull()
+    })
+  },
+)

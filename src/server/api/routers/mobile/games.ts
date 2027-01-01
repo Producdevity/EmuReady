@@ -291,7 +291,7 @@ export const mobileGamesRouter = createMobileTRPCRouter({
     }),
 
   /**
-   * Find Nintendo 3DS title IDs by game name (fuzzy search)
+   * Find Nintendo 3DS title IDs by game name. Exact names score 100; only without one come similar names
    */
   findThreeDsTitleId: mobilePublicProcedure
     .input(FindThreeDsTitleIdMobileSchema)
@@ -300,7 +300,7 @@ export const mobileGamesRouter = createMobileTRPCRouter({
       const { gameName, maxResults } = input
 
       try {
-        const results = await findThreeDsTitleIdForGameName(gameName, maxResults)
+        const results = findThreeDsTitleIdForGameName(gameName, maxResults)
         return {
           success: true,
           results,
@@ -314,7 +314,7 @@ export const mobileGamesRouter = createMobileTRPCRouter({
     }),
 
   /**
-   * Get the best matching Nintendo 3DS title ID for a game name
+   * Get the Nintendo 3DS title ID of a game name, if only one title has that name
    */
   getBestThreeDsTitleId: mobilePublicProcedure
     .input(GetBestThreeDsTitleIdMobileSchema)
@@ -323,7 +323,7 @@ export const mobileGamesRouter = createMobileTRPCRouter({
       const { gameName } = input
 
       try {
-        const titleId = await getBestThreeDsTitleIdMatch(gameName)
+        const titleId = getBestThreeDsTitleIdMatch(gameName)?.titleId ?? null
         return {
           success: true,
           titleId,
@@ -342,18 +342,7 @@ export const mobileGamesRouter = createMobileTRPCRouter({
   getThreeDsGamesStats: mobilePublicProcedure
     .input(GetThreeDsGamesStatsMobileSchema)
     .output(GamesCacheStatsOutputSchema)
-    .query(async () => {
-      try {
-        const stats = await getThreeDsGamesStats()
-        return {
-          success: true,
-          ...stats,
-        }
-      } catch (error) {
-        console.error('Error getting 3DS games stats:', error)
-        return AppError.internalError('Failed to get 3DS games statistics')
-      }
-    }),
+    .query(async () => ({ success: true, ...(await getThreeDsGamesStats()) })),
 
   /**
    * Find Steam App IDs by game name (fuzzy search)

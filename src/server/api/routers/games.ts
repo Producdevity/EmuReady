@@ -280,7 +280,7 @@ export const gamesRouter = createTRPCRouter({
       const { gameName, maxResults } = input
 
       try {
-        const results = await findThreeDsTitleIdForGameName(gameName, maxResults)
+        const results = findThreeDsTitleIdForGameName(gameName, maxResults)
         return {
           success: true,
           results,
@@ -300,7 +300,7 @@ export const gamesRouter = createTRPCRouter({
       const { gameName } = input
 
       try {
-        const titleId = await getBestThreeDsTitleIdMatch(gameName)
+        const titleId = getBestThreeDsTitleIdMatch(gameName)?.titleId ?? null
         return {
           success: true,
           titleId,
@@ -316,18 +316,7 @@ export const gamesRouter = createTRPCRouter({
   getThreeDsGamesStats: publicProcedure
     .input(GetThreeDsGamesStatsSchema)
     .output(GamesCacheStatsOutputSchema)
-    .query(async () => {
-      try {
-        const stats = await getThreeDsGamesStats()
-        return {
-          success: true,
-          ...stats,
-        }
-      } catch (error) {
-        console.error('Error getting 3DS games stats:', error)
-        return AppError.internalError('Failed to get 3DS games statistics')
-      }
-    }),
+    .query(async () => ({ success: true, ...(await getThreeDsGamesStats()) })),
 
   overrideStatus: superAdminProcedure
     .input(OverrideGameStatusSchema)

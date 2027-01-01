@@ -42,6 +42,11 @@ function isPartOf(short: readonly string[], long: readonly string[]): boolean {
   return matched === short.length
 }
 
+/** Two titles are the same but for spelling when they share a key. */
+export function titleKeys(title: string): string[] {
+  return titleReadings(title).map(joinWords)
+}
+
 function countOtherWords(a: readonly string[], b: readonly string[]): number {
   const unmatched = [...b]
   let others = 0
