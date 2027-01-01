@@ -1,5 +1,6 @@
 import { subDays, subHours } from 'date-fns'
 import { afterAll, beforeEach, describe, expect, it, vi } from 'vitest'
+import { API_KEY_LIMITS } from '@/data/constants'
 import { findApiKey } from '@/features/api-access/request-limits/server/find-api-key'
 import { apiKeysRouter } from '@/server/api/routers/apiKeys'
 import { ApiKeyUsageRepository } from '@/server/repositories/api-keys.repository'
@@ -323,6 +324,21 @@ describe('API key quotas', () => {
 
     const raised = await admin.adminUpdateQuota({ id: apiKey.id, weeklyQuota: 5 })
     expect(await service.consumeRequest(raised, now)).toMatchObject({ isAllowed: true, max: 10 })
+  })
+
+  it('gives a new key the default limits, whoever adds it', async () => {
+    const { user, caller: admin } = await callerAs(Role.ADMIN)
+
+    for (const { apiKey } of [
+      await admin.create({}),
+      await admin.adminCreate({ userId: user.id }),
+    ]) {
+      expect(apiKey).toMatchObject({
+        burstQuota: API_KEY_LIMITS.DEFAULT_BURST_PER_MINUTE,
+        weeklyQuota: API_KEY_LIMITS.DEFAULT_WEEKLY,
+        monthlyQuota: API_KEY_LIMITS.DEFAULT_MONTHLY,
+      })
+    }
   })
 
   it('stops a remembered key as soon as it is revoked', async () => {
