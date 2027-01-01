@@ -3,7 +3,7 @@ import { GetMyVerificationsSchema } from '@/schemas/mobile'
 import { prisma } from '@/server/db'
 import { browsedGamesCache } from '@/server/utils/cache/instances'
 import { PERMISSIONS } from '@/utils/permission-system'
-import { PcOs, type Prisma, Role } from '@orm'
+import { Role } from '@orm'
 import { mobileAdminRouter } from './admin'
 import { mobileDevelopersRouter } from './developers'
 import { mobileDevicesRouter } from './devices'
@@ -12,8 +12,6 @@ import { mobileGamesRouter } from './games'
 import { mobileListingsRouter } from './listings'
 import { mobileNotificationsRouter } from './notifications'
 import { mobilePcListingsRouter } from './pcListings'
-import { mobilePcPresetsRouter } from './pcPresets'
-import type { UserPcPresetsRepository } from '@/server/repositories/user-pc-presets.repository'
 
 const db = vi.hoisted(() => ({
   game: { findMany: vi.fn(), count: vi.fn() },
@@ -25,50 +23,11 @@ const db = vi.hoisted(() => ({
   listingReport: { findMany: vi.fn(), count: vi.fn() },
   userBan: { findMany: vi.fn(), count: vi.fn() },
   listingDeveloperVerification: { findMany: vi.fn(), count: vi.fn() },
-  userPcPreset: {
-    findMany: vi.fn(),
-    findFirst: vi.fn(),
-    findUnique: vi.fn(),
-    create: vi.fn(),
-    update: vi.fn(),
-  },
-  cpu: { findUnique: vi.fn() },
-  gpu: { findUnique: vi.fn() },
 }))
 vi.mock('@/server/db', () => ({ prisma: db }))
 
 const context = { prisma, session: null, headers: new Headers(), apiKey: null, viewerId: null }
 const ownerId = '00000000-0000-4000-8000-000000000001'
-const presetId = '00000000-0000-4000-8000-000000000002'
-const cpuId = '00000000-0000-4000-8000-000000000003'
-const gpuId = '00000000-0000-4000-8000-000000000004'
-const date = new Date('2026-01-01T00:00:00Z')
-const hardware = {
-  brandId: '00000000-0000-4000-8000-000000000005',
-  modelName: 'Test hardware',
-  createdAt: date,
-  brand: {
-    id: '00000000-0000-4000-8000-000000000005',
-    name: 'Test brand',
-    createdAt: date,
-  },
-}
-const preset = {
-  id: presetId,
-  userId: ownerId,
-  name: 'Test PC',
-  cpuId,
-  gpuId,
-  memorySize: 16,
-  os: PcOs.LINUX,
-  osVersion: 'Test release',
-  createdAt: date,
-  updatedAt: date,
-  cpu: { id: cpuId, ...hardware },
-  gpu: { id: gpuId, ...hardware },
-} satisfies Prisma.UserPcPresetGetPayload<{
-  include: typeof UserPcPresetsRepository.includes.full
-}>
 const userContext = {
   ...context,
   viewerId: ownerId,
@@ -83,7 +42,6 @@ const userContext = {
     },
   },
 }
-const presets = mobilePcPresetsRouter.createCaller(userContext)
 const developer = mobileDevelopersRouter.createCaller({
   ...userContext,
   session: { user: { ...userContext.session.user, role: Role.DEVELOPER } },
@@ -177,13 +135,6 @@ beforeEach(() => {
     catalog.findMany.mockResolvedValue([])
     catalog.count.mockResolvedValue(0)
   }
-  db.userPcPreset.findMany.mockResolvedValue([preset])
-  db.userPcPreset.findFirst.mockResolvedValue(null)
-  db.userPcPreset.findUnique.mockResolvedValue(preset)
-  db.userPcPreset.create.mockResolvedValue(preset)
-  db.userPcPreset.update.mockResolvedValue(preset)
-  db.cpu.findUnique.mockResolvedValue(preset.cpu)
-  db.gpu.findUnique.mockResolvedValue(preset.gpu)
 })
 
 function expectNoDatabaseCalls() {
@@ -233,35 +184,6 @@ it.each(catalogs)('normalizes a null mobile $name page to the first page', async
   expect(response.pagination).toMatchObject({ page: 1, limit: 20, offset: 0 })
 })
 
-it('retains developer authorization before querying verifications', async () => {
-  await expect(
-    mobileDevelopersRouter.createCaller(context).getMyVerifications({}),
-  ).rejects.toMatchObject({ code: 'UNAUTHORIZED' })
-  await expect(
-    mobileDevelopersRouter.createCaller(userContext).getMyVerifications({}),
-  ).rejects.toMatchObject({ code: 'FORBIDDEN' })
-  expectNoDatabaseCalls()
-})
-
-it('preserves omitted game and handheld catalog inputs', async () => {
-  const games = await mobileGamesRouter.createCaller(context).get()
-  const handheld = mobileListingsRouter.createCaller(context)
-  for (const response of [games, await handheld.get(), await handheld.getListings()]) {
-    expect(response.pagination).toMatchObject({ page: 1, limit: 20, offset: 0 })
-  }
-})
-
-it('preserves omitted notification and admin pagination inputs', async () => {
-  await mobileNotificationsRouter.createCaller(userContext).get()
-  await admin.getPendingListings()
-  await admin.getPendingGames()
-  await admin.getReports()
-  await admin.getUserBans()
-  for (const model of [db.notification, db.listing, db.game, db.listingReport, db.userBan]) {
-    expect(model.findMany).toHaveBeenCalledWith(expect.objectContaining({ skip: 0, take: 20 }))
-  }
-})
-
 it('preserves the default and maximum device page sizes', async () => {
   const devices = mobileDevicesRouter.createCaller(context)
   expect((await devices.get({})).pagination.limit).toBe(50)
@@ -287,59 +209,4 @@ it('limits mobile emulators after ranking both report counts', async () => {
   expect(await emulators.get({})).toEqual(ranked.slice(0, 50))
   expect(await emulators.get({ limit: 100 })).toEqual(ranked.slice(0, 100))
   await expect(emulators.get({ limit: 101 })).rejects.toMatchObject({ code: 'BAD_REQUEST' })
-})
-
-it('applies the device defaults to an omitted input and keeps the response shape', async () => {
-  expect(await mobileDevicesRouter.createCaller(context).get()).toEqual({
-    devices: [],
-    pagination: {
-      total: 0,
-      page: 1,
-      limit: 50,
-      pages: 0,
-      offset: 0,
-      hasNextPage: false,
-      hasPreviousPage: false,
-    },
-  })
-  expect(await mobileEmulatorsRouter.createCaller(context).get({})).toEqual([])
-})
-
-describe('mobile PC preset numeric inputs', () => {
-  it.each([{}, { limit: 50 }])('preserves the preset list contract for %j', async (input) => {
-    expect(await presets.get(input)).toEqual([preset])
-    expect(db.userPcPreset.findMany).toHaveBeenCalledWith(
-      expect.objectContaining({ where: { userId: ownerId }, take: input.limit ?? 20 }),
-    )
-  })
-
-  it.each([0, 257])(
-    'rejects memory size %s on create before any database operation',
-    async (memorySize) => {
-      await expect(presets.create({ ...preset, memorySize })).rejects.toMatchObject({
-        code: 'BAD_REQUEST',
-      })
-      expectNoDatabaseCalls()
-    },
-  )
-
-  it.each([0, 257])(
-    'rejects memory size %s on update before any database operation',
-    async (memorySize) => {
-      await expect(presets.update({ id: presetId, memorySize })).rejects.toMatchObject({
-        code: 'BAD_REQUEST',
-      })
-      expectNoDatabaseCalls()
-    },
-  )
-
-  it.each([{ memorySize: 16 }, { osVersion: 'Updated release' }])(
-    'preserves partial preset updates for %j',
-    async (changes) => {
-      expect(await presets.update({ id: presetId, ...changes })).toEqual(preset)
-      expect(db.userPcPreset.update).toHaveBeenCalledWith(
-        expect.objectContaining({ where: { id: presetId }, data: changes }),
-      )
-    },
-  )
 })

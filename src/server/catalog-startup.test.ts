@@ -23,8 +23,8 @@ beforeEach(() => {
   vi.stubEnv('PLAYWRIGHT_TEST', '')
   vi.spyOn(console, 'log').mockImplementation(() => {})
   vi.spyOn(console, 'error').mockImplementation(() => {})
-  Reflect.deleteProperty(globalThis, 'initializationPromise')
-  Reflect.deleteProperty(globalThis, 'serviceStatus')
+  globalThis.serverInitialization = undefined
+  globalThis.serverServiceStatus = undefined
 })
 
 afterEach(() => {
@@ -33,8 +33,8 @@ afterEach(() => {
   vi.unstubAllEnvs()
   vi.unstubAllGlobals()
   vi.restoreAllMocks()
-  Reflect.deleteProperty(globalThis, 'initializationPromise')
-  Reflect.deleteProperty(globalThis, 'serviceStatus')
+  globalThis.serverInitialization = undefined
+  globalThis.serverServiceStatus = undefined
 })
 
 describe('real catalog startup', () => {
