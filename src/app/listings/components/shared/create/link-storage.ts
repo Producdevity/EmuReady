@@ -10,6 +10,9 @@ const KeptConfigSchema = z.object({
 })
 type KeptConfig = z.infer<typeof KeptConfigSchema>
 
+/** The browser can block or fill up its storage. */
+let configInMemory: KeptConfig | null = null
+
 function getAddressConfig(): string | null {
   return new URLSearchParams(window.location.hash.slice(1)).get('config')
 }
@@ -21,9 +24,8 @@ export function moveConfigOutOfAddress(): boolean {
 
   const { pathname, search } = window.location
   const ids = getIdsKey(new URLSearchParams(search))
-  if (keepConfig({ ids, config, openedAt: Date.now() })) {
-    window.history.replaceState(null, '', `${pathname}${search}`)
-  }
+  keepConfig({ ids, config, openedAt: Date.now() })
+  window.history.replaceState(null, '', `${pathname}${search}`)
   return true
 }
 
@@ -32,7 +34,12 @@ export function readLinkConfig(search: LinkSearch): string | null {
 }
 
 export function forgetLinkConfig(): void {
-  window.sessionStorage.removeItem(storageKeys.newListing.linkConfig)
+  configInMemory = null
+  try {
+    window.sessionStorage.removeItem(storageKeys.newListing.linkConfig)
+  } catch {
+    // A browser that blocks its storage has nothing stored.
+  }
 }
 
 export function getLinkKey(search: LinkSearch): string | null {
@@ -45,20 +52,25 @@ export function isDraftOfLink(search: LinkSearch, draft: ReportDraft): boolean {
   return draft.linkKey === getLinkKey(search)
 }
 
-function keepConfig(kept: KeptConfig): boolean {
+function keepConfig(kept: KeptConfig): void {
+  forgetLinkConfig()
+  configInMemory = kept
   try {
     window.sessionStorage.setItem(storageKeys.newListing.linkConfig, JSON.stringify(kept))
-    return true
   } catch {
-    return false
+    // The copy in memory is enough until the page is left.
   }
 }
 
 function readKeptConfig(search: LinkSearch): KeptConfig | null {
+  const kept = configInMemory ?? readStoredConfig()
+  return kept?.ids === getIdsKey(search) ? kept : null
+}
+
+function readStoredConfig(): KeptConfig | null {
   try {
     const stored = window.sessionStorage.getItem(storageKeys.newListing.linkConfig)
-    const kept = stored === null ? null : KeptConfigSchema.parse(JSON.parse(stored))
-    return kept?.ids === getIdsKey(search) ? kept : null
+    return stored === null ? null : KeptConfigSchema.parse(JSON.parse(stored))
   } catch {
     return null
   }

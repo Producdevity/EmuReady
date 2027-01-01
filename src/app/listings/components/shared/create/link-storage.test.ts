@@ -29,11 +29,40 @@ it('leaves another fragment alone', () => {
   expect(window.location.hash).toBe('#/sso-callback?after=1')
 })
 
-it('leaves the configuration in the address when the browser blocks storage', () => {
-  openAddress(`/listings/new?emulatorId=${id}#config=QUFB`)
-  vi.spyOn(Storage.prototype, 'setItem').mockImplementation(() => {
+function blockStorage() {
+  vi.spyOn(window, 'sessionStorage', 'get').mockImplementation(() => {
     throw new DOMException('Blocked', 'SecurityError')
   })
+}
+
+function fillStorage() {
+  vi.spyOn(Storage.prototype, 'setItem').mockImplementation(() => {
+    throw new DOMException('Full', 'QuotaExceededError')
+  })
+}
+
+it('removes the configuration of an earlier link that the full storage still holds', async () => {
+  openAddress(`/listings/new?emulatorId=${id}#config=QUFB`)
   moveConfigOutOfAddress()
+  openAddress(`/listings/new?emulatorId=${id}#config=QkJC`)
+  fillStorage()
+  moveConfigOutOfAddress()
+
+  vi.resetModules()
+  const afterReload = await import('./link-storage')
+  expect(afterReload.readLinkConfig(new URLSearchParams({ emulatorId: id }))).toBeNull()
+})
+
+it.each([
+  ['blocks its storage', blockStorage],
+  ['has no storage left', fillStorage],
+])('keeps the configuration out of the address when the browser %s', (_case, breakStorage) => {
+  openAddress(`/listings/new?emulatorId=${id}#config=QUFB`)
+  breakStorage()
+  moveConfigOutOfAddress()
+  expect(window.location.hash).toBe('')
   expect(readLinkConfig(new URLSearchParams({ emulatorId: id }))).toBe('QUFB')
+
+  forgetLinkConfig()
+  expect(readLinkConfig(new URLSearchParams({ emulatorId: id }))).toBeNull()
 })

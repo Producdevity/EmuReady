@@ -1,6 +1,6 @@
 import { type z } from 'zod'
 import { type GameModerationStatus } from '@/features/games/moderation/shared/game-moderation.schemas'
-import { GAME_STATS_CACHE_KEY } from '@/features/games/server/game-stats-cache'
+import { clearGameCaches } from '@/features/games/server/game-caches'
 import { AppError, ResourceError } from '@/lib/errors'
 import { logger } from '@/lib/logger'
 import { TrustService } from '@/lib/trust/service'
@@ -13,7 +13,6 @@ import {
   revalidateByTag,
 } from '@/server/cache/invalidation'
 import { recordGameSubmissionReviewed } from '@/server/notifications/events/game-events'
-import { gameStatsCache } from '@/server/utils/cache'
 import { paginationResult, resolvePagination } from '@/server/utils/pagination'
 import { PERMISSIONS } from '@/utils/permission-system'
 import { ApprovalStatus, TrustAction } from '@orm'
@@ -59,7 +58,7 @@ export class GameModerationService {
       )
       return result
     })
-    this.complete()
+    clearGameCaches()
     await invalidateStatusChange(result, ApprovalStatus.PENDING)
     return result
   }
@@ -79,7 +78,7 @@ export class GameModerationService {
       })
       return { updated, previousStatus: game.status }
     })
-    gameStatsCache.delete(GAME_STATS_CACHE_KEY)
+    clearGameCaches()
     await invalidateStatusChange(result.updated, result.previousStatus)
     return result.updated
   }
@@ -127,12 +126,8 @@ export class GameModerationService {
       }
       return games
     })
-    this.complete()
+    clearGameCaches()
     return reviewed
-  }
-
-  private complete() {
-    gameStatsCache.delete(GAME_STATS_CACHE_KEY)
   }
 }
 
