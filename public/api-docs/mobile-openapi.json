@@ -8338,12 +8338,8 @@
           },
           "packageName": {
             "type": "string",
-            "enum": [
-              "dev.eden.eden_emulator",
-              "dev.legacy.eden_emulator",
-              "com.miHoYo.Yuanshen",
-              "app.gamenative"
-            ]
+            "maxLength": 255,
+            "pattern": "^[a-zA-Z]\\w*(?:\\.[a-zA-Z]\\w*)+$"
           }
         },
         "required": [
