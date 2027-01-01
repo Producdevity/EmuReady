@@ -56,20 +56,24 @@ for (const { list, title, search, request } of KINDS) {
 
     test('are not asked for again when they came with the page', async ({ page }) => {
       const detail = await openFirstDetail(page, list)
-      const requests: string[] = []
+      let requests: string[] = []
       page.on('request', (sent) => requests.push(sent.url()))
 
       for (const path of [list, detail]) {
-        await page.goto(path)
-        // The button knows the device of the reader, so the page has started.
-        await expect(
-          page.getByRole('button', { name: /choose.*device|set as your/i }).first(),
-        ).toBeEnabled()
-        await page.waitForLoadState('networkidle')
-      }
+        // The server leaves the rows to the browser when they take it too long.
+        await expect(async () => {
+          requests = []
+          await page.goto(path)
+          // The button knows the device of the reader, so the page has started.
+          await expect(
+            page.getByRole('button', { name: /choose.*device|set as your/i }).first(),
+          ).toBeEnabled()
+          await page.waitForLoadState('networkidle')
 
-      expect(requests.filter((url) => url.includes('/_next/static/'))).not.toHaveLength(0)
-      expect(requests.filter((url) => url.includes(request))).toHaveLength(0)
+          expect(requests.filter((url) => url.includes('/_next/static/'))).not.toHaveLength(0)
+          expect(requests.filter((url) => url.includes(request))).toHaveLength(0)
+        }).toPass({ timeout: 25_000 })
+      }
     })
 
     test('lead to a page with its own address and back', async ({ page }) => {

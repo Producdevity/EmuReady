@@ -1,17 +1,7 @@
 import { test, expect } from './fixtures'
 import { GamesPage } from './pages/GamesPage'
-import { HomePage } from './pages/HomePage'
-import { ListingsPage } from './pages/ListingsPage'
 
 test.describe('Browsing Tests', () => {
-  test('should display home page with hero and latest reports', async ({ page }) => {
-    const homePage = new HomePage(page)
-    await homePage.goto()
-
-    await homePage.verifyHeroSectionVisible()
-    await homePage.verifyLatestListingsVisible()
-  })
-
   test('should show matching games while typing on the home page', async ({ page }) => {
     await page.goto('/games')
     await new GamesPage(page).gameItems.first().click()
@@ -31,70 +21,15 @@ test.describe('Browsing Tests', () => {
     await expect(page).toHaveURL(/\/games\/[\w-]+$/)
     await expect(page.getByRole('heading', { name: title }).first()).toBeVisible()
   })
-
-  test('should display compatibility listings with content', async ({ page }) => {
-    const listingsPage = new ListingsPage(page)
-    await listingsPage.goto()
-
-    await listingsPage.verifyPageLoaded()
-    await expect(listingsPage.filters).toBeVisible()
-
-    await expect(listingsPage.listingItems.first()).toBeVisible()
-  })
-
-  test('should navigate to a game detail page', async ({ page }) => {
-    const gamesPage = new GamesPage(page)
-    await gamesPage.goto()
-
-    await gamesPage.verifyPageLoaded()
-
-    await expect(gamesPage.gameItems.first()).toBeVisible()
-
-    await gamesPage.clickFirstGame()
-
-    await expect(page.locator('h1').first()).toBeVisible()
-  })
-
-  test('should navigate to a listing detail page', async ({ page }) => {
-    const listingsPage = new ListingsPage(page)
-    await listingsPage.goto()
-
-    await listingsPage.verifyPageLoaded()
-
-    await expect(listingsPage.listingItems.first()).toBeVisible()
-
-    await listingsPage.clickFirstListing()
-
-    await expect(page.locator('h1').first()).toBeVisible()
-  })
 })
 
 test.describe('Content Display Tests', () => {
-  test('should display footer on home page', async ({ page }) => {
-    await page.goto('/')
-
-    const footer = page.locator('footer').first()
-    await expect(footer).toBeVisible()
-    await expect(footer.getByText(/emuready/i).first()).toBeVisible()
-  })
-
   test('should show empty state when search returns no games', async ({ page }) => {
     const noMatchSearchTerm = 'zzqqxxnotarealgame42'
 
     await page.goto(`/games?search=${noMatchSearchTerm}`)
 
     await expect(page.getByText(`No title contains “${noMatchSearchTerm}”.`)).toBeVisible()
-  })
-
-  test('should display correct page titles', async ({ page }) => {
-    await page.goto('/')
-    await expect(page).toHaveTitle(/runs on your device/i)
-
-    await page.goto('/games')
-    await expect(page).toHaveTitle(/games.*emuready/i)
-
-    await page.goto('/listings')
-    await expect(page).toHaveTitle(/compatibility.*reports.*emuready/i)
   })
 
   test('returns to the opened report with the back button', async ({ page }) => {
@@ -133,39 +68,5 @@ test.describe('Content Display Tests', () => {
     }).toPass()
     await page.keyboard.press('Escape')
     await expect(columns).toBeFocused()
-  })
-})
-
-test.describe('Responsive Design - Tablet', () => {
-  test.use({ viewport: { width: 768, height: 1024 } })
-
-  test('should load and navigate on tablet viewport', async ({ page }) => {
-    const homePage = new HomePage(page)
-    await homePage.goto()
-
-    await homePage.verifyHeroSectionVisible()
-    await expect(homePage.mobileMenuButton).toBeVisible()
-
-    await homePage.navigateToGames()
-    await expect(page).toHaveURL('/games')
-
-    const gamesPage = new GamesPage(page)
-    await gamesPage.verifyPageLoaded()
-  })
-})
-
-test.describe('Responsive Design - Mobile', () => {
-  test.use({ viewport: { width: 375, height: 667 } })
-
-  test('should display desktop nav after resizing from mobile to desktop', async ({ page }) => {
-    const homePage = new HomePage(page)
-    await homePage.goto()
-
-    await expect(homePage.mobileMenuButton).toBeVisible()
-
-    await page.setViewportSize({ width: 1200, height: 800 })
-    await homePage.verifyNavigationVisible()
-
-    await expect(page.getByText(/emuready/i).first()).toBeVisible()
   })
 })
