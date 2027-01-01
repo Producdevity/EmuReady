@@ -3,8 +3,8 @@ import { beforeEach, describe, expect, it, vi } from 'vitest'
 import toast from '@/lib/toast'
 import {
   AddDevicePreferencesSchema,
-  BulkUpdateSocPreferencesSchema,
   RemoveDevicePreferenceSchema,
+  SocPreferenceSchema,
 } from '@/schemas/userPreferences'
 import { createApiWrapper } from '@/test/api'
 import { type RouterOutput } from '@/types/trpc'
@@ -18,7 +18,8 @@ const createdAt = new Date('2026-01-01T00:00:00Z')
 const brand = { id: 'brand', name: 'AYN', createdAt }
 const odinId = '00000000-0000-4000-a000-000000000001'
 const thorId = '00000000-0000-4000-a000-000000000002'
-const socId = '00000000-0000-4000-a000-000000000003'
+const snapdragonId = '00000000-0000-4000-a000-000000000003'
+const dimensityId = '00000000-0000-4000-a000-000000000004'
 const devices = [
   { id: odinId, modelName: 'Odin' },
   { id: thorId, modelName: 'Thor' },
@@ -30,16 +31,17 @@ const devices = [
   brand,
   soc: null,
 }))
-const soc = {
-  id: socId,
-  name: 'Snapdragon 8',
-  manufacturer: 'Qualcomm',
+const socs = [
+  { id: snapdragonId, name: 'Snapdragon 8', manufacturer: 'Qualcomm' },
+  { id: dimensityId, name: 'Dimensity 8300', manufacturer: 'MediaTek' },
+].map((soc) => ({
+  ...soc,
   architecture: null,
   processNode: null,
   cpuCores: null,
   gpuModel: null,
   createdAt,
-}
+}))
 
 const unsaved: Preferences = {
   id: 'user-1',
@@ -64,7 +66,8 @@ let saved: Preferences
 let isReloadBroken: boolean
 const addDevices = vi.fn<(input: unknown) => Promise<unknown>>()
 const removeDevice = vi.fn<(input: unknown) => unknown>()
-const saveSocs = vi.fn<(input: unknown) => Promise<unknown>>()
+const addSoc = vi.fn<(input: unknown) => unknown>()
+const removeSoc = vi.fn<(input: unknown) => unknown>()
 const saveSettings = vi.fn()
 
 function storeDevices(deviceIds: string[]) {
@@ -97,18 +100,32 @@ function storeRemoved(input: unknown) {
   return { success: true }
 }
 
-async function storeSocs(input: unknown) {
-  const { socIds } = BulkUpdateSocPreferencesSchema.parse(input)
-  const socPreferences = socIds.map((id) => ({
-    id: `saved-${id}`,
-    userId: 'user-1',
-    socId: id,
-    createdAt,
-    updatedAt: createdAt,
-    soc,
-  }))
+function storeSocs(socIds: string[]) {
+  const socPreferences = socs
+    .filter((soc) => socIds.includes(soc.id))
+    .map((soc) => ({
+      id: `saved-${soc.id}`,
+      userId: 'user-1',
+      socId: soc.id,
+      createdAt,
+      updatedAt: createdAt,
+      soc,
+    }))
   saved = { ...saved, socPreferences }
   return socPreferences
+}
+
+function savedSocIds() {
+  return saved.socPreferences.map(({ socId }) => socId)
+}
+
+function storeAddedSoc(input: unknown) {
+  return storeSocs([...savedSocIds(), SocPreferenceSchema.parse(input).socId])
+}
+
+function storeRemovedSoc(input: unknown) {
+  const { socId } = SocPreferenceSchema.parse(input)
+  return storeSocs(savedSocIds().filter((id) => id !== socId))
 }
 
 async function renderSettings() {
@@ -123,9 +140,10 @@ async function renderSettings() {
       'userPreferences.update': saveSettings,
       'userPreferences.addDevices': addDevices,
       'userPreferences.removeDevice': removeDevice,
-      'userPreferences.bulkUpdateSocs': saveSocs,
+      'userPreferences.addSoc': addSoc,
+      'userPreferences.removeSoc': removeSoc,
       'devices.options': () => ({ devices, hasMore: false }),
-      'socs.options': () => ({ socs: [soc], hasMore: false }),
+      'socs.options': () => ({ socs, hasMore: false }),
     }),
   })
   await screen.findByRole('heading', { name: 'Your devices' })
@@ -153,7 +171,8 @@ beforeEach(() => {
   isReloadBroken = false
   addDevices.mockReset().mockImplementation(storeAdded)
   removeDevice.mockReset().mockImplementation(storeRemoved)
-  saveSocs.mockReset().mockImplementation(storeSocs)
+  addSoc.mockReset().mockImplementation(storeAddedSoc)
+  removeSoc.mockReset().mockImplementation(storeRemovedSoc)
   saveSettings.mockReset().mockReturnValue({})
 })
 
@@ -172,10 +191,10 @@ describe('devices and chips', () => {
     expect(shownNames()).toEqual(['AYN Odin', 'AYN Thor'])
     await add('Add chip', /Snapdragon/)
     expect(addDevices).toHaveBeenCalledTimes(1)
-    expect(saveSocs).not.toHaveBeenCalled()
+    expect(addSoc).not.toHaveBeenCalled()
 
     await act(async () => first.resolve())
-    await waitFor(() => expect(saveSocs).toHaveBeenCalledWith({ socIds: [socId] }))
+    await waitFor(() => expect(addSoc).toHaveBeenCalledWith({ socId: snapdragonId }))
     expect(savedIds()).toEqual([odinId, thorId])
     await waitFor(() => expect(saved.socPreferences).toHaveLength(1))
     expect(shownNames()).toEqual(['AYN Odin', 'AYN Thor', 'Qualcomm Snapdragon 8'])
@@ -228,6 +247,32 @@ describe('devices and chips', () => {
     else remove('AYN Odin')
     await waitFor(() => expect(shownNames()).toEqual(testCase.expected))
     expect(savedIds()).toHaveLength(testCase.expected.length)
+  })
+
+  it.each([
+    { change: 'adds', before: [], expected: ['Qualcomm Snapdragon 8', 'MediaTek Dimensity 8300'] },
+    { change: 'removes', before: [snapdragonId], expected: ['MediaTek Dimensity 8300'] },
+  ])('keeps a chip added elsewhere when an open page $change one', async (testCase) => {
+    storeSocs(testCase.before)
+    await renderSettings()
+    storeSocs([...testCase.before, dimensityId])
+
+    if (testCase.change === 'adds') await add('Add chip', /Snapdragon/)
+    else remove('Qualcomm Snapdragon 8')
+    await waitFor(() => expect(shownNames()).toEqual(testCase.expected))
+    expect(savedSocIds()).toHaveLength(testCase.expected.length)
+  })
+
+  it('goes back to the saved chips when one cannot be removed', async () => {
+    storeSocs([snapdragonId])
+    removeSoc.mockImplementation(() => {
+      throw new Error('Save failed')
+    })
+    await renderSettings()
+    remove('Qualcomm Snapdragon 8')
+    expect(shownNames()).toEqual([])
+    await waitFor(() => expect(toast.error).toHaveBeenCalledWith('Save failed'))
+    await waitFor(() => expect(shownNames()).toEqual(['Qualcomm Snapdragon 8']))
   })
 
   it.each([

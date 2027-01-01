@@ -26,6 +26,6 @@ export const RemoveDevicePreferenceSchema = z.object({
   deviceId: z.uuid(),
 })
 
-export const BulkUpdateSocPreferencesSchema = z.object({
-  socIds: z.array(z.uuid()),
+export const SocPreferenceSchema = z.object({
+  socId: z.uuid(),
 })

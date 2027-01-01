@@ -1,7 +1,7 @@
 import {
   AddDevicePreferencesSchema,
-  BulkUpdateSocPreferencesSchema,
   RemoveDevicePreferenceSchema,
+  SocPreferenceSchema,
   UpdateUserPreferencesSchema,
 } from '@/schemas/userPreferences'
 import { createTRPCRouter, protectedProcedure } from '@/server/api/trpc'
@@ -32,10 +32,13 @@ export const userPreferencesRouter = createTRPCRouter({
       return repository.removeDevice(ctx.session.user.id, input.deviceId)
     }),
 
-  bulkUpdateSocs: protectedProcedure
-    .input(BulkUpdateSocPreferencesSchema)
-    .mutation(async ({ ctx, input }) => {
-      const repository = new UserPreferencesRepository(ctx.prisma)
-      return repository.bulkUpdateSocs(ctx.session.user.id, input.socIds)
-    }),
+  addSoc: protectedProcedure.input(SocPreferenceSchema).mutation(async ({ ctx, input }) => {
+    const repository = new UserPreferencesRepository(ctx.prisma)
+    return repository.addSoc(ctx.session.user.id, input.socId)
+  }),
+
+  removeSoc: protectedProcedure.input(SocPreferenceSchema).mutation(async ({ ctx, input }) => {
+    const repository = new UserPreferencesRepository(ctx.prisma)
+    return repository.removeSoc(ctx.session.user.id, input.socId)
+  }),
 })

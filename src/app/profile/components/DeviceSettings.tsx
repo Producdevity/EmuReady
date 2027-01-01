@@ -1,4 +1,5 @@
 import { Cpu, Gamepad } from 'lucide-react'
+import { useAccountSocs } from '@/app/profile/useAccountSocs'
 import { usePreferences } from '@/app/profile/usePreferences'
 import { List, ListSkeleton, LoadError, Section, SwitchRow } from '@/components/ui'
 import {
@@ -7,35 +8,15 @@ import {
 } from '@/features/hardware/device/client/hooks/useDeviceOptions'
 import { toSocOption, useSocOptions } from '@/features/hardware/soc/client/hooks/useSocOptions'
 import { useAccountDevices } from '@/hooks/useAccountDevices'
-import { trackEvent } from '@/lib/analytics'
-import { api } from '@/lib/api'
-import toast from '@/lib/toast'
-import getErrorMessage from '@/utils/getErrorMessage'
 import { HardwareList } from './HardwareList'
 import { PcPresets } from './PcPresets'
 
 export function DeviceSettings() {
-  const utils = api.useUtils()
   const { query, preferences, change } = usePreferences('general')
   const deviceOptions = useDeviceOptions()
   const socOptions = useSocOptions()
   const accountDevices = useAccountDevices()
-
-  const saveSocs = api.userPreferences.bulkUpdateSocs.useMutation({
-    // One save after the other, so an older answer never wins.
-    scope: { id: 'user-preferences' },
-    onSuccess: (socPreferences) => {
-      utils.userPreferences.get.setData(
-        undefined,
-        (current) => current && { ...current, socPreferences },
-      )
-      trackEvent('preference_update', { preference_type: 'soc' })
-      return utils.invalidate()
-    },
-    onError: (error) => {
-      toast.error(getErrorMessage(error, 'Your chips could not be saved'))
-    },
-  })
+  const accountSocs = useAccountSocs()
 
   if (query.isPending) return <ListSkeleton rows={6} />
   if (!preferences) {
@@ -72,8 +53,8 @@ export function DeviceSettings() {
         emptyText="No chips added"
         saved={preferences.socPreferences.map((item) => toSocOption(item.soc))}
         options={socOptions}
-        onAdd={(_, socIds) => settled(saveSocs.mutateAsync({ socIds }))}
-        onRemove={(_, socIds) => settled(saveSocs.mutateAsync({ socIds }))}
+        onAdd={(socId) => settled(accountSocs.add(socId))}
+        onRemove={(socId) => settled(accountSocs.remove(socId))}
       />
       <PcPresets />
       <Section title="Games and Reports">
