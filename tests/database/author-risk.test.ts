@@ -128,10 +128,6 @@ describe('getActiveAuthorBansForReviewRisk', () => {
 })
 
 describe('computeAuthorRiskProfiles', () => {
-  it('returns an empty map for an empty author list', async () => {
-    expect((await computeAuthorRiskProfiles(db, [], new Map())).size).toBe(0)
-  })
-
   it('flags an author without approved reports as new', async () => {
     const profile = await profileOf(await fixtures.createUser())
     expect(profile.signals.map((s) => s.type)).toEqual([RISK_SIGNAL_TYPES.NEW_AUTHOR])
@@ -174,8 +170,9 @@ describe('computeAuthorRiskProfiles', () => {
   describe('active abuse reports', () => {
     it.each([
       [1, 'low'],
+      [2, 'low'],
       [3, 'medium'],
-      [4, 'medium'],
+      [5, 'medium'],
       [6, 'high'],
     ])('rates %i active reports as %s', async (count, severity) => {
       const user = await fixtures.createUser()
@@ -201,42 +198,25 @@ describe('computeAuthorRiskProfiles', () => {
   })
 
   describe('voting behaviour', () => {
-    it('does not flag an ordinary mix of votes', async () => {
+    it.each([
+      { up: 0, down: 5, severity: undefined },
+      { up: 0, down: 6, severity: 'high' },
+      { up: 1, down: 9, severity: undefined },
+      { up: 1, down: 10, severity: 'medium' },
+      { up: 1, down: 19, severity: 'medium' },
+      { up: 1, down: 20, severity: 'high' },
+    ])('rates $down downvotes and $up upvotes as $severity', async ({ up, down, severity }) => {
       const voter = await createEstablishedUser()
-      await castVotes(voter, { up: 6, down: 6, createdAt: hoursAgo(72) })
-      expect(signal(await profileOf(voter), RISK_SIGNAL_TYPES.SUSPICIOUS_VOTING)).toBeUndefined()
-    })
-
-    it('rates a downvote ratio above 90% as medium', async () => {
-      const voter = await createEstablishedUser()
-      await castVotes(voter, { up: 1, down: 10, createdAt: hoursAgo(72) })
+      await castVotes(voter, { up, down, createdAt: hoursAgo(72) })
       expect(signal(await profileOf(voter), RISK_SIGNAL_TYPES.SUSPICIOUS_VOTING)?.severity).toBe(
-        'medium',
+        severity,
       )
-    })
-
-    it('rates a downvote ratio of exactly 90% as unremarkable', async () => {
-      const voter = await createEstablishedUser()
-      await castVotes(voter, { up: 1, down: 9, createdAt: hoursAgo(72) })
-      expect(signal(await profileOf(voter), RISK_SIGNAL_TYPES.SUSPICIOUS_VOTING)).toBeUndefined()
-    })
-
-    it('rates a downvote ratio above 95% as high', async () => {
-      const voter = await createEstablishedUser()
-      await castVotes(voter, { up: 1, down: 29, createdAt: hoursAgo(72) })
-      expect(signal(await profileOf(voter), RISK_SIGNAL_TYPES.SUSPICIOUS_VOTING)?.severity).toBe(
-        'high',
-      )
-    })
-
-    it('ignores the ratio for five votes or fewer', async () => {
-      const voter = await createEstablishedUser()
-      await castVotes(voter, { up: 0, down: 5, createdAt: hoursAgo(72) })
-      expect(signal(await profileOf(voter), RISK_SIGNAL_TYPES.SUSPICIOUS_VOTING)).toBeUndefined()
     })
 
     it.each([
+      [30, undefined],
       [31, 'medium'],
+      [50, 'medium'],
       [51, 'high'],
     ])('rates %i votes in 24 hours as %s volume', async (count, severity) => {
       const voter = await createEstablishedUser()
@@ -278,21 +258,17 @@ describe('computeAuthorRiskProfiles', () => {
 
   describe('trust score', () => {
     it.each([
-      [-5, 'low'],
-      [-30, 'medium'],
-      [-75, 'high'],
+      [-1, 'low'],
+      [-20, 'low'],
+      [-21, 'medium'],
+      [-50, 'medium'],
+      [-51, 'high'],
     ])('rates a trust score of %i as %s', async (trustScore, severity) => {
       const user = await createEstablishedUser()
       await db.user.update({ where: { id: user.id }, data: { trustScore } })
       const flagged = signal(await profileOf(user), RISK_SIGNAL_TYPES.NEGATIVE_TRUST_SCORE)
       expect(flagged?.severity).toBe(severity)
       expect(flagged?.description).toContain(String(trustScore))
-    })
-
-    it.each([0, 50])('does not flag a trust score of %i', async (trustScore) => {
-      const user = await createEstablishedUser()
-      await db.user.update({ where: { id: user.id }, data: { trustScore } })
-      expect(signal(await profileOf(user), RISK_SIGNAL_TYPES.NEGATIVE_TRUST_SCORE)).toBeUndefined()
     })
   })
 
@@ -305,24 +281,17 @@ describe('computeAuthorRiskProfiles', () => {
     }
 
     it.each([
-      [2, 0, 'low'],
-      [3, 1, 'medium'],
-      [4, 3, 'high'],
+      [1, 0, 'low'],
+      [1, 1, 'low'],
+      [2, 1, 'medium'],
+      [3, 2, 'medium'],
+      [3, 3, 'high'],
     ])('rates %i handheld and %i PC rejections as %s', async (handheld, pc, severity) => {
       const user = await createEstablishedUser()
       await rejectReports(user, handheld, pc)
       expect(signal(await profileOf(user), RISK_SIGNAL_TYPES.PREVIOUSLY_REJECTED)?.severity).toBe(
         severity,
       )
-    })
-
-    it('does not flag an author without rejections', async () => {
-      expect(
-        signal(
-          await profileOf(await createEstablishedUser()),
-          RISK_SIGNAL_TYPES.PREVIOUSLY_REJECTED,
-        ),
-      ).toBeUndefined()
     })
   })
 

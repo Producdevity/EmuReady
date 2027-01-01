@@ -1,5 +1,5 @@
 import { ResourceError } from '@/lib/errors'
-import { Prisma, type DeviceBrand } from '@orm/client'
+import { type Prisma, type DeviceBrand } from '@orm/client'
 import { BaseRepository } from './base.repository'
 import type {
   GetDeviceBrandsInput,
@@ -112,15 +112,6 @@ export class DeviceBrandsRepository extends BaseRepository {
       },
     })
     return !!brand
-  }
-
-  async listWithCounts(): Promise<
-    Prisma.DeviceBrandGetPayload<{ include: typeof DeviceBrandsRepository.includes.withCounts }>[]
-  > {
-    return this.prisma.deviceBrand.findMany({
-      include: DeviceBrandsRepository.includes.withCounts,
-      orderBy: { devices: { _count: Prisma.SortOrder.desc } },
-    })
   }
 
   async listForMobile(): Promise<{ id: string; name: string }[]> {

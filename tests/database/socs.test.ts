@@ -200,19 +200,6 @@ describe('reading SoCs', () => {
     expect(await repository.byId(crypto.randomUUID())).toBeNull()
   })
 
-  it('loads a SoC with its devices and their brands', async () => {
-    const soc = await createSoc('with-devices')
-    const device = await fixtures.createDevice({ socId: soc.id })
-    const brand = await db.deviceBrand.findUniqueOrThrow({ where: { id: device.brandId } })
-
-    const loaded = await repository.byIdWithDevices(soc.id)
-
-    expect(loaded?.devices).toEqual([
-      { id: device.id, modelName: device.modelName, brand: { name: brand.name } },
-    ])
-    expect(await repository.byIdWithDevices(crypto.randomUUID())).toBeNull()
-  })
-
   it('lists manufacturers once each, sorted', async () => {
     await createSoc('maker-1', `${prefix}-maker-Beta`)
     await createSoc('maker-2', `${prefix}-maker-Beta`)
@@ -226,17 +213,6 @@ describe('reading SoCs', () => {
     ])
   })
 
-  it('lists the SoCs of one manufacturer regardless of case, sorted by name', async () => {
-    const maker = `${prefix}-Mfr`
-    await createSoc('mfr-b', maker)
-    await createSoc('mfr-a', maker)
-    await createSoc('mfr-other', `${prefix}-Elsewhere`)
-
-    const socs = await repository.listByManufacturer(maker.toUpperCase())
-
-    expect(socNames(socs)).toEqual(['mfr-a', 'mfr-b'])
-  })
-
   it('lists SoCs for mobile sorted by manufacturer then name', async () => {
     const a = await createSoc('mobile-b', `${prefix}-mob-2`)
     const b = await createSoc('mobile-a', `${prefix}-mob-2`)
@@ -246,22 +222,6 @@ describe('reading SoCs', () => {
 
     const mine = socs.filter((soc) => soc.name.startsWith(`${prefix}-mobile`))
     expect(mine.map((soc) => soc.id)).toEqual([c.id, b.id, a.id])
-  })
-
-  it('lists SoCs with counts, most devices first', async () => {
-    const few = await createSoc('wc-few')
-    const many = await createSoc('wc-many')
-    await fixtures.createDevice({ socId: few.id })
-    await fixtures.createDevice({ socId: many.id })
-    await fixtures.createDevice({ socId: many.id })
-
-    const socs = await repository.listWithCounts()
-
-    const mine = socs.filter((soc) => soc.name.startsWith(`${prefix}-wc-`))
-    expect(mine.map((soc) => [soc.id, soc._count.devices])).toEqual([
-      [many.id, 2],
-      [few.id, 1],
-    ])
   })
 })
 

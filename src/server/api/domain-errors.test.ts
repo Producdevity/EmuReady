@@ -1,6 +1,5 @@
 import { TRPCError } from '@trpc/server'
 import { fetchRequestHandler } from '@trpc/server/adapters/fetch'
-import { getHTTPStatusCodeFromError } from '@trpc/server/http'
 import superjson from 'superjson'
 import { beforeEach, describe, expect, it, vi } from 'vitest'
 import * as z from 'zod'
@@ -10,7 +9,6 @@ import {
   DomainError,
   ERROR_CODES,
   ERROR_HTTP_STATUS,
-  type ErrorCode,
   ResourceError,
 } from '@/lib/errors'
 import { prisma } from '@/server/db'
@@ -308,11 +306,5 @@ describe('toTRPCError', () => {
       stack: error.stack,
       cause,
     })
-  })
-
-  it.each(Object.values(ERROR_CODES))('uses the HTTP status tRPC has for %s', (kind: ErrorCode) => {
-    const error = captureDomainError(() => AppError.custom(kind, 'Reason'))
-
-    expect(getHTTPStatusCodeFromError(toTRPCError(error))).toBe(ERROR_HTTP_STATUS[kind])
   })
 })

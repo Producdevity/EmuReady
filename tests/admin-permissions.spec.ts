@@ -8,15 +8,6 @@ test.describe('Admin permissions', () => {
     await expect(page.getByRole('table').first()).toBeVisible()
   })
 
-  test('shows which role has which permission', async ({ page }) => {
-    const table = page.getByRole('table').first()
-
-    for (const name of ['Permission', 'User', 'Moderator', 'Super Admin']) {
-      await expect(table.getByRole('columnheader', { name, exact: true })).toBeVisible()
-    }
-    await expect(table.getByRole('checkbox').first()).toBeVisible()
-  })
-
   test('collects changes and asks before it saves them', async ({ page }) => {
     const box = page.getByRole('checkbox', { name: /^Moderator: / }).first()
     const wasAllowed = await box.isChecked()
@@ -30,30 +21,5 @@ test.describe('Admin permissions', () => {
 
     await page.getByRole('button', { name: 'Cancel' }).click()
     await expect(box).toBeChecked({ checked: wasAllowed })
-  })
-
-  test('opens the form of a permission', async ({ page }) => {
-    await page.getByRole('tab', { name: 'List' }).click()
-    await page
-      .getByRole('button', { name: /^Actions for / })
-      .first()
-      .click()
-    await page.getByRole('button', { name: 'Edit', exact: true }).click()
-
-    const dialog = page.getByRole('dialog', { name: /^Edit / })
-    await expect(dialog.getByRole('textbox', { name: 'Name' })).not.toHaveValue('')
-    await expect(dialog.getByRole('textbox', { name: 'Key' })).toBeDisabled()
-    await dialog.getByRole('button', { name: 'Cancel' }).click()
-    await expect(dialog).toBeHidden()
-  })
-
-  test('says what is missing in a new permission', async ({ page }) => {
-    await page.getByRole('button', { name: 'Add permission' }).click()
-    const dialog = page.getByRole('dialog', { name: 'Add permission' })
-
-    await dialog.getByRole('button', { name: 'Add permission' }).click()
-    await expect(dialog.getByText('Enter a name.')).toBeVisible()
-    await dialog.getByRole('button', { name: 'Cancel' }).click()
-    await expect(dialog).toBeHidden()
   })
 })

@@ -21,8 +21,6 @@ export interface UseColumnVisibilityReturn {
   visibleColumns: Set<string>
   isColumnVisible: (columnKey: string) => boolean
   toggleColumn: (columnKey: string) => void
-  showColumn: (columnKey: string) => void
-  hideColumn: (columnKey: string) => void
   showAll: () => void
   hideAll: () => void
   resetToDefaults: () => void
@@ -76,21 +74,6 @@ export function useColumnVisibility(
     [columns, updateColumns],
   )
 
-  const showColumn = useCallback(
-    (columnKey: string) => {
-      updateColumns((previous) => Array.from(new Set([...previous, columnKey])))
-    },
-    [updateColumns],
-  )
-
-  const hideColumn = useCallback(
-    (columnKey: string) => {
-      if (columns.find((column) => column.key === columnKey)?.alwaysVisible) return
-      updateColumns((previous) => previous.filter((key) => key !== columnKey))
-    },
-    [columns, updateColumns],
-  )
-
   const showAll = useCallback(
     () => updateColumns(columns.map((column) => column.key)),
     [columns, updateColumns],
@@ -109,8 +92,6 @@ export function useColumnVisibility(
     visibleColumns,
     isColumnVisible,
     toggleColumn,
-    showColumn,
-    hideColumn,
     showAll,
     hideAll,
     resetToDefaults,

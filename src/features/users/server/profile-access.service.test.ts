@@ -1,4 +1,4 @@
-import { beforeEach, describe, expect, it, vi } from 'vitest'
+import { beforeEach, expect, it, vi } from 'vitest'
 import { prisma } from '@/server/db'
 import { Role } from '@orm/client'
 import { checkProfileAccess, PROFILE_ACCESS_REASONS } from './profile-access.service'
@@ -9,259 +9,133 @@ const database = vi.hoisted(() => ({
 }))
 vi.mock('@/server/db', () => ({ prisma: database }))
 
-describe('profile access service', () => {
-  beforeEach(() => {
-    vi.resetAllMocks()
-    database.userBlock.findMany.mockResolvedValue([])
+const viewer = { currentUserId: 'viewer', currentUserRole: Role.USER }
+const moderator = { currentUserId: 'moderator', currentUserRole: Role.MODERATOR }
+const owner = { currentUserId: 'owner', currentUserRole: Role.USER }
+const viewerBlocksOwner = { blockerId: 'viewer', blockedId: 'owner' }
+const ownerBlocksViewer = { blockerId: 'owner', blockedId: 'viewer' }
+
+function givenProfile(profile: { userBans?: object[]; settings?: object | null } = {}) {
+  database.user.findUnique.mockResolvedValue({
+    id: 'owner',
+    userBans: [],
+    settings: null,
+    ...profile,
   })
+}
 
-  describe('checkProfileAccess', () => {
-    it('should return not_found when user is null', async () => {
-      database.user.findUnique.mockResolvedValueOnce(null)
+beforeEach(() => {
+  vi.resetAllMocks()
+  database.userBlock.findMany.mockResolvedValue([])
+})
 
-      const result = await checkProfileAccess(prisma, 'missing-id', {})
+it('reports a missing user as not found', async () => {
+  database.user.findUnique.mockResolvedValue(null)
 
-      expect(result).toEqual({ accessible: false, reason: PROFILE_ACCESS_REASONS.NOT_FOUND })
-    })
+  await expect(checkProfileAccess(prisma, 'owner', {})).resolves.toEqual({
+    accessible: false,
+    reason: PROFILE_ACCESS_REASONS.NOT_FOUND,
+  })
+})
 
-    it('should return banned when user has active ban and viewer is not mod', async () => {
-      database.user.findUnique.mockResolvedValueOnce({
-        id: 'banned-user',
-        userBans: [{ id: 'ban-1' }],
-        settings: null,
-      })
+it('shows a banned profile to moderators only', async () => {
+  givenProfile({ userBans: [{ id: 'ban-1' }] })
 
-      const result = await checkProfileAccess(prisma, 'banned-user', {
-        currentUserRole: Role.USER,
-      })
+  await expect(checkProfileAccess(prisma, 'owner', viewer)).resolves.toEqual({
+    accessible: false,
+    reason: PROFILE_ACCESS_REASONS.BANNED,
+  })
+  await expect(checkProfileAccess(prisma, 'owner', moderator)).resolves.toMatchObject({
+    accessible: true,
+    isBanned: true,
+    isMod: true,
+    canViewBannedUsers: true,
+  })
+})
 
-      expect(result).toEqual({ accessible: false, reason: PROFILE_ACCESS_REASONS.BANNED })
-    })
+it.each([
+  ['the viewer blocked the owner', [viewerBlocksOwner], PROFILE_ACCESS_REASONS.BLOCKED_BY_VIEWER],
+  [
+    'both blocked each other',
+    [viewerBlocksOwner, ownerBlocksViewer],
+    PROFILE_ACCESS_REASONS.BLOCKED_BY_OWNER,
+  ],
+])('names the block before the privacy setting when %s', async (_case, blocks, reason) => {
+  givenProfile({ settings: { profilePublic: false } })
+  database.userBlock.findMany.mockResolvedValue(blocks)
 
-    it('should return accessible with isBanned when user has active ban but viewer is MODERATOR', async () => {
-      database.user.findUnique.mockResolvedValueOnce({
-        id: 'banned-user',
-        userBans: [{ id: 'ban-1' }],
-        settings: null,
-      })
+  await expect(checkProfileAccess(prisma, 'owner', viewer)).resolves.toEqual({
+    accessible: false,
+    reason,
+  })
+})
 
-      const result = await checkProfileAccess(prisma, 'banned-user', {
-        currentUserRole: Role.MODERATOR,
-      })
+it('looks up no blocks for a visitor without an account', async () => {
+  givenProfile()
 
-      expect(result.accessible).toBe(true)
-      if (result.accessible) {
-        expect(result.isBanned).toBe(true)
-        expect(result.isMod).toBe(true)
-      }
-    })
+  await expect(checkProfileAccess(prisma, 'owner', {})).resolves.toMatchObject({
+    accessible: true,
+    hiddenUserIds: [],
+  })
+  expect(database.userBlock.findMany).not.toHaveBeenCalled()
+})
 
-    it('should return blocked when the viewer blocked the owner, before privacy is checked', async () => {
-      database.user.findUnique.mockResolvedValueOnce({
-        id: 'target',
-        userBans: [],
-        settings: { profilePublic: false },
-      })
-      database.userBlock.findMany.mockResolvedValue([{ blockerId: 'viewer', blockedId: 'target' }])
+it('shows a private profile to its owner and moderators only', async () => {
+  givenProfile({ settings: { profilePublic: false } })
+  const refused = { accessible: false, reason: PROFILE_ACCESS_REASONS.PRIVATE }
 
-      const result = await checkProfileAccess(prisma, 'target', {
-        currentUserId: 'viewer',
-        currentUserRole: Role.USER,
-      })
+  await expect(checkProfileAccess(prisma, 'owner', {})).resolves.toEqual(refused)
+  await expect(checkProfileAccess(prisma, 'owner', viewer)).resolves.toEqual(refused)
+  await expect(checkProfileAccess(prisma, 'owner', owner)).resolves.toMatchObject({
+    accessible: true,
+    isOwner: true,
+    isMod: false,
+  })
+  await expect(checkProfileAccess(prisma, 'owner', moderator)).resolves.toMatchObject({
+    accessible: true,
+    isOwner: false,
+    isMod: true,
+  })
+})
 
-      expect(result).toEqual({
-        accessible: false,
-        reason: PROFILE_ACCESS_REASONS.BLOCKED_BY_VIEWER,
-      })
-    })
+it('passes on the privacy settings of the owner', async () => {
+  const settings = {
+    profilePublic: true,
+    showVotingActivity: false,
+    allowFollows: false,
+    allowFriendRequests: true,
+    followersVisible: false,
+    followingVisible: true,
+  }
+  givenProfile({ settings })
 
-    it('should return blocked_by_owner when the owner blocked the viewer, even if both blocked', async () => {
-      database.user.findUnique.mockResolvedValueOnce({ id: 'target', userBans: [], settings: null })
-      database.userBlock.findMany.mockResolvedValue([
-        { blockerId: 'viewer', blockedId: 'target' },
-        { blockerId: 'target', blockedId: 'viewer' },
-      ])
+  await expect(checkProfileAccess(prisma, 'owner', {})).resolves.toMatchObject({
+    privacySettings: settings,
+  })
+})
 
-      const result = await checkProfileAccess(prisma, 'target', {
-        currentUserId: 'viewer',
-        currentUserRole: Role.USER,
-      })
+it('treats a profile without settings as public', async () => {
+  givenProfile()
 
-      expect(result).toEqual({ accessible: false, reason: PROFILE_ACCESS_REASONS.BLOCKED_BY_OWNER })
-    })
+  await expect(checkProfileAccess(prisma, 'owner', {})).resolves.toMatchObject({
+    isBanned: false,
+    canViewBannedUsers: false,
+    privacySettings: {
+      profilePublic: true,
+      showVotingActivity: true,
+      allowFollows: true,
+      allowFriendRequests: true,
+      followersVisible: true,
+      followingVisible: true,
+    },
+  })
+})
 
-    it('should not look up blocks for anonymous viewers', async () => {
-      database.user.findUnique.mockResolvedValueOnce({ id: 'target', userBans: [], settings: null })
+it('hides adult games unless the viewer asked for them', async () => {
+  givenProfile()
 
-      const result = await checkProfileAccess(prisma, 'target', {})
-
-      expect(result).toMatchObject({ accessible: true, hiddenUserIds: [] })
-      expect(database.userBlock.findMany).not.toHaveBeenCalled()
-    })
-
-    it('should return private when profilePublic: false and viewer is not owner/mod', async () => {
-      database.user.findUnique.mockResolvedValueOnce({
-        id: 'private-user',
-        userBans: [],
-        settings: { profilePublic: false },
-      })
-
-      const result = await checkProfileAccess(prisma, 'private-user', {
-        currentUserId: 'other-user',
-        currentUserRole: Role.USER,
-      })
-
-      expect(result).toEqual({ accessible: false, reason: PROFILE_ACCESS_REASONS.PRIVATE })
-    })
-
-    it('should return accessible when profile is private but viewer is the owner', async () => {
-      database.user.findUnique.mockResolvedValueOnce({
-        id: 'private-user',
-        userBans: [],
-        settings: { profilePublic: false },
-      })
-
-      const result = await checkProfileAccess(prisma, 'private-user', {
-        currentUserId: 'private-user',
-        currentUserRole: Role.USER,
-      })
-
-      expect(result.accessible).toBe(true)
-      if (result.accessible) {
-        expect(result.isOwner).toBe(true)
-      }
-    })
-
-    it('should return accessible when profile is private but viewer is MODERATOR', async () => {
-      database.user.findUnique.mockResolvedValueOnce({
-        id: 'private-user',
-        userBans: [],
-        settings: { profilePublic: false },
-      })
-
-      const result = await checkProfileAccess(prisma, 'private-user', {
-        currentUserId: 'mod-user',
-        currentUserRole: Role.MODERATOR,
-      })
-
-      expect(result.accessible).toBe(true)
-      if (result.accessible) {
-        expect(result.isMod).toBe(true)
-      }
-    })
-
-    it('should hydrate privacy settings from user.settings', async () => {
-      database.user.findUnique.mockResolvedValueOnce({
-        id: 'user-1',
-        userBans: [],
-        settings: {
-          profilePublic: true,
-          showVotingActivity: false,
-          allowFollows: false,
-          allowFriendRequests: true,
-          followersVisible: false,
-          followingVisible: true,
-        },
-      })
-
-      const result = await checkProfileAccess(prisma, 'user-1', {})
-
-      expect(result.accessible).toBe(true)
-      if (result.accessible) {
-        expect(result.privacySettings).toEqual({
-          profilePublic: true,
-          showVotingActivity: false,
-          allowFollows: false,
-          allowFriendRequests: true,
-          followersVisible: false,
-          followingVisible: true,
-        })
-      }
-    })
-
-    it('should default all privacy settings to true when user.settings is null', async () => {
-      database.user.findUnique.mockResolvedValueOnce({
-        id: 'user-1',
-        userBans: [],
-        settings: null,
-      })
-
-      const result = await checkProfileAccess(prisma, 'user-1', {})
-
-      expect(result.accessible).toBe(true)
-      if (result.accessible) {
-        expect(result.privacySettings).toEqual({
-          profilePublic: true,
-          showVotingActivity: true,
-          allowFollows: true,
-          allowFriendRequests: true,
-          followersVisible: true,
-          followingVisible: true,
-        })
-      }
-    })
-
-    it('should set showNsfw from ctx when true', async () => {
-      database.user.findUnique.mockResolvedValueOnce({
-        id: 'user-1',
-        userBans: [],
-        settings: null,
-      })
-
-      const result = await checkProfileAccess(prisma, 'user-1', { showNsfw: true })
-
-      expect(result.accessible).toBe(true)
-      if (result.accessible) {
-        expect(result.showNsfw).toBe(true)
-      }
-    })
-
-    it('should set showNsfw to false when ctx.showNsfw is undefined', async () => {
-      database.user.findUnique.mockResolvedValueOnce({
-        id: 'user-1',
-        userBans: [],
-        settings: null,
-      })
-
-      const result = await checkProfileAccess(prisma, 'user-1', {})
-
-      expect(result.accessible).toBe(true)
-      if (result.accessible) {
-        expect(result.showNsfw).toBe(false)
-      }
-    })
-
-    it('should set canViewBannedUsers true for MODERATOR, false for USER', async () => {
-      database.user.findUnique
-        .mockResolvedValueOnce({ id: 'u1', userBans: [], settings: null })
-        .mockResolvedValueOnce({ id: 'u1', userBans: [], settings: null })
-
-      const modResult = await checkProfileAccess(prisma, 'u1', {
-        currentUserRole: Role.MODERATOR,
-      })
-      const userResult = await checkProfileAccess(prisma, 'u1', {
-        currentUserRole: Role.USER,
-      })
-
-      expect(modResult.accessible && modResult.canViewBannedUsers).toBe(true)
-      expect(userResult.accessible && userResult.canViewBannedUsers).toBe(false)
-    })
-
-    it('should set isOwner true when currentUserId matches targetUserId', async () => {
-      database.user.findUnique.mockResolvedValueOnce({
-        id: 'user-1',
-        userBans: [],
-        settings: null,
-      })
-
-      const result = await checkProfileAccess(prisma, 'user-1', {
-        currentUserId: 'user-1',
-      })
-
-      expect(result.accessible).toBe(true)
-      if (result.accessible) {
-        expect(result.isOwner).toBe(true)
-      }
-    })
+  await expect(checkProfileAccess(prisma, 'owner', {})).resolves.toMatchObject({ showNsfw: false })
+  await expect(checkProfileAccess(prisma, 'owner', { showNsfw: true })).resolves.toMatchObject({
+    showNsfw: true,
   })
 })

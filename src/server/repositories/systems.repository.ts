@@ -32,10 +32,6 @@ export class SystemsRepository extends BaseRepository {
       },
       _count: { select: { games: { where: { status: ApprovalStatus.APPROVED } } } },
     } satisfies Prisma.SystemInclude,
-
-    withEmulators: {
-      emulators: { select: { id: true, name: true } },
-    } satisfies Prisma.SystemInclude,
   } as const
 
   async list(
@@ -125,10 +121,6 @@ export class SystemsRepository extends BaseRepository {
     await this.handleDatabaseOperation(() => this.prisma.system.delete({ where: { id } }), 'System')
   }
 
-  async byKey(key: string): Promise<System | null> {
-    return this.prisma.system.findFirst({ where: { key } })
-  }
-
   async findExistingIds(ids: string[]): Promise<string[]> {
     const systems = await this.prisma.system.findMany({
       where: { id: { in: ids } },
@@ -145,24 +137,6 @@ export class SystemsRepository extends BaseRepository {
       },
     })
     return !!system
-  }
-
-  async listWithCounts(): Promise<
-    Prisma.SystemGetPayload<{ include: typeof SystemsRepository.includes.withCounts }>[]
-  > {
-    return this.prisma.system.findMany({
-      include: SystemsRepository.includes.withCounts,
-      orderBy: { games: { _count: Prisma.SortOrder.desc } },
-    })
-  }
-
-  async listWithEmulators(): Promise<
-    Prisma.SystemGetPayload<{ include: typeof SystemsRepository.includes.withEmulators }>[]
-  > {
-    return this.prisma.system.findMany({
-      include: SystemsRepository.includes.withEmulators,
-      orderBy: { name: this.sortOrder },
-    })
   }
 
   async stats(): Promise<{

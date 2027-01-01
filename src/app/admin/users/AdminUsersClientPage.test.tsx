@@ -44,7 +44,7 @@ beforeEach(() => {
   deleteUser.mockResolvedValue({ success: true })
 })
 
-it('reads search, role and status from the address', async () => {
+it('finds users by the address and links to their records', async () => {
   window.history.replaceState(
     null,
     '',
@@ -52,18 +52,12 @@ it('reads search, role and status from the address', async () => {
   )
   renderPage()
 
-  await screen.findByText('kofi')
-  expect(list).toHaveBeenLastCalledWith(
-    expect.objectContaining({ search: TEST_USER_ID, role: Role.AUTHOR, isBanned: true }),
-  )
-})
-
-it('opens the record of a user', async () => {
-  renderPage()
-
   expect(await screen.findByRole('link', { name: /kofi/ })).toHaveAttribute(
     'href',
     `/admin/users/${TEST_USER_ID}`,
+  )
+  expect(list).toHaveBeenLastCalledWith(
+    expect.objectContaining({ search: TEST_USER_ID, role: Role.AUTHOR, isBanned: true }),
   )
 })
 

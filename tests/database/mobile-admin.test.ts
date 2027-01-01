@@ -1,8 +1,10 @@
-import { afterAll, describe, expect, it } from 'vitest'
+import { afterAll, describe, expect, it, vi } from 'vitest'
 import { mobileAdminRouter } from '@/server/api/routers/mobile/admin'
 import { PERMISSIONS } from '@/utils/permission-system'
 import { ApprovalStatus, NotificationEventType, Role } from '@orm/client'
 import { createRepositoryFixtures } from './repository.fixtures'
+
+vi.mock('next/cache', () => ({ revalidatePath: vi.fn(), revalidateTag: vi.fn() }))
 
 const fixtures = createRepositoryFixtures('mobile-admin')
 const { db } = fixtures

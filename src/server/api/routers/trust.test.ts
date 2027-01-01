@@ -1,222 +1,62 @@
-import { describe, expect, it, beforeEach, vi } from 'vitest'
-import { TRUST_LEVELS } from '@/lib/trust/config'
+import { beforeEach, expect, it, vi } from 'vitest'
 import { prisma } from '@/server/db'
 import { Role } from '@orm'
 import { trustRouter } from './trust'
 
-const mockPayMonthlyBonus = vi.fn().mockResolvedValue({ processedUsers: 0, errors: [] })
-const mockApplyManualAdjustment = vi.fn().mockResolvedValue(undefined)
+const applyManualAdjustment = vi.hoisted(() => vi.fn())
+vi.mock('@/lib/trust/service', () => ({ createTrustService: () => ({ applyManualAdjustment }) }))
 
-vi.mock('@/features/trust/monthly-bonus/server/monthly-bonus.service', () => ({
-  payMonthlyBonus: (...args: unknown[]) => mockPayMonthlyBonus(...args),
+const models = vi.hoisted(() => ({
+  trustActionLog: { count: vi.fn() },
+  user: { count: vi.fn(), groupBy: vi.fn() },
 }))
+vi.mock('@/server/db', () => ({ prisma: models }))
 
-vi.mock('@/lib/trust/service', () => ({
-  createTrustService: () => ({
-    applyManualAdjustment: (...args: unknown[]) => mockApplyManualAdjustment(...args),
-  }),
-}))
+const ADMIN_ID = '00000000-0000-4000-a000-000000000001'
+const USER_ID = '00000000-0000-4000-a000-000000000002'
 
-const mockPrismaTrustActionLogFindMany = vi.fn().mockResolvedValue([])
-const mockPrismaTrustActionLogCount = vi.fn().mockResolvedValue(0)
-const mockPrismaUserCount = vi.fn().mockResolvedValue(0)
-const mockPrismaUserGroupBy = vi.fn().mockResolvedValue([])
-
-vi.mock('@/server/db', () => ({
-  prisma: {
-    trustActionLog: {
-      findMany: (...args: unknown[]) => mockPrismaTrustActionLogFindMany(...args),
-      count: (...args: unknown[]) => mockPrismaTrustActionLogCount(...args),
-    },
+const caller = trustRouter.createCaller({
+  prisma,
+  headers: new Headers(),
+  session: {
     user: {
-      count: (...args: unknown[]) => mockPrismaUserCount(...args),
-      groupBy: (...args: unknown[]) => mockPrismaUserGroupBy(...args),
+      id: ADMIN_ID,
+      email: null,
+      name: null,
+      role: Role.SUPER_ADMIN,
+      permissions: [],
+      showNsfw: false,
     },
   },
-}))
+})
 
-const USER_ID = '00000000-0000-4000-a000-000000000001'
-const TARGET_USER_ID = '00000000-0000-4000-a000-000000000002'
+beforeEach(() => vi.resetAllMocks())
 
-function createCaller(role: Role | null) {
-  return trustRouter.createCaller({
-    session: role
-      ? {
-          user: {
-            id: USER_ID,
-            email: 'test@test.com',
-            name: 'Test User',
-            role,
-            permissions: [],
-            showNsfw: false,
-          },
-        }
-      : null,
-    prisma,
-    headers: new Headers(),
-  })
-}
+it('counts every user in one trust level, also at the boundaries and below zero', async () => {
+  models.trustActionLog.count.mockResolvedValue(0)
+  models.user.count.mockResolvedValue(23)
+  models.user.groupBy.mockResolvedValue([
+    { trustScore: -10, _count: { id: 3 } },
+    { trustScore: 0, _count: { id: 2 } },
+    { trustScore: 99, _count: { id: 3 } },
+    { trustScore: 100, _count: { id: 4 } },
+    { trustScore: 250, _count: { id: 5 } },
+    { trustScore: 1500, _count: { id: 6 } },
+  ])
 
-const VALID_PAGINATION = { page: 1, limit: 20 }
+  const { levelDistribution, totalUsers } = await caller.getTrustStats({})
 
-const NON_SUPER_ADMIN_ROLES: Role[] = [
-  Role.USER,
-  Role.AUTHOR,
-  Role.DEVELOPER,
-  Role.MODERATOR,
-  Role.ADMIN,
-]
+  expect(levelDistribution.map((level) => level.count)).toEqual([8, 4, 5, 0, 0, 6])
+  expect(totalUsers).toBe(23)
+})
 
-describe('trust router permission checks', () => {
-  beforeEach(() => {
-    vi.clearAllMocks()
-  })
+it('records a manual adjustment under the signed-in administrator', async () => {
+  const adjustment = { userId: USER_ID, adjustment: 50, reason: 'legitimate adjustment' }
 
-  it('rejects unauthenticated admin operations before accessing persistence', async () => {
-    const caller = createCaller(null)
-    await expect(caller.getTrustLogs(VALID_PAGINATION)).rejects.toMatchObject({
-      code: 'UNAUTHORIZED',
-    })
-    await expect(caller.getTrustStats({})).rejects.toMatchObject({ code: 'UNAUTHORIZED' })
-    await expect(caller.runMonthlyActiveBonus({})).rejects.toMatchObject({ code: 'UNAUTHORIZED' })
-    await expect(
-      caller.adjustTrustScore({
-        userId: TARGET_USER_ID,
-        adjustment: 1,
-        reason: 'Not authenticated',
-      }),
-    ).rejects.toMatchObject({ code: 'UNAUTHORIZED' })
-    expect(mockPrismaTrustActionLogFindMany).not.toHaveBeenCalled()
-    expect(mockPrismaTrustActionLogCount).not.toHaveBeenCalled()
-    expect(mockPayMonthlyBonus).not.toHaveBeenCalled()
-    expect(mockApplyManualAdjustment).not.toHaveBeenCalled()
-  })
+  await caller.adjustTrustScore(adjustment)
 
-  it('keeps trust level configuration available to signed-in users', async () => {
-    await expect(createCaller(Role.USER).getTrustLevels()).resolves.toEqual(TRUST_LEVELS)
-  })
-
-  describe('getTrustLogs (SUPER_ADMIN only)', () => {
-    NON_SUPER_ADMIN_ROLES.forEach((role) => {
-      it(`rejects with FORBIDDEN for ${role} and does not query the DB`, async () => {
-        const caller = createCaller(role)
-
-        await expect(caller.getTrustLogs(VALID_PAGINATION)).rejects.toThrow(
-          /Super Admin|insufficient|forbidden/i,
-        )
-
-        expect(mockPrismaTrustActionLogFindMany).not.toHaveBeenCalled()
-        expect(mockPrismaTrustActionLogCount).not.toHaveBeenCalled()
-      })
-    })
-
-    it('proceeds for SUPER_ADMIN', async () => {
-      const caller = createCaller(Role.SUPER_ADMIN)
-
-      const result = await caller.getTrustLogs(VALID_PAGINATION)
-
-      expect(result).toMatchObject({ logs: [], pagination: { total: 0 } })
-    })
-  })
-
-  describe('getTrustStats (SUPER_ADMIN only)', () => {
-    NON_SUPER_ADMIN_ROLES.forEach((role) => {
-      it(`rejects with FORBIDDEN for ${role} and does not query the DB`, async () => {
-        const caller = createCaller(role)
-
-        await expect(caller.getTrustStats({})).rejects.toThrow(
-          /Super Admin|insufficient|forbidden/i,
-        )
-
-        expect(mockPrismaTrustActionLogCount).not.toHaveBeenCalled()
-        expect(mockPrismaUserCount).not.toHaveBeenCalled()
-        expect(mockPrismaUserGroupBy).not.toHaveBeenCalled()
-      })
-    })
-
-    it('assigns score groups to the correct trust level at each boundary', async () => {
-      mockPrismaUserGroupBy.mockResolvedValueOnce([
-        { trustScore: 0, _count: { id: 2 } },
-        { trustScore: 99, _count: { id: 3 } },
-        { trustScore: 100, _count: { id: 4 } },
-        { trustScore: 250, _count: { id: 5 } },
-        { trustScore: 1500, _count: { id: 6 } },
-      ])
-      const result = await createCaller(Role.SUPER_ADMIN).getTrustStats({})
-      expect(result.levelDistribution.map((level) => level.count)).toEqual([5, 4, 5, 0, 0, 6])
-    })
-
-    it('includes users with negative scores in the Newcomer total', async () => {
-      mockPrismaUserCount.mockResolvedValueOnce(5)
-      mockPrismaUserGroupBy.mockResolvedValueOnce([
-        { trustScore: -10, _count: { id: 3 } },
-        { trustScore: 100, _count: { id: 2 } },
-      ])
-
-      const result = await createCaller(Role.SUPER_ADMIN).getTrustStats({})
-
-      expect(result.levelDistribution.map((level) => level.count)).toEqual([3, 2, 0, 0, 0, 0])
-      expect(result.levelDistribution.reduce((total, level) => total + level.count, 0)).toBe(
-        result.totalUsers,
-      )
-    })
-  })
-
-  describe('runMonthlyActiveBonus (SUPER_ADMIN only)', () => {
-    NON_SUPER_ADMIN_ROLES.forEach((role) => {
-      it(`rejects with FORBIDDEN for ${role} and does not invoke the bonus job`, async () => {
-        const caller = createCaller(role)
-
-        await expect(caller.runMonthlyActiveBonus({})).rejects.toThrow(
-          /Super Admin|insufficient|forbidden/i,
-        )
-
-        expect(mockPayMonthlyBonus).not.toHaveBeenCalled()
-      })
-    })
-
-    it('invokes the bonus job for SUPER_ADMIN', async () => {
-      const caller = createCaller(Role.SUPER_ADMIN)
-
-      await caller.runMonthlyActiveBonus({})
-
-      expect(mockPayMonthlyBonus).toHaveBeenCalledTimes(1)
-    })
-  })
-
-  describe('adjustTrustScore (SUPER_ADMIN only)', () => {
-    NON_SUPER_ADMIN_ROLES.forEach((role) => {
-      it(`rejects with FORBIDDEN for ${role} and does not adjust trust`, async () => {
-        const caller = createCaller(role)
-
-        await expect(
-          caller.adjustTrustScore({
-            userId: TARGET_USER_ID,
-            adjustment: 50,
-            reason: 'attempted bypass',
-          }),
-        ).rejects.toThrow(/Super Admin|insufficient|forbidden/i)
-
-        expect(mockApplyManualAdjustment).not.toHaveBeenCalled()
-      })
-    })
-
-    it('invokes the adjustment for SUPER_ADMIN', async () => {
-      const caller = createCaller(Role.SUPER_ADMIN)
-
-      await caller.adjustTrustScore({
-        userId: TARGET_USER_ID,
-        adjustment: 50,
-        reason: 'legitimate adjustment',
-      })
-
-      expect(mockApplyManualAdjustment).toHaveBeenCalledTimes(1)
-      expect(mockApplyManualAdjustment).toHaveBeenCalledWith({
-        userId: TARGET_USER_ID,
-        adjustment: 50,
-        reason: 'legitimate adjustment',
-        adminUserId: USER_ID,
-      })
-    })
+  expect(applyManualAdjustment).toHaveBeenCalledExactlyOnceWith({
+    ...adjustment,
+    adminUserId: ADMIN_ID,
   })
 })

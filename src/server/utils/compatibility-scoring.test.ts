@@ -69,27 +69,14 @@ function report(
   }
 }
 
-describe('Trust Boost Calculation', () => {
-  it('should return 0 for negative trust scores', () => {
-    expect(calculateTrustBoost(-10)).toBe(0)
-    expect(calculateTrustBoost(-1)).toBe(0)
-  })
-
-  it('should return 0 for zero trust score', () => {
-    expect(calculateTrustBoost(0)).toBe(0)
-  })
-
-  it('should calculate linear boost for positive trust scores', () => {
-    expect(calculateTrustBoost(10)).toBe(1)
-    expect(calculateTrustBoost(25)).toBe(2.5)
-  })
-
-  it('should cap boost at 5 points', () => {
-    expect(calculateTrustBoost(50)).toBe(5)
-    expect(calculateTrustBoost(60)).toBe(5)
-    expect(calculateTrustBoost(100)).toBe(5)
-    expect(calculateTrustBoost(1000)).toBe(5)
-  })
+it.each([
+  { trustScore: -10, boost: 0 },
+  { trustScore: 0, boost: 0 },
+  { trustScore: 25, boost: 2.5 },
+  { trustScore: 50, boost: 5 },
+  { trustScore: 1000, boost: 5 },
+])('should add $boost for an author with trust $trustScore', ({ trustScore, boost }) => {
+  expect(calculateTrustBoost(trustScore)).toBe(boost)
 })
 
 describe('Performance Quality Score', () => {
@@ -157,12 +144,6 @@ describe('calculateListingScore', () => {
       expect(calculateListingScore(listing)).toBe(100)
     })
 
-    it('should add trust boost to zero-vote Perfect listings (capped at 100)', () => {
-      const listing = createMockListing(1, 0, false, 0, 0, 50)
-      // Perfect (100) + trust (5) + no verification (0) = 105, capped at 100
-      expect(calculateListingScore(listing)).toBe(100)
-    })
-
     it('should add trust boost to zero-vote Great listings', () => {
       const listing = createMockListing(2, 0, false, 0, 0, 50)
       expect(calculateListingScore(listing)).toBe(90)
@@ -184,14 +165,8 @@ describe('calculateListingScore', () => {
       expect(calculateListingScore(listing)).toBe(100)
     })
 
-    it('should work for Poor performance with zero votes', () => {
-      const listing = createMockListing(4, 0, false, 0, 0, 20)
-      expect(calculateListingScore(listing)).toBe(42)
-    })
-
     it('should cap score at 100 even with high boosts', () => {
       const listing = createMockListing(1, 0, true, 3, 0, 100)
-      // Perfect (100) + trust (5, capped) + verification (20) = 125, capped at 100
       expect(calculateListingScore(listing)).toBe(100)
     })
   })
@@ -277,29 +252,18 @@ describe('Aggregate System Score', () => {
   })
 })
 
-describe('Confidence Level Calculation', () => {
-  it('should return low confidence for insufficient data', () => {
-    expect(calculateConfidenceLevel(1, 0)).toBe('low')
-    expect(calculateConfidenceLevel(2, 4)).toBe('low')
-    expect(calculateConfidenceLevel(3, 3)).toBe('low')
-  })
-
-  it('should return medium confidence for moderate data', () => {
-    expect(calculateConfidenceLevel(3, 5)).toBe('medium')
-    expect(calculateConfidenceLevel(5, 10)).toBe('medium')
-    expect(calculateConfidenceLevel(9, 19)).toBe('medium')
-  })
-
-  it('should return high confidence for substantial data', () => {
-    expect(calculateConfidenceLevel(10, 20)).toBe('high')
-    expect(calculateConfidenceLevel(20, 50)).toBe('high')
-    expect(calculateConfidenceLevel(100, 200)).toBe('high')
-  })
-
-  it('should require both thresholds for higher confidence', () => {
-    expect(calculateConfidenceLevel(10, 5)).toBe('medium')
-    expect(calculateConfidenceLevel(2, 30)).toBe('low')
-  })
+it.each([
+  [1, 0, 'low'],
+  [2, 30, 'low'],
+  [3, 4, 'low'],
+  [3, 5, 'medium'],
+  [10, 5, 'medium'],
+  [9, 20, 'medium'],
+  [10, 19, 'medium'],
+  [10, 20, 'high'],
+  [100, 200, 'high'],
+] as const)('should have for %i reports with %i votes %s confidence', (reports, votes, level) => {
+  expect(calculateConfidenceLevel(reports, votes)).toBe(level)
 })
 
 describe('Aggregate by Emulator', () => {
@@ -359,20 +323,6 @@ describe('Aggregate by Emulator', () => {
 describe('Aggregate by System', () => {
   it('should return empty array for no listings', () => {
     expect(aggregateBySystem([])).toEqual([])
-  })
-
-  it('should aggregate single system', () => {
-    const listings = [
-      report(1, { game: gameOf('system-1', 'game-1') }),
-      report(2, { game: gameOf('system-1', 'game-2') }),
-    ]
-
-    const result = aggregateBySystem(listings)
-
-    expect(result).toHaveLength(1)
-    expect(result[0]?.systemId).toBe('system-1')
-    expect(result[0]?.uniqueGames.size).toBe(2)
-    expect(result[0]?.listings).toHaveLength(2)
   })
 
   it('should add up the votes of all reports', () => {

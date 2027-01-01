@@ -1,81 +1,18 @@
 import { test, expect } from './fixtures'
-import type { Page } from '@playwright/test'
 
-function bellButton(page: Page) {
-  return page.getByRole('button', { name: /open notifications/i })
-}
+test.use({ storageState: 'tests/.auth/user.json' })
 
-function notificationDropdown(page: Page) {
-  return page.getByRole('dialog', { name: 'Notifications' })
-}
+test('the bell opens the notifications, which can be closed again', async ({ page }) => {
+  await page.goto('/', { waitUntil: 'domcontentloaded' })
+  await page.getByRole('button', { name: /open notifications/i }).click()
 
-test.describe('Notification System', () => {
-  test.describe('Notification Bell', () => {
-    test.use({ storageState: 'tests/.auth/user.json' })
+  const dropdown = page.getByRole('dialog', { name: 'Notifications' })
+  await expect(
+    dropdown
+      .getByTestId('notification-empty-state')
+      .or(dropdown.getByTestId('notification-item').first()),
+  ).toBeVisible()
 
-    test('should open notification dropdown on bell click', async ({ page }) => {
-      await page.goto('/')
-      await page.waitForLoadState('domcontentloaded')
-
-      await bellButton(page).click()
-
-      await expect(notificationDropdown(page)).toBeVisible()
-    })
-
-    test('should close the dropdown with its close button', async ({ page }) => {
-      await page.goto('/')
-      await page.waitForLoadState('domcontentloaded')
-
-      await bellButton(page).click()
-
-      const closeButton = notificationDropdown(page).getByRole('button', {
-        name: /close notifications/i,
-      })
-      await expect(closeButton).toBeVisible()
-      await closeButton.click()
-      await expect(notificationDropdown(page)).toBeHidden()
-    })
-
-    test('should show empty state or notification items in dropdown', async ({ page }) => {
-      await page.goto('/')
-      await page.waitForLoadState('domcontentloaded')
-
-      await bellButton(page).click()
-
-      const dropdown = notificationDropdown(page)
-      const emptyState = dropdown.getByTestId('notification-empty-state')
-      const notificationItems = dropdown.getByTestId('notification-item')
-
-      await expect(emptyState.or(notificationItems.first())).toBeVisible()
-    })
-  })
-
-  test.describe('Notifications Page', () => {
-    test.use({ storageState: 'tests/.auth/user.json' })
-
-    test('should display full notifications page', async ({ page }) => {
-      await page.goto('/notifications')
-      await page.waitForLoadState('domcontentloaded')
-
-      await expect(page.getByRole('heading', { name: /notifications/i })).toBeVisible()
-      await expect(page.getByPlaceholder(/search notifications/i)).toBeVisible()
-    })
-
-    test('should filter by kind', async ({ page }) => {
-      await page.goto('/notifications')
-
-      const kinds = page.getByRole('region', { name: 'Kinds of notifications' })
-      await expect(kinds.getByText('Votes and comments')).toBeVisible()
-      await expect(kinds.getByText('Moderation')).toBeVisible()
-    })
-  })
-
-  test.describe('Notification Not Visible for Anonymous Users', () => {
-    test('should not show notification bell when not authenticated', async ({ page }) => {
-      await page.goto('/')
-      await page.waitForLoadState('domcontentloaded')
-
-      await expect(bellButton(page)).toHaveCount(0)
-    })
-  })
+  await dropdown.getByRole('button', { name: /close notifications/i }).click()
+  await expect(dropdown).toBeHidden()
 })

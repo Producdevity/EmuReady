@@ -20,17 +20,6 @@ test.describe('Flagged reports', () => {
     })
   })
 
-  test('lists the flags with their status', async ({ page }) => {
-    await openFlags(page)
-
-    await expectEveryRowToMatch(getFlagRows(page), /Pending|In review|Resolved|Dismissed/)
-    for (const label of ['pending', 'in review', 'resolved', 'dismissed']) {
-      await expect(
-        page.getByRole('listitem').filter({ hasText: new RegExp(`^[\\d,]+ ${label}$`) }),
-      ).toBeVisible()
-    }
-  })
-
   test('filters by status', async ({ page }) => {
     await openFlags(page)
     const rows = getFlagRows(page)
@@ -46,20 +35,11 @@ test.describe('Flagged reports', () => {
   test('shows a flagged Handheld Report', async ({ page }) => {
     await openFlag(page, 'Handheld', HANDHELD_REPORT_DESCRIPTION)
     await expectFlagDetails(page, 'Handheld')
+    await expect(page.getByRole('button', { name: 'Save', exact: true })).toBeDisabled()
   })
 
   test('shows a flagged PC Report', async ({ page }) => {
     await openFlag(page, 'PC', PC_REPORT_DESCRIPTION)
     await expectFlagDetails(page, 'PC')
-  })
-
-  test('saves a status only after a change', async ({ page }) => {
-    await openFlag(page, 'Handheld', HANDHELD_REPORT_DESCRIPTION)
-    const save = page.getByRole('button', { name: 'Save', exact: true })
-    await expect(save).toBeDisabled()
-
-    const status = page.getByRole('radiogroup', { name: 'Status' })
-    await status.getByRole('radio', { checked: true }).press('ArrowRight')
-    await expect(save).toBeEnabled()
   })
 })

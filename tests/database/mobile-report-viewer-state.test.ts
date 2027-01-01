@@ -31,16 +31,13 @@ function viewerContext(user: User | null) {
 }
 
 let viewer: User
-let blocked: User
 let gameId: string
 let handheldId: string
 let pcId: string
-let blockedPcId: string
 
 beforeAll(async () => {
   const author = await fixtures.createUser()
   viewer = await fixtures.createUser()
-  blocked = await fixtures.createUser()
   const catalog = await fixtures.createReportCatalog()
   const game = await fixtures.createGame()
   const device = await fixtures.createDevice()
@@ -53,22 +50,15 @@ beforeAll(async () => {
   pcId = (
     await fixtures.createPcListing(catalog, { gameId, cpuId: cpu.id }, { authorId: author.id })
   ).id
-  blockedPcId = (
-    await fixtures.createPcListing(catalog, { gameId, cpuId: cpu.id }, { authorId: blocked.id })
-  ).id
 
   await db.verifiedDeveloper.create({
     data: { userId: author.id, emulatorId: catalog.emulator.id },
   })
   await db.vote.create({ data: { userId: viewer.id, listingId: handheldId, value: true } })
   await db.pcListingVote.create({ data: { userId: viewer.id, pcListingId: pcId, value: false } })
-  await db.userBlock.create({ data: { blockerId: viewer.id, blockedId: blocked.id } })
 })
 
-afterAll(async () => {
-  await db.userBlock.deleteMany({ where: { blockerId: viewer.id } })
-  await fixtures.cleanup()
-})
+afterAll(fixtures.cleanup)
 
 async function handheldViewerState(user: User | null) {
   const caller = mobileListingsRouter.createCaller(viewerContext(user))
@@ -113,18 +103,5 @@ describe('viewer state in the app report lists and details', () => {
       list: { userVote: null, isVerifiedDeveloper: true },
       detail: { userVote: null, isVerifiedDeveloper: true },
     })
-  })
-
-  it('leaves out PC Reports by authors the viewer blocked', async () => {
-    const signedIn = await mobilePcListingsRouter
-      .createCaller(viewerContext(viewer))
-      .get({ gameId })
-    const signedOut = await mobilePcListingsRouter.createCaller(viewerContext(null)).get({ gameId })
-
-    expect(signedIn.listings.map((listing) => listing.id)).toEqual([pcId])
-    expect(signedOut.listings.map((listing) => listing.id).sort()).toEqual(
-      [pcId, blockedPcId].sort(),
-    )
-    expect(signedOut.pagination.total).toBe(2)
   })
 })

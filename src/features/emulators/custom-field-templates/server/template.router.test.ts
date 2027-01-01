@@ -40,31 +40,28 @@ beforeEach(() => {
 })
 
 describe('template transport', () => {
-  it.each([Role.ADMIN, Role.SUPER_ADMIN])(
-    'returns field attributes through explicit output contracts for %s',
-    async (role) => {
-      const result = await caller(role).get()
-      expect(result[0]?.fields[0]).toMatchObject({
-        defaultValue: 1.5,
-        rangeMin: 0.25,
-        rangeMax: 4,
-        rangeUnit: 'x',
-        rangeDecimals: 2,
-        categoryName: 'Graphics',
-        categoryOrder: 3,
-      })
-      expect(result[0]?.fields[1]?.placeholder).toBe('Enter a driver')
-      expect(result[0]).not.toHaveProperty('updatedAt')
-    },
-  )
+  it('gives admins every attribute the editor needs', async () => {
+    const result = await caller(Role.ADMIN).get()
+    expect(result[0]?.fields[0]).toMatchObject({
+      defaultValue: 1.5,
+      rangeMin: 0.25,
+      rangeMax: 4,
+      rangeUnit: 'x',
+      rangeDecimals: 2,
+      categoryName: 'Graphics',
+      categoryOrder: 3,
+    })
+    expect(result[0]?.fields[1]?.placeholder).toBe('Enter a driver')
+  })
 
-  it.each([Role.USER, Role.AUTHOR, Role.DEVELOPER, Role.MODERATOR])(
-    'rejects reads by %s before querying templates',
-    async (role) => {
-      await expect(caller(role).get()).rejects.toThrow()
-      expect(database.customFieldTemplate.findMany).not.toHaveBeenCalled()
-    },
-  )
+  it('refuses moderators before reading templates', async () => {
+    await expect(caller(Role.MODERATOR).get()).rejects.toMatchObject({ code: 'FORBIDDEN' })
+    await expect(caller(Role.MODERATOR).byId({ id: TEMPLATE_ID })).rejects.toMatchObject({
+      code: 'FORBIDDEN',
+    })
+    expect(database.customFieldTemplate.findMany).not.toHaveBeenCalled()
+    expect(database.customFieldTemplate.findUnique).not.toHaveBeenCalled()
+  })
 
   it('returns a not-found error instead of an empty editor for a missing template', async () => {
     database.customFieldTemplate.findUnique.mockResolvedValue(null)

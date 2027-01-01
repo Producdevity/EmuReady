@@ -10,86 +10,26 @@ import {
 } from './custom-fields'
 
 describe('parseCustomFieldOptions', () => {
-  it('should return undefined for non-SELECT field types', () => {
-    const textField = { type: CustomFieldType.TEXT, options: ['value1', 'value2'] }
-    expect(parseCustomFieldOptions(textField)).toBeUndefined()
+  it('reads the options of a select field as text and skips broken ones', () => {
+    const options = [
+      { value: 'a', label: 'A' },
+      { other: 'x' },
+      null,
+      'text',
+      { value: 1, label: 2 },
+    ]
 
-    const booleanField = { type: CustomFieldType.BOOLEAN, options: ['value1', 'value2'] }
-    expect(parseCustomFieldOptions(booleanField)).toBeUndefined()
-
-    const rangeField = { type: CustomFieldType.RANGE, options: ['value1', 'value2'] }
-    expect(parseCustomFieldOptions(rangeField)).toBeUndefined()
-  })
-
-  it('should return undefined if options is not an array', () => {
-    const field = { type: CustomFieldType.SELECT, options: null }
-    expect(parseCustomFieldOptions(field)).toBeUndefined()
-
-    const field2 = { type: CustomFieldType.SELECT, options: undefined }
-    expect(parseCustomFieldOptions(field2)).toBeUndefined()
-
-    const field3 = { type: CustomFieldType.SELECT, options: 'not-an-array' }
-    expect(parseCustomFieldOptions(field3)).toBeUndefined()
-  })
-
-  it('should parse valid SELECT options correctly', () => {
-    const field = {
-      type: CustomFieldType.SELECT,
-      options: [
-        { value: 'option1', label: 'Option 1' },
-        { value: 'option2', label: 'Option 2' },
-      ],
-    }
-
-    const result = parseCustomFieldOptions(field)
-
-    expect(result).toEqual([
-      { value: 'option1', label: 'Option 1' },
-      { value: 'option2', label: 'Option 2' },
+    expect(parseCustomFieldOptions({ type: CustomFieldType.SELECT, options })).toEqual([
+      { value: 'a', label: 'A' },
+      { value: '1', label: '2' },
     ])
   })
 
-  it('should skip invalid option objects', () => {
-    const field = {
-      type: CustomFieldType.SELECT,
-      options: [
-        { value: 'option1', label: 'Option 1' },
-        { invalidKey: 'should-be-skipped' },
-        null,
-        undefined,
-        'string-should-be-skipped',
-        { value: 'option2', label: 'Option 2' },
-      ],
-    }
+  it('has no options for another type or without a list', () => {
+    const options = [{ value: 'a', label: 'A' }]
 
-    const result = parseCustomFieldOptions(field)
-
-    expect(result).toEqual([
-      { value: 'option1', label: 'Option 1' },
-      { value: 'option2', label: 'Option 2' },
-    ])
-  })
-
-  it('should convert values to strings', () => {
-    const field = {
-      type: CustomFieldType.SELECT,
-      options: [
-        { value: 123, label: 456 },
-        { value: true, label: false },
-      ],
-    }
-
-    const result = parseCustomFieldOptions(field)
-
-    expect(result).toEqual([
-      { value: '123', label: '456' },
-      { value: 'true', label: 'false' },
-    ])
-  })
-
-  it('should handle empty options array', () => {
-    const field = { type: CustomFieldType.SELECT, options: [] }
-    expect(parseCustomFieldOptions(field)).toEqual([])
+    expect(parseCustomFieldOptions({ type: CustomFieldType.TEXT, options })).toBeUndefined()
+    expect(parseCustomFieldOptions({ type: CustomFieldType.SELECT, options: null })).toBeUndefined()
   })
 })
 
@@ -160,27 +100,9 @@ describe('getAnsweredCustomFields', () => {
   })
 })
 
-describe('isCustomFieldValueEmpty', () => {
-  it('treats nullish values as empty', () => {
-    expect(isCustomFieldValueEmpty(null)).toBe(true)
-    expect(isCustomFieldValueEmpty(undefined)).toBe(true)
-  })
-
-  it('considers numeric zero as a filled value', () => {
-    expect(isCustomFieldValueEmpty(0)).toBe(false)
-  })
-
-  it('considers booleans as filled values', () => {
-    expect(isCustomFieldValueEmpty(false)).toBe(false)
-    expect(isCustomFieldValueEmpty(true)).toBe(false)
-  })
-
-  it('treats whitespace-only strings as empty', () => {
-    expect(isCustomFieldValueEmpty('   ')).toBe(true)
-  })
-
-  it('treats populated arrays and objects as filled', () => {
-    expect(isCustomFieldValueEmpty(['value'])).toBe(false)
-    expect(isCustomFieldValueEmpty({ key: 'value' })).toBe(false)
-  })
+it.each([
+  { empty: true, values: [null, undefined, Number.NaN, '', '   ', [], {}] },
+  { empty: false, values: [0, false, true, 'a', ['a'], { key: 'a' }, new Date(0)] },
+])('takes $values as empty: $empty', ({ empty, values }) => {
+  for (const value of values) expect(isCustomFieldValueEmpty(value)).toBe(empty)
 })

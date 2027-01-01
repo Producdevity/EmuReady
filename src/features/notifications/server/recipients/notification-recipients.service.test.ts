@@ -48,6 +48,15 @@ function service() {
   return new NotificationRecipientsService(prisma)
 }
 
+// A moderator's action on the Handheld Report.
+const onReport = {
+  actorId: 'moderator-1',
+  subjectType: NotificationSubjectType.LISTING,
+  subjectId: 'listing-1',
+} as const
+const approval = { ...onReport, type: NotificationEventType.LISTING_APPROVED, params: {} }
+const publication = { ...onReport, type: NotificationEventType.LISTING_PUBLISHED, params: {} }
+
 describe('NotificationRecipientsService', () => {
   it('plans a downvote notice for the author with the block and ban filters set', async () => {
     const drafts = await service().plan('event-1', {
@@ -119,20 +128,6 @@ describe('NotificationRecipientsService', () => {
     expect(findComment).not.toHaveBeenCalled()
   })
 
-  it('still tells the author about an approval by a moderator whose account was deleted', async () => {
-    const drafts = await service().plan('event-1', {
-      type: NotificationEventType.LISTING_APPROVED,
-      actorId: null,
-      subjectType: NotificationSubjectType.LISTING,
-      subjectId: 'listing-1',
-      params: {},
-    })
-
-    expect(drafts.map((draft) => [draft.audience, draft.type, draft.actorId])).toEqual([
-      [{ kind: 'users', userIds: ['author-1'] }, NotificationType.LISTING_APPROVED, null],
-    ])
-  })
-
   it('notifies the parent comment author about a reply', async () => {
     findComment.mockResolvedValue({
       id: 'parent-1',
@@ -160,48 +155,22 @@ describe('NotificationRecipientsService', () => {
     ])
   })
 
-  it('tells only the author about an approval', async () => {
-    const drafts = await service().plan('event-1', {
-      type: NotificationEventType.LISTING_APPROVED,
-      actorId: 'moderator-1',
-      subjectType: NotificationSubjectType.LISTING,
-      subjectId: 'listing-1',
-      params: {},
-    })
+  it.each([
+    ['approved', ApprovalStatus.APPROVED, 'moderator-1'],
+    ['rejected again since', ApprovalStatus.REJECTED, 'moderator-1'],
+    ['approved by a moderator whose account was deleted', ApprovalStatus.APPROVED, null],
+  ])('tells only the author about a report %s', async (_case, status, actorId) => {
+    findReport.mockResolvedValue({ ...handheldReport, status })
+
+    const drafts = await service().plan('event-1', { ...approval, actorId })
 
     expect(drafts.map((draft) => [draft.audience, draft.type, draft.actorId])).toEqual([
-      [{ kind: 'users', userIds: ['author-1'] }, NotificationType.LISTING_APPROVED, 'moderator-1'],
-    ])
-  })
-
-  it('tells the author about an approval of a report rejected again since', async () => {
-    findReport.mockResolvedValue({ ...handheldReport, status: ApprovalStatus.REJECTED })
-
-    const drafts = await service().plan('event-1', {
-      type: NotificationEventType.LISTING_APPROVED,
-      actorId: 'moderator-1',
-      subjectType: NotificationSubjectType.LISTING,
-      subjectId: 'listing-1',
-      params: {},
-    })
-
-    expect(drafts).toEqual([
-      expect.objectContaining({
-        audience: { kind: 'users', userIds: ['author-1'] },
-        type: NotificationType.LISTING_APPROVED,
-        actorId: 'moderator-1',
-      }),
+      [{ kind: 'users', userIds: ['author-1'] }, NotificationType.LISTING_APPROVED, actorId],
     ])
   })
 
   it('tells game followers, device and SoC owners about a published report, as its author', async () => {
-    const drafts = await service().plan('event-1', {
-      type: NotificationEventType.LISTING_PUBLISHED,
-      actorId: 'moderator-1',
-      subjectType: NotificationSubjectType.LISTING,
-      subjectId: 'listing-1',
-      params: {},
-    })
+    const drafts = await service().plan('event-1', publication)
 
     expect(drafts.map((draft) => [draft.audience, draft.type, draft.actorId])).toEqual([
       [
@@ -223,13 +192,7 @@ describe('NotificationRecipientsService', () => {
   it('notifies nobody when an earlier publication of the report holds the claim', async () => {
     claimFanout.mockResolvedValue(false)
 
-    const drafts = await service().plan('event-2', {
-      type: NotificationEventType.LISTING_PUBLISHED,
-      actorId: 'moderator-1',
-      subjectType: NotificationSubjectType.LISTING,
-      subjectId: 'listing-1',
-      params: {},
-    })
+    const drafts = await service().plan('event-2', publication)
 
     expect(drafts).toEqual([])
   })
@@ -237,26 +200,14 @@ describe('NotificationRecipientsService', () => {
   it('notifies nobody about a published report that is no longer approved', async () => {
     findReport.mockResolvedValue({ ...handheldReport, status: ApprovalStatus.REJECTED })
 
-    const drafts = await service().plan('event-1', {
-      type: NotificationEventType.LISTING_PUBLISHED,
-      actorId: 'author-1',
-      subjectType: NotificationSubjectType.LISTING,
-      subjectId: 'listing-1',
-      params: {},
-    })
+    const drafts = await service().plan('event-1', publication)
 
     expect(drafts).toEqual([])
     expect(claimFanout).not.toHaveBeenCalled()
   })
 
   it('groups new-report notices per game, device and SoC and report kind', async () => {
-    const drafts = await service().plan('event-1', {
-      type: NotificationEventType.LISTING_PUBLISHED,
-      actorId: 'moderator-1',
-      subjectType: NotificationSubjectType.LISTING,
-      subjectId: 'listing-1',
-      params: {},
-    })
+    const drafts = await service().plan('event-1', publication)
 
     expect(drafts.map((draft) => [draft.groupKey, draft.params])).toEqual([
       [
@@ -296,11 +247,9 @@ describe('NotificationRecipientsService', () => {
     })
 
     const drafts = await service().plan('event-1', {
-      type: NotificationEventType.LISTING_PUBLISHED,
-      actorId: 'moderator-1',
+      ...publication,
       subjectType: NotificationSubjectType.PC_LISTING,
       subjectId: 'pc-1',
-      params: {},
     })
 
     expect(drafts.map((draft) => [draft.type, draft.groupKey])).toEqual([
@@ -350,43 +299,20 @@ describe('NotificationRecipientsService', () => {
   })
 
   it.each([
-    [
-      'approval',
-      {
-        type: NotificationEventType.LISTING_APPROVED,
-        actorId: 'moderator-1',
-        subjectType: NotificationSubjectType.LISTING,
-        subjectId: 'listing-1',
-        params: {},
-      },
-    ],
+    ['approval', approval],
     [
       'rejection',
-      {
-        type: NotificationEventType.LISTING_REJECTED,
-        actorId: 'moderator-1',
-        subjectType: NotificationSubjectType.LISTING,
-        subjectId: 'listing-1',
-        params: { reason: null },
-      },
+      { ...onReport, type: NotificationEventType.LISTING_REJECTED, params: { reason: null } },
     ],
     [
       'developer verification',
-      {
-        type: NotificationEventType.LISTING_DEVELOPER_VERIFIED,
-        actorId: 'developer-1',
-        subjectType: NotificationSubjectType.LISTING,
-        subjectId: 'listing-1',
-        params: {},
-      },
+      { ...onReport, type: NotificationEventType.LISTING_DEVELOPER_VERIFIED, params: {} },
     ],
     [
       'abuse report resolution',
       {
+        ...onReport,
         type: NotificationEventType.ABUSE_REPORT_RESOLVED,
-        actorId: 'moderator-1',
-        subjectType: NotificationSubjectType.LISTING,
-        subjectId: 'listing-1',
         params: {
           abuseReportId: 'abuse-1',
           reporterId: 'reporter-1',

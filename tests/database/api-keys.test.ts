@@ -71,18 +71,21 @@ function keysOf(userId: string) {
 }
 
 describe('API keys', () => {
-  it('replaces a rotated key with one that keeps its name and quota', async () => {
+  it('replaces a rotated key with a working one that keeps its name and quota', async () => {
     const { user, caller } = await callerAs(Role.DEVELOPER)
     const key = await createKey(user.id)
 
     const rotated = await caller.rotate({ id: key.id })
 
-    expect(rotated.plaintext).toContain(rotated.apiKey.prefix)
     expect(rotated.apiKey).toMatchObject({ name: 'Build server', monthlyQuota: 7, revokedAt: null })
     expect(rotated.apiKey).not.toHaveProperty('secretHash')
-    const [previous, replacement] = await keysOf(user.id)
-    expect(previous.revokedAt).not.toBeNull()
-    expect(replacement.id).toBe(rotated.apiKey.id)
+    expect(await createApiAccessService(db).authorize(rotated.plaintext)).toMatchObject({
+      id: rotated.apiKey.id,
+    })
+    expect(await keysOf(user.id)).toEqual([
+      expect.objectContaining({ id: key.id, revokedAt: expect.any(Date) }),
+      expect.objectContaining({ id: rotated.apiKey.id, revokedAt: null }),
+    ])
   })
 
   it('refuses to rotate a key that was already revoked', async () => {
@@ -97,35 +100,6 @@ describe('API keys', () => {
     expect(await keysOf(user.id)).toEqual([
       expect.objectContaining({ id: key.id, revokedAt: expect.any(Date) }),
     ])
-  })
-
-  it('gives the replacement the quota the key had when it was rotated', async () => {
-    const { user, caller } = await callerAs(Role.DEVELOPER)
-    const key = await createKey(user.id)
-    await db.apiKey.update({ where: { id: key.id }, data: { monthlyQuota: 42 } })
-
-    const rotated = await caller.rotate({ id: key.id })
-
-    expect(rotated.apiKey.monthlyQuota).toBe(42)
-  })
-
-  it('reports a deleted key as not found when it is rotated', async () => {
-    const { user, caller } = await callerAs(Role.DEVELOPER)
-    const key = await createKey(user.id)
-    await db.apiKey.delete({ where: { id: key.id } })
-
-    await expect(caller.rotate({ id: key.id })).rejects.toMatchObject({ code: 'NOT_FOUND' })
-  })
-
-  it('revokes the old key and returns a working one when an active key is rotated', async () => {
-    const { user, caller } = await callerAs(Role.DEVELOPER)
-    const key = await createKey(user.id)
-
-    const rotated = await caller.rotate({ id: key.id })
-
-    const service = createApiAccessService(db)
-    expect(await service.authorize(rotated.plaintext)).toMatchObject({ id: rotated.apiKey.id })
-    expect((await keysOf(user.id))[0]).toMatchObject({ id: key.id, revokedAt: expect.any(Date) })
   })
 
   it('keeps the old key working when the replacement cannot be stored', async () => {
@@ -276,10 +250,10 @@ describe('API keys', () => {
 
   it('reports a missing key', async () => {
     const { caller } = await callerAs(Role.ADMIN)
+    const missing = { id: crypto.randomUUID() }
 
-    await expect(caller.adminRotate({ id: crypto.randomUUID() })).rejects.toMatchObject({
-      code: 'NOT_FOUND',
-    })
+    await expect(caller.rotate(missing)).rejects.toMatchObject({ code: 'NOT_FOUND' })
+    await expect(caller.adminRotate(missing)).rejects.toMatchObject({ code: 'NOT_FOUND' })
   })
 })
 

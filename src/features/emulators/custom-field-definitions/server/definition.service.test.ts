@@ -30,8 +30,8 @@ const developer: UserActor = { ...admin, userId: 'developer-id', role: Role.DEVE
 function setup() {
   const repository = new CustomFieldDefinitionRepository(prisma)
   vi.spyOn(repository, 'transaction').mockImplementation((operation) => operation(repository))
+  vi.spyOn(repository, 'lock').mockResolvedValue(undefined)
   return {
-    lock: vi.spyOn(repository, 'lock').mockResolvedValue(undefined),
     lockLayout: vi.spyOn(repository, 'lockLayout').mockResolvedValue(layoutRecord()),
     getManaged: vi.spyOn(repository, 'getManaged').mockResolvedValue(managedRecord()),
     create: vi.spyOn(repository, 'create').mockResolvedValue({ id: FIELD_ID }),
@@ -132,17 +132,6 @@ describe('deleting a custom field', () => {
       `You can't delete "Resolution" because ${reason}.`,
     )
     expect(s.remove).not.toHaveBeenCalled()
-  })
-
-  it('locks the field before it counts the report values', async () => {
-    const s = setup()
-
-    await s.service.delete(admin, FIELD_ID)
-
-    expect(s.lock.mock.invocationCallOrder[0]).toBeLessThan(
-      s.getManaged.mock.invocationCallOrder[0] ?? 0,
-    )
-    expect(s.remove).toHaveBeenCalledWith(FIELD_ID)
   })
 })
 

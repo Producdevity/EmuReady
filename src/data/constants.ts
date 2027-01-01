@@ -6,10 +6,6 @@ export const POLLING_INTERVALS = {
   EXTRA_LONG: ms.minutes(10),
 } as const
 
-export const BATCH_SIZES = {
-  CURSOR_DEFAULT: 500,
-} as const
-
 export const STALE_TIMES = {
   USER_ACTION: ms.seconds(30),
 } as const
@@ -22,9 +18,6 @@ export const PAGINATION = {
   PUBLIC_DEFAULT_LIMIT: 10,
   PUBLIC_MAX_LIMIT: 100,
 } as const
-
-export const PAGE_SIZE_OPTIONS = [10, 25, 50] as const
-export type PageSizeOption = (typeof PAGE_SIZE_OPTIONS)[number]
 
 export const LOOKUP_PAGINATION = {
   DEFAULT_LIMIT: 50,

@@ -39,7 +39,6 @@ function managedReport() {
     },
     emulator: { name: 'Eden', logo: null },
     performance: { rank: 1, label: 'Perfect' },
-    deletion: null as ReportDeletion | null,
   }
 }
 
@@ -80,56 +79,87 @@ const kinds = [
   },
 ]
 
-describe.each(kinds)('$kind report management', (kind) => {
-  const list = vi.fn<(input: unknown) => unknown>()
-  const remove = vi.fn<(input: unknown) => unknown>()
-  const restore = vi.fn<(input: unknown) => unknown>()
-  const erase = vi.fn<(input: unknown) => unknown>()
+const deletion = {
+  deletedAt: new Date('2026-12-20T10:00:00Z'),
+  reason: ReportDeletionReason.SPAM,
+  note: 'Third time this week',
+  deletedBy: { id: 'moderator', name: 'Mod Name' },
+  erasedAt: new Date('2027-03-20T10:00:00Z'),
+}
 
-  beforeEach(() => {
-    window.history.replaceState(null, '', `/admin/manage?emulatorId=${emulatorId}`)
-    list.mockReset().mockReturnValue({
-      [kind.listKey]: [kind.report],
-      pagination: { total: 1, pages: 1, page: 1, limit: 20 },
-    })
-    remove.mockReset().mockReturnValue({ id: reportId })
-    restore.mockReset().mockReturnValue({ id: reportId })
-    erase.mockReset().mockReturnValue({ id: reportId })
-    vi.mocked(toast.success).mockClear()
-    vi.mocked(toast.error).mockClear()
-  })
+const list = vi.fn<(input: unknown) => unknown>()
+const remove = vi.fn<(input: unknown) => unknown>()
+const restore = vi.fn<(input: unknown) => unknown>()
+const erase = vi.fn<(input: unknown) => unknown>()
 
-  function renderPage(
-    permissions: string[] = [PERMISSIONS.EDIT_ANY_LISTING, PERMISSIONS.DELETE_ANY_LISTING],
+beforeEach(() => {
+  window.history.replaceState(null, '', `/admin/manage?emulatorId=${emulatorId}`)
+  list.mockReset()
+  remove.mockReset().mockReturnValue({ id: reportId })
+  restore.mockReset().mockReturnValue({ id: reportId })
+  erase.mockReset().mockReturnValue({ id: reportId })
+  vi.mocked(toast.success).mockClear()
+  vi.mocked(toast.error).mockClear()
+})
+
+interface PageOptions {
+  permissions?: string[]
+  viewerId?: string
+  deletion?: ReportDeletion | null
+}
+
+function renderPage(
+  kind: (typeof kinds)[number],
+  {
+    permissions = [PERMISSIONS.EDIT_ANY_LISTING, PERMISSIONS.DELETE_ANY_LISTING],
     viewerId = 'moderator',
-  ) {
-    const Page = kind.page
-    render(
-      <ConfirmDialogProvider>
-        <Page />
-      </ConfirmDialogProvider>,
-      {
-        wrapper: createApiWrapper({
-          [kind.listPath]: list,
-          [kind.statsPath]: () => ({ total: 1, approved: 1, pending: 0, rejected: 0 }),
-          [`${kind.router}.delete`]: remove,
-          [`${kind.router}.restore`]: restore,
-          [`${kind.router}.erase`]: erase,
-          'emulators.byId': () => ({ id: emulatorId, name: 'Eden' }),
-          'systems.get': () => [],
-          'users.me': () => ({ id: viewerId, permissions }),
-        }),
-      },
-    )
-  }
+    deletion = null,
+  }: PageOptions = {},
+) {
+  list.mockReturnValue({
+    [kind.listKey]: [{ ...kind.report, deletion }],
+    pagination: { total: 1, pages: 1, page: 1, limit: 20 },
+  })
+  const Page = kind.page
+  render(
+    <ConfirmDialogProvider>
+      <Page />
+    </ConfirmDialogProvider>,
+    {
+      wrapper: createApiWrapper({
+        [kind.listPath]: list,
+        [kind.statsPath]: () => ({ total: 1, approved: 1, pending: 0, rejected: 0 }),
+        [`${kind.router}.delete`]: remove,
+        [`${kind.router}.restore`]: restore,
+        [`${kind.router}.erase`]: erase,
+        'emulators.byId': () => ({ id: emulatorId, name: 'Eden' }),
+        'systems.get': () => [],
+        'users.me': () => ({ id: viewerId, permissions }),
+      }),
+    },
+  )
+}
 
-  async function openMenu(user: ReturnType<typeof userEvent.setup>) {
-    await user.click(await screen.findByRole('button', { name: 'Actions for Test Game' }))
-  }
+async function openMenu(user: ReturnType<typeof userEvent.setup>) {
+  await user.click(await screen.findByRole('button', { name: 'Actions for Test Game' }))
+}
 
+async function deleteWithReason(user: ReturnType<typeof userEvent.setup>, note?: string) {
+  await openMenu(user)
+  await user.click(await screen.findByRole('button', { name: 'Delete' }))
+  const dialog = await screen.findByRole('dialog')
+  expect(within(dialog).getByText('Test Game')).toBeInTheDocument()
+  expect(within(dialog).getByText(/The author gets a notification/)).toBeInTheDocument()
+  expect(within(dialog).getByRole('button', { name: 'Delete' })).toBeDisabled()
+  pickChoice(within(dialog).getByLabelText('Reason'), 'Duplicate')
+  if (note) await user.type(within(dialog).getByLabelText('Private note (optional)'), note)
+  await user.click(within(dialog).getByRole('button', { name: 'Delete' }))
+}
+
+describe.each(kinds)('$kind report management', (kind) => {
   it('lists the hardware and links to the report and its edit page', async () => {
     const user = userEvent.setup()
-    renderPage()
+    renderPage(kind)
 
     for (const text of kind.hardware) {
       expect(await screen.findByText(text, { exact: false })).toBeInTheDocument()
@@ -139,21 +169,9 @@ describe.each(kinds)('$kind report management', (kind) => {
     expect(screen.getByRole('link', { name: 'View report' })).toHaveAttribute('href', kind.viewHref)
   })
 
-  async function deleteWithReason(user: ReturnType<typeof userEvent.setup>, note?: string) {
-    await openMenu(user)
-    await user.click(await screen.findByRole('button', { name: 'Delete' }))
-    const dialog = await screen.findByRole('dialog')
-    expect(within(dialog).getByText('Test Game')).toBeInTheDocument()
-    expect(within(dialog).getByText(/The author gets a notification/)).toBeInTheDocument()
-    expect(within(dialog).getByRole('button', { name: 'Delete' })).toBeDisabled()
-    pickChoice(within(dialog).getByLabelText('Reason'), 'Duplicate')
-    if (note) await user.type(within(dialog).getByLabelText('Private note (optional)'), note)
-    await user.click(within(dialog).getByRole('button', { name: 'Delete' }))
-  }
-
   it('deletes a report with a reason and a note, and offers to undo it', async () => {
     const user = userEvent.setup()
-    renderPage()
+    renderPage(kind)
     await deleteWithReason(user, 'Same as the other one')
 
     await waitFor(() =>
@@ -173,9 +191,46 @@ describe.each(kinds)('$kind report management', (kind) => {
     await waitFor(() => expect(restore).toHaveBeenCalledExactlyOnceWith({ id: reportId }))
   })
 
+  it('erases a report only after confirmation', async () => {
+    const user = userEvent.setup()
+    renderPage(kind, {
+      permissions: [PERMISSIONS.DELETE_ANY_LISTING, PERMISSIONS.ERASE_DELETED_CONTENT],
+      deletion,
+    })
+    await openMenu(user)
+    await user.click(await screen.findByRole('button', { name: 'Erase now' }))
+    const dialog = await screen.findByRole('alertdialog')
+    expect(erase).not.toHaveBeenCalled()
+    await user.click(within(dialog).getByRole('button', { name: 'Erase' }))
+
+    await waitFor(() => expect(erase).toHaveBeenCalledExactlyOnceWith({ id: reportId }))
+  })
+
+  it('lists deleted reports under their own filter, newest first', async () => {
+    renderPage(kind, { deletion })
+    await screen.findByText('Test Game')
+    pickChoice(screen.getByLabelText('Status'), 'Deleted')
+
+    await waitFor(() =>
+      expect(list).toHaveBeenLastCalledWith(
+        expect.objectContaining({
+          deletedOnly: true,
+          sortField: 'deletedAt',
+          sortDirection: 'desc',
+        }),
+      ),
+    )
+    expect(await screen.findByText('Note: Third time this week')).toBeInTheDocument()
+    expect(screen.getByText(/By Mod Name/)).toBeInTheDocument()
+  })
+})
+
+describe('report management', () => {
+  const [kind] = kinds
+
   it('keeps the dialog busy until the list no longer shows the deleted report', async () => {
     const user = userEvent.setup()
-    renderPage()
+    renderPage(kind)
     await screen.findByText('Test Game')
     const answer = list.getMockImplementation()?.(undefined)
     const refetch = Promise.withResolvers<unknown>()
@@ -197,7 +252,7 @@ describe.each(kinds)('$kind report management', (kind) => {
 
   it('promises a notification only when the author gets one', async () => {
     const user = userEvent.setup()
-    renderPage(undefined, 'author')
+    renderPage(kind, { viewerId: 'author' })
     await openMenu(user)
     await user.click(await screen.findByRole('button', { name: 'Delete' }))
 
@@ -210,7 +265,7 @@ describe.each(kinds)('$kind report management', (kind) => {
     remove.mockImplementation(() => {
       throw new Error('Report is locked')
     })
-    renderPage()
+    renderPage(kind)
     await deleteWithReason(user)
 
     await waitFor(() =>
@@ -222,85 +277,38 @@ describe.each(kinds)('$kind report management', (kind) => {
     expect(screen.getByRole('dialog')).toBeInTheDocument()
   })
 
-  describe('deleted reports', () => {
-    const deletion = {
-      deletedAt: new Date('2026-12-20T10:00:00Z'),
-      reason: ReportDeletionReason.SPAM,
-      note: 'Third time this week',
-      deletedBy: { id: 'moderator', name: 'Mod Name' },
-      erasedAt: new Date('2027-03-20T10:00:00Z'),
-    }
+  it('sorts a direct link to deleted reports by when they were deleted', async () => {
+    window.history.replaceState(null, '', '/admin/manage?status=DELETED')
+    renderPage(kind, { deletion })
+    await screen.findByText('Note: Third time this week')
 
-    beforeEach(() => {
-      list.mockReturnValue({
-        [kind.listKey]: [{ ...kind.report, deletion }],
-        pagination: { total: 1, pages: 1, page: 1, limit: 20 },
-      })
-    })
+    expect(list).toHaveBeenCalledWith(
+      expect.objectContaining({ deletedOnly: true, sortField: 'deletedAt' }),
+    )
+  })
 
-    it('lists them under the Deleted filter, newest first', async () => {
-      renderPage()
-      await screen.findByText('Test Game')
-      pickChoice(screen.getByLabelText('Status'), 'Deleted')
+  it('hides deleted reports from staff who cannot restore', async () => {
+    renderPage(kind, { permissions: [PERMISSIONS.EDIT_ANY_LISTING] })
+    await screen.findByText('Test Game')
+    fireEvent.click(screen.getByLabelText('Status'))
 
-      await waitFor(() =>
-        expect(list).toHaveBeenLastCalledWith(
-          expect.objectContaining({
-            deletedOnly: true,
-            sortField: 'deletedAt',
-            sortDirection: 'desc',
-          }),
-        ),
-      )
-      expect(await screen.findByText('Note: Third time this week')).toBeInTheDocument()
-      expect(screen.getByText(/By Mod Name/)).toBeInTheDocument()
-    })
+    expect(screen.getAllByRole('option')).not.toHaveLength(0)
+    expect(screen.queryByRole('option', { name: 'Deleted' })).not.toBeInTheDocument()
+  })
 
-    it('sorts a direct link to deleted reports by when they were deleted', async () => {
-      window.history.replaceState(null, '', '/admin/manage?status=DELETED')
-      renderPage()
-      await screen.findByText('Note: Third time this week')
+  it('restores a report', async () => {
+    const user = userEvent.setup()
+    renderPage(kind, { deletion })
+    await openMenu(user)
+    expect(screen.queryByRole('button', { name: 'Erase now' })).not.toBeInTheDocument()
+    await user.click(await screen.findByRole('button', { name: 'Restore' }))
 
-      expect(list).toHaveBeenCalledWith(
-        expect.objectContaining({ deletedOnly: true, sortField: 'deletedAt' }),
-      )
-    })
-
-    it('hides the filter from staff who cannot restore', async () => {
-      renderPage([PERMISSIONS.EDIT_ANY_LISTING])
-      await screen.findByText('Test Game')
-      fireEvent.click(screen.getByLabelText('Status'))
-
-      expect(screen.getAllByRole('option')).not.toHaveLength(0)
-      expect(screen.queryByRole('option', { name: 'Deleted' })).not.toBeInTheDocument()
-    })
-
-    it('restores a report', async () => {
-      const user = userEvent.setup()
-      renderPage()
-      await openMenu(user)
-      expect(screen.queryByRole('button', { name: 'Erase now' })).not.toBeInTheDocument()
-      await user.click(await screen.findByRole('button', { name: 'Restore' }))
-
-      await waitFor(() => expect(restore).toHaveBeenCalledExactlyOnceWith({ id: reportId }))
-    })
-
-    it('erases a report only after confirmation', async () => {
-      const user = userEvent.setup()
-      renderPage([PERMISSIONS.DELETE_ANY_LISTING, PERMISSIONS.ERASE_DELETED_CONTENT])
-      await openMenu(user)
-      await user.click(await screen.findByRole('button', { name: 'Erase now' }))
-      const dialog = await screen.findByRole('alertdialog')
-      expect(erase).not.toHaveBeenCalled()
-      await user.click(within(dialog).getByRole('button', { name: 'Erase' }))
-
-      await waitFor(() => expect(erase).toHaveBeenCalledExactlyOnceWith({ id: reportId }))
-    })
+    await waitFor(() => expect(restore).toHaveBeenCalledExactlyOnceWith({ id: reportId }))
   })
 
   it('searches only once typing has paused', async () => {
     const user = userEvent.setup()
-    renderPage()
+    renderPage(kind)
     await screen.findByText('Test Game')
 
     await user.type(screen.getByRole('searchbox'), 'Zelda')
@@ -314,7 +322,7 @@ describe.each(kinds)('$kind report management', (kind) => {
 
   it('shows the emulator filter from the address and can clear it', async () => {
     const user = userEvent.setup()
-    renderPage()
+    renderPage(kind)
     const field = screen.getByRole('combobox', { name: 'Emulator' })
 
     await waitFor(() => expect(field).toHaveTextContent('Eden'))

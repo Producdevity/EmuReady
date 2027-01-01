@@ -1,4 +1,3 @@
-import { BATCH_SIZES } from '@/data/constants'
 import { AppError, DomainError } from '@/lib/errors'
 import { logger } from '@/lib/logger'
 import { bypassesSettingVisibility } from '@/server/policies/setting-visibility.policy'
@@ -10,23 +9,6 @@ export abstract class BaseRepository {
   protected readonly sortOrder: Prisma.SortOrder = Prisma.SortOrder.asc
 
   constructor(protected readonly prisma: Prisma.TransactionClient) {}
-
-  protected async *cursorBatchIterator<T extends { id: string }>(
-    queryFn: (params: { cursor?: { id: string }; take: number; skip?: number }) => Promise<T[]>,
-    batchSize: number = BATCH_SIZES.CURSOR_DEFAULT,
-  ): AsyncGenerator<T[], void, undefined> {
-    let cursor: string | undefined
-    while (true) {
-      const batch = await queryFn({
-        take: batchSize,
-        ...(cursor ? { cursor: { id: cursor }, skip: 1 } : {}),
-      })
-      if (batch.length === 0) break
-      cursor = batch[batch.length - 1].id
-      yield batch
-      if (batch.length < batchSize) break
-    }
-  }
 
   protected async handleDatabaseOperation<T>(
     operation: () => Promise<T>,

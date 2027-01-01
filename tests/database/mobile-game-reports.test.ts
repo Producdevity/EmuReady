@@ -119,6 +119,12 @@ describe.each(lists)('$kind Reports of a game in the app', ({ hardware, create, 
     expect(await readAllPages(viewer, 2)).toEqual(newestFirst)
   })
 
+  it('are an empty page for a game without reports', async () => {
+    const empty = await fixtures.createGame()
+
+    expect(await page(null, { gameId: empty.id })).toEqual({ items: [], nextCursor: null })
+  })
+
   it('carry the votes, notes and names the app shows', async () => {
     const { items } = await page(viewer, { gameId, limit: 1 })
 

@@ -1,5 +1,5 @@
 import { AppError, ResourceError } from '@/lib/errors'
-import { Prisma, type PerformanceScale, type PrismaClient } from '@orm/client'
+import { type Prisma, type PerformanceScale, type PrismaClient } from '@orm/client'
 import { BaseRepository } from './base.repository'
 import type {
   GetPerformanceScalesInput,
@@ -178,14 +178,6 @@ export class PerformanceScalesRepository extends BaseRepository {
     } satisfies Prisma.PerformanceScaleFindManyArgs
   }
 
-  async getNextRank(): Promise<number> {
-    const highestRank = await this.prisma.performanceScale.findFirst({
-      orderBy: { rank: Prisma.SortOrder.desc },
-      select: { rank: true },
-    })
-    return (highestRank?.rank ?? 0) + 1
-  }
-
   async reorder(scales: { id: number; rank: number }[]): Promise<void> {
     await this.prisma.$transaction(
       scales.map((scale) =>
@@ -195,12 +187,6 @@ export class PerformanceScalesRepository extends BaseRepository {
         }),
       ),
     )
-  }
-
-  async byLabel(label: string): Promise<PerformanceScale | null> {
-    return this.prisma.performanceScale.findFirst({
-      where: { label: { equals: label, mode: this.mode } },
-    })
   }
 
   async byRank(rank: number): Promise<PerformanceScale | null> {

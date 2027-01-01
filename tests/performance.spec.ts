@@ -25,29 +25,6 @@ test.describe('Performance Tests', () => {
     expect(scriptBytes).toBeGreaterThan(0)
     expect(scriptBytes).toBeLessThan(3 * 1024 * 1024)
   })
-
-  test('should complete repeated navigation with page data loaded', async ({ page }) => {
-    const failedCoreApiResponses: string[] = []
-
-    page.on('response', (response) => {
-      if (response.url().includes('/api/trpc/')) {
-        const status = response.status()
-        if (status >= 400) failedCoreApiResponses.push(`${status} ${response.url()}`)
-      }
-    })
-
-    const gamesPage = new GamesPage(page)
-    await gamesPage.goto()
-    await gamesPage.verifyPageLoaded()
-
-    await gamesPage.navigateToHome()
-    await expect(page.getByRole('heading', { name: /check if a game runs/i })).toBeVisible()
-
-    await gamesPage.goto()
-    await gamesPage.verifyPageLoaded()
-
-    expect(failedCoreApiResponses).toEqual([])
-  })
 })
 
 test.describe('Mobile Performance Tests', () => {

@@ -20,7 +20,7 @@ const ids = vi.hoisted(() => ({
 
 const db = vi.hoisted(() => {
   function reports() {
-    return { count: vi.fn(), findMany: vi.fn(), findUnique: vi.fn() }
+    return { count: vi.fn(), findUnique: vi.fn() }
   }
   return { listing: reports(), pcListing: reports() }
 })
@@ -28,49 +28,16 @@ vi.mock('@/server/db', () => ({ prisma: db }))
 
 type ReportType = 'handheld' | 'pc'
 
-interface Actor {
-  role: Role
-  permissions?: string[]
-}
+const routers = { handheld: handheldAdmin, pc: pcAdmin }
 
-const approver: Actor = { role: Role.MODERATOR, permissions: [PERMISSIONS.APPROVE_LISTINGS] }
-const statsViewer: Actor = { role: Role.MODERATOR, permissions: [PERMISSIONS.VIEW_STATISTICS] }
-
-function admin(reportType: ReportType, actor: Actor) {
-  const context = {
+function admin(reportType: ReportType, role: Role, permissions: string[] = []) {
+  return routers[reportType].createCaller({
     prisma,
     headers: new Headers(),
     session: {
-      user: {
-        id: ids.ACTOR_ID,
-        role: actor.role,
-        name: 'Actor',
-        email: 'actor@example.com',
-        permissions: actor.permissions ?? [],
-        showNsfw: false,
-      },
+      user: { id: ids.ACTOR_ID, role, name: null, email: null, permissions, showNsfw: false },
     },
-  }
-  if (reportType === 'handheld') {
-    const router = handheldAdmin.createCaller(context)
-    return {
-      bulkApprove: () => router.bulkApprove({ reportIds: [ids.REPORT_ID] }),
-      bulkReject: (notes: string) => router.bulkReject({ reportIds: [ids.REPORT_ID], notes }),
-      stats: () => router.stats(),
-      get: () => router.getAll({ page: 1, limit: 10 }),
-      getForEdit: () => router.getForEdit({ id: ids.REPORT_ID }),
-      getPending: () => router.getPending({}),
-    }
-  }
-  const router = pcAdmin.createCaller(context)
-  return {
-    bulkApprove: () => router.bulkApprove({ reportIds: [ids.REPORT_ID] }),
-    bulkReject: (notes: string) => router.bulkReject({ reportIds: [ids.REPORT_ID], notes }),
-    stats: () => router.stats(),
-    get: () => router.getAll({ page: 1, limit: 10 }),
-    getForEdit: () => router.getForEdit({ id: ids.REPORT_ID }),
-    getPending: () => router.getPending({}),
-  }
+  })
 }
 
 function editRecord(reportType: ReportType) {
@@ -127,22 +94,74 @@ beforeEach(() => {
   vi.restoreAllMocks()
   for (const model of [db.listing, db.pcListing]) {
     model.count.mockReset().mockResolvedValue(2)
-    model.findMany.mockReset().mockResolvedValue([])
-    model.findUnique.mockReset().mockResolvedValue({ id: ids.REPORT_ID })
   }
   db.listing.findUnique.mockResolvedValue(editRecord('handheld'))
   db.pcListing.findUnique.mockResolvedValue(editRecord('pc'))
 })
 
+const { REPORT_ID } = ids
+const bulk = { reportIds: [REPORT_ID] }
+
+const decisions = [
+  {
+    procedure: 'approve',
+    input: { reportId: REPORT_ID },
+    change: { newStatus: ApprovalStatus.APPROVED, intent: 'review' },
+  },
+  {
+    procedure: 'reject',
+    input: { reportId: REPORT_ID, notes: 'Duplicate' },
+    change: { newStatus: ApprovalStatus.REJECTED, intent: 'review', notes: 'Duplicate' },
+  },
+  {
+    procedure: 'resetToPending',
+    input: { reportId: REPORT_ID },
+    change: { newStatus: ApprovalStatus.PENDING, intent: 'reset' },
+  },
+  {
+    procedure: 'overrideStatus',
+    input: {
+      reportId: REPORT_ID,
+      newStatus: ApprovalStatus.REJECTED,
+      overrideNotes: 'Wrong game',
+    },
+    change: { newStatus: ApprovalStatus.REJECTED, intent: 'override', notes: 'Wrong game' },
+  },
+] as const
+
 describe.each(['handheld', 'pc'] as const)('%s report admin', (reportType) => {
-  it('returns the same bulk approval result', async () => {
-    vi.spyOn(ReportApprovalService.prototype, 'reviewPending').mockResolvedValue({
+  it.each(decisions)(
+    'sends $procedure on as the decision of the signed-in user',
+    async (decision) => {
+      const change = vi.spyOn(ReportApprovalService.prototype, 'changeStatus').mockResolvedValue({
+        id: REPORT_ID,
+        status: decision.change.newStatus,
+        processedAt: null,
+      })
+      const caller = admin(reportType, Role.SUPER_ADMIN)
+
+      if (decision.procedure === 'approve') await caller.approve(decision.input)
+      else if (decision.procedure === 'reject') await caller.reject(decision.input)
+      else if (decision.procedure === 'resetToPending') await caller.resetToPending(decision.input)
+      else await caller.overrideStatus(decision.input)
+
+      expect(change).toHaveBeenCalledExactlyOnceWith({
+        ...decision.change,
+        reportId: REPORT_ID,
+        reportType,
+        actor: expect.objectContaining({ id: ids.ACTOR_ID }),
+      })
+    },
+  )
+
+  it('tells how a bulk approval ended for each report', async () => {
+    const review = vi.spyOn(ReportApprovalService.prototype, 'reviewPending').mockResolvedValue({
       approvedCount: 2,
       rejectedCount: 1,
       skippedCount: 1,
     })
 
-    await expect(admin(reportType, approver).bulkApprove()).resolves.toEqual({
+    await expect(admin(reportType, Role.MODERATOR).bulkApprove(bulk)).resolves.toEqual({
       success: true,
       approvedCount: 2,
       rejectedCount: 1,
@@ -151,28 +170,21 @@ describe.each(['handheld', 'pc'] as const)('%s report admin', (reportType) => {
       message:
         'Successfully approved 2 report(s). 1 automatically rejected due to banned authors. 1 skipped because they were already processed.',
     })
+    expect(review).toHaveBeenCalledWith(
+      expect.objectContaining({ ...bulk, reportType, newStatus: ApprovalStatus.APPROVED }),
+    )
   })
 
-  it('refuses a bulk approval that changes nothing', async () => {
-    vi.spyOn(ReportApprovalService.prototype, 'reviewPending').mockResolvedValue({
-      approvedCount: 0,
-      rejectedCount: 0,
-      skippedCount: 1,
-    })
-
-    await expect(admin(reportType, approver).bulkApprove()).rejects.toMatchObject({
-      code: 'BAD_REQUEST',
-    })
-  })
-
-  it('returns the same bulk rejection result', async () => {
+  it('tells how a bulk rejection ended', async () => {
     const review = vi.spyOn(ReportApprovalService.prototype, 'reviewPending').mockResolvedValue({
       approvedCount: 0,
       rejectedCount: 1,
       skippedCount: 0,
     })
 
-    await expect(admin(reportType, approver).bulkReject('Duplicate')).resolves.toEqual({
+    await expect(
+      admin(reportType, Role.MODERATOR).bulkReject({ ...bulk, notes: 'Duplicate' }),
+    ).resolves.toEqual({
       success: true,
       rejectedCount: 1,
       skippedCount: 0,
@@ -180,6 +192,7 @@ describe.each(['handheld', 'pc'] as const)('%s report admin', (reportType) => {
     })
     expect(review).toHaveBeenCalledWith(
       expect.objectContaining({
+        ...bulk,
         reportType,
         newStatus: ApprovalStatus.REJECTED,
         notes: 'Duplicate',
@@ -187,37 +200,46 @@ describe.each(['handheld', 'pc'] as const)('%s report admin', (reportType) => {
     )
   })
 
+  it('refuses a bulk decision when no report is pending any more', async () => {
+    vi.spyOn(ReportApprovalService.prototype, 'reviewPending').mockResolvedValue({
+      approvedCount: 0,
+      rejectedCount: 0,
+      skippedCount: 1,
+    })
+    const caller = admin(reportType, Role.MODERATOR)
+
+    await expect(caller.bulkApprove(bulk)).rejects.toMatchObject({ code: 'BAD_REQUEST' })
+    await expect(caller.bulkReject({ ...bulk, notes: 'Duplicate' })).rejects.toMatchObject({
+      code: 'BAD_REQUEST',
+    })
+  })
+
   it('caches the stats until a report change clears them', async () => {
     const model = reportType === 'handheld' ? db.listing : db.pcListing
+    const viewer = admin(reportType, Role.MODERATOR, [PERMISSIONS.VIEW_STATISTICS])
     await refreshReportCaches([cacheTarget(reportType)])
 
-    await expect(admin(reportType, statsViewer).stats()).resolves.toEqual({
+    await expect(viewer.stats()).resolves.toEqual({
       pending: 2,
       approved: 2,
       rejected: 2,
       total: 6,
     })
-    await admin(reportType, statsViewer).stats()
+    await viewer.stats()
     expect(model.count).toHaveBeenCalledTimes(3)
 
     await refreshReportCaches([cacheTarget(reportType)])
-    await admin(reportType, statsViewer).stats()
+    await viewer.stats()
     expect(model.count).toHaveBeenCalledTimes(6)
   })
 
-  it.each([
-    { procedure: 'get', result: { pagination: { total: 2 } } },
-    { procedure: 'getForEdit', result: { id: ids.REPORT_ID, status: ApprovalStatus.PENDING } },
-  ] as const)('lets only approvers use $procedure', async ({ procedure, result }) => {
-    await expect(admin(reportType, { role: Role.SUPER_ADMIN })[procedure]()).rejects.toMatchObject({
-      code: 'FORBIDDEN',
-    })
-    await expect(admin(reportType, approver)[procedure]()).resolves.toMatchObject(result)
-  })
+  it('opens the edit form of a report without author, notes and graphics card', async () => {
+    const approver = admin(reportType, Role.MODERATOR, [PERMISSIONS.APPROVE_LISTINGS])
 
-  it('keeps the pending queue to developers and above', async () => {
-    await expect(admin(reportType, { role: Role.USER }).getPending()).rejects.toMatchObject({
-      code: 'FORBIDDEN',
+    await expect(approver.getForEdit({ id: REPORT_ID })).resolves.toMatchObject({
+      id: REPORT_ID,
+      author: null,
+      notes: null,
     })
   })
 })

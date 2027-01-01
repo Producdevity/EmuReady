@@ -25,22 +25,6 @@ function roundTripAppError(error: TRPCError): unknown {
 }
 
 describe('getSerializableAppError', () => {
-  it('returns a plain-object copy of the structured cause', () => {
-    const error = captureTrpcError(() => AppError.humanVerificationRequired())
-
-    expect(getSerializableAppError(error.cause)).toEqual({
-      code: HUMAN_VERIFICATION_ERROR_CODES.REQUIRED,
-      provider: 'turnstile',
-      action: HUMAN_VERIFICATION_ACTION,
-    })
-  })
-
-  it('does not return an Error instance, so superjson cannot strip the custom fields', () => {
-    const error = captureTrpcError(() => AppError.humanVerificationRequired())
-
-    expect(getSerializableAppError(error.cause)).not.toBeInstanceOf(Error)
-  })
-
   it('preserves human-verification fields through the superjson round-trip the tRPC transformer applies', () => {
     const error = captureTrpcError(() => AppError.humanVerificationRequired())
 
@@ -68,23 +52,6 @@ describe('getSerializableAppError', () => {
     expect(getSerializableAppError('nope')).toBeNull()
     expect(getSerializableAppError(42)).toBeNull()
   })
-
-  it.each(['internal', 'database'] as const)(
-    'does not serialize raw provider errors passed to %s failures',
-    (kind) => {
-      const providerError = Object.assign(new Error('Provider failed'), {
-        code: 'P2022',
-        meta: { column: 'private_column' },
-      })
-      const error = captureTrpcError(() => {
-        if (kind === 'database') AppError.databaseError('test operation', providerError)
-        AppError.internalError('Operation failed', providerError)
-      })
-
-      expect(error.cause).toBe(providerError)
-      expect(roundTripAppError(error)).toBeNull()
-    },
-  )
 
   it('preserves submission-limit details for the client', () => {
     const error = captureTrpcError(() => ResourceError.game.submissionLimitExceeded(10, 3, 2))

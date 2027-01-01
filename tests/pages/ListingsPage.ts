@@ -17,10 +17,6 @@ export class ListingsPage extends BasePage {
     return this.page.getByRole('heading', { name: /handheld reports?/i }).first()
   }
 
-  get filters() {
-    return this.page.getByRole('region', { name: 'Filters', exact: true })
-  }
-
   get searchInput() {
     return this.page.getByRole('searchbox', { name: 'Search in these reports' })
   }
@@ -35,10 +31,6 @@ export class ListingsPage extends BasePage {
     })
   }
 
-  get noListingsMessage() {
-    return this.page.getByText(/^No title or note contains/)
-  }
-
   get clearFiltersButton() {
     return this.page.getByRole('button', { name: 'Clear all', exact: true })
   }
@@ -46,11 +38,6 @@ export class ListingsPage extends BasePage {
   async goto() {
     await this.page.goto('/listings')
     await this.waitForPageLoad()
-  }
-
-  async searchListings(query: string) {
-    await this.searchInput.fill(query)
-    await expect(this.page).toHaveURL((url) => url.searchParams.get('search') === query)
   }
 
   async clickFirstListing() {

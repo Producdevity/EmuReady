@@ -91,16 +91,17 @@ beforeEach(() => {
   archive.mockResolvedValue(BAN)
 })
 
-it('shows active bans first and everything on request', async () => {
-  renderPage({ address: '/admin/user-bans?status=all' })
+it.each([
+  { address: '/admin/user-bans', bans: 'active bans', status: 'active' },
+  { address: '/admin/user-bans?status=all', bans: 'all bans', status: undefined },
+])('asks the server for $bans at $address', async ({ address, status }) => {
+  renderPage({ address })
   await screen.findByText('pixelmoss')
-  expect(list).toHaveBeenLastCalledWith(expect.not.objectContaining({ status: expect.anything() }))
-})
-
-it('asks the server for active bans by default', async () => {
-  renderPage()
-  await screen.findByText('pixelmoss')
-  expect(list).toHaveBeenLastCalledWith(expect.objectContaining({ status: 'active' }))
+  expect(list).toHaveBeenLastCalledWith(
+    status
+      ? expect.objectContaining({ status })
+      : expect.not.objectContaining({ status: expect.anything() }),
+  )
 })
 
 it('lifts a ban with the note', async () => {

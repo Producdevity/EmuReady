@@ -3,20 +3,6 @@ import { prisma } from '@/server/db'
 import { Role } from '@orm/client'
 import { mobileGamesRouter } from './games'
 
-vi.mock('@/schemas/apiAccess', () => ({
-  GetApiKeyUsageSchema: {},
-  CreateApiKeySchema: {},
-  UpdateApiKeySchema: {},
-  RevokeApiKeySchema: {},
-  ListApiKeysSchema: {},
-}))
-
-vi.mock('@/server/repositories/api-keys.repository', () => ({
-  ApiKeysRepository: vi.fn().mockImplementation(function MockApiKeysRepository() {
-    return {}
-  }),
-}))
-
 const mocks = vi.hoisted(() => ({
   lookupGamesBySteamAppIds: vi.fn(),
 }))

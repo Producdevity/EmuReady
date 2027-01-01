@@ -9,87 +9,42 @@ import * as steamGameSearch from './steamGameSearch'
 const SAMPLE_STEAM_APPS = [
   { appid: 220, name: 'Half-Life 2' },
   { appid: 500, name: 'Left 4 Dead' },
-  { appid: 550, name: 'Left 4 Dead 2' },
-  { appid: 730, name: 'Counter-Strike 2' },
-  { appid: 440, name: 'Team Fortress 2' },
 ]
 
 describe('steamGameBatcher', () => {
-  describe('normalizeGameTitle', () => {
-    it('normalizes game titles by removing special characters', () => {
-      expect(normalizeGameTitle('Half-Life® 2')).toBe('half life 2')
-      expect(normalizeGameTitle('The Legend of Zelda™: Breath of the Wild')).toBe(
-        'the legend of zelda breath of the wild',
-      )
-    })
-
-    it('removes trademark symbols', () => {
-      expect(normalizeGameTitle('Game™')).toBe('game')
-      expect(normalizeGameTitle('Game®')).toBe('game')
-      expect(normalizeGameTitle('Game©')).toBe('game')
-    })
-
-    it('converts separators to spaces', () => {
-      expect(normalizeGameTitle('Game: Subtitle')).toBe('game subtitle')
-      expect(normalizeGameTitle('Game - Subtitle')).toBe('game subtitle')
-      expect(normalizeGameTitle('Game – Subtitle')).toBe('game subtitle')
-    })
-
-    it('collapses multiple spaces', () => {
-      expect(normalizeGameTitle('Game   with    spaces')).toBe('game with spaces')
-    })
-
-    it('converts to lowercase', () => {
-      expect(normalizeGameTitle('UPPERCASE GAME')).toBe('uppercase game')
-    })
-
-    it('trims whitespace', () => {
-      expect(normalizeGameTitle('  Game  ')).toBe('game')
-    })
+  it.each([
+    { title: 'Half-Life® 2', normalized: 'half life 2' },
+    { title: '  The Legend of Zelda™: Breath  ', normalized: 'the legend of zelda breath' },
+    { title: 'GAME© – Subtitle', normalized: 'game subtitle' },
+  ])('normalizes the title $title', ({ title, normalized }) => {
+    expect(normalizeGameTitle(title)).toBe(normalized)
   })
 
   describe('validateSteamAppIds', () => {
-    it('validates correct Steam App IDs', () => {
-      const result = validateSteamAppIds(['220', '500', '730'])
-      expect(result.valid).toBe(true)
-      expect(result.errors).toHaveLength(0)
+    it('accepts up to 1000 different ids', () => {
+      const ids = Array.from({ length: 1000 }, (_, index) => String(index + 1))
+      expect(validateSteamAppIds(ids)).toMatchObject({ valid: true, errors: [] })
     })
 
-    it('rejects empty array', () => {
-      const result = validateSteamAppIds([])
+    it.each([
+      { name: 'an empty batch', ids: [], error: 'Batch cannot be empty' },
+      {
+        name: '1001 ids',
+        ids: Array.from({ length: 1001 }, (_, index) => String(index + 1)),
+        error: 'Batch size exceeds maximum limit of 1000',
+      },
+      {
+        name: 'a repeated id',
+        ids: ['220', '500', '220'],
+        error: 'Batch contains duplicate Steam App IDs',
+      },
+      { name: 'text', ids: ['220', 'abc'], error: 'Invalid Steam App ID format' },
+      { name: 'a negative id', ids: ['-1'], error: 'Invalid Steam App ID format' },
+      { name: 'a too large id', ids: ['10000001'], error: 'Steam App ID out of valid range' },
+    ])('refuses $name', ({ ids, error }) => {
+      const result = validateSteamAppIds(ids)
       expect(result.valid).toBe(false)
-      expect(result.errors).toContain('Batch cannot be empty')
-    })
-
-    it('rejects batches exceeding 1000 IDs', () => {
-      const largeArray = Array.from({ length: 1001 }, (_, i) => String(i))
-      const result = validateSteamAppIds(largeArray)
-      expect(result.valid).toBe(false)
-      expect(result.errors).toContain('Batch size exceeds maximum limit of 1000')
-    })
-
-    it('detects duplicate Steam App IDs', () => {
-      const result = validateSteamAppIds(['220', '500', '220'])
-      expect(result.valid).toBe(false)
-      expect(result.errors).toContain('Batch contains duplicate Steam App IDs')
-    })
-
-    it('rejects non-numeric Steam App IDs', () => {
-      const result = validateSteamAppIds(['220', 'abc', '730'])
-      expect(result.valid).toBe(false)
-      expect(result.errors[0]).toContain('Invalid Steam App ID format')
-    })
-
-    it('rejects Steam App IDs out of valid range', () => {
-      const result = validateSteamAppIds(['-1'])
-      expect(result.valid).toBe(false)
-      expect(result.errors[0]).toContain('Invalid Steam App ID format')
-    })
-
-    it('rejects Steam App IDs above maximum', () => {
-      const result = validateSteamAppIds(['10000001'])
-      expect(result.valid).toBe(false)
-      expect(result.errors[0]).toContain('Steam App ID out of valid range')
+      expect(result.errors).toContainEqual(expect.stringContaining(error))
     })
   })
 
@@ -102,54 +57,15 @@ describe('steamGameBatcher', () => {
       vi.restoreAllMocks()
     })
 
-    it('matches valid Steam App IDs to game names', async () => {
-      const results = await matchSteamAppIdsToNames(['220', '500', '730'])
-
-      expect(results).toHaveLength(3)
-      expect(results[0]).toEqual({
-        steamAppId: '220',
-        gameName: 'Half-Life 2',
-        matchStrategy: 'exact',
-      })
-      expect(results[1]).toEqual({
-        steamAppId: '500',
-        gameName: 'Left 4 Dead',
-        matchStrategy: 'exact',
-      })
-      expect(results[2]).toEqual({
-        steamAppId: '730',
-        gameName: 'Counter-Strike 2',
-        matchStrategy: 'exact',
-      })
+    it('answers each id in order with its name or as not found', async () => {
+      await expect(matchSteamAppIdsToNames(['500', '999999', '220'])).resolves.toEqual([
+        { steamAppId: '500', gameName: 'Left 4 Dead', matchStrategy: 'exact' },
+        { steamAppId: '999999', gameName: null, matchStrategy: 'not_found' },
+        { steamAppId: '220', gameName: 'Half-Life 2', matchStrategy: 'exact' },
+      ])
     })
 
-    it('returns not_found for invalid Steam App IDs', async () => {
-      const results = await matchSteamAppIdsToNames(['999999'])
-
-      expect(results).toHaveLength(1)
-      expect(results[0]).toEqual({
-        steamAppId: '999999',
-        gameName: null,
-        matchStrategy: 'not_found',
-      })
-    })
-
-    it('handles mixed valid and invalid Steam App IDs', async () => {
-      const results = await matchSteamAppIdsToNames(['220', '999999', '500'])
-
-      expect(results).toHaveLength(3)
-      expect(results[0]?.gameName).toBe('Half-Life 2')
-      expect(results[1]?.gameName).toBeNull()
-      expect(results[1]?.matchStrategy).toBe('not_found')
-      expect(results[2]?.gameName).toBe('Left 4 Dead')
-    })
-
-    it('handles empty array', async () => {
-      const results = await matchSteamAppIdsToNames([])
-      expect(results).toHaveLength(0)
-    })
-
-    it('handles fetch errors gracefully', async () => {
+    it('answers not found for every id when Steam cannot be reached', async () => {
       vi.spyOn(steamGameSearch, 'getSteamGamesData').mockRejectedValue(new Error('Network error'))
 
       const results = await matchSteamAppIdsToNames(['220', '500'])

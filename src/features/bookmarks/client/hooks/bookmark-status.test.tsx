@@ -82,15 +82,39 @@ beforeEach(() => {
   vi.clearAllMocks()
 })
 
-describe.each(['handheld', 'pc'] as const)('%s bookmark status', (reportType) => {
-  function useControlledBookmark() {
-    const bulk = useBulkBookmarkStatuses(reportType, [reportId])
-    return useBookmarkToggle({ reportType, reportId }, getBookmarkStatus(bulk, reportId))
-  }
+function useControlledBookmark(reportType: 'handheld' | 'pc' = 'handheld') {
+  const bulk = useBulkBookmarkStatuses(reportType, [reportId])
+  return useBookmarkToggle({ reportType, reportId }, getBookmarkStatus(bulk, reportId))
+}
 
+describe.each(['handheld', 'pc'] as const)('saving a %s report', (reportType) => {
+  it('uses batch status and refreshes it after toggling without per-report reads', async () => {
+    const { result } = renderHook(() => useControlledBookmark(reportType), { wrapper: wrapper() })
+    await waitFor(() => expect(result.current.isStatusPending).toBe(false))
+    expect(result.current.isBookmarked).toBe(true)
+    act(() => result.current.handleToggle())
+    await waitFor(() => expect(saved).toBe(false))
+    await waitFor(() => expect(result.current.isPending).toBe(false))
+    expect(result.current.isBookmarked).toBe(false)
+    expect(operations.filter((op) => op.path.includes('getBulk'))).toHaveLength(2)
+    expect(operations.some((op) => op.path.endsWith('.isBookmarked'))).toBe(false)
+  })
+
+  it('bookmarks a report that is not already saved', async () => {
+    saved = false
+    const { result } = renderHook(() => useControlledBookmark(reportType), { wrapper: wrapper() })
+    await waitFor(() => expect(result.current.isStatusPending).toBe(false))
+    act(() => result.current.handleToggle())
+    await waitFor(() => expect(saved).toBe(true))
+    await waitFor(() => expect(result.current.isPending).toBe(false))
+    expect(result.current.isBookmarked).toBe(true)
+  })
+})
+
+describe('when saving is not possible', () => {
   it('blocks toggles when the batch status read fails', async () => {
     rejectStatus = true
-    const { result } = renderHook(useControlledBookmark, { wrapper: wrapper() })
+    const { result } = renderHook(() => useControlledBookmark(), { wrapper: wrapper() })
     await waitFor(() => expect(result.current.isStatusError).toBe(true))
     act(() => result.current.handleToggle())
     expect(operations).toHaveLength(1)
@@ -99,7 +123,7 @@ describe.each(['handheld', 'pc'] as const)('%s bookmark status', (reportType) =>
 
   it('blocks toggles when an individual status read fails', async () => {
     rejectStatus = true
-    const { result } = renderHook(() => useBookmarkToggle({ reportType, reportId }), {
+    const { result } = renderHook(() => useBookmarkToggle({ reportType: 'handheld', reportId }), {
       wrapper: wrapper(),
     })
     await waitFor(() => expect(result.current.isStatusError).toBe(true))
@@ -110,7 +134,7 @@ describe.each(['handheld', 'pc'] as const)('%s bookmark status', (reportType) =>
 
   it('blocks toggles while cached batch statuses are being refreshed', async () => {
     const queryClient = new QueryClient({ defaultOptions: { queries: { retry: false } } })
-    const { result } = renderHook(useControlledBookmark, { wrapper: wrapper(queryClient) })
+    const { result } = renderHook(() => useControlledBookmark(), { wrapper: wrapper(queryClient) })
     await waitFor(() => expect(result.current.isStatusPending).toBe(false))
     const gate = Promise.withResolvers<void>()
     statusGate = gate.promise
@@ -130,36 +154,14 @@ describe.each(['handheld', 'pc'] as const)('%s bookmark status', (reportType) =>
     await waitFor(() => expect(result.current.isStatusPending).toBe(false))
   })
 
-  it('uses batch status and refreshes it after toggling without per-report reads', async () => {
-    const { result } = renderHook(useControlledBookmark, { wrapper: wrapper() })
-    await waitFor(() => expect(result.current.isStatusPending).toBe(false))
-    expect(result.current.isBookmarked).toBe(true)
-    act(() => result.current.handleToggle())
-    await waitFor(() => expect(saved).toBe(false))
-    await waitFor(() => expect(result.current.isPending).toBe(false))
-    expect(result.current.isBookmarked).toBe(false)
-    expect(operations.filter((op) => op.path.includes('getBulk'))).toHaveLength(2)
-    expect(operations.some((op) => op.path.endsWith('.isBookmarked'))).toBe(false)
-  })
-
   it('rolls back the optimistic state when the write fails', async () => {
     rejectMutation = true
-    const { result } = renderHook(useControlledBookmark, { wrapper: wrapper() })
+    const { result } = renderHook(() => useControlledBookmark(), { wrapper: wrapper() })
     await waitFor(() => expect(result.current.isBookmarked).toBe(true))
     act(() => result.current.handleToggle())
     await waitFor(() => expect(toast.error).toHaveBeenCalledWith('Bookmark unavailable'))
     expect(result.current.isBookmarked).toBe(true)
     expect(saved).toBe(true)
-  })
-
-  it('bookmarks a report that is not already saved', async () => {
-    saved = false
-    const { result } = renderHook(useControlledBookmark, { wrapper: wrapper() })
-    await waitFor(() => expect(result.current.isStatusPending).toBe(false))
-    act(() => result.current.handleToggle())
-    await waitFor(() => expect(saved).toBe(true))
-    await waitFor(() => expect(result.current.isPending).toBe(false))
-    expect(result.current.isBookmarked).toBe(true)
   })
 })
 

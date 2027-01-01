@@ -1,4 +1,3 @@
-import { BATCH_SIZES } from '@/data/constants'
 import { publicReportsWhere } from '@/features/reports/server/report-visibility.policy'
 import { ResourceError } from '@/lib/errors'
 import { gameTitleWhere } from '@/server/persistence/title-search'
@@ -128,24 +127,6 @@ export class GameFollowRepository extends BaseRepository {
 
       return visibleList(items, paginationResult(total, pagination))
     }, 'GameFollow')
-  }
-
-  async *iterateFollowerUserIds(
-    gameId: string,
-    batchSize: number = BATCH_SIZES.CURSOR_DEFAULT,
-  ): AsyncGenerator<string[], void, undefined> {
-    for await (const batch of this.cursorBatchIterator(
-      (params) =>
-        this.prisma.gameFollow.findMany({
-          where: { gameId },
-          select: { id: true, userId: true },
-          orderBy: { id: Prisma.SortOrder.asc },
-          ...params,
-        }),
-      batchSize,
-    )) {
-      yield batch.map((f) => f.userId)
-    }
   }
 
   async counts(

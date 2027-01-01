@@ -254,25 +254,15 @@ describe('private report history', () => {
     await screen.findByText('No reports found')
   })
 
-  it.each(['handheld', 'pc'] as const)(
-    'recovers the last available %s page when reports are removed between page requests',
-    async (kind) => {
-      renderHistory()
-      await screen.findByText('Handheld game 1')
-      if (kind === 'pc') {
-        fireEvent.click(screen.getByRole('tab', { name: /PC/ }))
-        await screen.findByText('PC game 1')
-      }
-      total = 10
-      fireEvent.click(screen.getAllByRole('button', { name: 'Go to next page' })[0])
-      await waitFor(() =>
-        expect(requests.some((input) => input.kind === kind && input.page === 2)).toBe(true),
-      )
-      await waitFor(() => expect(requests.at(-1)).toMatchObject({ kind, page: 1 }))
-      await screen.findByText(kind === 'pc' ? 'PC game 1' : 'Handheld game 1')
-      expect(screen.queryByText('No reports yet')).not.toBeInTheDocument()
-    },
-  )
+  it('goes back to the last page when reports are removed between page requests', async () => {
+    renderHistory()
+    await screen.findByText('Handheld game 1')
+    total = 10
+    fireEvent.click(screen.getAllByRole('button', { name: 'Go to next page' })[0])
+    await waitFor(() => expect(requests.some((input) => input.page === 2)).toBe(true))
+    await waitFor(() => expect(requests.at(-1)?.page).toBe(1))
+    await screen.findByText('Handheld game 1')
+  })
 
   it('retries a failed history request', async () => {
     failQuery = true
