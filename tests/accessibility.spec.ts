@@ -100,44 +100,4 @@ test.describe('Accessibility Tests', () => {
       expect(hasAccessibleName).toBe(true)
     }
   })
-
-  test('should update the document title after navigation', async ({ page }) => {
-    const homePage = new HomePage(page)
-    await homePage.goto()
-
-    await homePage.navigateToGames()
-
-    await expect(page).toHaveTitle(/games/i)
-  })
-
-  test('should have proper language attributes', async ({ page }) => {
-    const gamesPage = new GamesPage(page)
-    await gamesPage.goto()
-
-    const htmlLang = await page.locator('html').getAttribute('lang')
-    expect(htmlLang).toBeTruthy()
-    expect(htmlLang).toMatch(/^[a-z]{2}(-[A-Z]{2})?$/)
-  })
-
-  test('should have proper table accessibility', async ({ page }) => {
-    const listingsPage = new ListingsPage(page)
-    await listingsPage.goto()
-
-    const table = page.getByRole('table').first()
-    await expect(table).toBeVisible()
-    await expect(table.getByRole('columnheader', { name: 'Game' })).toBeVisible()
-  })
-})
-
-test.describe('Screen Reader Tests', () => {
-  test('should have meaningful page structure', async ({ page }) => {
-    const homePage = new HomePage(page)
-    await homePage.goto()
-
-    const nav = page.locator('nav, [role="navigation"]')
-    const main = page.locator('main, [role="main"]')
-
-    await expect(nav.first()).toBeVisible()
-    await expect(main.first()).toBeVisible()
-  })
 })

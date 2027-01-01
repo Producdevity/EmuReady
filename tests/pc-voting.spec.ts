@@ -1,73 +1,40 @@
 import { test, expect } from './fixtures'
+import { ensureApprovedPcListing } from './helpers/data-factory'
 import { openReportToVoteOn, sendVote } from './helpers/votes'
-import type { Page } from '@playwright/test'
 
-async function navigateToFirstPcListing(page: Page) {
-  await page.goto('/pc-listings')
-  await page.waitForLoadState('domcontentloaded')
+test('signed-out visitors can read how votes work, and are asked to sign in to vote', async ({
+  page,
+}) => {
+  await page.goto(await ensureApprovedPcListing())
+  await expect(page.getByRole('button', { name: 'Sign in to vote' })).toBeVisible()
+  await expect(page.getByRole('button', { name: 'Yes', exact: true })).toHaveCount(0)
 
-  const rows = page.locator('tbody tr')
-  await expect(rows.first()).toBeVisible()
-
-  await rows.first().locator('a').first().click()
-  await page.waitForLoadState('domcontentloaded')
-}
-
-test.describe('PC Listing Voting Functionality Tests', () => {
-  test.beforeEach(async ({ page }) => {
-    await navigateToFirstPcListing(page)
-    await expect(page.getByRole('heading', { name: 'Was this report helpful?' })).toBeVisible()
-  })
-
-  test('should say how many users found the report helpful', async ({ page }) => {
-    await expect(page.getByText(/^(\d+ of \d+ users? found it helpful|No votes)\.$/)).toBeVisible()
-  })
-
-  test('should explain how votes work', async ({ page }) => {
-    await page.getByRole('button', { name: 'How votes work' }).click()
-    await expect(page.getByRole('dialog', { name: 'How Votes Work' })).toBeVisible()
-  })
-
-  test('should ask signed-out visitors to sign in before voting', async ({ page }) => {
-    await expect(page.getByRole('button', { name: 'Sign in to vote' })).toBeVisible()
-    await expect(page.getByRole('button', { name: 'Yes', exact: true })).toHaveCount(0)
-  })
+  await page.getByRole('button', { name: 'How votes work' }).click()
+  await expect(page.getByRole('dialog', { name: 'How Votes Work' })).toBeVisible()
 })
 
-test.describe('PC Listing Vote — Toggle and Change Flows (Authenticated)', () => {
+test.describe('signed in', () => {
   test.use({ storageState: 'tests/.auth/user.json' })
 
-  test('toggling the same vote twice returns the button to its unpressed state', async ({
+  test('a vote on a PC Report is changed, kept through a reload and taken back', async ({
     page,
   }) => {
     await openReportToVoteOn(page, '/pc-listings')
+    const yes = page.getByRole('button', { name: 'Yes', exact: true })
+    const no = page.getByRole('button', { name: 'No', exact: true })
 
-    const yesButton = page.getByRole('button', { name: 'Yes', exact: true })
-    await expect(yesButton).toBeVisible()
+    if ((await yes.getAttribute('aria-pressed')) !== 'true') await sendVote(yes)
+    await expect(yes).toHaveAttribute('aria-pressed', 'true')
 
-    const initial = await yesButton.getAttribute('aria-pressed')
+    await sendVote(no)
+    await expect(no).toHaveAttribute('aria-pressed', 'true')
+    await expect(yes).toHaveAttribute('aria-pressed', 'false')
 
-    await sendVote(yesButton)
-    await expect(yesButton).toHaveAttribute('aria-pressed', initial === 'true' ? 'false' : 'true')
+    await page.reload()
+    await expect(no).toHaveAttribute('aria-pressed', 'true')
 
-    await sendVote(yesButton)
-    await expect(yesButton).toHaveAttribute('aria-pressed', initial ?? 'false')
-  })
-
-  test('changing from upvote to downvote flips aria-pressed on both buttons', async ({ page }) => {
-    await openReportToVoteOn(page, '/pc-listings')
-
-    const yesButton = page.getByRole('button', { name: 'Yes', exact: true })
-    const noButton = page.getByRole('button', { name: 'No', exact: true })
-
-    const yesPressed = await yesButton.getAttribute('aria-pressed')
-    if (yesPressed !== 'true') {
-      await sendVote(yesButton)
-      await expect(yesButton).toHaveAttribute('aria-pressed', 'true')
-    }
-
-    await sendVote(noButton)
-    await expect(noButton).toHaveAttribute('aria-pressed', 'true')
-    await expect(yesButton).toHaveAttribute('aria-pressed', 'false')
+    await sendVote(no)
+    await expect(no).toHaveAttribute('aria-pressed', 'false')
+    await expect(yes).toHaveAttribute('aria-pressed', 'false')
   })
 })

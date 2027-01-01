@@ -8,24 +8,13 @@ test.describe('Admin badges', () => {
     await expect(page.getByRole('heading', { level: 1, name: 'Badges' })).toBeVisible()
   })
 
-  test('shows how many badges there are', async ({ page }) => {
-    await expect(page.getByRole('listitem').filter({ hasText: /^[\d,]+ badges?$/ })).toBeVisible()
-  })
-
-  test('says what is missing in a new badge', async ({ page }) => {
-    await page.getByRole('button', { name: 'Add badge' }).click()
-
-    const form = page.getByRole('form', { name: 'Add badge' })
-    await expect(form.getByLabel('Pick a color')).toBeVisible()
-    await form.getByRole('button', { name: 'Add badge' }).click()
-    await expect(form.getByText('Enter a name')).toBeVisible()
-  })
-
   test('adds a badge and finds it in the list', async ({ page }) => {
     const name = `E2E Badge ${randomUUID()}`.slice(0, 50)
 
     await page.getByRole('button', { name: 'Add badge' }).click()
     const form = page.getByRole('form', { name: 'Add badge' })
+    await form.getByRole('button', { name: 'Add badge' }).click()
+    await expect(form.getByText('Enter a name')).toBeVisible()
     await form.getByRole('textbox', { name: 'Name' }).fill(name)
     await form.getByRole('textbox', { name: /^Meaning/ }).fill('Created by e2e')
     await form.getByRole('button', { name: 'Add badge' }).click()

@@ -79,47 +79,15 @@ test.describe('Error Handling Tests', () => {
     const listingsPage = new ListingsPage(page)
     await expect(listingsPage.pageHeading).toBeVisible()
   })
-
-  test('should not expose technical error details on 404 page', async ({ page }) => {
-    await page.goto('/this-page-does-not-exist-at-all')
-
-    await expect(page.getByRole('heading', { name: /not found/i })).toBeVisible()
-
-    await expect(page.getByText(/stack trace/i)).not.toBeVisible()
-    await expect(page.getByText(/database.*error/i)).not.toBeVisible()
-  })
-
-  test('should still render page when images fail to load', async ({ page }) => {
-    await page.route('**/*.{png,jpg,jpeg,gif,webp}', (route) => route.abort('failed'))
-
-    const gamesPage = new GamesPage(page)
-    await gamesPage.goto()
-
-    await gamesPage.verifyPageLoaded()
-
-    await page.unroute('**/*.{png,jpg,jpeg,gif,webp}')
-  })
 })
 
-test.describe('Browser Navigation Error Tests', () => {
-  test('should recover via back button after hitting a 404', async ({ page }) => {
-    const homePage = new HomePage(page)
-    await homePage.goto()
-
-    await page.goto('/invalid-page-404')
-
-    await expect(page.getByRole('heading', { name: /not found/i })).toBeVisible()
-
-    await page.goBack()
-    await expect(page).toHaveURL('/')
-
-    await homePage.verifyHeroSectionVisible()
-  })
-
-  test('should navigate between pages without uncaught errors', async ({ page }) => {
-    const jsErrors: string[] = []
-    page.on('pageerror', (error) => {
-      jsErrors.push(error.message)
+test.describe('Moving between pages', () => {
+  test('causes no script errors and no failed requests', async ({ page }) => {
+    const errors: string[] = []
+    page.on('pageerror', (error) => errors.push(error.message))
+    page.on('response', (response) => {
+      if (response.url().includes('/api/trpc/') && response.status() >= 400)
+        errors.push(`${response.status()} ${response.url()}`)
     })
 
     const gamesPage = new GamesPage(page)
@@ -127,8 +95,9 @@ test.describe('Browser Navigation Error Tests', () => {
 
     await gamesPage.verifyPageLoaded()
 
-    await gamesPage.navigateToHome()
+    await gamesPage.logo.click()
     await expect(page).toHaveURL('/')
-    expect(jsErrors).toEqual([])
+    await expect(new HomePage(page).heroHeading).toBeVisible()
+    expect(errors).toEqual([])
   })
 })

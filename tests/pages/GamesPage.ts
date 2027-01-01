@@ -23,10 +23,6 @@ export class GamesPage extends BasePage {
     return this.page.locator('main a[href^="/games/"]:not([href^="/games/new"])')
   }
 
-  get noGamesMessage() {
-    return this.page.getByText(/^No title contains/)
-  }
-
   async goto() {
     await this.page.goto('/games')
     await this.waitForPageLoad()
@@ -37,31 +33,10 @@ export class GamesPage extends BasePage {
     await expect(this.page).toHaveURL((url) => url.searchParams.get('search') === query)
   }
 
-  async openPhoneFilters() {
-    // The button does nothing until the page has hydrated.
-    await expect(async () => {
-      if (!(await this.searchInput.isVisible()))
-        await this.page.getByRole('button', { name: /^Filters/ }).click({ timeout: 1000 })
-      await expect(this.searchInput).toBeVisible({ timeout: 1000 })
-    }).toPass()
-  }
-
-  async closePhoneFilters() {
-    await this.page.getByRole('button', { name: /^Show [\d,]+ games?$/ }).click()
-    await expect(this.searchInput).toBeHidden()
-  }
-
   async clickAddGame() {
     await expect(this.addGameButton).toHaveAttribute('href', '/games/new')
     await this.addGameButton.click()
     await expect(this.page).toHaveURL('/games/new')
-  }
-
-  async clickFirstGame() {
-    const firstGame = this.gameItems.first()
-    await expect(firstGame).toBeVisible()
-    await firstGame.click()
-    await expect(this.page).toHaveURL(/\/games\/[^/]+/)
   }
 
   async verifyPageLoaded() {
