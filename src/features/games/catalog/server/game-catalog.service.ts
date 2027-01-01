@@ -1,5 +1,5 @@
 import { type z } from 'zod'
-import { GAME_STATS_CACHE_KEY } from '@/features/games/server/game-stats-cache'
+import { clearGameCaches, GAME_STATS_CACHE_KEY } from '@/features/games/server/game-caches'
 import { ResourceError } from '@/lib/errors'
 import { logger } from '@/lib/logger'
 import { createMutationSuccess } from '@/schemas/common'
@@ -21,7 +21,7 @@ import {
 } from '@/server/cache/invalidation'
 import { assertCanEditOwnPendingGame } from '@/server/policies/game-edit.policy'
 import { assertGameImageUrlsAllowed } from '@/server/policies/game-image-url.policy'
-import { browsedGamesCache, gameStatsCache } from '@/server/utils/cache'
+import { gameStatsCache } from '@/server/utils/cache'
 import { paginationResult, resolvePagination } from '@/server/utils/pagination'
 import { SpamCheckService } from '@/server/utils/spam-check'
 import { submissionBalance } from '@/server/utils/submission-balance'
@@ -174,7 +174,7 @@ export class GameCatalogService {
       { title: game.title, systemName },
     )
 
-    gameStatsCache.delete(GAME_STATS_CACHE_KEY)
+    clearGameCaches()
 
     if (isApproved) {
       Promise.all([
@@ -200,9 +200,9 @@ export class GameCatalogService {
     assertGameImageUrlsAllowed(data, user)
 
     const result = await this.applyUpdate(id, data, existing)
+    clearGameCaches()
 
     if (result.isErotic !== existing.isErotic) {
-      browsedGamesCache.clear()
       await withdrawGameFromPublicCaches(id)
     } else {
       await invalidateGame(id)
@@ -252,7 +252,7 @@ export class GameCatalogService {
     if (reports > 0) return ResourceError.game.inUse(reports)
 
     await this.repository.delete(id)
-    gameStatsCache.delete(GAME_STATS_CACHE_KEY)
+    clearGameCaches()
 
     return createMutationSuccess()
   }

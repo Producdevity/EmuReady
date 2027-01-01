@@ -1,8 +1,10 @@
 import { afterAll, beforeEach, describe, expect, it, vi } from 'vitest'
 import { GameCatalogRepository } from '@/features/games/catalog/server/game-catalog.repository'
 import { createGameCatalogService } from '@/features/games/catalog/server/game-catalog.service'
-import { GAME_STATS_CACHE_KEY } from '@/features/games/server/game-stats-cache'
-import { createActorFromSession } from '@/server/auth/actor'
+import { createGameModerationService } from '@/features/games/moderation/server/game-moderation.service'
+import { GAME_STATS_CACHE_KEY } from '@/features/games/server/game-caches'
+import { createBrowseGamesService } from '@/features/reports/games/server/browse-games.service'
+import { createActorFromSession, requireUserActor } from '@/server/auth/actor'
 import { gameStatsCache } from '@/server/utils/cache'
 import { PERMISSIONS } from '@/utils/permission-system'
 import { ApprovalStatus, Prisma, Role } from '@orm/client'
@@ -10,6 +12,7 @@ import { createRepositoryFixtures } from './repository.fixtures'
 
 vi.mock('@/server/cache/invalidation', () => ({
   invalidateGame: vi.fn(),
+  invalidateGameRelatedContent: vi.fn(),
   invalidateListPages: vi.fn(),
   invalidateSitemap: vi.fn(),
   revalidateByTag: vi.fn(),
@@ -324,4 +327,46 @@ describe('service', () => {
     expect(counted.total).toBe(counted.pending + counted.approved + counted.rejected)
     expect(gameStatsCache.get(GAME_STATS_CACHE_KEY)).toEqual(counted)
   })
+})
+
+it('shows every change to a game in the game list of the app at once', async () => {
+  const system = await fixtures.createSystem()
+  const author = await fixtures.createUser({ role: Role.AUTHOR })
+  const moderator = actorFor(await fixtures.createUser({ role: Role.ADMIN }), [
+    PERMISSIONS.APPROVE_GAMES,
+  ])
+  const waiting = await fixtures.createGame({
+    systemId: system.id,
+    title: 'Waiting',
+    status: ApprovalStatus.PENDING,
+  })
+  async function listedTitles() {
+    const { games } = await createBrowseGamesService(db).titles({ systemIds: [system.id] }, false)
+    return games.map(({ title }) => title).toSorted()
+  }
+  expect(await listedTitles()).toEqual([])
+
+  const added = await service.submit(
+    requireUserActor(actorFor(author)),
+    { title: 'Added', systemId: system.id, isErotic: false },
+    system.name,
+  )
+  expect(await listedTitles()).toEqual(['Added'])
+
+  await createGameModerationService(db).review(moderator, {
+    id: waiting.id,
+    status: ApprovalStatus.APPROVED,
+  })
+  expect(await listedTitles()).toEqual(['Added', 'Waiting'])
+
+  await service.update(moderator, {
+    ...noImages,
+    id: added.id,
+    title: 'Renamed',
+    systemId: system.id,
+  })
+  expect(await listedTitles()).toEqual(['Renamed', 'Waiting'])
+
+  await service.delete(added.id)
+  expect(await listedTitles()).toEqual(['Waiting'])
 })
