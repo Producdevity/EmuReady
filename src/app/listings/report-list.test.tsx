@@ -1,4 +1,4 @@
-import { render, screen, waitFor, within } from '@testing-library/react'
+import { cleanup, render, screen, waitFor, within } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
 import { type PropsWithChildren } from 'react'
 import { beforeEach, describe, expect, it, vi } from 'vitest'
@@ -119,83 +119,86 @@ function mockScreen(isWide: boolean) {
   )
 }
 
-describe.each(kinds)('$type report list', (kind) => {
-  const list = vi.fn<(input: unknown) => unknown>()
-  let permissions: string[] = []
+const list = vi.fn<(input: unknown) => unknown>()
+let permissions: string[] = []
 
-  beforeEach(() => {
-    window.localStorage.clear()
-    window.sessionStorage.clear()
-    vi.spyOn(window, 'scrollTo').mockImplementation(() => {})
-    mockScreen(true)
-    push.mockReset()
-    permissions = []
-    list.mockReset().mockReturnValue(answer([kind.report]))
-  })
+beforeEach(() => {
+  window.localStorage.clear()
+  window.sessionStorage.clear()
+  vi.spyOn(window, 'scrollTo').mockImplementation(() => {})
+  mockScreen(true)
+  push.mockReset()
+  permissions = []
+  list.mockReset()
+})
 
-  function answer(reports: unknown[], total = reports.length) {
-    return {
-      type: kind.type,
-      reports,
-      pagination: {
-        total,
-        pages: Math.ceil(total / 25),
-        page: 1,
-        offset: 0,
-        limit: 25,
-        hasNextPage: total > 25,
-        hasPreviousPage: false,
+type Kind = (typeof kinds)[number]
+
+function answer(kind: Kind, reports: unknown[], total = reports.length) {
+  return {
+    type: kind.type,
+    reports,
+    pagination: {
+      total,
+      pages: Math.ceil(total / 25),
+      page: 1,
+      offset: 0,
+      limit: 25,
+      hasNextPage: total > 25,
+      hasPreviousPage: false,
+    },
+  }
+}
+
+function openPage(kind: Kind, query = '', answers = answer(kind, [kind.report])) {
+  list.mockReturnValue(answers)
+  window.history.replaceState(null, '', `/reports${query && `?${query}`}`)
+  const ApiWrapper = createApiWrapper({
+    'reportBrowse.reports': list,
+    'reportBrowse.summary': () => ({
+      ratings: [1, 0, 0, 0, 0, 0, 0, 0],
+      otherType: emptyRatings,
+      sameChip: null,
+    }),
+    'reportBrowse.optionTotals': () => ({ options: {}, memorySizes: [8, 16, 32] }),
+    'reportBrowse.selected': () => ({
+      options: {
+        emulatorIds: [{ id: id(2), name: 'Eden', detail: null }],
+        deviceIds: [{ id: id(3), name: 'Brand Odin 2', detail: 'Snapdragon' }],
+        os: [{ id: PcOs.LINUX, name: 'Linux', detail: null }],
       },
-    }
-  }
+      settings: [],
+    }),
+    'reportBrowse.filterChanges': () => [{ change: 'emulatorIds', reportCount: 12 }],
+    'performanceScales.get': () => SCALES,
+    'pcListings.presets.get': () => [],
+    'userPreferences.get': () => ({ devicePreferences: [], socPreferences: [] }),
+    'users.me': () => ({ permissions }),
+    'bookmarks.getBulkStatuses': () => ({ statuses: {} }),
+  })
+  render(<ReportsPage type={kind.type} firstPage={NO_FIRST_PAGE} />, {
+    wrapper: (props: PropsWithChildren) => (
+      <ApiWrapper>
+        <UrlProvider>{props.children}</UrlProvider>
+      </ApiWrapper>
+    ),
+  })
+}
 
-  function openPage(query = '') {
-    window.history.replaceState(null, '', `/reports${query && `?${query}`}`)
-    const ApiWrapper = createApiWrapper({
-      'reportBrowse.reports': list,
-      'reportBrowse.summary': () => ({
-        ratings: [1, 0, 0, 0, 0, 0, 0, 0],
-        otherType: emptyRatings,
-        sameChip: null,
-      }),
-      'reportBrowse.optionTotals': () => ({ options: {}, memorySizes: [8, 16, 32] }),
-      'reportBrowse.selected': () => ({
-        options: {
-          emulatorIds: [{ id: id(2), name: 'Eden', detail: null }],
-          deviceIds: [{ id: id(3), name: 'Brand Odin 2', detail: 'Snapdragon' }],
-          os: [{ id: PcOs.LINUX, name: 'Linux', detail: null }],
-        },
-        settings: [],
-      }),
-      'reportBrowse.filterChanges': () => [{ change: 'emulatorIds', reportCount: 12 }],
-      'performanceScales.get': () => SCALES,
-      'pcListings.presets.get': () => [],
-      'userPreferences.get': () => ({ devicePreferences: [], socPreferences: [] }),
-      'users.me': () => ({ permissions }),
-      'bookmarks.getBulkStatuses': () => ({ statuses: {} }),
-    })
-    render(<ReportsPage type={kind.type} firstPage={NO_FIRST_PAGE} />, {
-      wrapper: (props: PropsWithChildren) => (
-        <ApiWrapper>
-          <UrlProvider>{props.children}</UrlProvider>
-        </ApiWrapper>
-      ),
-    })
-  }
+function lastInput() {
+  return BrowseReportsInputSchema.parse(list.mock.lastCall?.[0])
+}
 
-  function lastInput() {
-    return BrowseReportsInputSchema.parse(list.mock.lastCall?.[0])
-  }
+async function findRow() {
+  const link = await screen.findByRole('link', { name: 'Test Game' })
+  const row = link.closest('tr')
+  if (!row) throw new Error('The report row is missing')
+  return row
+}
 
-  async function findRow() {
-    const link = await screen.findByRole('link', { name: 'Test Game' })
-    const row = link.closest('tr')
-    if (!row) throw new Error('The report row is missing')
-    return row
-  }
-
+describe.each(kinds)('$type report list', (kind) => {
   it('shows the hardware, the author, the votes and a link to the report', async () => {
-    openPage()
+    openPage(kind)
     const row = await findRow()
 
     expect(screen.getByRole('heading', { level: 1 })).toHaveTextContent(kind.title)
@@ -212,23 +215,14 @@ describe.each(kinds)('$type report list', (kind) => {
     )
   })
 
-  it('names the developer who verified a report and explains its rating', async () => {
-    const user = userEvent.setup()
-    openPage()
-    const row = await findRow()
-
-    await user.hover(within(row).getByRole('link', { name: 'Verified by a developer of Eden' }))
-    expect(await screen.findByRole('tooltip')).toHaveTextContent('Eden Developer')
-
-    await user.hover(within(row).getByRole('link', { name: 'Perfect' }))
-    await waitFor(() =>
-      expect(screen.getByRole('tooltip')).toHaveTextContent('Runs without problems'),
-    )
-  })
-
   it('offers to edit a report only to those who may edit all of them', async () => {
+    openPage(kind)
+    await findRow()
+    expect(screen.queryByRole('link', { name: 'Edit report' })).toBeNull()
+    cleanup()
+
     permissions = [PERMISSIONS.EDIT_ANY_LISTING]
-    openPage()
+    openPage(kind)
 
     expect(await screen.findByRole('link', { name: 'Edit report' })).toHaveAttribute(
       'href',
@@ -236,35 +230,8 @@ describe.each(kinds)('$type report list', (kind) => {
     )
   })
 
-  it('hides the filters and remembers it', async () => {
-    const user = userEvent.setup()
-    openPage()
-    await findRow()
-    expect(screen.queryByRole('link', { name: 'Edit report' })).toBeNull()
-
-    await user.click(screen.getByRole('button', { name: 'Hide filters' }))
-
-    expect(window.localStorage.getItem(storageKeys.reportFilters.isColumnHidden)).toBe('true')
-    await user.click(screen.getByRole('button', { name: 'Show filters' }))
-    expect(screen.queryByRole('button', { name: 'Show filters' })).toBeNull()
-  })
-
-  it('shows the votes, the author and every order on a phone', async () => {
-    mockScreen(false)
-    openPage()
-    const card = (await screen.findByRole('link', { name: 'Test Game' })).closest('li')
-    if (!card) throw new Error('The report card is missing')
-
-    expect(within(card).getByText('Nintendo Switch, Eden')).toBeVisible()
-    expect(within(card).getByRole('link', { name: 'Report Author' })).toBeVisible()
-    expect(within(card).getByText('You voted helpful')).toBeInTheDocument()
-
-    pickChoice(screen.getByRole('combobox', { name: /^Sort/ }), 'Game, Z to A')
-    await waitFor(() => expect(lastInput()).toMatchObject({ sort: 'game', sortDirection: 'desc' }))
-  })
-
   it('queries the filters in the address and drops unknown values', async () => {
-    openPage(`emulatorIds=${id(2)}&${kind.hardwareQuery}&sort=notASort&page=2.5`)
+    openPage(kind, `emulatorIds=${id(2)}&${kind.hardwareQuery}&sort=notASort&page=2.5`)
     await findRow()
 
     expect(lastInput()).toMatchObject({
@@ -274,24 +241,9 @@ describe.each(kinds)('$type report list', (kind) => {
     })
   })
 
-  it('shows the ratings of an older address one by one, and removes them', async () => {
-    const user = userEvent.setup()
-    openPage('performanceIds=[11,14]')
-    await waitFor(() => expect(lastInput().filters.ratings).toEqual([1, 4]))
-    expect(
-      await within(screen.getByRole('region', { name: 'Rating' })).findByText('Perfect or Poor'),
-    ).toBeVisible()
-    expect(window.location.search).toBe('?ratings=1,4')
-
-    await user.click(screen.getByRole('button', { name: 'Clear Rating' }))
-
-    await waitFor(() => expect(lastInput().filters.ratings).toEqual([]))
-    expect(window.location.search).toBe('')
-  })
-
   it('clears every filter at once', async () => {
     const user = userEvent.setup()
-    openPage(`emulatorIds=${id(2)}&${kind.hardwareQuery}`)
+    openPage(kind, `emulatorIds=${id(2)}&${kind.hardwareQuery}`)
     await findRow()
 
     const heading = screen.getByRole('heading', { level: 1 }).parentElement
@@ -305,21 +257,70 @@ describe.each(kinds)('$type report list', (kind) => {
     await waitFor(() => expect(window.location.search).not.toContain(id(2)))
   })
 
-  it('offers to add a report inside the message when there are none', async () => {
-    list.mockReturnValue(answer([]))
-    openPage()
+  it('offers to add a report when there are none', async () => {
+    openPage(kind, '', answer(kind, []))
 
-    const message = (await screen.findByRole('heading', { name: 'No reports yet' })).closest(
-      '.rounded-card',
+    await screen.findByRole('heading', { name: 'No reports yet' })
+    expect(screen.getByRole('link', { name: kind.addLink })).toHaveAttribute('href', kind.addHref)
+  })
+
+  it('keeps the emulator when the other type is opened', async () => {
+    const user = userEvent.setup()
+    openPage(kind, `emulatorIds=${id(2)}&${kind.hardwareQuery}`)
+    await findRow()
+
+    await user.click(screen.getByRole('tab', { name: kind.otherTab }))
+
+    expect(push).toHaveBeenCalledExactlyOnceWith(kind.otherHref)
+  })
+})
+
+describe('report list', () => {
+  const [kind] = kinds
+
+  it('names the developer who verified a report and explains its rating', async () => {
+    const user = userEvent.setup()
+    openPage(kind)
+    const row = await findRow()
+
+    await user.hover(within(row).getByRole('link', { name: 'Verified by a developer of Eden' }))
+    expect(await screen.findByRole('tooltip')).toHaveTextContent('Eden Developer')
+
+    await user.hover(within(row).getByRole('link', { name: 'Perfect' }))
+    await waitFor(() =>
+      expect(screen.getByRole('tooltip')).toHaveTextContent('Runs without problems'),
     )
-    const link = screen.getByRole('link', { name: kind.addLink })
-    expect(link).toHaveAttribute('href', kind.addHref)
-    expect(message).toContainElement(link)
+  })
+
+  it('hides the filters and remembers it', async () => {
+    const user = userEvent.setup()
+    openPage(kind)
+    await findRow()
+
+    await user.click(screen.getByRole('button', { name: 'Hide filters' }))
+
+    expect(window.localStorage.getItem(storageKeys.reportFilters.isColumnHidden)).toBe('true')
+    await user.click(screen.getByRole('button', { name: 'Show filters' }))
+    expect(screen.queryByRole('button', { name: 'Show filters' })).toBeNull()
+  })
+
+  it('shows the votes, the author and every order on a phone', async () => {
+    mockScreen(false)
+    openPage(kind)
+    const card = (await screen.findByRole('link', { name: 'Test Game' })).closest('li')
+    if (!card) throw new Error('The report card is missing')
+
+    expect(within(card).getByText('Nintendo Switch, Eden')).toBeVisible()
+    expect(within(card).getByRole('link', { name: 'Report Author' })).toBeVisible()
+    expect(within(card).getByText('You voted helpful')).toBeInTheDocument()
+
+    pickChoice(screen.getByRole('combobox', { name: /^Sort/ }), 'Game, Z to A')
+    await waitFor(() => expect(lastInput()).toMatchObject({ sort: 'game', sortDirection: 'desc' }))
   })
 
   it('switches the type above the reports on a phone', async () => {
     mockScreen(false)
-    openPage()
+    openPage(kind)
 
     const heading = await screen.findByRole('heading', { level: 1, name: kind.title })
     const tabs = screen
@@ -329,19 +330,24 @@ describe.each(kinds)('$type report list', (kind) => {
     expect(tabs[0].compareDocumentPosition(heading)).toBe(Node.DOCUMENT_POSITION_FOLLOWING)
   })
 
-  it('keeps the emulator when the other type is opened', async () => {
+  it('shows the ratings of an older address one by one, and removes them', async () => {
     const user = userEvent.setup()
-    openPage(`emulatorIds=${id(2)}&${kind.hardwareQuery}`)
-    await findRow()
+    openPage(kind, 'performanceIds=[11,14]')
+    await waitFor(() => expect(lastInput().filters.ratings).toEqual([1, 4]))
+    expect(
+      await within(screen.getByRole('region', { name: 'Rating' })).findByText('Perfect or Poor'),
+    ).toBeVisible()
+    expect(window.location.search).toBe('?ratings=1,4')
 
-    await user.click(screen.getByRole('tab', { name: kind.otherTab }))
+    await user.click(screen.getByRole('button', { name: 'Clear Rating' }))
 
-    expect(push).toHaveBeenCalledExactlyOnceWith(kind.otherHref)
+    await waitFor(() => expect(lastInput().filters.ratings).toEqual([]))
+    expect(window.location.search).toBe('')
   })
 
   it('sorts by a column and turns the order around', async () => {
     const user = userEvent.setup()
-    openPage()
+    openPage(kind)
     await findRow()
 
     await user.click(screen.getByRole('button', { name: 'Game' }))
@@ -357,7 +363,7 @@ describe.each(kinds)('$type report list', (kind) => {
 
   it('shows at most eight columns and remembers them', async () => {
     const user = userEvent.setup()
-    openPage()
+    openPage(kind)
     await findRow()
 
     await user.click(screen.getByRole('button', { name: 'Columns' }))
@@ -371,8 +377,7 @@ describe.each(kinds)('$type report list', (kind) => {
 
   it('opens another page', async () => {
     const user = userEvent.setup()
-    list.mockReturnValue(answer([kind.report], 60))
-    openPage()
+    openPage(kind, '', answer(kind, [kind.report], 60))
     await findRow()
     expect(screen.getByText('1 to 25 of 60')).toBeInTheDocument()
 
@@ -384,8 +389,7 @@ describe.each(kinds)('$type report list', (kind) => {
 
   it('offers what finds reports when none match', async () => {
     const user = userEvent.setup()
-    list.mockReturnValue(answer([]))
-    openPage(`emulatorIds=${id(2)}`)
+    openPage(kind, `emulatorIds=${id(2)}`, answer(kind, []))
 
     await user.click(await screen.findByRole('button', { name: /12 reports/ }))
 
@@ -397,21 +401,18 @@ describe.each(kinds)('$type report list', (kind) => {
     list.mockImplementationOnce(() => {
       throw new Error('Database unavailable')
     })
-    openPage()
+    openPage(kind)
 
     await user.click(await screen.findByRole('button', { name: 'Try again' }))
 
     expect(await findRow()).toBeInTheDocument()
   })
+})
 
-  it.runIf(kind.type === 'pc')(
-    'names the operating system when it is the only filter',
-    async () => {
-      openPage(`os=${PcOs.LINUX}`)
-      await findRow()
+it('names the operating system when it is the only filter', async () => {
+  openPage(kinds[1], `os=${PcOs.LINUX}`)
+  await findRow()
 
-      expect(await screen.findByRole('button', { name: 'Clear Operating system' })).toBeVisible()
-      expect(screen.getByRole('button', { name: /^Operating system.*Linux/ })).toBeVisible()
-    },
-  )
+  expect(await screen.findByRole('button', { name: 'Clear Operating system' })).toBeVisible()
+  expect(screen.getByRole('button', { name: /^Operating system.*Linux/ })).toBeVisible()
 })

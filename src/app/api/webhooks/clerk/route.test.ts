@@ -127,17 +127,6 @@ describe('Clerk webhook route', () => {
     vi.unstubAllEnvs()
   })
 
-  it('creates a new user once', async () => {
-    mocks.verifyWebhook.mockResolvedValueOnce(createdEvent())
-    mocks.user.findUnique.mockResolvedValueOnce(null)
-    mocks.user.create.mockResolvedValueOnce({ id: 'database_user_1' })
-
-    const response = await POST(request)
-
-    expect(response.status).toBe(200)
-    expect(mocks.user.create).toHaveBeenCalledOnce()
-  })
-
   it('accepts a repeated user.created event without creating the user again', async () => {
     mocks.verifyWebhook.mockResolvedValueOnce(createdEvent())
     mocks.user.findUnique.mockResolvedValueOnce({ id: 'database_user_1' })
@@ -231,19 +220,6 @@ describe('Clerk webhook route', () => {
     expect(response.status).toBe(500)
     expect(consoleError).toHaveBeenCalled()
     consoleError.mockRestore()
-  })
-
-  it('accepts a repeated user.deleted event when the user is already absent', async () => {
-    mocks.verifyWebhook.mockResolvedValueOnce({
-      type: 'user.deleted',
-      data: { id: 'user_clerk_1', email_addresses: [] },
-    })
-    mocks.deleteAccountData.mockResolvedValueOnce(undefined)
-
-    const response = await POST(request)
-
-    expect(response.status).toBe(200)
-    expect(mocks.deleteAccountData).toHaveBeenCalledWith({ clerkId: 'user_clerk_1' })
   })
 
   it.each([

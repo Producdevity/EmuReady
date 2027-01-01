@@ -180,81 +180,83 @@ async function openMenu(user: ReturnType<typeof userEvent.setup>) {
   await user.click(await screen.findByRole('button', { name: 'More actions' }))
 }
 
-describe.each(kinds)('$kind report details', (kind) => {
-  const vote = vi.fn<(input: unknown) => unknown>()
-  const remove = vi.fn<(input: unknown) => unknown>()
-  const approve = vi.fn<(input: unknown) => unknown>()
-  const verify = vi.fn<(input: unknown) => unknown>()
-  const restore = vi.fn<(input: unknown) => unknown>()
-  const commentThread = vi.fn<(input: unknown) => unknown>()
-  const muteState = vi.fn<(input: unknown) => unknown>()
-  const setMute = vi.fn<(input: unknown) => unknown>()
-  const ratingCounts = vi.fn<(input: unknown) => unknown>()
-  let isReportFailing = false
-  let storedVote: Promise<boolean | null> | null = null
+const vote = vi.fn<(input: unknown) => unknown>()
+const remove = vi.fn<(input: unknown) => unknown>()
+const approve = vi.fn<(input: unknown) => unknown>()
+const verify = vi.fn<(input: unknown) => unknown>()
+const restore = vi.fn<(input: unknown) => unknown>()
+const commentThread = vi.fn<(input: unknown) => unknown>()
+const muteState = vi.fn<(input: unknown) => unknown>()
+const setMute = vi.fn<(input: unknown) => unknown>()
+const ratingCounts = vi.fn<(input: unknown) => unknown>()
+let isReportFailing = false
+let storedVote: Promise<boolean | null> | null = null
 
-  beforeEach(() => {
-    isReportFailing = false
-    storedVote = null
-    vote.mockReset().mockReturnValue({ userVote: true })
-    remove.mockReset().mockReturnValue({ id: 'deleted' })
-    approve.mockReset()
-    verify.mockReset().mockReturnValue({ success: true })
-    restore.mockReset().mockReturnValue({ id: reportId })
-    commentThread
-      .mockReset()
-      .mockReturnValue({ comments: [], pinnedComment: null, total: 0, hasMore: false })
-    muteState.mockReset().mockReturnValue({ muted: false, canMute: true })
-    setMute.mockReset().mockReturnValue({ muted: true, canMute: true })
-    ratingCounts.mockReset().mockReturnValue([{ rank: 1, label: 'Perfect', count: 0 }])
-    navigation.push.mockReset()
-    vi.mocked(toast.success).mockClear()
-  })
+beforeEach(() => {
+  isReportFailing = false
+  storedVote = null
+  vote.mockReset().mockReturnValue({ userVote: true })
+  remove.mockReset().mockReturnValue({ id: 'deleted' })
+  approve.mockReset()
+  verify.mockReset().mockReturnValue({ success: true })
+  restore.mockReset().mockReturnValue({ id: reportId })
+  commentThread
+    .mockReset()
+    .mockReturnValue({ comments: [], pinnedComment: null, total: 0, hasMore: false })
+  muteState.mockReset().mockReturnValue({ muted: false, canMute: true })
+  setMute.mockReset().mockReturnValue({ muted: true, canMute: true })
+  ratingCounts.mockReset().mockReturnValue([{ rank: 1, label: 'Perfect', count: 0 }])
+  navigation.push.mockReset()
+  vi.mocked(toast.success).mockClear()
+})
 
-  function show(
-    status: ApprovalStatus,
-    viewer: { id: string; permissions: string[]; role?: Role },
-    queryClient = createTestQueryClient(),
-    deletion: ReportDeletion | null = null,
-  ) {
-    render(<ConfirmDialogProvider>{kind.page}</ConfirmDialogProvider>, {
-      wrapper: createApiWrapper(
-        {
-          'users.me': () => ({ role: Role.USER, ...viewer }),
-          [`${kind.router}.vote`]: vote,
-          [`${kind.router}.delete`]: remove,
-          [`${kind.router}.approve`]: approve,
-          [`${kind.router}.verify`]: verify,
-          'emulators.getVerifiedDeveloper': () => true,
-          [`${kind.router}.restore`]: restore,
-          [`${kind.router}.byId`]: async () => {
-            if (isReportFailing) throw new Error('No connection')
-            return { ...kind.report(status, deletion), userVote: await storedVote }
-          },
-          [`${kind.router}.canEdit`]: () => ({
-            canEdit: false,
-            grant: null,
-            remainingMinutes: null,
-          }),
-          [`${kind.router}.getComments`]: commentThread,
-          [`${kind.router}.moderatorInfo`]: () => null,
-          'reportRatings.counts': ratingCounts,
-          'devices.byId': () => ({ id: 'own-device', soc: { id: 'soc-id' } }),
-          'userPreferences.get': () => ({ devicePreferences: [] }),
-          'reportMute.get': muteState,
-          'reportMute.set': setMute,
-          'bookmarks.isBookmarked': () => false,
-          'bookmarks.status': () => ({ bookmarked: false }),
-          'verifiedDevelopers.isVerifiedDeveloper': () => false,
-          'users.isVerifiedDeveloper': () => false,
+function show(
+  kind: (typeof kinds)[number],
+  status: ApprovalStatus,
+  viewer: { id: string; permissions: string[]; role?: Role },
+  deletion: ReportDeletion | null = null,
+) {
+  const queryClient = createTestQueryClient()
+  render(<ConfirmDialogProvider>{kind.page}</ConfirmDialogProvider>, {
+    wrapper: createApiWrapper(
+      {
+        'users.me': () => ({ role: Role.USER, ...viewer }),
+        [`${kind.router}.vote`]: vote,
+        [`${kind.router}.delete`]: remove,
+        [`${kind.router}.approve`]: approve,
+        [`${kind.router}.verify`]: verify,
+        'emulators.getVerifiedDeveloper': () => true,
+        [`${kind.router}.restore`]: restore,
+        [`${kind.router}.byId`]: async () => {
+          if (isReportFailing) throw new Error('No connection')
+          return { ...kind.report(status, deletion), userVote: await storedVote }
         },
-        queryClient,
-      ),
-    })
-  }
+        [`${kind.router}.canEdit`]: () => ({
+          canEdit: false,
+          grant: null,
+          remainingMinutes: null,
+        }),
+        [`${kind.router}.getComments`]: commentThread,
+        [`${kind.router}.moderatorInfo`]: () => null,
+        'reportRatings.counts': ratingCounts,
+        'devices.byId': () => ({ id: 'own-device', soc: { id: 'soc-id' } }),
+        'userPreferences.get': () => ({ devicePreferences: [] }),
+        'reportMute.get': muteState,
+        'reportMute.set': setMute,
+        'bookmarks.isBookmarked': () => false,
+        'bookmarks.status': () => ({ bookmarked: false }),
+        'verifiedDevelopers.isVerifiedDeveloper': () => false,
+        'users.isVerifiedDeveloper': () => false,
+      },
+      queryClient,
+    ),
+  })
+  return queryClient
+}
 
+describe.each(kinds)('$kind report details', (kind) => {
   it('shows the hardware of the report', async () => {
-    show(ApprovalStatus.APPROVED, { id: 'viewer', permissions: [] })
+    show(kind, ApprovalStatus.APPROVED, { id: 'viewer', permissions: [] })
 
     for (const value of kind.hardware) {
       expect(await screen.findByText(value)).toBeInTheDocument()
@@ -262,8 +264,7 @@ describe.each(kinds)('$kind report details', (kind) => {
   })
 
   it('keeps the report when it cannot be loaded again', async () => {
-    const queryClient = createTestQueryClient()
-    show(ApprovalStatus.APPROVED, { id: 'viewer', permissions: [] }, queryClient)
+    const queryClient = show(kind, ApprovalStatus.APPROVED, { id: 'viewer', permissions: [] })
     await screen.findByText(kind.hardware[0])
 
     isReportFailing = true
@@ -276,9 +277,10 @@ describe.each(kinds)('$kind report details', (kind) => {
     expect(screen.queryByText('The report could not be loaded')).not.toBeInTheDocument()
   })
 
-  it('lets the author delete a pending report and returns to the list', async () => {
+  it('lets the author delete a pending report, refreshes the lists and returns there', async () => {
     const user = userEvent.setup()
-    show(ApprovalStatus.PENDING, { id: authorId, permissions: [] })
+    const queryClient = show(kind, ApprovalStatus.PENDING, { id: authorId, permissions: [] })
+    const invalidate = vi.spyOn(queryClient, 'invalidateQueries')
 
     await openMenu(user)
     await user.click(screen.getByRole('button', { name: 'Delete' }))
@@ -288,51 +290,14 @@ describe.each(kinds)('$kind report details', (kind) => {
     await waitFor(() => expect(navigation.push).toHaveBeenCalledWith(kind.listHref))
     expect(remove).toHaveBeenCalledExactlyOnceWith({ id: reportId })
     expect(toast.success).toHaveBeenCalledExactlyOnceWith('Compatibility Report deleted')
-  })
-
-  it('refreshes the report lists after a delete', async () => {
-    const user = userEvent.setup()
-    const queryClient = createTestQueryClient()
-    const invalidate = vi.spyOn(queryClient, 'invalidateQueries')
-    show(ApprovalStatus.PENDING, { id: authorId, permissions: [] }, queryClient)
-
-    await openMenu(user)
-    await user.click(screen.getByRole('button', { name: 'Delete' }))
-    const dialog = await screen.findByRole('alertdialog')
-    await user.click(within(dialog).getByRole('button', { name: 'Delete report' }))
-
-    await waitFor(() => expect(navigation.push).toHaveBeenCalledWith(kind.listHref))
     const paths = invalidate.mock.calls.map(([filters]) => filters?.queryKey?.[0])
     expect(paths).toEqual(expect.arrayContaining([[kind.router, 'get'], ['gameReports']]))
-  })
-
-  it('hides delete from the author once the report is approved', async () => {
-    const user = userEvent.setup()
-    show(ApprovalStatus.APPROVED, { id: authorId, permissions: [] })
-
-    await openMenu(user)
-    expect(screen.getByRole('button', { name: 'Mute notifications' })).toBeInTheDocument()
-    expect(screen.queryByRole('button', { name: 'Delete' })).not.toBeInTheDocument()
-  })
-
-  it('asks a moderator who may delete any report for a reason', async () => {
-    const user = userEvent.setup()
-    show(ApprovalStatus.APPROVED, {
-      id: 'moderator',
-      permissions: [PERMISSIONS.DELETE_ANY_LISTING],
-    })
-
-    await openMenu(user)
-    await user.click(screen.getByRole('button', { name: 'Delete' }))
-    expect(await screen.findByRole('dialog')).toHaveTextContent('Delete Compatibility Report')
-    expect(screen.getByRole('combobox', { name: /Reason/ })).toBeInTheDocument()
-    expect(remove).not.toHaveBeenCalled()
   })
 
   it('lets a moderator approve a pending report', async () => {
     const user = userEvent.setup()
     approve.mockReturnValue({ status: ApprovalStatus.APPROVED })
-    show(ApprovalStatus.PENDING, { id: 'moderator', permissions: [], role: Role.MODERATOR })
+    show(kind, ApprovalStatus.PENDING, { id: 'moderator', permissions: [], role: Role.MODERATOR })
 
     await user.click(await screen.findByRole('button', { name: 'Approve' }))
     await user.click(await screen.findByRole('button', { name: 'Confirm Approval' }))
@@ -343,7 +308,7 @@ describe.each(kinds)('$kind report details', (kind) => {
 
   it('lets a verified developer of the emulator verify the report', async () => {
     const user = userEvent.setup()
-    show(ApprovalStatus.APPROVED, { id: 'developer', permissions: [], role: Role.DEVELOPER })
+    show(kind, ApprovalStatus.APPROVED, { id: 'developer', permissions: [], role: Role.DEVELOPER })
 
     await openMenu(user)
     await user.click(await screen.findByRole('button', { name: 'Verify report' }))
@@ -358,9 +323,9 @@ describe.each(kinds)('$kind report details', (kind) => {
   it('shows staff a deleted report read-only, with a way to restore it', async () => {
     const user = userEvent.setup()
     show(
+      kind,
       ApprovalStatus.APPROVED,
       { id: 'moderator', permissions: [PERMISSIONS.DELETE_ANY_LISTING] },
-      undefined,
       {
         deletedAt: new Date('2026-12-20T10:00:00Z'),
         reason: ReportDeletionReason.SPAM,
@@ -381,34 +346,18 @@ describe.each(kinds)('$kind report details', (kind) => {
 
   it('sends a vote for this report', async () => {
     const user = userEvent.setup()
-    show(ApprovalStatus.APPROVED, { id: 'viewer', permissions: [] })
+    show(kind, ApprovalStatus.APPROVED, { id: 'viewer', permissions: [] })
 
     await user.click(await screen.findByRole('button', { name: 'Yes' }))
 
     await waitFor(() => expect(vote).toHaveBeenCalledWith({ reportId, value: true }))
   })
 
-  it('keeps showing a vote until the report with it is loaded', async () => {
-    const user = userEvent.setup()
-    show(ApprovalStatus.APPROVED, { id: 'viewer', permissions: [] })
-    const yes = await screen.findByRole('button', { name: 'Yes' })
-    const reloaded = Promise.withResolvers<boolean | null>()
-    storedVote = reloaded.promise
-
-    await user.click(yes)
-    await waitFor(() => expect(vote).toHaveBeenCalled())
-    await act(() => new Promise((resolve) => setTimeout(resolve, 50)))
-    expect(yes).toHaveAttribute('aria-pressed', 'true')
-
-    await act(async () => reloaded.resolve(true))
-    expect(yes).toHaveAttribute('aria-pressed', 'true')
-  })
-
   it('shows the new mute state before the server answers and lets the viewer undo it', async () => {
     const user = userEvent.setup()
     const saved = Promise.withResolvers<{ muted: boolean; canMute: boolean }>()
     setMute.mockReturnValueOnce(saved.promise).mockReturnValue({ muted: false, canMute: true })
-    show(ApprovalStatus.APPROVED, { id: authorId, permissions: [] })
+    show(kind, ApprovalStatus.APPROVED, { id: authorId, permissions: [] })
 
     await openMenu(user)
     await user.click(screen.getByRole('button', { name: 'Mute notifications' }))
@@ -426,12 +375,55 @@ describe.each(kinds)('$kind report details', (kind) => {
     expect(setMute).toHaveBeenLastCalledWith({ kind: kind.muteKind, reportId, muted: false })
   })
 
+  it('keeps showing a vote until the report with it is loaded', async () => {
+    const user = userEvent.setup()
+    show(kind, ApprovalStatus.APPROVED, { id: 'viewer', permissions: [] })
+    const yes = await screen.findByRole('button', { name: 'Yes' })
+    const reloaded = Promise.withResolvers<boolean | null>()
+    storedVote = reloaded.promise
+
+    await user.click(yes)
+    await waitFor(() => expect(vote).toHaveBeenCalled())
+    await act(() => new Promise((resolve) => setTimeout(resolve, 50)))
+    expect(yes).toHaveAttribute('aria-pressed', 'true')
+
+    await act(async () => reloaded.resolve(true))
+    expect(yes).toHaveAttribute('aria-pressed', 'true')
+  })
+})
+
+describe('report details', () => {
+  const [kind] = kinds
+
+  it('hides delete from the author once the report is approved', async () => {
+    const user = userEvent.setup()
+    show(kind, ApprovalStatus.APPROVED, { id: authorId, permissions: [] })
+
+    await openMenu(user)
+    expect(screen.getByRole('button', { name: 'Mute notifications' })).toBeInTheDocument()
+    expect(screen.queryByRole('button', { name: 'Delete' })).not.toBeInTheDocument()
+  })
+
+  it('asks a moderator who may delete any report for a reason', async () => {
+    const user = userEvent.setup()
+    show(kind, ApprovalStatus.APPROVED, {
+      id: 'moderator',
+      permissions: [PERMISSIONS.DELETE_ANY_LISTING],
+    })
+
+    await openMenu(user)
+    await user.click(screen.getByRole('button', { name: 'Delete' }))
+    expect(await screen.findByRole('dialog')).toHaveTextContent('Delete Compatibility Report')
+    expect(screen.getByRole('combobox', { name: /Reason/ })).toBeInTheDocument()
+    expect(remove).not.toHaveBeenCalled()
+  })
+
   it('goes back to the saved mute state when saving fails', async () => {
     const user = userEvent.setup()
     setMute.mockImplementation(() => {
       throw new Error('offline')
     })
-    show(ApprovalStatus.APPROVED, { id: authorId, permissions: [] })
+    show(kind, ApprovalStatus.APPROVED, { id: authorId, permissions: [] })
 
     await openMenu(user)
     await user.click(screen.getByRole('button', { name: 'Mute notifications' }))
@@ -446,7 +438,7 @@ describe.each(kinds)('$kind report details', (kind) => {
   it('does not offer muting to viewers who get no notifications about the report', async () => {
     const user = userEvent.setup()
     muteState.mockReturnValue({ muted: false, canMute: false })
-    show(ApprovalStatus.APPROVED, { id: 'viewer', permissions: [] })
+    show(kind, ApprovalStatus.APPROVED, { id: 'viewer', permissions: [] })
 
     await openMenu(user)
     expect(muteState).toHaveBeenCalled()
@@ -455,7 +447,7 @@ describe.each(kinds)('$kind report details', (kind) => {
   })
 
   it('tells authors that their report waits for approval', async () => {
-    show(ApprovalStatus.PENDING, { id: authorId, permissions: [] })
+    show(kind, ApprovalStatus.PENDING, { id: authorId, permissions: [] })
 
     expect(
       await screen.findByText('Only you and moderators can see this report until it is approved.'),

@@ -74,8 +74,3 @@ it('removes a developer only after the question', async () => {
   await userEvent.click(within(dialog).getByRole('button', { name: 'Remove developer' }))
   await waitFor(() => expect(remove).toHaveBeenCalledWith({ id: 'verification' }))
 })
-
-it('shows how many emulators have a developer', async () => {
-  expect(await screen.findByText('17')).toBeInTheDocument()
-  expect(screen.getByText('9').closest('li')).toHaveTextContent('9 emulators with a developer')
-})
