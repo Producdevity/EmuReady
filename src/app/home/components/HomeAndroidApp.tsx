@@ -40,6 +40,7 @@ export function HomeAndroidApp() {
         </Button>
       </div>
       <p className="text-sm text-soft">
+        This is EmuReady Lite, the free version.{' '}
         <a
           href={env.EMUREADY_BETA_URL}
           target="_blank"
@@ -47,9 +48,9 @@ export function HomeAndroidApp() {
           onClick={() => trackDownload('emuready_beta')}
           className="font-semibold text-accent hover:underline"
         >
-          EmuReady Beta
+          EmuReady
         </a>{' '}
-        gets new features first. It comes with Patreon support or a purchase on Google Play.
+        gets new features first and comes with Patreon support or a purchase on Google Play.
       </p>
     </Card>
   )
