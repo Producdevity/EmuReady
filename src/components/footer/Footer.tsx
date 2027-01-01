@@ -24,7 +24,7 @@ function Footer() {
           <p className="max-w-80">Compatibility Reports for handhelds, phones and PCs.</p>
           <div className="my-5 flex flex-wrap gap-2.5">
             <FooterAppLink href={env.EMUREADY_BETA_URL} appName="emuready_beta">
-              Beta app on Google Play
+              EmuReady on Google Play
             </FooterAppLink>
             <FooterAppLink href={env.EMUREADY_LITE_GITHUB_URL} appName="emuready_lite">
               App releases on GitHub
