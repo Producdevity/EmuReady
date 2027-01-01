@@ -41,6 +41,18 @@ function fillStorage() {
   })
 }
 
+it('removes the configuration of an earlier link that the full storage still holds', async () => {
+  openAddress(`/listings/new?emulatorId=${id}#config=QUFB`)
+  moveConfigOutOfAddress()
+  openAddress(`/listings/new?emulatorId=${id}#config=QkJC`)
+  fillStorage()
+  moveConfigOutOfAddress()
+
+  vi.resetModules()
+  const afterReload = await import('./link-storage')
+  expect(afterReload.readLinkConfig(new URLSearchParams({ emulatorId: id }))).toBeNull()
+})
+
 it.each([
   ['blocks its storage', blockStorage],
   ['has no storage left', fillStorage],

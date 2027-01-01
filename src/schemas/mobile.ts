@@ -21,6 +21,8 @@ const MOBILE_DEVICE_MODEL_MAX_LENGTH = 120
 const MOBILE_DEVICE_BRAND_MAX_LENGTH = 80
 const MOBILE_SYSTEM_FILTER_LIMIT = 100
 const CATALOG_MIN_LISTING_COUNT_MAX = 100
+const ANDROID_PACKAGE_NAME_MAX_LENGTH = 255
+const ANDROID_PACKAGE_NAME = /^[a-zA-Z]\w*(?:\.[a-zA-Z]\w*)+$/
 
 export const GetGameByIdSchema = z.object({
   id: z.uuid(),
@@ -34,12 +36,9 @@ export const GetListingEmulatorConfigSchema = z.object({
   listingId: z.uuid(),
   emulatorType: z.enum(['azahar', 'eden', 'gamenative']).optional(),
   packageName: z
-    .enum([
-      'dev.eden.eden_emulator',
-      'dev.legacy.eden_emulator',
-      'com.miHoYo.Yuanshen',
-      'app.gamenative',
-    ])
+    .string()
+    .max(ANDROID_PACKAGE_NAME_MAX_LENGTH)
+    .regex(ANDROID_PACKAGE_NAME)
     .optional(),
 })
 

@@ -72,7 +72,10 @@ describe('mobile handheld report router', () => {
 
     it.each([
       { packageName: undefined, folder: 'dev.eden.eden_emulator' },
-      { packageName: 'dev.legacy.eden_emulator' as const, folder: 'dev.legacy.eden_emulator' },
+      {
+        packageName: 'dev.eden.eden_emulator.nightly',
+        folder: 'dev.eden.eden_emulator.nightly',
+      },
     ])('uses the $folder folder when the app sends $packageName', async (example) => {
       const { caller } = createCaller()
 
@@ -85,5 +88,16 @@ describe('mobile handheld report router', () => {
         `driver_path=/storage/emulated/0/Android/data/${example.folder}/files/gpu_drivers/turnip_mrpurple_T30.adpkg.zip`,
       )
     })
+
+    it.each(['../../secret', 'dev.eden\nuse_global=true', 'eden'])(
+      'refuses the package name %j',
+      async (packageName) => {
+        const { caller } = createCaller()
+
+        await expect(
+          caller.getEmulatorConfig({ listingId: LISTING_ID, packageName }),
+        ).rejects.toMatchObject({ code: 'BAD_REQUEST' })
+      },
+    )
   })
 })

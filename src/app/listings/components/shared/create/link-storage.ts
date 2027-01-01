@@ -53,6 +53,7 @@ export function isDraftOfLink(search: LinkSearch, draft: ReportDraft): boolean {
 }
 
 function keepConfig(kept: KeptConfig): void {
+  forgetLinkConfig()
   configInMemory = kept
   try {
     window.sessionStorage.setItem(storageKeys.newListing.linkConfig, JSON.stringify(kept))
