@@ -1,9 +1,12 @@
+import { randomUUID } from 'node:crypto'
 import { afterAll, describe, expect, it } from 'vitest'
 import {
   nullifyUserVotes,
   restoreUserVotes,
 } from '@/features/reports/votes/server/vote-nullification.service'
 import { ListingType } from '@/schemas/common'
+import { voteInvestigationRouter } from '@/server/api/routers/voteInvestigation'
+import { PERMISSIONS } from '@/utils/permission-system'
 import { calculateWilsonScore } from '@/utils/wilson-score'
 import { AuditAction, AuditEntityType, Role, type User } from '@orm/client'
 import { createVoteFixtures } from './vote.fixtures'
@@ -28,7 +31,7 @@ function nullify(voter: User, admin: User, includeCommentVotes = true) {
   return db.$transaction((tx) =>
     nullifyUserVotes(tx, {
       userId: voter.id,
-      adminUserId: admin.id,
+      actorId: admin.id,
       reason: 'Spam voting',
       includeCommentVotes,
     }),
@@ -37,8 +40,25 @@ function nullify(voter: User, admin: User, includeCommentVotes = true) {
 
 function restore(voter: User, admin: User) {
   return db.$transaction((tx) =>
-    restoreUserVotes(tx, { userId: voter.id, adminUserId: admin.id, reason: 'Ban lifted' }),
+    restoreUserVotes(tx, { userId: voter.id, actorId: admin.id, reason: 'Ban lifted' }),
   )
+}
+
+function staffCaller(staff: User) {
+  return voteInvestigationRouter.createCaller({
+    prisma: db,
+    headers: new Headers(),
+    session: {
+      user: {
+        id: staff.id,
+        name: staff.name,
+        email: staff.email,
+        role: staff.role,
+        permissions: [PERMISSIONS.MANAGE_USER_BANS],
+        showNsfw: false,
+      },
+    },
+  })
 }
 
 async function trustOf(user: User) {
@@ -52,6 +72,59 @@ async function trustOf(user: User) {
 async function auditOf(action: AuditAction, voter: User) {
   return db.auditLog.findFirstOrThrow({ where: { action, targetUserId: voter.id } })
 }
+
+describe('staff changing votes', () => {
+  it('changes the votes of a user with a lower role', async () => {
+    const moderator = await fixtures.createUser({ role: Role.MODERATOR })
+    const voter = await fixtures.createUser({ role: Role.DEVELOPER })
+    await fixtures.castHandheldVotes(voter.id, null, [{ value: true }])
+    const staff = staffCaller(moderator)
+
+    expect(await staff.nullifyVotes({ userId: voter.id, reason: 'Spam' })).toMatchObject({
+      handheldVotesNullified: 1,
+    })
+    expect(await staff.restoreVotes({ userId: voter.id, reason: 'Appeal' })).toMatchObject({
+      handheldVotesRestored: 1,
+    })
+  })
+
+  it.each([Role.MODERATOR, Role.ADMIN, Role.SUPER_ADMIN])(
+    'refuses a moderator for the votes of a %s',
+    async (role) => {
+      const moderator = await fixtures.createUser({ role: Role.MODERATOR })
+      const voter = await fixtures.createUser({ role })
+      await fixtures.castHandheldVotes(voter.id, null, [{ value: true }, { value: true }])
+      const first = await db.vote.findFirstOrThrow({ where: { userId: voter.id } })
+      await db.vote.update({ where: { id: first.id }, data: { nullifiedAt: new Date() } })
+      const input = { userId: voter.id, reason: 'Not allowed' }
+
+      const staff = staffCaller(moderator)
+      await expect(staff.nullifyVotes(input)).rejects.toMatchObject({ code: 'FORBIDDEN' })
+      await expect(staff.restoreVotes(input)).rejects.toMatchObject({ code: 'FORBIDDEN' })
+
+      expect(await db.vote.count({ where: { userId: voter.id, nullifiedAt: null } })).toBe(1)
+    },
+  )
+
+  it('refuses a moderator for their own votes', async () => {
+    const moderator = await fixtures.createUser({ role: Role.MODERATOR })
+    await fixtures.castHandheldVotes(moderator.id, null, [{ value: true }])
+    await db.vote.updateMany({ where: { userId: moderator.id }, data: { nullifiedAt: new Date() } })
+
+    await expect(
+      staffCaller(moderator).restoreVotes({ userId: moderator.id, reason: 'Mine' }),
+    ).rejects.toMatchObject({ code: 'FORBIDDEN' })
+
+    expect(await db.vote.count({ where: { userId: moderator.id, nullifiedAt: null } })).toBe(0)
+  })
+
+  it('reports an unknown user', async () => {
+    const admin = await fixtures.createUser({ role: Role.ADMIN })
+    await expect(
+      staffCaller(admin).nullifyVotes({ userId: randomUUID(), reason: 'Spam' }),
+    ).rejects.toMatchObject({ code: 'NOT_FOUND' })
+  })
+})
 
 describe('nullifying a user’s votes', () => {
   it('does nothing for a user without active votes', async () => {
@@ -480,7 +553,7 @@ describe.each(ListingType.options)('%s vote nullification and restoration', (kin
       db.$transaction(async (tx) => {
         await nullifyUserVotes(tx, {
           userId: voter.id,
-          adminUserId: admin.id,
+          actorId: admin.id,
           reason: 'Spam voting',
           includeCommentVotes: false,
         })

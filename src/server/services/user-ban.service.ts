@@ -17,7 +17,7 @@ import { appendBanNote, UserBansRepository } from '@/server/repositories/user-ba
 import { buildDiff, logAudit } from '@/server/services/audit.service'
 import { withTrustScoreTransaction } from '@/server/services/trust-score-transaction.service'
 import { isUserBanned } from '@/server/utils/query-builders'
-import { canBanUser } from '@/utils/permission-system'
+import { canModerateUser } from '@/utils/permission-system'
 import {
   AuditAction,
   AuditEntityType,
@@ -97,7 +97,7 @@ class UserBanService {
         const nullificationResult = nullifyVotes
           ? await nullifyUserVotes(tx, {
               userId: ban.userId,
-              adminUserId: actor.id,
+              actorId: actor.id,
               reason: `Ban: ${ban.reason}`,
               includeCommentVotes: true,
               headers,
@@ -188,13 +188,13 @@ class UserBanService {
   private async assertBannable(bans: UserBansRepository, userId: string, actor: RoleHolder) {
     const targetRole = await bans.userRole(userId)
     if (!targetRole) return ResourceError.user.notFound()
-    if (!canBanUser(actor.role, targetRole)) return ResourceError.userBan.cannotBanHigherRole()
+    if (!canModerateUser(actor.role, targetRole)) return ResourceError.userBan.cannotBanHigherRole()
   }
 
   private async manageableBan(id: string, actor: RoleHolder) {
     const ban = await this.byId(id)
     const targetRole = await this.bans.userRole(ban.userId)
-    if (!targetRole || !canBanUser(actor.role, targetRole)) {
+    if (!targetRole || !canModerateUser(actor.role, targetRole)) {
       return ResourceError.userBan.insufficientPermissions()
     }
     return ban
@@ -219,7 +219,7 @@ class UserBanService {
     const restorationResult = restoreVotes
       ? await restoreUserVotes(tx, {
           userId: ban.userId,
-          adminUserId: actor.id,
+          actorId: actor.id,
           reason: `Ban lifted: ${ban.reason}`,
           headers,
         })

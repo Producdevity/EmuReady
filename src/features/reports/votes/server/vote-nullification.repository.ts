@@ -4,6 +4,7 @@ import {
   COMMENT_VOTE_SELECT,
   HANDHELD_VOTE_SELECT,
   PC_VOTE_SELECT,
+  VOTER_ROLE_SELECT,
   type VoteRecord,
   votesForNullification,
 } from './persistence/vote-nullification.prisma'
@@ -48,6 +49,14 @@ function targetIds(votes: Vote[]) {
 export class VoteNullificationRepository extends PrismaRepository {
   constructor(tx: Prisma.TransactionClient) {
     super(tx)
+  }
+
+  async voterRole(userId: string) {
+    const voter = await this.prisma.user.findUnique({
+      where: { id: userId },
+      select: VOTER_ROLE_SELECT,
+    })
+    return voter?.role ?? null
   }
 
   async findVotes(userId: string, restore: boolean, includeCommentVotes: boolean) {

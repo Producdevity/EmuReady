@@ -26,13 +26,13 @@ const votes = vi.fn<(input: unknown) => unknown>()
 const nullify = vi.fn<(input: unknown) => unknown>()
 const votesForAuthor = vi.fn<(input: unknown) => unknown>()
 
-function renderPage(address: string) {
+function renderPage(address: string, user = createAdminUser({ name: 'pixelmoss' })) {
   window.history.replaceState(null, '', address)
   render(<AdminVoteInvestigationClientPage />, {
     wrapper: createApiWrapper({
       'users.me': () => createViewer(Role.MODERATOR),
       'users.get': () => ({
-        users: [createAdminUser({ name: 'pixelmoss' })],
+        users: [user],
         pagination: onePage(1),
       }),
       'voteInvestigation.getUserVotes': votes,
@@ -43,7 +43,7 @@ function renderPage(address: string) {
           totalVotes: 214,
           upvotes: 209,
           downvotes: 5,
-          nullifiedVotes: 0,
+          nullifiedVotes: 3,
           downvotePercentage: 2,
           votesLast24h: 31,
           votesLast7d: 40,
@@ -120,6 +120,18 @@ it('stops counting votes only with a reason', async () => {
   await waitFor(() =>
     expect(nullify).toHaveBeenCalledWith({ userId: TEST_USER_ID, reason: 'Vote ring' }),
   )
+})
+
+it('shows the votes of someone with the same role without a way to change them', async () => {
+  renderPage(
+    `/admin/vote-investigation?userId=${TEST_USER_ID}`,
+    createAdminUser({ role: Role.MODERATOR }),
+  )
+
+  expect(await screen.findByText('Not counted')).toBeInTheDocument()
+  for (const name of ['Do not count votes', 'Count votes again']) {
+    expect(screen.queryByRole('button', { name })).not.toBeInTheDocument()
+  }
 })
 
 it('shows the votes of the chosen voter', async () => {

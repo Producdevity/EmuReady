@@ -17,7 +17,6 @@ interface Props {
   onClose: () => void
 }
 
-/** Votes that are not counted stay in the log, so both directions can be undone. */
 export function VoteCountDialog(props: Props) {
   const { change, user, summary } = props
   const utils = api.useUtils()

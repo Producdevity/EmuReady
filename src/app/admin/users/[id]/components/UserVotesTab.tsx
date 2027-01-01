@@ -8,9 +8,10 @@ import { Button } from '@/components/ui'
 import { api } from '@/lib/api'
 import { hasPermission, PERMISSIONS } from '@/utils/permission-system'
 import { formatCountLabel } from '@/utils/text'
+import { type Role } from '@orm'
 
 interface Props {
-  user: { id: string; name: string }
+  user: { id: string; name: string; role: Role }
 }
 
 export function UserVotesTab(props: Props) {

@@ -104,7 +104,7 @@ const operations = [
     service: nullifyUserVotes,
     params: {
       userId,
-      adminUserId: actorId,
+      actorId,
       reason: 'Moderation',
       includeCommentVotes: false,
       headers,
@@ -120,7 +120,7 @@ const operations = [
         .createCaller(context(authenticated))
         .restoreVotes({ userId, reason: 'Moderation' }),
     service: restoreUserVotes,
-    params: { userId, adminUserId: actorId, reason: 'Moderation', headers },
+    params: { userId, actorId, reason: 'Moderation', headers },
     result: restoration,
     audited: false,
     event: null,
@@ -134,7 +134,7 @@ const operations = [
     service: nullifyUserVotes,
     params: {
       userId,
-      adminUserId: actorId,
+      actorId,
       reason: 'Ban: Spam',
       includeCommentVotes: true,
       headers,
@@ -154,7 +154,7 @@ const operations = [
     run: (authenticated = true) =>
       userBansRouter.createCaller(context(authenticated)).lift({ id: banId, notes: 'Reviewed' }),
     service: restoreUserVotes,
-    params: { userId, adminUserId: actorId, reason: 'Ban lifted: Spam', headers },
+    params: { userId, actorId, reason: 'Ban lifted: Spam', headers },
     result: lifted,
     audited: true,
     event: {

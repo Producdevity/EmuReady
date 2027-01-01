@@ -208,7 +208,7 @@ export function userAdminListSelect() {
   } satisfies Prisma.UserSelect
 }
 
-export const USER_ROLE_TARGET_SELECT = { id: true, role: true } satisfies Prisma.UserSelect
+export const ROLE_HOLDER_SELECT = { id: true, role: true } satisfies Prisma.UserSelect
 
 export const USER_SEARCH_SELECT = {
   id: true,

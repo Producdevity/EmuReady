@@ -18,7 +18,13 @@ import { AppError, ResourceError } from '@/lib/errors'
 import { getTrustLevel } from '@/lib/trust/config'
 import { type MutationSuccess } from '@/schemas/common'
 import { type FollowCountsOutputSchema } from '@/schemas/social'
-import { requireActorPermission, requireUserActor, type Actor } from '@/server/auth/actor'
+import {
+  requireActorPermission,
+  requireUserActor,
+  type Actor,
+  type RoleHolder,
+  type UserActor,
+} from '@/server/auth/actor'
 import { invalidateUser } from '@/server/cache/invalidation'
 import { type UserBlockRepository } from '@/server/repositories/user-block.repository'
 import { type VerifiedDeveloperRepository } from '@/server/repositories/verified-developers.repository'
@@ -329,7 +335,7 @@ export class UserService {
     input: z.output<typeof UpdateUserRoleSchema>,
   ): Promise<MutationSuccess> {
     const user = requireActorPermission(actor, PERMISSIONS.CHANGE_USER_ROLES)
-    const target = await this.repository.roleChangeTarget(input.userId)
+    const target = await this.repository.roleHolder(input.userId)
     if (!target) return ResourceError.user.notFound()
     if (
       input.userId === user.userId &&
@@ -338,12 +344,7 @@ export class UserService {
     ) {
       return ResourceError.user.cannotDemoteSelf()
     }
-    if (
-      target.role === Role.SUPER_ADMIN &&
-      !hasPermission(user.permissions, PERMISSIONS.MODIFY_SUPER_ADMIN_USERS)
-    ) {
-      return ResourceError.user.needsPermissionToModifySuperAdmin()
-    }
+    assertCanModify(user, target)
     if (
       input.role === Role.SUPER_ADMIN &&
       !hasPermission(user.permissions, PERMISSIONS.MODIFY_SUPER_ADMIN_USERS)
@@ -373,6 +374,9 @@ export class UserService {
   async delete(actor: Actor, userId: string): Promise<MutationSuccess> {
     const user = requireActorPermission(actor, PERMISSIONS.MANAGE_USERS)
     if (user.userId === userId) return ResourceError.user.cannotDeleteSelf()
+    const target = await this.repository.roleHolder(userId)
+    if (!target) return ResourceError.user.notFound()
+    assertCanModify(user, target)
     await this.deleteAccount(userId)
     return { success: true }
   }
@@ -384,6 +388,15 @@ export class UserService {
 
   isVerifiedDeveloper(actor: Actor, emulatorId: string) {
     return this.developers.isVerified(requireUserActor(actor).userId, emulatorId)
+  }
+}
+
+function assertCanModify(actor: UserActor, target: RoleHolder) {
+  if (
+    target.role === Role.SUPER_ADMIN &&
+    !hasPermission(actor.permissions, PERMISSIONS.MODIFY_SUPER_ADMIN_USERS)
+  ) {
+    ResourceError.user.needsPermissionToModifySuperAdmin()
   }
 }
 

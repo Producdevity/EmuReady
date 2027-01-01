@@ -269,6 +269,7 @@ describe('user administration and edits', () => {
   })
 
   it('returns a success receipt for authorized deletion of another user', async () => {
+    database.user.findUnique.mockResolvedValue({ id: targetId, role: Role.USER })
     await expect(
       caller({ permissions: [PERMISSIONS.MANAGE_USERS] }).delete({ userId: targetId }),
     ).resolves.toEqual({ success: true })
@@ -277,11 +278,34 @@ describe('user administration and edits', () => {
   })
 
   it('does not return a deletion success receipt when account cleanup fails', async () => {
+    database.user.findUnique.mockResolvedValue({ id: targetId, role: Role.USER })
     deleteAccount.mockRejectedValueOnce(new Error('Identity provider unavailable'))
     await expect(
       caller({ permissions: [PERMISSIONS.MANAGE_USERS] }).delete({ userId: targetId }),
     ).rejects.toThrow('Identity provider unavailable')
     expect(database.user.delete).not.toHaveBeenCalled()
+  })
+
+  it('deletes a super admin only with the permission to modify super admins', async () => {
+    database.user.findUnique.mockResolvedValue({ id: targetId, role: Role.SUPER_ADMIN })
+    const admin = caller({ role: Role.ADMIN, permissions: [PERMISSIONS.MANAGE_USERS] })
+    await expect(admin.delete({ userId: targetId })).rejects.toMatchObject({ code: 'FORBIDDEN' })
+    expect(deleteAccount).not.toHaveBeenCalled()
+
+    const superAdmin = caller({
+      role: Role.SUPER_ADMIN,
+      permissions: [PERMISSIONS.MANAGE_USERS, PERMISSIONS.MODIFY_SUPER_ADMIN_USERS],
+    })
+    await expect(superAdmin.delete({ userId: targetId })).resolves.toEqual({ success: true })
+    expect(deleteAccount).toHaveBeenCalledExactlyOnceWith(targetId)
+  })
+
+  it('reports an unknown user instead of a successful deletion', async () => {
+    database.user.findUnique.mockResolvedValue(null)
+    await expect(
+      caller({ permissions: [PERMISSIONS.MANAGE_USERS] }).delete({ userId: targetId }),
+    ).rejects.toMatchObject({ code: 'NOT_FOUND' })
+    expect(deleteAccount).not.toHaveBeenCalled()
   })
 
   it('enforces permissions again when a service is called without its transport', async () => {

@@ -6,10 +6,11 @@ import { AdminErrorState, AdminFacts } from '@/components/admin'
 import { EmptyState, List, ListSkeleton, Section } from '@/components/ui'
 import { api } from '@/lib/api'
 import { pluralize } from '@/utils/text'
+import { type Role } from '@orm'
 import { VoteShareRow } from './VoteShareRow'
 
 interface Props {
-  user: { id: string; name: string }
+  user: { id: string; name: string; role: Role }
 }
 
 export function VotesByUser(props: Props) {
