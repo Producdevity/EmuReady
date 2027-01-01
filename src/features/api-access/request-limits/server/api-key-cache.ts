@@ -13,7 +13,7 @@ interface ExhaustedQuota extends Pick<LimitDecision, 'max' | 'windowMs'> {
 }
 
 /** A key revoked in another server process works for this long. */
-export const API_KEY_CACHE_MS = ms.minutes(1)
+const API_KEY_CACHE_MS = ms.minutes(1)
 const MAX_CACHED_KEYS = 10_000
 
 const createApiKeyCache = () => ({
