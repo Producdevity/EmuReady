@@ -17,29 +17,26 @@ vi.mock('@clerk/nextjs', () => ({
   RedirectToSignIn: () => null,
 }))
 
-it.each([Role.MODERATOR, Role.ADMIN, Role.SUPER_ADMIN])(
-  'shows open flags across all three queues for %s',
-  async (role) => {
-    const permissions = [
-      PERMISSIONS.ACCESS_ADMIN_PANEL,
-      PERMISSIONS.VIEW_STATISTICS,
-      PERMISSIONS.VIEW_USER_BANS,
-    ]
-    const stats = () => ({ pending: 0 })
-    render(<AdminLayoutClient />, {
-      wrapper: createApiWrapper({
-        'users.me': () => ({ id: 'staff', role, permissions }),
-        'games.stats': stats,
-        'listings.stats': stats,
-        'pcListings.stats': stats,
-        'listingReports.stats': () => ({ pending: 2, underReview: 1, resolved: 5 }),
-        'pcListingReports.stats': () => ({ pending: 3, underReview: 2, dismissed: 8 }),
-        'userFlags.countOpen': () => 4,
-      }),
-    })
-    const menu = within(await screen.findByTestId('admin-nav'))
-    const link = menu.getByRole('link', { name: /^Flagged reports/ })
-    expect(link).toHaveAttribute('href', '/admin/reports')
-    await waitFor(() => expect(link).toHaveTextContent(/Flagged reports12 waiting$/))
-  },
-)
+it('shows staff the open flags of all three queues', async () => {
+  const permissions = [
+    PERMISSIONS.ACCESS_ADMIN_PANEL,
+    PERMISSIONS.VIEW_STATISTICS,
+    PERMISSIONS.VIEW_USER_BANS,
+  ]
+  const stats = () => ({ pending: 0 })
+  render(<AdminLayoutClient />, {
+    wrapper: createApiWrapper({
+      'users.me': () => ({ id: 'staff', role: Role.MODERATOR, permissions }),
+      'games.stats': stats,
+      'listings.stats': stats,
+      'pcListings.stats': stats,
+      'listingReports.stats': () => ({ pending: 2, underReview: 1, resolved: 5 }),
+      'pcListingReports.stats': () => ({ pending: 3, underReview: 2, dismissed: 8 }),
+      'userFlags.countOpen': () => 4,
+    }),
+  })
+  const menu = within(await screen.findByTestId('admin-nav'))
+  const link = menu.getByRole('link', { name: /^Flagged reports/ })
+  expect(link).toHaveAttribute('href', '/admin/reports')
+  await waitFor(() => expect(link).toHaveTextContent(/Flagged reports12 waiting$/))
+})

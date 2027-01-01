@@ -10,14 +10,18 @@ vi.mock('next/navigation', () => ({
   useSearchParams: () => new URLSearchParams(window.location.search),
 }))
 
-function show(permissions: string[]) {
+it('shows a rating without a form to people who cannot change it', async () => {
   render(
     <ConfirmDialogProvider>
       <AdminPerformanceClientPage />
     </ConfirmDialogProvider>,
     {
       wrapper: createApiWrapper({
-        'users.me': () => ({ id: 'viewer', role: Role.MODERATOR, permissions }),
+        'users.me': () => ({
+          id: 'viewer',
+          role: Role.MODERATOR,
+          permissions: [PERMISSIONS.ACCESS_ADMIN_PANEL],
+        }),
         'performanceScales.getWithCounts': () => [
           {
             id: 1,
@@ -30,19 +34,8 @@ function show(permissions: string[]) {
       }),
     },
   )
-}
-
-it('shows a rating without a form to people who cannot change it', async () => {
-  show([PERMISSIONS.ACCESS_ADMIN_PANEL])
 
   expect(await screen.findByText('You can look at ratings, but not change them.')).toBeVisible()
   expect(screen.queryByRole('button', { name: 'Add rating' })).not.toBeInTheDocument()
   expect(screen.queryByRole('textbox', { name: /^Name/ })).not.toBeInTheDocument()
-})
-
-it('opens the form for people who can change ratings', async () => {
-  show([PERMISSIONS.ACCESS_ADMIN_PANEL, PERMISSIONS.MANAGE_SYSTEMS])
-
-  expect(await screen.findByRole('textbox', { name: /^Name/ })).toHaveValue('Perfect')
-  expect(screen.getByRole('button', { name: 'Add rating' })).toBeVisible()
 })

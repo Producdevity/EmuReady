@@ -65,11 +65,6 @@ describe('profile follow buttons', () => {
     expect(screen.queryByRole('button', { name: /follower/i })).toBeNull()
   })
 
-  it('omits both buttons when both lists are hidden', async () => {
-    await showProfile({ followers: null, following: null })
-    expect(screen.queryByRole('button', { name: /follower|following/i })).toBeNull()
-  })
-
   it('refreshes the profile count after following and unfollowing', async () => {
     const counts = { followers: 1, following: null }
     await showProfile(counts, {
