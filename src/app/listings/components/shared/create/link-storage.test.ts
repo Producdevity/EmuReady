@@ -29,11 +29,24 @@ it('leaves another fragment alone', () => {
   expect(window.location.hash).toBe('#/sso-callback?after=1')
 })
 
-it('keeps the configuration out of the address when the browser blocks storage', () => {
-  openAddress(`/listings/new?emulatorId=${id}#config=QUFB`)
+function blockStorage() {
   vi.spyOn(window, 'sessionStorage', 'get').mockImplementation(() => {
     throw new DOMException('Blocked', 'SecurityError')
   })
+}
+
+function fillStorage() {
+  vi.spyOn(Storage.prototype, 'setItem').mockImplementation(() => {
+    throw new DOMException('Full', 'QuotaExceededError')
+  })
+}
+
+it.each([
+  ['blocks its storage', blockStorage],
+  ['has no storage left', fillStorage],
+])('keeps the configuration out of the address when the browser %s', (_case, breakStorage) => {
+  openAddress(`/listings/new?emulatorId=${id}#config=QUFB`)
+  breakStorage()
   moveConfigOutOfAddress()
   expect(window.location.hash).toBe('')
   expect(readLinkConfig(new URLSearchParams({ emulatorId: id }))).toBe('QUFB')
