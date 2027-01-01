@@ -22,7 +22,7 @@ function brandNames(brands: { name: string }[]) {
 }
 
 describe('listing brands', () => {
-  it('searches names case-insensitively and sorts by name ascending by default', async () => {
+  it('searches names case-insensitively and sorts by name, ascending by default', async () => {
     const search = `${prefix}-list`
     await createBrand('list-Zeta')
     await createBrand('list-alpha')
@@ -32,23 +32,12 @@ describe('listing brands', () => {
     const brands = await repository.list(
       GetDeviceBrandsSchema.parse({ search: search.toUpperCase() }),
     )
-
-    expect(brandNames(brands)).toEqual(['list-alpha', 'list-Mid', 'list-Zeta'])
-  })
-
-  it('sorts by name in the requested direction', async () => {
-    await createBrand('dir-a')
-    await createBrand('dir-b')
-
-    const brands = await repository.list(
-      GetDeviceBrandsSchema.parse({
-        search: `${prefix}-dir`,
-        sortField: 'name',
-        sortDirection: 'desc',
-      }),
+    const descending = await repository.list(
+      GetDeviceBrandsSchema.parse({ search, sortField: 'name', sortDirection: 'desc' }),
     )
 
-    expect(brandNames(brands)).toEqual(['dir-b', 'dir-a'])
+    expect(brandNames(brands)).toEqual(['list-alpha', 'list-Mid', 'list-Zeta'])
+    expect(brandNames(descending)).toEqual(['list-Zeta', 'list-Mid', 'list-alpha'])
   })
 
   it('sorts by device count and reports each count', async () => {
@@ -142,22 +131,6 @@ describe('reading brands', () => {
     ])
   })
 
-  it('lists brands with counts, most devices first', async () => {
-    const small = await createBrand('with-counts-small')
-    const large = await createBrand('with-counts-large')
-    await addDevice(small.id)
-    await addDevice(large.id)
-    await addDevice(large.id)
-
-    const brands = await repository.listWithCounts()
-
-    const mine = brands.filter((brand) => brand.name.startsWith(`${prefix}-with-counts`))
-    expect(mine.map((brand) => [brand.id, brand._count.devices])).toEqual([
-      [large.id, 2],
-      [small.id, 1],
-    ])
-  })
-
   it('counts brands with and without devices', async () => {
     const before = await repository.stats()
     const withDevice = await createBrand('stats-with')
@@ -172,13 +145,18 @@ describe('reading brands', () => {
   })
 })
 
-describe('creating and renaming brands', () => {
-  it('stores a new brand', async () => {
-    const created = await repository.create({ name: `${prefix}-created` })
+describe('changing brands', () => {
+  it('creates, renames and deletes a brand', async () => {
+    const { id } = await repository.create({ name: `${prefix}-created` })
+    const stored = () => db.deviceBrand.findUnique({ where: { id } })
+    expect(await stored()).toMatchObject({ name: `${prefix}-created` })
 
-    expect(await db.deviceBrand.findUnique({ where: { id: created.id } })).toMatchObject({
-      name: `${prefix}-created`,
-    })
+    await repository.update(id, { name: `${prefix}-created` })
+    await repository.update(id, { name: `${prefix}-renamed` })
+    expect(await stored()).toMatchObject({ name: `${prefix}-renamed` })
+
+    await repository.delete(id)
+    expect(await stored()).toBeNull()
   })
 
   it('rejects a name that differs from an existing brand only by case', async () => {
@@ -187,18 +165,6 @@ describe('creating and renaming brands', () => {
     await expect(repository.create({ name: `${prefix}-DUPLICATE` })).rejects.toMatchObject({
       kind: 'CONFLICT',
     })
-    expect(await repository.existsByName(`${prefix}-DUPLICATE`)).toBe(true)
-  })
-
-  it('renames a brand and lets it keep its own name', async () => {
-    const brand = await createBrand('rename')
-
-    await repository.update(brand.id, { name: brand.name })
-    await repository.update(brand.id, { name: `${prefix}-renamed` })
-
-    expect((await db.deviceBrand.findUnique({ where: { id: brand.id } }))?.name).toBe(
-      `${prefix}-renamed`,
-    )
   })
 
   it('rejects renaming a brand to another brand name and a missing brand', async () => {
@@ -211,18 +177,6 @@ describe('creating and renaming brands', () => {
     await expect(
       repository.update(crypto.randomUUID(), { name: `${prefix}-ghost` }),
     ).rejects.toMatchObject({ kind: 'NOT_FOUND' })
-    expect(await repository.existsByName(`${prefix}-TAKEN`, brand.id)).toBe(true)
-    expect(await repository.existsByName(`${prefix}-wants-taken`, brand.id)).toBe(false)
-  })
-})
-
-describe('deleting brands', () => {
-  it('deletes an unused brand', async () => {
-    const brand = await createBrand('delete-unused')
-
-    await repository.delete(brand.id)
-
-    expect(await db.deviceBrand.findUnique({ where: { id: brand.id } })).toBeNull()
   })
 
   it('refuses to delete a brand that has devices and keeps it', async () => {

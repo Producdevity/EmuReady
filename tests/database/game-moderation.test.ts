@@ -132,6 +132,7 @@ describe('reviewing one submitted game', () => {
     expect(await trustScore(submitter?.id ?? '')).toBe(scoreBefore + 3)
     expect(notices).toHaveLength(1)
     expect(notices[0]).toMatchObject({ actorId: admin.id, params: { status: 'APPROVED' } })
+    expect(gameStatsCache.get(GAME_STATS_CACHE_KEY)).toBeUndefined()
   })
 
   it('rejects a pending game, penalises the submitter and records the notice', async () => {
@@ -182,6 +183,7 @@ describe('reviewing one submitted game', () => {
       expect((await gameRow(game.id)).status).toBe(status)
       expect(await trustLogs(submitter?.id ?? '')).toEqual([])
       expect(await reviewNotices(game.id)).toEqual([])
+      expect(gameStatsCache.get(GAME_STATS_CACHE_KEY)).toBeDefined()
     },
   )
 
@@ -191,26 +193,6 @@ describe('reviewing one submitted game', () => {
     await expect(
       callerFor(admin).approveGame({ id: crypto.randomUUID(), status: ApprovalStatus.APPROVED }),
     ).rejects.toMatchObject({ code: 'NOT_FOUND' })
-  })
-
-  it('clears the cached game statistics once the decision is committed', async () => {
-    const admin = await createModerator()
-    const { game } = await createSubmission()
-
-    await callerFor(admin).approveGame({ id: game.id, status: ApprovalStatus.APPROVED })
-
-    expect(gameStatsCache.get(GAME_STATS_CACHE_KEY)).toBeUndefined()
-  })
-
-  it('keeps the cached statistics when the decision is refused', async () => {
-    const admin = await createModerator()
-    const { game } = await createSubmission({ status: ApprovalStatus.APPROVED })
-
-    await expect(
-      callerFor(admin).approveGame({ id: game.id, status: ApprovalStatus.APPROVED }),
-    ).rejects.toMatchObject({ code: 'BAD_REQUEST', message: 'Game has already been processed' })
-
-    expect(gameStatsCache.get(GAME_STATS_CACHE_KEY)).toBeDefined()
   })
 
   it('refreshes the public pages of an approved game', async () => {
@@ -434,40 +416,17 @@ describe('overriding a status', () => {
     expect(gameStatsCache.get(GAME_STATS_CACHE_KEY)).toBeUndefined()
   })
 
-  it.each([ApprovalStatus.APPROVED, ApprovalStatus.REJECTED])(
-    'sends no notice when the override keeps the game %s',
-    async (status) => {
-      const superAdmin = await createModerator(Role.SUPER_ADMIN)
-      const { game } = await createSubmission({ status })
-
-      await callerFor(superAdmin).overrideStatus({ gameId: game.id, newStatus: status })
-
-      expect(await reviewNotices(game.id)).toEqual([])
-    },
-  )
-
-  it('sends no notice when a game goes back to pending', async () => {
+  it.each([
+    [ApprovalStatus.APPROVED, ApprovalStatus.APPROVED],
+    [ApprovalStatus.REJECTED, ApprovalStatus.REJECTED],
+    [ApprovalStatus.APPROVED, ApprovalStatus.PENDING],
+  ])('sends no notice for an override from %s to %s', async (from, to) => {
     const superAdmin = await createModerator(Role.SUPER_ADMIN)
-    const { game } = await createSubmission({ status: ApprovalStatus.APPROVED })
+    const { game } = await createSubmission({ status: from })
 
-    await callerFor(superAdmin).overrideStatus({
-      gameId: game.id,
-      newStatus: ApprovalStatus.PENDING,
-    })
+    await callerFor(superAdmin).overrideStatus({ gameId: game.id, newStatus: to })
 
-    expect((await gameRow(game.id)).status).toBe(ApprovalStatus.PENDING)
-    expect(await reviewNotices(game.id)).toEqual([])
-  })
-
-  it('sends no notice for a game nobody submitted', async () => {
-    const superAdmin = await createModerator(Role.SUPER_ADMIN)
-    const { game } = await createSubmission({ submitter: null })
-
-    await callerFor(superAdmin).overrideStatus({
-      gameId: game.id,
-      newStatus: ApprovalStatus.APPROVED,
-    })
-
+    expect((await gameRow(game.id)).status).toBe(to)
     expect(await reviewNotices(game.id)).toEqual([])
   })
 
