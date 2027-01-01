@@ -133,6 +133,24 @@ describe('listing the inbox', () => {
   })
 })
 
+describe('changing the inbox', () => {
+  it('marks and deletes only the user’s own notifications', async () => {
+    const [owner, other] = [await createUser('owner'), await createUser('other')]
+    await createInboxRows(owner.id, [{ title: 'mine', minutesAgo: 1 }])
+    const { id } = await db.notification.findFirstOrThrow({ where: { userId: owner.id } })
+
+    await expect(inbox.markRead(other.id, id)).rejects.toMatchObject({ kind: 'NOT_FOUND' })
+    await inbox.delete(other.id, id)
+    expect(await inbox.unreadCount(owner.id)).toBe(1)
+
+    await inbox.markRead(owner.id, id)
+    await inbox.markRead(owner.id, id)
+    expect(await inbox.unreadCount(owner.id)).toBe(0)
+    await inbox.delete(owner.id, id)
+    expect(await db.notification.count({ where: { id } })).toBe(0)
+  })
+})
+
 describe('listing the inbox with details', () => {
   async function commentNotification(commentAuthor: User, content = 'Which driver?') {
     const reader = await createUser('reader')

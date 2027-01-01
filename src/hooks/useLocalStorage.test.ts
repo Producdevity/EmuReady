@@ -44,42 +44,17 @@ describe('useLocalStorage', () => {
     localStorageMock.clear()
   })
 
-  describe('basic functionality', () => {
-    it('should return initial value when localStorage is empty', () => {
-      const { result } = renderHook(() =>
-        useLocalStorage('test-key', 'initial-value', StringSchema),
-      )
+  describe('saving', () => {
+    it('starts with the initial value and saves a new one', () => {
+      const { result } = renderHook(() => useLocalStorage('test-key', 'initial', StringSchema))
+      expect(result.current[0]).toBe('initial')
 
-      const [value] = result.current
-      expect(value).toBe('initial-value')
+      act(() => result.current[1]('new-value'))
+
+      expect(result.current[0]).toBe('new-value')
+      expect(localStorageMock.setItem).toHaveBeenCalledWith('test-key', '"new-value"')
     })
 
-    it('should return stored value from localStorage', () => {
-      localStorageMock.setItem('test-key', JSON.stringify('stored-value'))
-
-      const { result } = renderHook(() =>
-        useLocalStorage('test-key', 'initial-value', StringSchema),
-      )
-
-      const [value] = result.current
-      expect(value).toBe('stored-value')
-    })
-
-    it('should update localStorage when value is set', () => {
-      const { result } = renderHook(() =>
-        useLocalStorage('test-key', 'initial-value', StringSchema),
-      )
-
-      act(() => {
-        const [, setValue] = result.current
-        setValue('new-value')
-      })
-
-      expect(localStorageMock.setItem).toHaveBeenCalledWith('test-key', JSON.stringify('new-value'))
-    })
-  })
-
-  describe('function setValue', () => {
     it('does not rewrite or dispatch an event for an unchanged stored value', () => {
       localStorageMock.setItem('unchanged', '5')
       const changed = vi.fn()
@@ -113,77 +88,31 @@ describe('useLocalStorage', () => {
     })
   })
 
-  describe('error handling', () => {
-    it('should handle JSON parse errors gracefully', () => {
-      const consoleErrorSpy = vi.spyOn(console, 'error').mockImplementation(() => {})
+  describe('unusable storage', () => {
+    it.each([
+      { problem: 'broken JSON', stored: 'invalid-json{' },
+      { problem: 'a value of another kind', stored: '"not-a-number"' },
+    ])('falls back to the initial value for $problem', ({ stored }) => {
+      const consoleError = vi.spyOn(console, 'error').mockImplementation(() => {})
+      localStorageMock.setItem('number', stored)
 
-      localStorageMock.setItem('test-key', 'invalid-json{')
+      const { result } = renderHook(() => useLocalStorage('number', 5, NumberSchema))
 
-      const { result } = renderHook(() => useLocalStorage('test-key', 'fallback', StringSchema))
-
-      const [value] = result.current
-      expect(value).toBe('fallback')
-
-      consoleErrorSpy.mockRestore()
+      expect(result.current[0]).toBe(5)
+      consoleError.mockRestore()
     })
 
-    it('should handle localStorage setItem errors', () => {
-      const consoleWarnSpy = vi.spyOn(console, 'warn').mockImplementation(() => {})
-
-      const originalSetItem = localStorageMock.setItem
-      const setItemSpy = vi.spyOn(localStorageMock, 'setItem')
-      setItemSpy.mockImplementation(() => {
-        throw new Error('localStorage save error')
+    it('falls back to the initial value when the browser refuses to read', () => {
+      const consoleError = vi.spyOn(console, 'error').mockImplementation(() => {})
+      const getItem = vi.spyOn(localStorageMock, 'getItem').mockImplementation(() => {
+        throw new Error('Storage blocked')
       })
 
-      const { result } = renderHook(() => useLocalStorage('test-key', 'initial', StringSchema))
+      const { result } = renderHook(() => useLocalStorage('number', 5, NumberSchema))
 
-      expect(() => {
-        act(() => {
-          const [, setValue] = result.current
-          setValue('new-value')
-        })
-      }).toThrow('localStorage save error')
-
-      setItemSpy.mockRestore()
-      localStorageMock.setItem = originalSetItem
-      consoleWarnSpy.mockRestore()
-    })
-
-    it('should handle localStorage getItem errors during hydration', () => {
-      const consoleErrorSpy = vi.spyOn(console, 'error').mockImplementation(() => {})
-
-      const originalGetItem = localStorageMock.getItem
-      const getItemSpy = vi.spyOn(localStorageMock, 'getItem')
-      getItemSpy.mockImplementation(() => {
-        throw new Error('localStorage read error')
-      })
-
-      const { result } = renderHook(() => useLocalStorage('test-key', 'fallback', StringSchema))
-
-      const [value] = result.current
-      expect(value).toBe('fallback')
-
-      getItemSpy.mockRestore()
-      localStorageMock.getItem = originalGetItem
-      consoleErrorSpy.mockRestore()
-    })
-  })
-
-  describe('disabled mode', () => {
-    it('should not use localStorage when disabled', () => {
-      const { result } = renderHook(() =>
-        useLocalStorage('test-key', 'initial', StringSchema, false),
-      )
-
-      act(() => {
-        const [, setValue] = result.current
-        setValue('new-value')
-      })
-
-      const [value] = result.current
-      expect(value).toBe('new-value')
-      expect(localStorageMock.setItem).not.toHaveBeenCalled()
+      expect(result.current[0]).toBe(5)
+      getItem.mockRestore()
+      consoleError.mockRestore()
     })
   })
 
@@ -230,14 +159,6 @@ describe('useLocalStorage', () => {
       expect(result.current[0]).toBe('another-tab')
     })
 
-    it('rejects stored JSON that does not match the preference schema', () => {
-      const consoleError = vi.spyOn(console, 'error').mockImplementation(() => {})
-      localStorageMock.setItem('number', JSON.stringify('not-a-number'))
-      const { result } = renderHook(() => useLocalStorage('number', 5, NumberSchema))
-      expect(result.current[0]).toBe(5)
-      consoleError.mockRestore()
-    })
-
     it('does not revive a failed local draft after external values change back', () => {
       localStorageMock.setItem('failed-draft', '0')
       const { result } = renderHook(() => useLocalStorage('failed-draft', 0, NumberSchema))
@@ -249,6 +170,7 @@ describe('useLocalStorage', () => {
         expect(() => result.current[1](7)).toThrow('Quota exceeded')
       })
       expect(result.current[0]).toBe(7)
+      expect(toast.warning).toHaveBeenCalledOnce()
       act(() => {
         localStorageMock.setItem('failed-draft', '1')
         window.dispatchEvent(new StorageEvent('storage', { key: 'failed-draft' }))

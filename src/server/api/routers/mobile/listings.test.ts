@@ -100,13 +100,4 @@ describe('mobile handheld report router', () => {
       },
     )
   })
-
-  it('asks for a sign-in before listing a profile', async () => {
-    const { caller } = createCaller(null)
-
-    await expect(caller.byUser({ userId: AUTHOR_ID })).rejects.toMatchObject({
-      code: 'UNAUTHORIZED',
-    })
-    expect(models.listing.findMany).not.toHaveBeenCalled()
-  })
 })

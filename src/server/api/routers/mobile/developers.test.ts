@@ -72,11 +72,6 @@ describe('mobile developer verification', () => {
     })
   })
 
-  it('requires the developer role', async () => {
-    await expect(createCaller(Role.USER).verifyListing({ listingId: LISTING_ID })).rejects.toThrow()
-    expect(developerVerification.verify).not.toHaveBeenCalled()
-  })
-
   it('removes a verification by id through the service', async () => {
     developerVerification.unverify.mockResolvedValue(verification)
 

@@ -143,17 +143,16 @@ describe('listPending', () => {
       search: `${prefix}-order`,
       sortField: 'title',
       sortDirection: Prisma.SortOrder.desc,
-      pagination: { page: 2, skip: 1, take: 1 },
     } as const
 
-    const middle = await repository.listPending(query)
+    const middle = await service.listPending({ ...query, page: 2, limit: 1, offset: 0 })
     const ascending = await repository.listPending({
       ...query,
       sortDirection: Prisma.SortOrder.asc,
       pagination: { page: 1, skip: 0, take: 3 },
     })
 
-    expect(middle.total).toBe(3)
+    expect(middle.pagination).toMatchObject({ total: 3, page: 2, pages: 3 })
     expect(middle.games.map((game) => game.id)).toEqual([b.id])
     expect(ascending.games.map((game) => game.id)).toEqual([a.id, b.id, c.id])
   })
@@ -178,23 +177,19 @@ describe('writes', () => {
     ).rejects.toMatchObject({ kind: 'CONFLICT' })
   })
 
-  it('updates the normalized title on rename and counts the reports that guard a delete', async () => {
+  it('updates the normalized title on rename', async () => {
     const system = await fixtures.createSystem()
     const game = await fixtures.createGame({ systemId: system.id })
 
-    const renamed = await repository.update(
+    await repository.update(
       game.id,
       { title: `${prefix} Él Niño`, systemId: system.id, ...noImages },
       { title: `${prefix} Él Niño`, systemName: system.name },
     )
 
-    expect(renamed.title).toBe(`${prefix} Él Niño`)
-    expect((await db.game.findUniqueOrThrow({ where: { id: game.id } })).normalizedTitle).toContain(
-      'el nino',
-    )
-    expect(await repository.findForDelete(game.id)).toEqual({
-      id: game.id,
-      _count: { listings: 0, pcListings: 0 },
+    expect(await db.game.findUniqueOrThrow({ where: { id: game.id } })).toMatchObject({
+      title: `${prefix} Él Niño`,
+      normalizedTitle: expect.stringContaining('el nino'),
     })
   })
 })
@@ -206,7 +201,7 @@ describe('service', () => {
     const member = await fixtures.createUser()
 
     const approved = await service.create(actorFor(author), {
-      title: `${prefix}-by-author`,
+      title: `${prefix} Pokémon Café`,
       systemId: system.id,
       ...noImages,
     })
@@ -217,6 +212,7 @@ describe('service', () => {
     })
 
     expect(await db.game.findUniqueOrThrow({ where: { id: approved.id } })).toMatchObject({
+      normalizedTitle: expect.stringContaining('pokemon cafe'),
       status: ApprovalStatus.APPROVED,
       submittedBy: author.id,
       approvedBy: author.id,
@@ -272,7 +268,7 @@ describe('service', () => {
     expect((await db.game.findUniqueOrThrow({ where: { id: game.id } })).systemId).toBe(system.id)
   })
 
-  it('lets an author edit only their own pending game', async () => {
+  it('lets a submitter edit only their own game, and only until it is approved', async () => {
     const system = await fixtures.createSystem()
     const owner = await fixtures.createUser()
     const stranger = await fixtures.createUser()
@@ -289,43 +285,50 @@ describe('service', () => {
     const updated = await service.updateOwnPending(actorFor(owner), input)
 
     expect(updated).toMatchObject({ id: pending.id, title: `${prefix}-edited` })
+    await db.game.update({ where: { id: pending.id }, data: { status: ApprovalStatus.APPROVED } })
+    await expect(
+      service.updateOwnPending(actorFor(owner), { ...input, title: `${prefix}-too-late` }),
+    ).rejects.toMatchObject({ kind: 'FORBIDDEN' })
   })
 
-  it('deletes an unused game and refuses one with reports', async () => {
+  it('deletes an unused game and refuses one with Handheld or PC Reports', async () => {
     const system = await fixtures.createSystem()
     const catalog = await fixtures.createReportCatalog()
     const device = await fixtures.createDevice()
+    const cpu = await fixtures.createCpu()
     const unused = await fixtures.createGame({ systemId: system.id })
-    const used = await fixtures.createGame({ systemId: system.id })
-    await fixtures.createListing(catalog, { gameId: used.id, deviceId: device.id })
+    const handheldOnly = await fixtures.createGame({ systemId: system.id })
+    const pcOnly = await fixtures.createGame({ systemId: system.id })
+    await fixtures.createListing(catalog, { gameId: handheldOnly.id, deviceId: device.id })
+    await fixtures.createPcListing(catalog, { gameId: pcOnly.id, cpuId: cpu.id })
 
     expect(await service.delete(unused.id)).toEqual({ success: true })
-    await expect(service.delete(used.id)).rejects.toMatchObject({ kind: 'BAD_REQUEST' })
+    for (const used of [handheldOnly, pcOnly]) {
+      await expect(service.delete(used.id)).rejects.toMatchObject({ kind: 'BAD_REQUEST' })
+      expect(await db.game.findUnique({ where: { id: used.id } })).not.toBeNull()
+    }
     await expect(service.delete(crypto.randomUUID())).rejects.toMatchObject({ kind: 'NOT_FOUND' })
     expect(await db.game.findUnique({ where: { id: unused.id } })).toBeNull()
-    expect(await db.game.findUnique({ where: { id: used.id } })).not.toBeNull()
   })
 
-  it('refuses to delete a game that has only PC reports', async () => {
-    const system = await fixtures.createSystem()
-    const catalog = await fixtures.createReportCatalog()
-    const cpu = await fixtures.createCpu()
-    const game = await fixtures.createGame({ systemId: system.id })
-    await fixtures.createPcListing(catalog, { gameId: game.id, cpuId: cpu.id })
-
-    await expect(service.delete(game.id)).rejects.toMatchObject({ kind: 'BAD_REQUEST' })
-    expect(await db.game.findUnique({ where: { id: game.id } })).not.toBeNull()
-  })
-
-  it('serves game stats from the cache until a change clears it', async () => {
+  it('counts games by status and serves the counts from the cache until they are cleared', async () => {
     expect(await service.stats()).toEqual({ pending: 1, approved: 1, rejected: 1, total: 3 })
 
     gameStatsCache.delete(GAME_STATS_CACHE_KEY)
-    const counted = await service.stats()
+    const before = await service.stats()
+    const { PENDING, APPROVED, REJECTED } = ApprovalStatus
+    for (const status of [PENDING, APPROVED, APPROVED, REJECTED, REJECTED, REJECTED]) {
+      await fixtures.createGame({ status })
+    }
+    expect(await service.stats()).toEqual(before)
 
-    expect(counted).toEqual(await repository.statusCounts())
-    expect(counted.total).toBe(counted.pending + counted.approved + counted.rejected)
-    expect(gameStatsCache.get(GAME_STATS_CACHE_KEY)).toEqual(counted)
+    gameStatsCache.delete(GAME_STATS_CACHE_KEY)
+    expect(await service.stats()).toEqual({
+      pending: before.pending + 1,
+      approved: before.approved + 2,
+      rejected: before.rejected + 3,
+      total: before.total + 6,
+    })
   })
 })
 

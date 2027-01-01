@@ -82,51 +82,29 @@ describe('query-builders', () => {
       ])
     })
 
-    it('should build multi-word search with AND conditions', () => {
-      const filter = buildSearchFilter('hello world', ['title'])
+    it('asks for every word of the search except single letters', () => {
+      const filter = buildSearchFilter('a god of war', ['title'])
       expect(filter).toEqual([
         {
           AND: [
-            { title: { contains: 'hello', mode: 'insensitive' } },
-            { title: { contains: 'world', mode: 'insensitive' } },
-          ],
-        },
-      ])
-    })
-
-    it('should handle nested fields', () => {
-      const filter = buildSearchFilter('john', ['user.name', 'author.email'])
-      expect(filter).toEqual([
-        { user: { name: { contains: 'john', mode: 'insensitive' } } },
-        { author: { email: { contains: 'john', mode: 'insensitive' } } },
-      ])
-    })
-
-    it('should filter out short words in multi-word search', () => {
-      const filter = buildSearchFilter('a test of search', ['title'])
-      expect(filter).toEqual([
-        {
-          AND: [
-            { title: { contains: 'test', mode: 'insensitive' } },
+            { title: { contains: 'god', mode: 'insensitive' } },
             { title: { contains: 'of', mode: 'insensitive' } },
-            { title: { contains: 'search', mode: 'insensitive' } },
+            { title: { contains: 'war', mode: 'insensitive' } },
           ],
         },
+      ])
+    })
+
+    it('searches a field of a relation', () => {
+      expect(buildSearchFilter('john', ['user.name'])).toEqual([
+        { user: { name: { contains: 'john', mode: 'insensitive' } } },
       ])
     })
   })
 
-  describe('buildArrayFilter', () => {
-    it('should return undefined for empty arrays', () => {
-      expect(buildArrayFilter([], 'id')).toBeUndefined()
-      expect(buildArrayFilter(null, 'id')).toBeUndefined()
-    })
-
-    it('should build IN filter for arrays', () => {
-      const ids = ['1', '2', '3']
-      expect(buildArrayFilter(ids, 'id')).toEqual({
-        id: { in: ids },
-      })
-    })
+  it('filters by a list only when it has values', () => {
+    expect(buildArrayFilter([], 'id')).toBeUndefined()
+    expect(buildArrayFilter(null, 'id')).toBeUndefined()
+    expect(buildArrayFilter(['1', '2'], 'id')).toEqual({ id: { in: ['1', '2'] } })
   })
 })

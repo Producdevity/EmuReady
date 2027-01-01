@@ -63,6 +63,21 @@ function createTurnstileStub() {
   }
 }
 
+function renderProvider() {
+  const requests: Promise<string>[] = []
+  render(
+    <HumanVerificationProvider>
+      <CaptureButton
+        onRequest={(promise) => {
+          requests.push(promise)
+          void promise.catch(() => {})
+        }}
+      />
+    </HumanVerificationProvider>,
+  )
+  return requests
+}
+
 describe('HumanVerificationProvider', () => {
   beforeEach(() => {
     scriptProps.length = 0
@@ -74,18 +89,7 @@ describe('HumanVerificationProvider', () => {
   })
 
   it('rejects concurrent verification requests instead of replacing the pending request', async () => {
-    const requests: Promise<string>[] = []
-
-    render(
-      <HumanVerificationProvider>
-        <CaptureButton
-          onRequest={(promise) => {
-            requests.push(promise)
-            void promise.catch(() => {})
-          }}
-        />
-      </HumanVerificationProvider>,
-    )
+    const requests = renderProvider()
 
     const button = screen.getByRole('button', { name: /request verification/i })
     fireEvent.click(button)
@@ -97,18 +101,7 @@ describe('HumanVerificationProvider', () => {
 
   it('becomes ready from the script onReady callback, renders the widget, then resolves with the token', async () => {
     const stub = createTurnstileStub()
-    const requests: Promise<string>[] = []
-
-    render(
-      <HumanVerificationProvider>
-        <CaptureButton
-          onRequest={(promise) => {
-            requests.push(promise)
-            void promise.catch(() => {})
-          }}
-        />
-      </HumanVerificationProvider>,
-    )
+    const requests = renderProvider()
 
     window.turnstile = stub.api
     expect(scriptProps[0].src).toBe(
@@ -140,11 +133,7 @@ describe('HumanVerificationProvider', () => {
     const stub = createTurnstileStub()
     window.turnstile = stub.api
 
-    render(
-      <HumanVerificationProvider>
-        <CaptureButton onRequest={() => {}} />
-      </HumanVerificationProvider>,
-    )
+    void renderProvider()
 
     fireEvent.click(screen.getByRole('button', { name: /request verification/i }))
 
@@ -152,51 +141,18 @@ describe('HumanVerificationProvider', () => {
     expect(stub.ready).not.toHaveBeenCalled()
   })
 
-  it('rejects when Turnstile cannot render a widget id', async () => {
+  it.each([
+    ['gives no widget', () => undefined],
+    [
+      'throws',
+      () => {
+        throw new Error('render failed')
+      },
+    ],
+  ])('rejects when rendering %s', async (_case, renderWidget) => {
     const stub = createTurnstileStub()
-    stub.renderWidget.mockReturnValueOnce(undefined)
-    const requests: Promise<string>[] = []
-
-    render(
-      <HumanVerificationProvider>
-        <CaptureButton
-          onRequest={(promise) => {
-            requests.push(promise)
-            void promise.catch(() => {})
-          }}
-        />
-      </HumanVerificationProvider>,
-    )
-
-    window.turnstile = stub.api
-    act(() => scriptProps[0].onReady?.())
-
-    await act(async () => {
-      fireEvent.click(screen.getByRole('button', { name: /request verification/i }))
-      await Promise.resolve()
-    })
-
-    await expect(requests[0]).rejects.toThrow(/failed to render/i)
-  })
-
-  it('rejects when Turnstile render throws', async () => {
-    const stub = createTurnstileStub()
-    stub.renderWidget.mockImplementationOnce(() => {
-      throw new Error('render failed')
-    })
-    const requests: Promise<string>[] = []
-
-    render(
-      <HumanVerificationProvider>
-        <CaptureButton
-          onRequest={(promise) => {
-            requests.push(promise)
-            void promise.catch(() => {})
-          }}
-        />
-      </HumanVerificationProvider>,
-    )
-
+    stub.renderWidget.mockImplementationOnce(renderWidget)
+    const requests = renderProvider()
     window.turnstile = stub.api
     act(() => scriptProps[0].onReady?.())
 

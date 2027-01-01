@@ -560,6 +560,11 @@ describe('permission logs', () => {
         },
         {
           userId: actor.id,
+          action: PermissionActionType.PERMISSION_CREATED,
+          createdAt: new Date(Date.now() - 20 * 24 * 60 * 60 * 1000),
+        },
+        {
+          userId: actor.id,
           action: PermissionActionType.PERMISSION_DELETED,
           createdAt: new Date(Date.now() - 60 * 24 * 60 * 60 * 1000),
         },
@@ -568,10 +573,10 @@ describe('permission logs', () => {
 
     const after = await logs.stats()
 
-    expect(after.summary.totalLogs).toBeGreaterThanOrEqual(before.summary.totalLogs + 3)
-    expect(after.summary.logsLast24h).toBeGreaterThanOrEqual(before.summary.logsLast24h + 1)
-    expect(after.summary.logsLast7d).toBeGreaterThanOrEqual(before.summary.logsLast7d + 2)
-    expect(after.summary.logsLast30d).toBeGreaterThanOrEqual(before.summary.logsLast30d + 2)
+    expect(after.summary.totalLogs).toBe(before.summary.totalLogs + 4)
+    expect(after.summary.logsLast24h).toBe(before.summary.logsLast24h + 1)
+    expect(after.summary.logsLast7d).toBe(before.summary.logsLast7d + 2)
+    expect(after.summary.logsLast30d).toBe(before.summary.logsLast30d + 3)
     expect(after.summary.changeRate7d).toBe(after.summary.logsLast7d - after.summary.logsLast24h)
     expect(after.actionBreakdown).toContainEqual({
       action: PermissionActionType.ROLE_PERMISSION_ASSIGNED,

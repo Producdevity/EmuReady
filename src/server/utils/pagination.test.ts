@@ -1,11 +1,5 @@
 import { describe, it, expect } from 'vitest'
-import {
-  paginate,
-  paginatedResponse,
-  buildOrderBy,
-  resolvePagination,
-  paginationResult,
-} from './pagination'
+import { paginate, buildOrderBy, resolvePagination, paginationResult } from './pagination'
 
 type TestOrderBy = Record<string, unknown>
 
@@ -37,87 +31,14 @@ describe('pagination utilities', () => {
     })
   })
 
-  describe('paginate', () => {
-    it('should create pagination metadata with page', () => {
-      const result = paginate({ total: 100, page: 3, limit: 10 })
-      expect(result).toEqual({
-        total: 100,
-        pages: 10,
-        page: 3,
-        offset: 20,
-        limit: 10,
-        hasNextPage: true,
-        hasPreviousPage: true,
-      })
-    })
-
-    it('should handle first page correctly', () => {
-      const result = paginate({ total: 100, page: 1, limit: 10 })
-      expect(result).toEqual({
-        total: 100,
-        pages: 10,
-        page: 1,
-        offset: 0,
-        limit: 10,
-        hasNextPage: true,
-        hasPreviousPage: false,
-      })
-    })
-
-    it('should handle last page correctly', () => {
-      const result = paginate({ total: 100, page: 10, limit: 10 })
-      expect(result).toEqual({
-        total: 100,
-        pages: 10,
-        page: 10,
-        offset: 90,
-        limit: 10,
-        hasNextPage: false,
-        hasPreviousPage: true,
-      })
-    })
-
-    it('should handle edge cases correctly', () => {
-      expect(paginate({ total: 0, page: 1, limit: 10 })).toEqual({
-        total: 0,
-        pages: 0,
-        page: 1,
-        offset: 0,
-        limit: 10,
-        hasNextPage: false,
-        hasPreviousPage: false,
-      })
-
-      expect(paginate({ total: 1, page: 1, limit: 10 })).toEqual({
-        total: 1,
-        pages: 1,
-        page: 1,
-        offset: 0,
-        limit: 10,
-        hasNextPage: false,
-        hasPreviousPage: false,
-      })
-    })
-  })
-
-  describe('paginatedResponse', () => {
-    it('should create a complete paginated response', () => {
-      const items = [{ id: 1 }, { id: 2 }, { id: 3 }]
-      const response = paginatedResponse({ items, total: 50, page: 2, limit: 10 })
-
-      expect(response).toEqual({
-        items,
-        pagination: {
-          total: 50,
-          pages: 5,
-          page: 2,
-          offset: 10,
-          limit: 10,
-          hasNextPage: true,
-          hasPreviousPage: true,
-        },
-      })
-    })
+  it.each([
+    { total: 100, page: 1, pages: 10, offset: 0, hasNextPage: true, hasPreviousPage: false },
+    { total: 100, page: 3, pages: 10, offset: 20, hasNextPage: true, hasPreviousPage: true },
+    { total: 100, page: 10, pages: 10, offset: 90, hasNextPage: false, hasPreviousPage: true },
+    { total: 101, page: 10, pages: 11, offset: 90, hasNextPage: true, hasPreviousPage: true },
+    { total: 0, page: 1, pages: 0, offset: 0, hasNextPage: false, hasPreviousPage: false },
+  ])('describes page $page of $total rows', ({ total, page, ...expected }) => {
+    expect(paginate({ total, page, limit: 10 })).toEqual({ total, page, limit: 10, ...expected })
   })
 
   describe('buildOrderBy', () => {
@@ -140,11 +61,16 @@ describe('pagination utilities', () => {
       ])
     })
 
-    it('should return default orderBy when no sort specified', () => {
-      const defaultOrderBy = { createdAt: 'desc' }
-      expect(buildOrderBy<TestOrderBy>(sortConfig, undefined, undefined, defaultOrderBy)).toEqual([
-        { createdAt: 'desc' },
-      ])
+    it.each([
+      [undefined, undefined],
+      [null, 'asc'],
+      ['title', null],
+      ['unknown', 'asc'],
+    ] as const)('uses only the default order for field %s and direction %s', (field, direction) => {
+      expect(
+        buildOrderBy<TestOrderBy>(sortConfig, field, direction, { createdAt: 'desc' }),
+      ).toEqual([{ createdAt: 'desc' }])
+      expect(buildOrderBy<TestOrderBy>(sortConfig, field, direction)).toEqual([])
     })
 
     it('should add default as secondary sort when sorting by different field', () => {
@@ -165,56 +91,6 @@ describe('pagination utilities', () => {
       expect(
         buildOrderBy<TestOrderBy>(sortConfigWithCreatedAt, 'createdAt', 'asc', defaultOrderBy),
       ).toEqual([{ createdAt: 'asc' }])
-    })
-  })
-
-  describe('buildOrderBy - Null Handling', () => {
-    it('should handle null sortField correctly', () => {
-      const sortConfig = {
-        title: (dir: 'asc' | 'desc') => ({ title: dir }),
-        name: (dir: 'asc' | 'desc') => ({ name: dir }),
-      }
-
-      const result = buildOrderBy<TestOrderBy>(sortConfig, null, 'asc', { createdAt: 'desc' })
-      expect(result).toEqual([{ createdAt: 'desc' }])
-    })
-
-    it('should handle null sortDirection correctly', () => {
-      const sortConfig = {
-        title: (dir: 'asc' | 'desc') => ({ title: dir }),
-      }
-
-      const result = buildOrderBy<TestOrderBy>(sortConfig, 'title', null, { createdAt: 'desc' })
-      expect(result).toEqual([{ createdAt: 'desc' }])
-    })
-
-    it('should handle both null sortField and sortDirection', () => {
-      const sortConfig = {
-        title: (dir: 'asc' | 'desc') => ({ title: dir }),
-      }
-
-      const result = buildOrderBy<TestOrderBy>(sortConfig, null, null, { createdAt: 'desc' })
-      expect(result).toEqual([{ createdAt: 'desc' }])
-    })
-
-    it('should handle undefined values as null', () => {
-      const sortConfig = {
-        title: (dir: 'asc' | 'desc') => ({ title: dir }),
-      }
-
-      const result = buildOrderBy<TestOrderBy>(sortConfig, undefined, undefined, {
-        createdAt: 'desc',
-      })
-      expect(result).toEqual([{ createdAt: 'desc' }])
-    })
-
-    it('should return empty array when no default and null values', () => {
-      const sortConfig = {
-        title: (dir: 'asc' | 'desc') => ({ title: dir }),
-      }
-
-      const result = buildOrderBy<TestOrderBy>(sortConfig, null, null)
-      expect(result).toEqual([])
     })
   })
 })

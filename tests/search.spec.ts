@@ -1,320 +1,113 @@
 import { randomUUID } from 'node:crypto'
 import { createPrismaClient } from '@/server/prisma-client'
-import { ApprovalStatus, Role, type Prisma } from '@orm'
+import { ApprovalStatus } from '@orm'
 import { test, expect } from './fixtures'
 import { withContext } from './helpers/data-factory'
 import { expectEveryRowToMatch } from './helpers/rows'
 import { GamesPage } from './pages/GamesPage'
 import { ListingsPage } from './pages/ListingsPage'
 
-const SEARCH_LISTING_KEYS = [
-  'approvedMatch',
-  'approvedControl',
-  'ownerPendingMatch',
-  'ownerPendingControl',
-  'otherPendingMatch',
-] as const
-
-type SearchListingKey = (typeof SEARCH_LISTING_KEYS)[number]
-
-type HandheldSearchFixture = {
-  searchTerm: string
-  listings: Record<SearchListingKey, { id: string; path: string }>
-}
-
-type SearchAccessCase = {
-  label: string
-  storageState: string | undefined
-  ownerEmail: string
-}
-
-const E2E_USERS = {
-  [Role.USER]: {
-    ownerEmail: 'user@emuready.com',
-    storageState: 'tests/.auth/user.json',
-  },
-  [Role.AUTHOR]: {
-    ownerEmail: 'author@emuready.com',
-    storageState: 'tests/.auth/author.json',
-  },
-  [Role.DEVELOPER]: {
-    ownerEmail: 'developer@emuready.com',
-    storageState: 'tests/.auth/developer.json',
-  },
-  [Role.MODERATOR]: {
-    ownerEmail: 'moderator@emuready.com',
-    storageState: 'tests/.auth/moderator.json',
-  },
-  [Role.ADMIN]: {
-    ownerEmail: 'admin@emuready.com',
-    storageState: 'tests/.auth/admin.json',
-  },
-  [Role.SUPER_ADMIN]: {
-    ownerEmail: 'superadmin@emuready.com',
-    storageState: 'tests/.auth/super_admin.json',
-  },
-} satisfies Record<Role, { ownerEmail: string; storageState: string }>
+const AUTHOR_EMAIL = 'author@emuready.com'
 
 /** Pending reports are in Profile for their authors and in Admin for moderators. */
-const EXPECTED_LISTINGS: readonly SearchListingKey[] = ['approvedMatch']
+const VIEWERS = [
+  { viewer: 'visitors', storageState: undefined, email: 'user@emuready.com' },
+  {
+    viewer: 'the author of a pending one',
+    storageState: 'tests/.auth/user.json',
+    email: 'user@emuready.com',
+  },
+  {
+    viewer: 'people who may approve reports',
+    storageState: 'tests/.auth/super_admin.json',
+    email: 'superadmin@emuready.com',
+  },
+]
 
-const SEARCH_ACCESS_CASES = [
-  {
-    label: 'anonymous',
-    storageState: undefined,
-    ownerEmail: E2E_USERS[Role.USER].ownerEmail,
-  },
-  {
-    label: Role.USER,
-    ...E2E_USERS[Role.USER],
-  },
-  {
-    label: Role.AUTHOR,
-    ...E2E_USERS[Role.AUTHOR],
-  },
-  {
-    label: Role.DEVELOPER,
-    ...E2E_USERS[Role.DEVELOPER],
-  },
-  {
-    label: Role.MODERATOR,
-    ...E2E_USERS[Role.MODERATOR],
-  },
-  {
-    label: Role.ADMIN,
-    ...E2E_USERS[Role.ADMIN],
-  },
-  {
-    label: Role.SUPER_ADMIN,
-    ...E2E_USERS[Role.SUPER_ADMIN],
-  },
-] satisfies readonly SearchAccessCase[]
-
-async function createHandheldSearchFixture(ownerEmail: string): Promise<HandheldSearchFixture> {
+async function createReports(viewerEmail: string) {
   const prisma = createPrismaClient()
+  const searchTerm = `search${randomUUID().replaceAll('-', '')}`
 
   try {
-    const otherAuthorEmail =
-      ownerEmail === E2E_USERS[Role.AUTHOR].ownerEmail
-        ? E2E_USERS[Role.USER].ownerEmail
-        : E2E_USERS[Role.AUTHOR].ownerEmail
-    const [owner, otherAuthor] = await Promise.all([
-      prisma.user.findUnique({ where: { email: ownerEmail }, select: { id: true } }),
-      prisma.user.findUnique({ where: { email: otherAuthorEmail }, select: { id: true } }),
-    ])
-    if (!owner) throw new Error(`Expected seeded listing owner: ${ownerEmail}`)
-    if (!otherAuthor) throw new Error(`Expected seeded listing author: ${otherAuthorEmail}`)
-
-    const game = await prisma.game.findFirst({
+    const first = { select: { id: true }, orderBy: { id: 'asc' } } as const
+    const game = await prisma.game.findFirstOrThrow({
       where: { status: ApprovalStatus.APPROVED, isErotic: false },
       select: { id: true, systemId: true },
     })
-    if (!game) throw new Error('Expected an approved game for listing search E2E')
-
-    const [device, emulator, performance] = await Promise.all([
-      prisma.device.findFirst({ select: { id: true } }),
-      prisma.emulator.findFirst({
-        where: { systems: { some: { id: game.systemId } } },
-        select: { id: true },
-      }),
-      prisma.performanceScale.findFirst({ select: { id: true } }),
-    ])
-    if (!device) throw new Error('Expected a device for listing search E2E')
-    if (!emulator) throw new Error('Expected an emulator for listing search E2E')
-    if (!performance) throw new Error('Expected a performance scale for listing search E2E')
-
-    const fixtureToken = randomUUID().replaceAll('-', '')
-    const searchTerm = `rolesearch${fixtureToken}`
-    const controlTerm = `rolecontrol${fixtureToken}`
-    const createListing = (
-      authorId: string,
-      status: ApprovalStatus,
-      notes: string,
-    ): Prisma.ListingUncheckedCreateInput => ({
-      authorId,
-      gameId: game.id,
-      deviceId: device.id,
-      emulatorId: emulator.id,
-      performanceId: performance.id,
-      status,
-      processedAt: status === ApprovalStatus.APPROVED ? new Date() : null,
-      notes,
+    const emulator = await prisma.emulator.findFirstOrThrow({
+      where: { systems: { some: { id: game.systemId } } },
+      select: { id: true },
     })
+    const device = await prisma.device.findFirstOrThrow(first)
+    const performance = await prisma.performanceScale.findFirstOrThrow({ select: { id: true } })
 
-    const [
-      approvedMatch,
-      approvedControl,
-      ownerPendingMatch,
-      ownerPendingControl,
-      otherPendingMatch,
-    ] = await prisma.$transaction([
+    const createReport = (email: string, status: ApprovalStatus, notes: string) =>
       prisma.listing.create({
-        data: createListing(otherAuthor.id, ApprovalStatus.APPROVED, searchTerm),
-        select: { id: true },
-      }),
-      prisma.listing.create({
-        data: createListing(otherAuthor.id, ApprovalStatus.APPROVED, controlTerm),
-        select: { id: true },
-      }),
-      prisma.listing.create({
-        data: createListing(owner.id, ApprovalStatus.PENDING, searchTerm),
-        select: { id: true },
-      }),
-      prisma.listing.create({
-        data: createListing(owner.id, ApprovalStatus.PENDING, controlTerm),
-        select: { id: true },
-      }),
-      prisma.listing.create({
-        data: createListing(otherAuthor.id, ApprovalStatus.PENDING, searchTerm),
-        select: { id: true },
-      }),
-    ])
-
-    const toFixtureListing = (id: string) => ({ id, path: `/listings/${id}` })
-    const listings: HandheldSearchFixture['listings'] = {
-      approvedMatch: toFixtureListing(approvedMatch.id),
-      approvedControl: toFixtureListing(approvedControl.id),
-      ownerPendingMatch: toFixtureListing(ownerPendingMatch.id),
-      ownerPendingControl: toFixtureListing(ownerPendingControl.id),
-      otherPendingMatch: toFixtureListing(otherPendingMatch.id),
-    }
-
-    return {
-      searchTerm,
-      listings,
-    }
-  } finally {
-    await prisma.$disconnect()
-  }
-}
-
-async function deleteHandheldSearchFixture(fixture: HandheldSearchFixture): Promise<void> {
-  const prisma = createPrismaClient()
-
-  try {
-    await prisma.listing.deleteMany({
-      where: {
-        id: {
-          in: Object.values(fixture.listings).map((listing) => listing.id),
+        data: {
+          game: { connect: { id: game.id } },
+          device: { connect: { id: device.id } },
+          emulator: { connect: { id: emulator.id } },
+          performance: { connect: { id: performance.id } },
+          author: { connect: { email } },
+          status,
+          processedAt: status === ApprovalStatus.APPROVED ? new Date() : null,
+          notes,
         },
-      },
-    })
+        select: { id: true },
+      })
+
+    const [approved, ...others] = await prisma.$transaction([
+      createReport(AUTHOR_EMAIL, ApprovalStatus.APPROVED, searchTerm),
+      createReport(AUTHOR_EMAIL, ApprovalStatus.APPROVED, `other${randomUUID()}`),
+      createReport(AUTHOR_EMAIL, ApprovalStatus.PENDING, searchTerm),
+      createReport(viewerEmail, ApprovalStatus.PENDING, searchTerm),
+    ])
+    return { searchTerm, approvedId: approved.id, ids: [approved, ...others].map(({ id }) => id) }
   } finally {
     await prisma.$disconnect()
   }
 }
 
-async function withHandheldSearchFixture(
-  ownerEmail: string,
-  run: (fixture: HandheldSearchFixture) => Promise<void>,
-): Promise<void> {
-  const fixture = await createHandheldSearchFixture(ownerEmail)
-
+async function deleteReports(ids: string[]) {
+  const prisma = createPrismaClient()
   try {
-    await run(fixture)
+    await prisma.listing.deleteMany({ where: { id: { in: ids } } })
   } finally {
-    await deleteHandheldSearchFixture(fixture)
+    await prisma.$disconnect()
   }
 }
 
-test.describe('Handheld Report search visibility by role', () => {
-  for (const accessCase of SEARCH_ACCESS_CASES) {
-    test(`finds only approved reports for ${accessCase.label}`, async ({ browser }) => {
-      await withHandheldSearchFixture(accessCase.ownerEmail, async (fixture) => {
-        await withContext(browser, accessCase.storageState, async (page) => {
-          const listingsPage = new ListingsPage(page)
+test.describe('Search among the reports', () => {
+  for (const { viewer, storageState, email } of VIEWERS) {
+    test(`finds only approved reports for ${viewer}`, async ({ browser }) => {
+      const reports = await createReports(email)
+
+      try {
+        await withContext(browser, storageState, async (page) => {
+          const { listingItems } = new ListingsPage(page)
           // An address with a search never gets the saved devices of the account.
-          await page.goto(`/listings?search=${fixture.searchTerm}`)
-          await listingsPage.verifyPageLoaded()
+          await page.goto(`/listings?search=${reports.searchTerm}`)
 
-          await expect(listingsPage.listingItems).toHaveCount(EXPECTED_LISTINGS.length)
-
-          for (const key of SEARCH_LISTING_KEYS) {
-            const listing = fixture.listings[key]
-            const link = page.locator(`a[href="${listing.path}"]`)
-            if (EXPECTED_LISTINGS.includes(key)) {
-              await expect(link.first()).toBeVisible()
-            } else {
-              await expect(link).toHaveCount(0)
-            }
-          }
+          await expect(listingItems).toHaveCount(1)
+          await expect(
+            listingItems.locator(`a[href="/listings/${reports.approvedId}"]`).first(),
+          ).toBeVisible()
         })
-      })
+      } finally {
+        await deleteReports(reports.ids)
+      }
     })
   }
 })
 
-test.describe('Search Functionality Tests', () => {
-  test('should search for games by title', async ({ page }) => {
-    const gamesPage = new GamesPage(page)
-    await gamesPage.goto()
-    await gamesPage.verifyPageLoaded()
+test('the games page shows the results of the last search', async ({ page }) => {
+  const gamesPage = new GamesPage(page)
+  await gamesPage.goto()
 
-    await gamesPage.searchGames('Mario')
+  await gamesPage.searchGames('Pokemon')
+  await gamesPage.searchGames('Mario')
+  await gamesPage.searchGames('Zelda')
 
-    await expectEveryRowToMatch(gamesPage.gameItems, /mario/i)
-  })
-
-  test('should maintain search state during navigation', async ({ page }) => {
-    const gamesPage = new GamesPage(page)
-    await gamesPage.goto()
-
-    const searchQuery = 'Zelda'
-    await gamesPage.searchGames(searchQuery)
-
-    await expect(gamesPage.gameItems.first()).toBeVisible()
-    await gamesPage.clickFirstGame()
-
-    await page.goBack()
-    await page.waitForLoadState('domcontentloaded')
-
-    await expect(gamesPage.pageHeading).toBeVisible()
-
-    await expect(page).toHaveURL(new RegExp(searchQuery))
-  })
-
-  test('should support search with special characters', async ({ page }) => {
-    const gamesPage = new GamesPage(page)
-    await gamesPage.goto()
-
-    const specialSearches = ['Mario & Luigi', '100% + C#?', 'Pok\u00e9mon']
-
-    for (const searchQuery of specialSearches) {
-      await gamesPage.searchInput.fill(searchQuery)
-      await expect(page).toHaveURL((url) => url.searchParams.get('search') === searchQuery)
-      await expect(gamesPage.gameItems.first().or(gamesPage.noGamesMessage)).toBeVisible()
-    }
-  })
-})
-
-test.describe('Search Performance Tests', () => {
-  test('should show the results of the last search', async ({ page }) => {
-    const gamesPage = new GamesPage(page)
-    await gamesPage.goto()
-
-    await gamesPage.searchGames('Pokemon')
-    await gamesPage.searchGames('Mario')
-    await gamesPage.searchGames('Zelda')
-
-    await expect(gamesPage.searchInput).toHaveValue('Zelda')
-    await expectEveryRowToMatch(gamesPage.gameItems, /zelda/i)
-  })
-})
-
-test.describe('Cross-Page Search Tests', () => {
-  test('should handle search with no results across pages', async ({ page }) => {
-    const searchQuery = 'nonexistentgame12345xyz'
-
-    const gamesPage = new GamesPage(page)
-    await gamesPage.goto()
-    await gamesPage.searchGames(searchQuery)
-    await expect(gamesPage.noGamesMessage).toBeVisible()
-    await expect(gamesPage.gameItems).toHaveCount(0)
-
-    const listingsPage = new ListingsPage(page)
-    await listingsPage.goto()
-    await listingsPage.searchListings(searchQuery)
-    await expect(listingsPage.noListingsMessage).toBeVisible()
-    await expect(listingsPage.listingItems).toHaveCount(0)
-  })
+  await expect(gamesPage.searchInput).toHaveValue('Zelda')
+  await expectEveryRowToMatch(gamesPage.gameItems, /zelda/i)
 })

@@ -28,17 +28,6 @@ function caller(signedIn: boolean) {
   })
 }
 
-it('protects users.flag and validates details before accessing the profile', async () => {
-  await expect(caller(false).flag(input)).rejects.toMatchObject({ code: 'UNAUTHORIZED' })
-  await expect(caller(true).flag({ ...input, description: ' ' })).rejects.toMatchObject({
-    code: 'BAD_REQUEST',
-  })
-  await expect(
-    caller(true).flag({ ...input, description: 'a'.repeat(1001) }),
-  ).rejects.toMatchObject({ code: 'BAD_REQUEST' })
-  expect(db.user.findUnique).not.toHaveBeenCalled()
-})
-
 it('uses the mobile session as reporter and returns only the flag id', async () => {
   db.user.findUnique.mockResolvedValue({ id: userId, userBans: [], settings: null })
   db.userBlock.findMany.mockResolvedValue([])

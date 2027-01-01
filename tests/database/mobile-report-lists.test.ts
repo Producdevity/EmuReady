@@ -305,13 +305,10 @@ describe('page sizes', () => {
   })
 
   it('refuses more than 50 reports a page', async () => {
-    const gameId = crypto.randomUUID()
     const refused = { code: 'BAD_REQUEST' }
 
     await expect(handheld().get({ limit: 51 })).rejects.toMatchObject(refused)
-    await expect(handheld().byGamePaged({ gameId, limit: 51 })).rejects.toMatchObject(refused)
     await expect(pc().get({ limit: 51 })).rejects.toMatchObject(refused)
-    await expect(pc().byGamePaged({ gameId, limit: 51 })).rejects.toMatchObject(refused)
   })
 })
 

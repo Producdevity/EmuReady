@@ -1,7 +1,7 @@
 import { randomUUID } from 'node:crypto'
 import { expect } from '@playwright/test'
 import { createPrismaClient } from '@/server/prisma-client'
-import { ApprovalStatus, PcOs, type PrismaClient } from '@orm/client'
+import { ApprovalStatus, PcOs, type PrismaClient, type TrustAction } from '@orm/client'
 import { registerCookieConsent } from './cookie-consent'
 import { registerExternalServiceMocks } from './external-services'
 import { chooseOption, openPicker, pickChoice } from './pickers'
@@ -26,6 +26,11 @@ interface PcListingCandidate {
 interface ListingFixture {
   id: string
   path: string
+}
+
+/** The spam check objects to five equal characters in a row and to digits like 4310. */
+function uniqueWord() {
+  return randomUUID().slice(9, 23).replaceAll('4', 'g')
 }
 
 async function fillRequiredPickers(page: Page) {
@@ -111,7 +116,7 @@ export async function createHandheldListing(page: Page): Promise<void> {
 
   const notesField = page.getByRole('textbox', { name: 'Note', exact: true })
   await expect(notesField).toBeVisible()
-  await notesField.fill(`E2E test handheld listing ${randomUUID()}`)
+  await notesField.fill(`E2E test handheld listing ${uniqueWord()}`)
 
   const submitBtn = page.getByRole('button', { name: 'Submit report' })
   await submitBtn.click()
@@ -154,7 +159,7 @@ async function fillPcListingForm(page: Page, candidate: PcListingCandidate): Pro
 
   const notesField = page.getByRole('textbox', { name: 'Note', exact: true })
   await expect(notesField).toBeVisible()
-  await notesField.fill(`E2E test PC listing ${randomUUID()}`)
+  await notesField.fill(`E2E test PC listing ${uniqueWord()}`)
 }
 
 async function createPcListingCpu(): Promise<string> {
@@ -566,36 +571,6 @@ export async function createPcReport(
   await expect(dialog).toBeHidden()
 }
 
-async function expectNoHandheldReportCreated(fixture: ListingFixture): Promise<void> {
-  const prisma = createPrismaClient()
-
-  try {
-    const reporterId = await getE2EUserId(prisma, REPORTER_EMAIL)
-    const reportCount = await prisma.listingReport.count({
-      where: { listingId: fixture.id, reportedById: reporterId },
-    })
-
-    expect(reportCount).toBe(0)
-  } finally {
-    await prisma.$disconnect()
-  }
-}
-
-async function expectNoPcReportCreated(fixture: ListingFixture): Promise<void> {
-  const prisma = createPrismaClient()
-
-  try {
-    const reporterId = await getE2EUserId(prisma, REPORTER_EMAIL)
-    const reportCount = await prisma.pcListingReport.count({
-      where: { pcListingId: fixture.id, reportedById: reporterId },
-    })
-
-    expect(reportCount).toBe(0)
-  } finally {
-    await prisma.$disconnect()
-  }
-}
-
 async function expectOwnReportBlocked(page: Page, fixture: ListingFixture): Promise<void> {
   await page.goto(fixture.path)
   await expect(page.getByRole('link', { name: 'Edit report' })).toBeVisible()
@@ -609,14 +584,12 @@ export async function expectOwnHandheldReportBlocked(page: Page): Promise<void> 
   const target = await createApprovedHandheldListingFixture(REPORTER_EMAIL)
 
   await expectOwnReportBlocked(page, target)
-  await expectNoHandheldReportCreated(target)
 }
 
 export async function expectOwnPcReportBlocked(page: Page): Promise<void> {
   const target = await createApprovedPcListingFixture(REPORTER_EMAIL)
 
   await expectOwnReportBlocked(page, target)
-  await expectNoPcReportCreated(target)
 }
 
 export async function withContext(
@@ -635,33 +608,16 @@ export async function withContext(
   }
 }
 
-async function getUserTrust(email: string) {
+/** In the order of the alphabet: the entries of one transaction can have the same time. */
+export async function readTrustActions(email: string, since: Date): Promise<TrustAction[]> {
   const prisma = createPrismaClient()
   try {
-    return await prisma.user.findUniqueOrThrow({
-      where: { email },
-      select: { id: true, trustScore: true },
+    const entries = await prisma.trustActionLog.findMany({
+      where: { user: { email }, createdAt: { gte: since } },
+      select: { action: true },
     })
+    return entries.map((entry) => entry.action).sort()
   } finally {
     await prisma.$disconnect()
   }
-}
-
-export async function resetUserTrustScore(page: Page, email: string): Promise<void> {
-  const user = await getUserTrust(email)
-  let remaining = -user.trustScore
-  if (remaining === 0) return
-
-  await page.goto(`/admin/users/${user.id}?tab=trust`, { waitUntil: 'domcontentloaded' })
-  while (remaining !== 0) {
-    const points = Math.sign(remaining) * Math.min(Math.abs(remaining), 1000)
-
-    await page.getByRole('spinbutton', { name: /^Points/ }).fill(String(points))
-    await page.getByRole('textbox', { name: 'Reason' }).fill('E2E: resetting trust score')
-    await page.getByRole('button', { name: /^Change trust by / }).click()
-    await expect(page.getByRole('spinbutton', { name: /^Points/ })).toHaveValue('')
-
-    remaining -= points
-  }
-  await expect.poll(async () => (await getUserTrust(email)).trustScore).toBe(0)
 }

@@ -1,89 +1,36 @@
 import { test, expect } from './fixtures'
-import { GamesPage } from './pages/GamesPage'
 import { HomePage } from './pages/HomePage'
-import { ListingsPage } from './pages/ListingsPage'
 
-test.describe('Navigation Tests', () => {
-  test('should navigate between main pages', async ({ page }) => {
+test.describe('Header on a desktop', () => {
+  test('leads to the reports and back to the home page', async ({ page }) => {
     const homePage = new HomePage(page)
     await homePage.goto()
 
-    await homePage.verifyHeroSectionVisible()
-    await homePage.verifyNavigationVisible()
-    await homePage.verifyAuthButtonsVisible()
+    await homePage.reportsLink.click()
+    await expect(page).toHaveURL('/listings')
+    await expect(homePage.reportsLink).toHaveAttribute('aria-current', 'page')
 
-    await homePage.waitForOverlaysToDisappear()
-    await homePage.navigateToGames()
-
-    const gamesPage = new GamesPage(page)
-    await gamesPage.verifyPageLoaded()
-
-    await gamesPage.waitForOverlaysToDisappear()
-    await gamesPage.navigateToHandheld()
-
-    const listingsPage = new ListingsPage(page)
-    await listingsPage.verifyPageLoaded()
-
-    await listingsPage.waitForOverlaysToDisappear()
-    await listingsPage.navigateToHome()
-
-    await homePage.verifyHeroSectionVisible()
+    await homePage.logo.click()
+    await expect(page).toHaveURL('/')
+    await expect(homePage.heroHeading).toBeVisible()
   })
 
-  test('should navigate home via logo click', async ({ page }) => {
+  test('shows a menu button instead of the links on a narrower screen', async ({ page }) => {
     const homePage = new HomePage(page)
     await homePage.goto()
+    await expect(homePage.reportsLink).toBeVisible()
+    await expect(homePage.mobileMenuButton).toBeHidden()
 
-    await homePage.navigateToGames()
-    await expect(page).toHaveURL('/games')
-
-    const gamesPage = new GamesPage(page)
-    await gamesPage.waitForOverlaysToDisappear()
-    await gamesPage.clickLogo()
-    await expect(page).toHaveURL('/')
-
-    await homePage.verifyHeroSectionVisible()
-  })
-
-  test('should handle browser back and forward navigation', async ({ page }) => {
-    const homePage = new HomePage(page)
-    await homePage.goto()
-    await homePage.navigateToGames()
-    await homePage.navigateToHandheld()
-
-    await expect(page).toHaveURL('/listings')
-
-    await page.goBack()
-    await expect(page).toHaveURL('/games')
-
-    await page.goBack()
-    await expect(page).toHaveURL('/')
-
-    await page.goForward()
-    await expect(page).toHaveURL('/games')
-
-    await page.goForward()
-    await expect(page).toHaveURL('/listings')
+    await page.setViewportSize({ width: 768, height: 1024 })
+    await expect(homePage.reportsLink).toBeHidden()
+    await expect(homePage.mobileMenuButton).toBeVisible()
   })
 })
 
-test.describe('Page Content Tests', () => {
-  test('should support keyboard tab navigation through main menu', async ({ page }) => {
-    const homePage = new HomePage(page)
-    await homePage.goto()
-
-    await homePage.reportsLink.focus()
-    await expect(homePage.reportsLink).toBeFocused()
-
-    await page.keyboard.press('Tab')
-    await expect(homePage.devicesLink).toBeFocused()
-  })
-})
-
-test.describe('Mobile Navigation', () => {
+test.describe('Menu on a phone', () => {
   test.use({ viewport: { width: 375, height: 667 } })
 
-  test('should open and close the menu', async ({ page }) => {
+  test('gives the focus back when it is closed', async ({ page }) => {
     const homePage = new HomePage(page)
     await homePage.goto()
 
@@ -94,12 +41,11 @@ test.describe('Mobile Navigation', () => {
     await expect(homePage.mobileMenuButton).toBeFocused()
   })
 
-  test('should go to a page from the menu', async ({ page }) => {
+  test('closes when it opens a page', async ({ page }) => {
     const homePage = new HomePage(page)
     await homePage.goto()
 
     await homePage.openMobileMenu()
-    await expect(homePage.devicesLink).toBeVisible()
     await homePage.reportsLink.click()
 
     await expect(page).toHaveURL('/listings')

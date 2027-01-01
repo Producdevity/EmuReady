@@ -98,10 +98,14 @@ describe.each(kinds)('saved $kind list', (kind) => {
   }
 
   it('lists and counts only approved reports of approved games by authors who are not blocked', async () => {
-    const [user, blocked] = [await fixtures.createUser(), await fixtures.createUser()]
+    const [user, author, blocked] = await Promise.all([
+      fixtures.createUser(),
+      fixtures.createUser(),
+      fixtures.createUser(),
+    ])
     await db.userBlock.create({ data: { blockerId: blocked.id, blockedId: user.id } })
     const pendingGame = await fixtures.createGame({ status: ApprovalStatus.PENDING })
-    const shown = await kind.save(user.id)
+    const shown = await kind.save(user.id, { authorId: author.id })
     await kind.save(user.id, { status: ApprovalStatus.PENDING })
     await kind.save(user.id, { gameId: pendingGame.id })
     await kind.save(user.id, { authorId: blocked.id })

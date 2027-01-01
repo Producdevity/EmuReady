@@ -87,26 +87,14 @@ function updateFields(preset: z.output<typeof PcPresetSchema>) {
   }
 }
 
-describe.each(transports)('$kind PC presets without a GPU', ({ caller }) => {
-  it('creates a preset with the GPU left out', async () => {
-    const created = await caller(owner).create(presetInput())
+describe.each(transports)('the GPU of $kind PC presets', ({ caller }) => {
+  it.each([{}, { gpuId: null }])('creates a preset without a GPU from %o', async (input) => {
+    const created = await caller(owner).create(presetInput(input))
 
     expect(created).toMatchObject({ gpuId: null, gpu: null })
     await expect(db.userPcPreset.findUnique({ where: { id: created.id } })).resolves.toMatchObject({
       gpuId: null,
     })
-  })
-
-  it('creates a preset with a null GPU', async () => {
-    const created = await caller(owner).create(presetInput({ gpuId: null }))
-
-    expect(created).toMatchObject({ gpuId: null, gpu: null })
-  })
-
-  it('creates a preset with a GPU', async () => {
-    const created = await caller(owner).create(presetInput({ gpuId }))
-
-    expect(created).toMatchObject({ gpuId, gpu: { id: gpuId } })
   })
 
   it('clears the GPU when the update sends null', async () => {
@@ -139,7 +127,7 @@ describe.each(transports)('$kind PC presets without a GPU', ({ caller }) => {
     expect(updated).toMatchObject({ gpuId })
   })
 
-  it('still refuses an unknown GPU on create and update', async () => {
+  it('refuses an unknown GPU on create and update', async () => {
     const unknown = '00000000-0000-4000-a000-0000000000ff'
     const preset = await caller(owner).create(presetInput())
 
@@ -153,7 +141,7 @@ describe.each(transports)('$kind PC presets without a GPU', ({ caller }) => {
     })
   })
 
-  it("still refuses another user's preset", async () => {
+  it("refuses another user's preset", async () => {
     const preset = await caller(owner).create(presetInput({ gpuId }))
 
     await expect(

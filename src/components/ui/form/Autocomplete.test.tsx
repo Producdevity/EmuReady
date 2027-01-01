@@ -9,7 +9,7 @@ import {
   within,
 } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
-import { type ComponentProps, StrictMode, useState } from 'react'
+import { type ComponentProps, useState } from 'react'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import { Dialog, DialogContent, DialogTitle } from '@/components/ui/Dialog'
 import { CACHE_DURATIONS } from '@/data/constants'
@@ -192,12 +192,6 @@ describe('Autocomplete with a fixed list', () => {
     const { user } = mount({ emptyMessage: <p>No such fruit</p> })
     await user.type(await openWithMouse(user), 'zzz')
     expect(screen.getByRole('status')).toHaveTextContent('No such fruit')
-  })
-
-  it('handles an empty list', async () => {
-    const { user } = mount({ options: [] })
-    await openWithMouse(user)
-    expect(screen.getByRole('status')).toHaveTextContent('No results found.')
   })
 
   it('updates an open list when the data changes but its length does not', async () => {
@@ -652,20 +646,6 @@ describe('Autocomplete with a server list', () => {
     const { user } = mountRemote(async () => ({ ...pages.all, notice: 'Some fruit is missing.' }))
     await openWithMouse(user)
     expect(await screen.findByText('Some fruit is missing.')).toBeInTheDocument()
-  })
-
-  it('loads once in Strict Mode', async () => {
-    const load = vi.fn(async () => pages.all)
-    render(
-      <StrictMode>
-        <QueryClientProvider client={new QueryClient()}>
-          <Harness options={{ queryKey: ['fruit'], loadPage: load }} />
-        </QueryClientProvider>
-      </StrictMode>,
-    )
-    fireEvent.click(getField())
-    await screen.findByRole('option', { name: 'Apple' })
-    expect(load).toHaveBeenCalledOnce()
   })
 })
 

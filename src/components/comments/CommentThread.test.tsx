@@ -190,24 +190,7 @@ describe('CommentThread', () => {
     expect(screen.queryByRole('button', { name: 'Comment actions' })).not.toBeInTheDocument()
   })
 
-  it('shows three replies of a comment and the others on request', async () => {
-    renderThread(
-      [
-        comment('gone', 'someone-else', {
-          deletedAt: new Date('2026-12-02'),
-          replies: ['one', 'two', 'three', 'four'].map((id) => comment(id, 'someone-else')),
-        }),
-      ],
-      { id: DATABASE_ID, role: Role.USER },
-    )
-
-    expect(screen.queryByText('Text of four')).not.toBeInTheDocument()
-    expect(card('gone').queryByRole('button', { name: 'Reply' })).not.toBeInTheDocument()
-    await userEvent.click(screen.getByRole('button', { name: 'Show 1 more reply' }))
-    expect(screen.getByText('Text of four')).toBeInTheDocument()
-  })
-
-  it('keeps the replies of a deleted comment visible', () => {
+  it('keeps the replies of a deleted comment, which cannot be answered', () => {
     renderThread(
       [
         comment('deleted', 'someone-else', {
@@ -221,16 +204,19 @@ describe('CommentThread', () => {
 
     expect(card('deleted').getByText(/^Deleted comment,/)).toBeInTheDocument()
     expect(card('reply').getByText('Text of reply')).toBeInTheDocument()
+    expect(screen.getAllByRole('button', { name: 'Reply' })).toHaveLength(1)
   })
 
-  it('hides the opened replies again', async () => {
+  it('shows three replies, the others on request, and hides them again', async () => {
     renderThread([comment('first', 'someone', { replies: replies(5) })], null)
+    expect(screen.getByText('Text of reply-3')).toBeVisible()
+    expect(screen.queryByText('Text of reply-4')).toBeNull()
 
     await userEvent.click(screen.getByRole('button', { name: 'Show 2 more replies' }))
     expect(screen.getByText('Text of reply-5')).toBeVisible()
 
     await userEvent.click(screen.getByRole('button', { name: 'Show fewer replies' }))
-    expect(screen.queryByText('Text of reply-5')).toBeNull()
+    expect(screen.queryByText('Text of reply-4')).toBeNull()
   })
 
   it('opens and scrolls to the reply in the address', () => {

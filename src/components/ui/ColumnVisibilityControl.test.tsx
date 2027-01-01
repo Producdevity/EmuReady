@@ -17,8 +17,6 @@ function createColumnVisibility(): UseColumnVisibilityReturn {
     visibleColumns,
     isColumnVisible: (key) => visibleColumns.has(key),
     toggleColumn: vi.fn(),
-    showColumn: vi.fn(),
-    hideColumn: vi.fn(),
     resetToDefaults: vi.fn(),
     showAll: vi.fn(),
     hideAll: vi.fn(),

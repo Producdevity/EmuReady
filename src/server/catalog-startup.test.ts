@@ -23,9 +23,9 @@ beforeEach(() => {
   vi.stubEnv('PLAYWRIGHT_TEST', '')
   vi.spyOn(console, 'log').mockImplementation(() => {})
   vi.spyOn(console, 'error').mockImplementation(() => {})
-  Reflect.deleteProperty(globalThis, 'initializationPromise')
-  Reflect.deleteProperty(globalThis, 'serviceStatus')
-  Reflect.deleteProperty(globalThis, 'threeDsCatalogState')
+  globalThis.serverInitialization = undefined
+  globalThis.serverServiceStatus = undefined
+  globalThis.threeDsCatalogState = undefined
 })
 
 afterEach(() => {
@@ -34,9 +34,9 @@ afterEach(() => {
   vi.unstubAllEnvs()
   vi.unstubAllGlobals()
   vi.restoreAllMocks()
-  Reflect.deleteProperty(globalThis, 'initializationPromise')
-  Reflect.deleteProperty(globalThis, 'serviceStatus')
-  Reflect.deleteProperty(globalThis, 'threeDsCatalogState')
+  globalThis.serverInitialization = undefined
+  globalThis.serverServiceStatus = undefined
+  globalThis.threeDsCatalogState = undefined
 })
 
 describe('real catalog startup', () => {
@@ -65,7 +65,7 @@ describe('real catalog startup', () => {
         ])
       }
       if (url.endsWith('/titles.json')) {
-        return Response.json({ [titleId]: { title_id: titleId } })
+        return Response.json({ [titleId]: { title_id: titleId, platform_device: 'CTR' } })
       }
       return Response.json({ [titleId]: { US: 'Test Adventure' } })
     })

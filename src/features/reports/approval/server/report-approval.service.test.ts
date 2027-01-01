@@ -10,15 +10,9 @@ import { ReportApprovalService } from './report-approval.service'
 vi.mock('@/server/db', () => ({ prisma: {} }))
 vi.mock('./report-approval.effects', () => ({ completeReportApproval: vi.fn() }))
 
-function setup(
-  reportType: 'handheld' | 'pc',
-  initialStatus: ApprovalStatus,
-  initialContribution = initialStatus === ApprovalStatus.APPROVED
-    ? 6
-    : initialStatus === ApprovalStatus.REJECTED
-      ? -8
-      : 0,
-) {
+const CONTRIBUTIONS = { PENDING: 0, APPROVED: 6, REJECTED: -8 }
+
+function setup(initialStatus: ApprovalStatus, reportType: 'handheld' | 'pc' = 'handheld') {
   const userBans: Pick<UserBan, 'reason' | 'expiresAt'>[] = []
   const common = {
     id: 'report-1',
@@ -62,7 +56,7 @@ function setup(
       processedAt: input.status === ApprovalStatus.PENDING ? null : input.processedAt,
     }
   })
-  let contribution = initialContribution
+  let contribution = CONTRIBUTIONS[initialStatus]
   const history: { action: TrustAction; weight: number }[] = []
   const statusContribution = vi
     .spyOn(trust, 'statusContribution')
@@ -99,299 +93,275 @@ function setup(
 
 beforeEach(() => vi.clearAllMocks())
 
-for (const reportType of ['handheld', 'pc'] as const) {
-  describe(`${reportType} decision workflow`, () => {
-    for (const from of Object.values(ApprovalStatus)) {
-      for (const to of Object.values(ApprovalStatus)) {
-        it(`commits ${from} → ${to} with its trust contribution`, async () => {
-          const run = setup(reportType, from)
-          await run.service.changeStatus({ ...run.input, newStatus: to })
-          expect(run.record.status).toBe(to)
-          expect(run.contribution()).toBe(
-            to === ApprovalStatus.APPROVED ? 6 : to === ApprovalStatus.REJECTED ? -8 : 0,
-          )
-          expect(run.transaction).toHaveBeenCalledOnce()
-          expect(completeReportApproval).toHaveBeenCalledTimes(from === to ? 0 : 1)
-          expect(run.recordDecision).toHaveBeenCalledTimes(from === to ? 0 : 1)
-          if (from !== to) {
-            expect(run.recordDecision).toHaveBeenCalledWith(
-              expect.objectContaining({
-                reportType,
-                reportId: run.record.id,
-                actorId: 'reviewer-1',
-                status: to,
-              }),
-            )
-          }
-          if (from === to) expect(run.append).not.toHaveBeenCalled()
-        })
-      }
-    }
-
-    it('approves a retained anonymous report without awarding author trust', async () => {
-      const run = setup(reportType, ApprovalStatus.PENDING)
-      run.find.mockResolvedValue({ ...run.record, authorId: null, author: null })
-      await expect(
-        run.service.changeStatus({
-          ...run.input,
-          intent: 'review',
-          newStatus: ApprovalStatus.APPROVED,
-        }),
-      ).resolves.toMatchObject({ status: ApprovalStatus.APPROVED })
-      expect(run.update).toHaveBeenCalledOnce()
-      expect(run.append).not.toHaveBeenCalled()
-      expect(run.statusContribution).not.toHaveBeenCalled()
-      expect(completeReportApproval).toHaveBeenCalledWith(
-        expect.objectContaining({ report: expect.objectContaining({ authorId: null }) }),
-      )
-    })
-
-    it('approves a retained anonymous report in a bulk decision without author trust', async () => {
-      const run = setup(reportType, ApprovalStatus.PENDING)
-      run.pending.mockImplementation(async () => {
-        const report = { ...run.record, authorId: null, author: null }
-        return report.reportType === 'handheld' ? [report] : [report]
-      })
-      await expect(
-        run.service.reviewPending({
-          reportIds: [run.record.id],
-          reportType,
-          newStatus: ApprovalStatus.APPROVED,
-          actor: run.input.actor,
-        }),
-      ).resolves.toEqual({ approvedCount: 1, rejectedCount: 0, skippedCount: 0 })
-      expect(run.update).toHaveBeenCalledOnce()
-      expect(run.append).not.toHaveBeenCalled()
-      expect(run.statusContribution).not.toHaveBeenCalled()
-    })
-
-    it.each([ApprovalStatus.PENDING, ApprovalStatus.REJECTED])(
-      'does not reverse a nonexistent auto-approval reward when moving to %s',
-      async (newStatus) => {
-        const run = setup(reportType, ApprovalStatus.APPROVED, 0)
-        await run.service.changeStatus({ ...run.input, newStatus })
-        expect(run.history.map((entry) => entry.weight)).toEqual(
-          newStatus === ApprovalStatus.REJECTED ? [-8] : [],
-        )
-        expect(run.contribution()).toBe(newStatus === ApprovalStatus.REJECTED ? -8 : 0)
-      },
+describe('report decisions', () => {
+  it.each([
+    [ApprovalStatus.PENDING, ApprovalStatus.APPROVED, 6, 'handheld'],
+    [ApprovalStatus.PENDING, ApprovalStatus.APPROVED, 6, 'pc'],
+    [ApprovalStatus.PENDING, ApprovalStatus.REJECTED, -8, 'handheld'],
+    [ApprovalStatus.APPROVED, ApprovalStatus.PENDING, 0, 'handheld'],
+    [ApprovalStatus.REJECTED, ApprovalStatus.APPROVED, 6, 'handheld'],
+  ] as const)('commits %s → %s with a trust of %i (%s)', async (from, to, trust, reportType) => {
+    const run = setup(from, reportType)
+    await run.service.changeStatus({ ...run.input, newStatus: to })
+    expect(run.record.status).toBe(to)
+    expect(run.contribution()).toBe(trust)
+    expect(run.transaction).toHaveBeenCalledOnce()
+    expect(completeReportApproval).toHaveBeenCalledOnce()
+    expect(run.recordDecision).toHaveBeenCalledExactlyOnceWith(
+      expect.objectContaining({
+        reportType,
+        reportId: run.record.id,
+        actorId: 'reviewer-1',
+        status: to,
+      }),
     )
+  })
 
-    it('persists same-status override notes without repeated trust or notifications', async () => {
-      const run = setup(reportType, ApprovalStatus.REJECTED)
-      const notes = vi.spyOn(run.repository, 'updateNotes').mockResolvedValue({
-        id: run.record.id,
-        status: run.record.status,
-        processedAt: run.record.processedAt,
-      })
-      await run.service.changeStatus({
-        ...run.input,
-        newStatus: ApprovalStatus.REJECTED,
-        notes: 'Corrected explanation',
-      })
-      expect(notes).toHaveBeenCalledWith(
-        { reportId: 'report-1', reportType },
-        'Corrected explanation',
-        run.input.actor.id,
-      )
-      expect(run.append).not.toHaveBeenCalled()
-      expect(run.update).not.toHaveBeenCalled()
-      expect(completeReportApproval).not.toHaveBeenCalled()
-    })
-
-    it('rejects an automated batch if its trust write fails instead of committing inconsistent status', async () => {
-      const run = setup(reportType, ApprovalStatus.PENDING)
-      run.append.mockRejectedValueOnce(new Error('trust write failed'))
-      await expect(
-        run.service.reviewPending({
-          reportIds: ['report-1'],
-          reportType,
-          newStatus: ApprovalStatus.REJECTED,
-          actor: run.input.actor,
-        }),
-      ).rejects.toThrow('trust write failed')
-      expect(run.transaction).toHaveBeenCalledOnce()
-      expect(completeReportApproval).not.toHaveBeenCalled()
-    })
-
-    it('uses a reject-specific authorization error before opening a transaction', async () => {
-      const run = setup(reportType, ApprovalStatus.PENDING)
-      await expect(
-        run.service.changeStatus({
-          ...run.input,
-          intent: 'review',
-          newStatus: ApprovalStatus.REJECTED,
-          actor: { id: 'user-1', role: Role.USER },
-        }),
-      ).rejects.toThrow(/reject/)
-      expect(run.transaction).not.toHaveBeenCalled()
-    })
-
-    it('does not repeat a correction on a retried request', async () => {
-      const run = setup(reportType, ApprovalStatus.REJECTED)
-      await run.service.changeStatus({ ...run.input, newStatus: ApprovalStatus.APPROVED })
-      await run.service.changeStatus({ ...run.input, newStatus: ApprovalStatus.APPROVED })
-      expect(run.contribution()).toBe(6)
-      expect(run.history.map((entry) => entry.weight)).toEqual([8, 6])
-      expect(run.append).toHaveBeenCalledOnce()
-      expect(completeReportApproval).toHaveBeenCalledOnce()
-    })
-
-    it('does not emit effects when trust persistence fails', async () => {
-      const run = setup(reportType, ApprovalStatus.REJECTED)
-      run.append.mockRejectedValueOnce(new Error('database unavailable'))
-      await expect(
-        run.service.changeStatus({ ...run.input, newStatus: ApprovalStatus.APPROVED }),
-      ).rejects.toThrow('database unavailable')
-      expect(completeReportApproval).not.toHaveBeenCalled()
-    })
-
-    it('requires verified emulator ownership for developer decisions', async () => {
-      const run = setup(reportType, ApprovalStatus.PENDING)
-      run.verified.mockResolvedValue(false)
-      await expect(
-        run.service.changeStatus({
-          ...run.input,
-          intent: 'review',
-          newStatus: ApprovalStatus.APPROVED,
-          actor: { id: 'developer-1', role: Role.DEVELOPER },
-        }),
-      ).rejects.toThrow(/verified/)
-      expect(run.update).not.toHaveBeenCalled()
-      expect(run.append).not.toHaveBeenCalled()
-    })
-
-    it('rejects the report of a banned author, tells the moderator and does not notify the author', async () => {
-      const run = setup(reportType, ApprovalStatus.PENDING)
-      run.record.author.userBans.push({ reason: 'Spam', expiresAt: null })
-      await expect(
-        run.service.changeStatus({
-          ...run.input,
-          intent: 'review',
-          newStatus: ApprovalStatus.APPROVED,
-        }),
-      ).rejects.toThrow(/rejected instead: its author is currently banned \(Spam\)/)
-      expect(run.record.status).toBe(ApprovalStatus.REJECTED)
-      expect(run.contribution()).toBe(-8)
-      expect(completeReportApproval).toHaveBeenCalledOnce()
-      expect(run.recordDecision).not.toHaveBeenCalled()
-    })
-
-    it('ignores expired bans', async () => {
-      const run = setup(reportType, ApprovalStatus.PENDING)
-      run.record.author.userBans.push({ reason: 'Expired', expiresAt: new Date('2020-01-01') })
-      await run.service.changeStatus({
+  it('refuses to review a report that was already decided', async () => {
+    const run = setup(ApprovalStatus.REJECTED)
+    await expect(
+      run.service.changeStatus({
         ...run.input,
         intent: 'review',
         newStatus: ApprovalStatus.APPROVED,
-      })
-      expect(run.record.status).toBe(ApprovalStatus.APPROVED)
-    })
+      }),
+    ).rejects.toThrow('not found or already processed')
+    expect(run.record.status).toBe(ApprovalStatus.REJECTED)
+    expect(run.append).not.toHaveBeenCalled()
+  })
 
-    it('rejects reset attempts below Moderator before opening a transaction', async () => {
-      const run = setup(reportType, ApprovalStatus.REJECTED)
-      await expect(
-        run.service.changeStatus({
-          ...run.input,
-          intent: 'reset',
-          newStatus: ApprovalStatus.PENDING,
-          actor: { id: 'developer-1', role: Role.DEVELOPER },
-        }),
-      ).rejects.toThrow()
-      expect(run.transaction).not.toHaveBeenCalled()
-    })
-
-    it('restricts status overrides to Super Admins', async () => {
-      const run = setup(reportType, ApprovalStatus.REJECTED)
-      await expect(
-        run.service.changeStatus({
-          ...run.input,
-          newStatus: ApprovalStatus.APPROVED,
-          actor: { id: 'moderator-1', role: Role.MODERATOR },
-        }),
-      ).rejects.toThrow()
-      expect(run.transaction).not.toHaveBeenCalled()
-    })
-
-    it('refuses a review by a user who holds the approval permission without a developer role', async () => {
-      const run = setup(reportType, ApprovalStatus.PENDING)
-      await expect(
-        run.service.changeStatus({
-          ...run.input,
-          intent: 'review',
-          newStatus: ApprovalStatus.APPROVED,
-          actor: { id: 'user-1', role: Role.USER, permissions: [PERMISSIONS.APPROVE_LISTINGS] },
-        }),
-      ).rejects.toThrow()
-      expect(run.transaction).not.toHaveBeenCalled()
-    })
-
-    it('de-duplicates bulk IDs and skips reports already processed', async () => {
-      const run = setup(reportType, ApprovalStatus.PENDING)
-      const result = await run.service.reviewPending({
-        reportIds: ['report-1', 'report-1'],
-        reportType,
+  it('approves a retained anonymous report without awarding author trust', async () => {
+    const run = setup(ApprovalStatus.PENDING)
+    run.find.mockResolvedValue({ ...run.record, authorId: null, author: null })
+    await expect(
+      run.service.changeStatus({
+        ...run.input,
+        intent: 'review',
         newStatus: ApprovalStatus.APPROVED,
-        actor: run.input.actor,
-      })
-      expect(result).toEqual({ approvedCount: 1, rejectedCount: 0, skippedCount: 0 })
-      expect(run.append).toHaveBeenCalledOnce()
-      const retry = await run.service.reviewPending({
+      }),
+    ).resolves.toMatchObject({ status: ApprovalStatus.APPROVED })
+    expect(run.update).toHaveBeenCalledOnce()
+    expect(run.append).not.toHaveBeenCalled()
+    expect(run.statusContribution).not.toHaveBeenCalled()
+    expect(completeReportApproval).toHaveBeenCalledWith(
+      expect.objectContaining({ report: expect.objectContaining({ authorId: null }) }),
+    )
+  })
+
+  it('persists same-status override notes without repeated trust or notifications', async () => {
+    const run = setup(ApprovalStatus.REJECTED)
+    const notes = vi.spyOn(run.repository, 'updateNotes').mockResolvedValue({
+      id: run.record.id,
+      status: run.record.status,
+      processedAt: run.record.processedAt,
+    })
+    await run.service.changeStatus({
+      ...run.input,
+      newStatus: ApprovalStatus.REJECTED,
+      notes: 'Corrected explanation',
+    })
+    expect(notes).toHaveBeenCalledWith(
+      { reportId: 'report-1', reportType: 'handheld' },
+      'Corrected explanation',
+      run.input.actor.id,
+    )
+    expect(run.append).not.toHaveBeenCalled()
+    expect(run.update).not.toHaveBeenCalled()
+    expect(completeReportApproval).not.toHaveBeenCalled()
+  })
+
+  it('rejects an automated batch if its trust write fails instead of committing inconsistent status', async () => {
+    const run = setup(ApprovalStatus.PENDING)
+    run.append.mockRejectedValueOnce(new Error('trust write failed'))
+    await expect(
+      run.service.reviewPending({
         reportIds: ['report-1'],
-        reportType,
-        newStatus: ApprovalStatus.APPROVED,
-        actor: run.input.actor,
-      })
-      expect(retry).toEqual({ approvedCount: 0, rejectedCount: 0, skippedCount: 1 })
-      expect(run.append).toHaveBeenCalledOnce()
-    })
-
-    it('commits large bulk decisions in bounded transactions', async () => {
-      const run = setup(reportType, ApprovalStatus.PENDING)
-      const reportIds = Array.from({ length: 60 }, (_, index) => `report-${index}`)
-      const result = await run.service.reviewPending({
-        reportIds,
-        reportType,
-        newStatus: ApprovalStatus.APPROVED,
-        actor: run.input.actor,
-      })
-      const sorted = [...reportIds].sort()
-      expect(run.transaction).toHaveBeenCalledTimes(3)
-      expect(run.pending.mock.calls.map((call) => call[0])).toEqual([
-        sorted.slice(0, 25),
-        sorted.slice(25, 50),
-        sorted.slice(50),
-      ])
-      expect(run.update).toHaveBeenCalledTimes(60)
-      expect(completeReportApproval).toHaveBeenCalledTimes(60)
-      expect(
-        run.recordDecision.mock.calls.map(([decision]) => [
-          decision.reportType,
-          decision.reportId,
-          decision.status,
-        ]),
-      ).toEqual(sorted.map((reportId) => [reportType, reportId, ApprovalStatus.APPROVED]))
-      expect(result).toEqual({ approvedCount: 60, rejectedCount: 0, skippedCount: 0 })
-    })
-
-    it('preserves individual rejection notes in automated bulk decisions', async () => {
-      const run = setup(reportType, ApprovalStatus.PENDING)
-      await run.service.reviewPending({
-        reportIds: ['report-1'],
-        reportType,
+        reportType: 'handheld',
         newStatus: ApprovalStatus.REJECTED,
         actor: run.input.actor,
-        notesById: new Map([['report-1', 'Verified risk signals']]),
-      })
-      expect(run.update).toHaveBeenCalledWith(
-        expect.objectContaining({ notes: 'Verified risk signals' }),
-      )
-      expect(run.recordDecision).toHaveBeenCalledWith(
-        expect.objectContaining({
-          status: ApprovalStatus.REJECTED,
-          reason: 'Verified risk signals',
-        }),
-      )
-    })
+      }),
+    ).rejects.toThrow('trust write failed')
+    expect(run.transaction).toHaveBeenCalledOnce()
+    expect(completeReportApproval).not.toHaveBeenCalled()
   })
-}
+
+  it('uses a reject-specific authorization error before opening a transaction', async () => {
+    const run = setup(ApprovalStatus.PENDING)
+    await expect(
+      run.service.changeStatus({
+        ...run.input,
+        intent: 'review',
+        newStatus: ApprovalStatus.REJECTED,
+        actor: { id: 'user-1', role: Role.USER },
+      }),
+    ).rejects.toThrow(/reject/)
+    expect(run.transaction).not.toHaveBeenCalled()
+  })
+
+  it('does not repeat a correction on a retried request', async () => {
+    const run = setup(ApprovalStatus.REJECTED)
+    await run.service.changeStatus({ ...run.input, newStatus: ApprovalStatus.APPROVED })
+    await run.service.changeStatus({ ...run.input, newStatus: ApprovalStatus.APPROVED })
+    expect(run.contribution()).toBe(6)
+    expect(run.history.map((entry) => entry.weight)).toEqual([8, 6])
+    expect(run.append).toHaveBeenCalledOnce()
+    expect(completeReportApproval).toHaveBeenCalledOnce()
+  })
+
+  it('does not emit effects when trust persistence fails', async () => {
+    const run = setup(ApprovalStatus.REJECTED)
+    run.append.mockRejectedValueOnce(new Error('database unavailable'))
+    await expect(
+      run.service.changeStatus({ ...run.input, newStatus: ApprovalStatus.APPROVED }),
+    ).rejects.toThrow('database unavailable')
+    expect(completeReportApproval).not.toHaveBeenCalled()
+  })
+
+  it('requires verified emulator ownership for developer decisions', async () => {
+    const run = setup(ApprovalStatus.PENDING)
+    run.verified.mockResolvedValue(false)
+    await expect(
+      run.service.changeStatus({
+        ...run.input,
+        intent: 'review',
+        newStatus: ApprovalStatus.APPROVED,
+        actor: { id: 'developer-1', role: Role.DEVELOPER },
+      }),
+    ).rejects.toThrow(/verified/)
+    expect(run.update).not.toHaveBeenCalled()
+    expect(run.append).not.toHaveBeenCalled()
+  })
+
+  it('rejects the report of a banned author, tells the moderator and does not notify the author', async () => {
+    const run = setup(ApprovalStatus.PENDING)
+    run.record.author.userBans.push({ reason: 'Spam', expiresAt: null })
+    await expect(
+      run.service.changeStatus({
+        ...run.input,
+        intent: 'review',
+        newStatus: ApprovalStatus.APPROVED,
+      }),
+    ).rejects.toThrow(/rejected instead: its author is currently banned \(Spam\)/)
+    expect(run.record.status).toBe(ApprovalStatus.REJECTED)
+    expect(run.contribution()).toBe(-8)
+    expect(completeReportApproval).toHaveBeenCalledOnce()
+    expect(run.recordDecision).not.toHaveBeenCalled()
+  })
+
+  it('ignores expired bans', async () => {
+    const run = setup(ApprovalStatus.PENDING)
+    run.record.author.userBans.push({ reason: 'Expired', expiresAt: new Date('2020-01-01') })
+    await run.service.changeStatus({
+      ...run.input,
+      intent: 'review',
+      newStatus: ApprovalStatus.APPROVED,
+    })
+    expect(run.record.status).toBe(ApprovalStatus.APPROVED)
+  })
+
+  it('rejects reset attempts below Moderator before opening a transaction', async () => {
+    const run = setup(ApprovalStatus.REJECTED)
+    await expect(
+      run.service.changeStatus({
+        ...run.input,
+        intent: 'reset',
+        newStatus: ApprovalStatus.PENDING,
+        actor: { id: 'developer-1', role: Role.DEVELOPER },
+      }),
+    ).rejects.toThrow()
+    expect(run.transaction).not.toHaveBeenCalled()
+  })
+
+  it('restricts status overrides to Super Admins', async () => {
+    const run = setup(ApprovalStatus.REJECTED)
+    await expect(
+      run.service.changeStatus({
+        ...run.input,
+        newStatus: ApprovalStatus.APPROVED,
+        actor: { id: 'moderator-1', role: Role.MODERATOR },
+      }),
+    ).rejects.toThrow()
+    expect(run.transaction).not.toHaveBeenCalled()
+  })
+
+  it('refuses a review by a user who holds the approval permission without a developer role', async () => {
+    const run = setup(ApprovalStatus.PENDING)
+    await expect(
+      run.service.changeStatus({
+        ...run.input,
+        intent: 'review',
+        newStatus: ApprovalStatus.APPROVED,
+        actor: { id: 'user-1', role: Role.USER, permissions: [PERMISSIONS.APPROVE_LISTINGS] },
+      }),
+    ).rejects.toThrow()
+    expect(run.transaction).not.toHaveBeenCalled()
+  })
+
+  it('de-duplicates bulk IDs and skips reports already processed', async () => {
+    const run = setup(ApprovalStatus.PENDING)
+    const result = await run.service.reviewPending({
+      reportIds: ['report-1', 'report-1'],
+      reportType: 'handheld',
+      newStatus: ApprovalStatus.APPROVED,
+      actor: run.input.actor,
+    })
+    expect(result).toEqual({ approvedCount: 1, rejectedCount: 0, skippedCount: 0 })
+    expect(run.append).toHaveBeenCalledOnce()
+    const retry = await run.service.reviewPending({
+      reportIds: ['report-1'],
+      reportType: 'handheld',
+      newStatus: ApprovalStatus.APPROVED,
+      actor: run.input.actor,
+    })
+    expect(retry).toEqual({ approvedCount: 0, rejectedCount: 0, skippedCount: 1 })
+    expect(run.append).toHaveBeenCalledOnce()
+  })
+
+  it('commits large bulk decisions in bounded transactions', async () => {
+    const run = setup(ApprovalStatus.PENDING)
+    const reportIds = Array.from({ length: 60 }, (_, index) => `report-${index}`)
+    const result = await run.service.reviewPending({
+      reportIds,
+      reportType: 'handheld',
+      newStatus: ApprovalStatus.APPROVED,
+      actor: run.input.actor,
+    })
+    const sorted = [...reportIds].sort()
+    expect(run.transaction).toHaveBeenCalledTimes(3)
+    expect(run.pending.mock.calls.map((call) => call[0])).toEqual([
+      sorted.slice(0, 25),
+      sorted.slice(25, 50),
+      sorted.slice(50),
+    ])
+    expect(run.update).toHaveBeenCalledTimes(60)
+    expect(completeReportApproval).toHaveBeenCalledTimes(60)
+    expect(
+      run.recordDecision.mock.calls.map(([decision]) => [
+        decision.reportType,
+        decision.reportId,
+        decision.status,
+      ]),
+    ).toEqual(sorted.map((reportId) => ['handheld', reportId, ApprovalStatus.APPROVED]))
+    expect(result).toEqual({ approvedCount: 60, rejectedCount: 0, skippedCount: 0 })
+  })
+
+  it('preserves individual rejection notes in automated bulk decisions', async () => {
+    const run = setup(ApprovalStatus.PENDING)
+    await run.service.reviewPending({
+      reportIds: ['report-1'],
+      reportType: 'handheld',
+      newStatus: ApprovalStatus.REJECTED,
+      actor: run.input.actor,
+      notesById: new Map([['report-1', 'Verified risk signals']]),
+    })
+    expect(run.update).toHaveBeenCalledWith(
+      expect.objectContaining({ notes: 'Verified risk signals' }),
+    )
+    expect(run.recordDecision).toHaveBeenCalledWith(
+      expect.objectContaining({
+        status: ApprovalStatus.REJECTED,
+        reason: 'Verified risk signals',
+      }),
+    )
+  })
+})

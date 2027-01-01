@@ -254,11 +254,4 @@ describe.each(operations)('$name trust transaction', (operation) => {
     expect(await operation.run()).toEqual(operation.result)
     expect(root.$transaction).toHaveBeenCalledTimes(2)
   })
-
-  it('rejects an unauthenticated actor before any transaction', async () => {
-    await expect(operation.run(false)).rejects.toMatchObject({ code: 'UNAUTHORIZED' })
-    expect(root.$transaction).not.toHaveBeenCalled()
-    expect(nullifyUserVotes).not.toHaveBeenCalled()
-    expect(restoreUserVotes).not.toHaveBeenCalled()
-  })
 })

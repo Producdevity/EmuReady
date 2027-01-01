@@ -57,6 +57,8 @@ const KINDS = [
   },
 ] as const
 
+const [HANDHELD, PC] = KINDS
+
 type Kind = (typeof KINDS)[number]
 
 const BatchInput = z.record(z.string(), z.unknown())
@@ -245,12 +247,6 @@ for (const kind of KINDS) {
   test.describe(`${kind.kind} report create form`, () => {
     test.use({ storageState: 'tests/.auth/user.json' })
 
-    test('keeps the server-rendered page instead of building it again', async ({ page }) => {
-      await openCreateForm(page, kind)
-
-      await expect(page.locator('footer')).toHaveCount(1)
-    })
-
     test('shows the errors of an empty form and clears them once fields are filled', async ({
       page,
     }) => {
@@ -299,112 +295,10 @@ for (const kind of KINDS) {
         { customFieldDefinitionId: GRAPHICS_FIELD_ID, value: 'high' },
       ])
     })
-
-    test('blocks the button while the report is sent and frees it after an error', async ({
-      page,
-    }) => {
-      await mockSettings(page, [[]])
-      const answer = Promise.withResolvers<void>()
-      const requests = await mockCreate(page, kind, async (route) => {
-        await answer.promise
-        await route.abort()
-      })
-      await fillReport(page, kind)
-      await expect(page.getByRole('heading', { name: / settings$/ })).toHaveCount(0)
-      await submitButton(page).click()
-
-      const sending = page.getByRole('main').getByRole('button', { name: 'Submitting' })
-      await expect(sending).toBeDisabled()
-      answer.resolve()
-      await expect(submitButton(page)).toBeEnabled()
-      expect(requests).toHaveLength(1)
-      expect(submittedReport(kind, requests[0]).customFieldValues).toEqual([])
-    })
-
-    test('offers the settings of the last report and fills them in', async ({ page }) => {
-      await mockSettings(page, [[DRIVER_FIELD, GRAPHICS_FIELD]])
-      const userResponse = page.waitForResponse((response) =>
-        procedures(response.url()).includes('users.me'),
-      )
-      await mockCreate(page, kind, async (route) => {
-        const response = await userResponse
-        const results = z
-          .array(z.object({ result: z.object({ data: z.unknown() }) }))
-          .parse(await response.json())
-        const me = results[procedures(response.url()).indexOf('users.me')].result.data
-        const { id } = parseInput(z.object({ id: z.uuid() }), me)
-        const { emulatorId } = submittedReport(kind, route.request())
-        await route.fulfill({
-          json: [success({ id: CREATED_REPORT_ID, authorId: id, emulatorId })],
-        })
-      })
-      await fillReport(page, kind)
-      await expect(page.getByRole('button', { name: 'Use my last settings' })).toHaveCount(0)
-      await answerSettings(page)
-      await submitButton(page).click()
-      await expect(page).toHaveURL(new RegExp(`/${CREATED_REPORT_ID}/added$`))
-
-      await fillReport(page, kind)
-      await expect(page.getByRole('textbox', { name: /^Driver Version/ })).toHaveValue('')
-      await page.getByRole('button', { name: 'Use my last settings' }).click()
-
-      await expect(page.getByRole('textbox', { name: /^Driver Version/ })).toHaveValue('v1.0.0')
-      await expect(getPicker(page, /^Graphics Setting/)).toContainText('High')
-      await expect(page.getByRole('button', { name: 'Use my last settings' })).toBeHidden()
-    })
-
-    test('drops the answers when another emulator is chosen', async ({ page }) => {
-      await mockSettings(page, [[DRIVER_FIELD, GRAPHICS_FIELD], [RENDERER_FIELD]])
-      const requests = await mockCreate(page, kind, (route) => route.abort())
-      await fillReport(page, kind)
-      await answerSettings(page)
-
-      await chooseEmulator(page, 'Citron')
-      await expect(page.getByRole('textbox', { name: /^Driver Version/ })).toHaveCount(0)
-      await expect(page.getByRole('textbox', { name: /^Renderer/ })).toHaveValue('')
-      await submitButton(page).click()
-      await expect(errorSummary(page).getByText('Renderer is required')).toBeVisible()
-      expect(requests).toHaveLength(0)
-
-      await page.getByRole('textbox', { name: /^Renderer/ }).fill('Vulkan')
-      await submitButton(page).click()
-      await expect.poll(() => requests.length).toBe(1)
-      expect(submittedReport(kind, requests[0]).customFieldValues).toEqual([
-        { customFieldDefinitionId: RENDERER_FIELD_ID, value: 'Vulkan' },
-      ])
-    })
   })
 
   test.describe(`${kind.kind} report edit form`, () => {
     test.use({ storageState: 'tests/.auth/user.json' })
-
-    test('shows the errors of an edit and clears them once fields are filled', async ({ page }) => {
-      const report = await kind.createReport(AUTHOR_EMAIL)
-      await mockEditSettings(page, kind, [DRIVER_FIELD])
-      const updates: Request[] = []
-      await page.route(
-        (url) => procedures(url.href).includes(`${kind.router}.update`),
-        async (route) => {
-          updates.push(route.request())
-          await route.abort()
-        },
-      )
-      await openEditForm(page, report.path)
-      await page.getByRole('button', { name: 'Save changes' }).click()
-
-      await expect(errorSummary(page).getByText('Driver Version is required')).toBeVisible()
-      await page.getByRole('textbox', { name: /^Driver Version/ }).fill('v1.0.0')
-      await expect(errorSummary(page)).toBeHidden()
-
-      if (kind.router === 'pcListings') {
-        const memory = page.getByLabel('Memory in GB')
-        await memory.fill('0')
-        await expect(memory).toHaveAccessibleDescription('Enter the memory in GB, from 1 to 256')
-        await memory.fill('32')
-        await expect(memory).toHaveAccessibleDescription('')
-      }
-      expect(updates).toHaveLength(0)
-    })
 
     test('blocks the button while an edit is saved and shows the change', async ({ page }) => {
       const report = await kind.createReport(AUTHOR_EMAIL)
@@ -430,3 +324,113 @@ for (const kind of KINDS) {
     })
   })
 }
+
+test.describe('Report forms of both kinds', () => {
+  test.use({ storageState: 'tests/.auth/user.json' })
+
+  test('keeps the server-rendered page instead of building it again', async ({ page }) => {
+    await openCreateForm(page, HANDHELD)
+
+    await expect(page.locator('footer')).toHaveCount(1)
+  })
+
+  test('blocks the button while the report is sent and frees it after an error', async ({
+    page,
+  }) => {
+    await mockSettings(page, [[]])
+    const answer = Promise.withResolvers<void>()
+    const requests = await mockCreate(page, HANDHELD, async (route) => {
+      await answer.promise
+      await route.abort()
+    })
+    await fillReport(page, HANDHELD)
+    await expect(page.getByRole('heading', { name: / settings$/ })).toHaveCount(0)
+    await submitButton(page).click()
+
+    const sending = page.getByRole('main').getByRole('button', { name: 'Submitting' })
+    await expect(sending).toBeDisabled()
+    answer.resolve()
+    await expect(submitButton(page)).toBeEnabled()
+    expect(requests).toHaveLength(1)
+    expect(submittedReport(HANDHELD, requests[0]).customFieldValues).toEqual([])
+  })
+
+  test('offers the settings of the last report and fills them in', async ({ page }) => {
+    await mockSettings(page, [[DRIVER_FIELD, GRAPHICS_FIELD]])
+    const userResponse = page.waitForResponse((response) =>
+      procedures(response.url()).includes('users.me'),
+    )
+    await mockCreate(page, HANDHELD, async (route) => {
+      const response = await userResponse
+      const results = z
+        .array(z.object({ result: z.object({ data: z.unknown() }) }))
+        .parse(await response.json())
+      const me = results[procedures(response.url()).indexOf('users.me')].result.data
+      const { id } = parseInput(z.object({ id: z.uuid() }), me)
+      const { emulatorId } = submittedReport(HANDHELD, route.request())
+      await route.fulfill({
+        json: [success({ id: CREATED_REPORT_ID, authorId: id, emulatorId })],
+      })
+    })
+    await fillReport(page, HANDHELD)
+    await expect(page.getByRole('button', { name: 'Use my last settings' })).toHaveCount(0)
+    await answerSettings(page)
+    await submitButton(page).click()
+    await expect(page).toHaveURL(new RegExp(`/${CREATED_REPORT_ID}/added$`))
+
+    await fillReport(page, HANDHELD)
+    await expect(page.getByRole('textbox', { name: /^Driver Version/ })).toHaveValue('')
+    await page.getByRole('button', { name: 'Use my last settings' }).click()
+
+    await expect(page.getByRole('textbox', { name: /^Driver Version/ })).toHaveValue('v1.0.0')
+    await expect(getPicker(page, /^Graphics Setting/)).toContainText('High')
+    await expect(page.getByRole('button', { name: 'Use my last settings' })).toBeHidden()
+  })
+
+  test('drops the answers when another emulator is chosen', async ({ page }) => {
+    await mockSettings(page, [[DRIVER_FIELD, GRAPHICS_FIELD], [RENDERER_FIELD]])
+    const requests = await mockCreate(page, PC, (route) => route.abort())
+    await fillReport(page, PC)
+    await answerSettings(page)
+
+    await chooseEmulator(page, 'Citron')
+    await expect(page.getByRole('textbox', { name: /^Driver Version/ })).toHaveCount(0)
+    await expect(page.getByRole('textbox', { name: /^Renderer/ })).toHaveValue('')
+    await submitButton(page).click()
+    await expect(errorSummary(page).getByText('Renderer is required')).toBeVisible()
+    expect(requests).toHaveLength(0)
+
+    await page.getByRole('textbox', { name: /^Renderer/ }).fill('Vulkan')
+    await submitButton(page).click()
+    await expect.poll(() => requests.length).toBe(1)
+    expect(submittedReport(PC, requests[0]).customFieldValues).toEqual([
+      { customFieldDefinitionId: RENDERER_FIELD_ID, value: 'Vulkan' },
+    ])
+  })
+
+  test('shows the errors of an edit and clears them once fields are filled', async ({ page }) => {
+    const report = await PC.createReport(AUTHOR_EMAIL)
+    await mockEditSettings(page, PC, [DRIVER_FIELD])
+    const updates: Request[] = []
+    await page.route(
+      (url) => procedures(url.href).includes(`${PC.router}.update`),
+      async (route) => {
+        updates.push(route.request())
+        await route.abort()
+      },
+    )
+    await openEditForm(page, report.path)
+    await page.getByRole('button', { name: 'Save changes' }).click()
+
+    await expect(errorSummary(page).getByText('Driver Version is required')).toBeVisible()
+    await page.getByRole('textbox', { name: /^Driver Version/ }).fill('v1.0.0')
+    await expect(errorSummary(page)).toBeHidden()
+
+    const memory = page.getByLabel('Memory in GB')
+    await memory.fill('0')
+    await expect(memory).toHaveAccessibleDescription('Enter the memory in GB, from 1 to 256')
+    await memory.fill('32')
+    await expect(memory).toHaveAccessibleDescription('')
+    expect(updates).toHaveLength(0)
+  })
+})

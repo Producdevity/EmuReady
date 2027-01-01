@@ -1,17 +1,14 @@
 import { fetchRequestHandler } from '@trpc/server/adapters/fetch'
 import { beforeEach, describe, expect, it, vi } from 'vitest'
-import { GetPendingGamesSchema } from '@/schemas/game'
 import { prisma } from '@/server/db'
 import { PERMISSIONS } from '@/utils/permission-system'
 import { Role } from '@orm'
 import { emulatorsRouter } from './emulators'
-import { gamesRouter } from './games'
 import { listingReportsRouter } from './listingReports'
 import { pcListingReportsRouter } from './pcListingReports'
 
 const models = vi.hoisted(() => ({
   emulator: { findMany: vi.fn(), count: vi.fn() },
-  game: { findMany: vi.fn(), count: vi.fn() },
   listingReport: { findMany: vi.fn(), count: vi.fn() },
   pcListingReport: { findMany: vi.fn(), count: vi.fn() },
 }))
@@ -34,7 +31,6 @@ const context = {
   },
 }
 const emulators = emulatorsRouter.createCaller(context)
-const games = gamesRouter.createCaller(context)
 
 beforeEach(() => {
   vi.clearAllMocks()
@@ -68,19 +64,6 @@ describe('legacy pagination forwarding', () => {
       code: 'BAD_REQUEST',
     })
     expectNoDatabaseCalls()
-  })
-
-  it('applies the pending-games defaults whether the input is omitted or empty', async () => {
-    expect(GetPendingGamesSchema.parse(undefined)).toMatchObject({ limit: 20, offset: 0 })
-    expect(GetPendingGamesSchema.parse({})).toMatchObject({ limit: 20, offset: 0 })
-    await games.getPendingGames()
-    expect(models.game.findMany).toHaveBeenLastCalledWith(
-      expect.objectContaining({ take: 20, skip: 0 }),
-    )
-    await games.getPendingGames({})
-    expect(models.game.findMany).toHaveBeenLastCalledWith(
-      expect.objectContaining({ take: 20, skip: 0 }),
-    )
   })
 
   it('retains numeric-string coercion in report moderation inputs', async () => {

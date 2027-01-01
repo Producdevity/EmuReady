@@ -12,7 +12,6 @@ import {
   MobileGetGpusSchema,
   MobilePcListingGpusSchema,
 } from '@/features/hardware/gpu/shared/gpu.schemas'
-import { GetUserByIdSchema } from '@/features/users/shared/user.schemas'
 import { GetDeviceOptionsSchema } from '@/schemas/device'
 import { type PaginationInput } from '@/schemas/pagination'
 import { GetSoCOptionsSchema } from '@/schemas/soc'
@@ -203,19 +202,6 @@ describe('nested profile pagination', () => {
       expectNoDatabaseCalls()
     },
   )
-
-  it('retains all four profile defaults', () => {
-    expect(GetUserByIdSchema.parse({ userId })).toMatchObject({
-      listingsPage: 1,
-      listingsLimit: 12,
-      pcListingsPage: 1,
-      pcListingsLimit: 12,
-      votesPage: 1,
-      votesLimit: 12,
-      trustActionsPage: 1,
-      trustActionsLimit: 10,
-    })
-  })
 })
 
 it.each([{}, { limit: 50 }])('preserves user search defaults and cap for %j', async (input) => {

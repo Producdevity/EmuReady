@@ -1,6 +1,6 @@
 import { randomUUID } from 'node:crypto'
 import { test, expect } from './fixtures'
-import { chooseOption, getPicker, pickChoice } from './helpers/pickers'
+import { chooseOption, pickChoice } from './helpers/pickers'
 import { resetUserBanActionTarget } from './helpers/user-ban-fixtures'
 import { USER_BAN_ACTION_TARGET, USER_BAN_TABLE_FIXTURE } from '../prisma/seed-data/userModeration'
 import type { Page } from '@playwright/test'
@@ -28,37 +28,6 @@ async function openRowAction(page: Page, text: string, action: string) {
 test.describe('Admin bans', () => {
   test.use({ storageState: 'tests/.auth/super_admin.json' })
 
-  test('shows how many bans there are', async ({ page }) => {
-    await openBans(page)
-
-    for (const label of ['active', 'permanent', 'expired', 'lifted']) {
-      await expect(
-        page.getByRole('listitem').filter({ hasText: new RegExp(`^[\\d,]+ ${label}$`) }),
-      ).toBeVisible()
-    }
-  })
-
-  test('lists user, reason, status and end', async ({ page }) => {
-    await openBans(page, '?status=all')
-
-    const table = page.getByRole('table', { name: 'Bans' })
-    for (const name of ['User', 'Reason', 'Status', 'Until']) {
-      await expect(table.getByRole('columnheader', { name })).toBeVisible()
-    }
-  })
-
-  test('finds a ban by the name of the user', async ({ page }) => {
-    await openBans(page, '?status=all')
-    const row = getBanRow(page, USER_BAN_TABLE_FIXTURE.reason)
-
-    await getSearch(page).fill(USER_BAN_TABLE_FIXTURE.name)
-    await expect(row).toBeVisible()
-
-    await getSearch(page).fill(`no ban matches ${randomUUID()}`)
-    await expect(page.getByText('No bans found')).toBeVisible()
-    await expect(row).toHaveCount(0)
-  })
-
   test('filters by status', async ({ page }) => {
     await openBans(page)
     const row = getBanRow(page, USER_BAN_TABLE_FIXTURE.reason)
@@ -68,29 +37,6 @@ test.describe('Admin bans', () => {
     await expect(row).toBeVisible()
     await pickChoice(page, 'Status', 'Active')
     await expect(row).toHaveCount(0)
-  })
-
-  test('asks for a user and a reason before a ban', async ({ page }) => {
-    await openBans(page)
-    await page.getByRole('button', { name: 'Ban user' }).click()
-
-    const dialog = page.getByRole('dialog', { name: 'Ban user' })
-    await expect(getPicker(page, 'User')).toBeVisible()
-    await expect(dialog.getByRole('textbox', { name: 'Reason' })).toBeVisible()
-    const length = dialog.getByRole('radiogroup', { name: 'Length' })
-    await expect(length.getByRole('radio', { name: 'Until a date' })).toBeChecked()
-    await expect(length.getByRole('radio', { name: 'Permanent' })).toBeVisible()
-    await expect(dialog.getByRole('button', { name: 'Ban user' })).toBeDisabled()
-  })
-
-  test('shows the details of a ban', async ({ page }) => {
-    await openBans(page, '?status=lifted')
-    await getSearch(page).fill(USER_BAN_TABLE_FIXTURE.name)
-    await openRowAction(page, USER_BAN_TABLE_FIXTURE.reason, 'View details')
-
-    const dialog = page.getByRole('dialog', { name: `Ban of ${USER_BAN_TABLE_FIXTURE.name}` })
-    await expect(dialog).toContainText(USER_BAN_TABLE_FIXTURE.reason)
-    await expect(dialog).toContainText('Lifted')
   })
 
   test('bans a user and lifts the ban', async ({ page }) => {

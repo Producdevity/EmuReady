@@ -18,97 +18,123 @@ const pc = {
   emulator: 'shadPS4',
 } as const
 
-function render(
-  type: NotificationType,
-  params: unknown,
-  actorCount = 1,
-  actorName: string | null = 'Alice',
-  eventCount = 1,
-) {
-  return renderNotification({ type, params, actorName, actorCount, eventCount })
+const handheldSetup = 'Metroid Prime on Retroid Pocket 5 with Dolphin'
+const pcSetup = 'Bloodborne on Ryzen 7 7800X3D / RTX 4070 with shadPS4'
+
+interface Counts {
+  actorName?: string | null
+  actorCount?: number
+  eventCount?: number
 }
 
-describe('renderNotification', () => {
-  it('names the game, device and emulator for Handheld Reports', () => {
-    const result = render(NotificationType.LISTING_COMMENT, {
-      kind: 'report',
-      report: handheld,
-      commentId: 'comment-1',
-    })
-    expect(result).toEqual({
-      title: 'New comment on your Handheld Report',
-      message:
-        'Alice commented on your Handheld Report for Metroid Prime on Retroid Pocket 5 with Dolphin.',
-      actionUrl: '/listings/report-1#comment-comment-1',
-    })
+function render(type: NotificationType, params: unknown, counts: Counts = {}) {
+  return renderNotification({
+    type,
+    params,
+    actorName: 'Alice',
+    actorCount: 1,
+    eventCount: 1,
+    ...counts,
+  })
+}
+
+describe('activity on a report', () => {
+  it.each([
+    [
+      handheld,
+      'New comment on your Handheld Report',
+      `Alice commented on your Handheld Report for ${handheldSetup}.`,
+      '/listings/report-1#comment-comment-1',
+    ],
+    [
+      pc,
+      'New comment on your PC Report',
+      `Alice commented on your PC Report for ${pcSetup}.`,
+      '/pc-listings/pc-1#comment-comment-1',
+    ],
+  ])('names the $reportType report, its setup and links to the comment', (report, ...expected) => {
+    const [title, message, actionUrl] = expected
+    expect(
+      render(NotificationType.LISTING_COMMENT, { kind: 'report', report, commentId: 'comment-1' }),
+    ).toEqual({ title, message, actionUrl })
   })
 
-  it('names the CPU and GPU for PC Reports', () => {
-    const result = render(NotificationType.LISTING_VOTE_UP, {
-      kind: 'report',
-      report: pc,
-      commentId: null,
-    })
-    expect(result).toEqual({
-      title: 'New upvote on your PC Report',
-      message:
-        'Alice upvoted your PC Report for Bloodborne on Ryzen 7 7800X3D / RTX 4070 with shadPS4.',
-      actionUrl: '/pc-listings/pc-1',
-    })
-  })
+  const people = { actorCount: 3, eventCount: 5 }
+  const repeats = { actorCount: 1, eventCount: 3 }
+  const label = 'Handheld Report'
+  const onComment = `your comment on the ${label} for ${handheldSetup}`
+  const onReport = `your ${label} for ${handheldSetup}`
+  const threePeople = 'Alice and 2 other people'
 
-  it('links a PC Report comment to the comment', () => {
-    const result = render(NotificationType.LISTING_COMMENT, {
-      kind: 'report',
-      report: pc,
-      commentId: 'comment-1',
-    })
-    expect(result).toEqual({
-      title: 'New comment on your PC Report',
-      message:
-        'Alice commented on your PC Report for Bloodborne on Ryzen 7 7800X3D / RTX 4070 with shadPS4.',
-      actionUrl: '/pc-listings/pc-1#comment-comment-1',
-    })
+  it.each([
+    [
+      NotificationType.LISTING_COMMENT,
+      [`3 people commented on your ${label}`, `${threePeople} commented on ${onReport}.`],
+      [`3 new comments on your ${label}`, `Alice left 3 comments on ${onReport}.`],
+    ],
+    [
+      NotificationType.COMMENT_REPLY,
+      ['3 people replied to your comment', `${threePeople} replied to ${onComment}.`],
+      ['3 new replies to your comment', `Alice left 3 replies to ${onComment}.`],
+    ],
+    [
+      NotificationType.LISTING_VOTE_UP,
+      [`3 people upvoted your ${label}`, `${threePeople} upvoted ${onReport}.`],
+      [`3 new upvotes on your ${label}`, `Alice upvoted ${onReport} 3 times.`],
+    ],
+    [
+      NotificationType.LISTING_VOTE_DOWN,
+      [`3 people downvoted your ${label}`, `${threePeople} downvoted ${onReport}.`],
+      [`3 new downvotes on your ${label}`, `Alice downvoted ${onReport} 3 times.`],
+    ],
+    [
+      NotificationType.COMMENT_UPVOTED,
+      ['3 people upvoted your comment', `${threePeople} upvoted ${onComment}.`],
+      ['3 new upvotes on your comment', `Alice upvoted ${onComment} 3 times.`],
+    ],
+    [
+      NotificationType.COMMENT_DOWNVOTED,
+      ['3 people downvoted your comment', `${threePeople} downvoted ${onComment}.`],
+      ['3 new downvotes on your comment', `Alice downvoted ${onComment} 3 times.`],
+    ],
+  ])('%s counts people first, then repeats by one person', (type, byPeople, byRepeats) => {
+    const params = { kind: 'report', report: handheld, commentId: 'comment-1' }
+    const grouped = render(type, params, people)
+    const repeated = render(type, params, repeats)
+
+    expect([grouped.title, grouped.message]).toEqual(byPeople)
+    expect([repeated.title, repeated.message]).toEqual(byRepeats)
   })
 
   it.each([
-    [1, 'New upvote on your comment', 'Alice upvoted'],
-    [2, '2 people upvoted your comment', 'Alice and 1 other person upvoted'],
-    [5, '5 people upvoted your comment', 'Alice and 4 other people upvoted'],
-  ])('collapses %i actors into one notification', (count, title, messageStart) => {
-    const result = render(
-      NotificationType.COMMENT_UPVOTED,
-      { kind: 'report', report: handheld, commentId: 'comment-1' },
-      count,
+    ['one other person', { actorCount: 2 }, 'Alice and 1 other person upvoted'],
+    ['nobody who still has an account', { actorName: null }, 'Someone upvoted'],
+  ])('names %s', (_case, counts, start) => {
+    const params = { kind: 'report', report: handheld, commentId: null }
+    expect(render(NotificationType.LISTING_VOTE_UP, params, counts).message).toBe(
+      `${start} ${onReport}.`,
     )
-    expect(result.title).toBe(title)
-    expect(result.message.startsWith(messageStart)).toBe(true)
   })
 
-  it('says PC Report when a developer verifies a PC Report', () => {
-    const result = render(NotificationType.LISTING_DEVELOPER_VERIFIED, {
-      kind: 'report',
-      report: pc,
-      commentId: null,
-    })
-    expect(result).toEqual({
-      title: 'Your PC Report was verified by a developer',
-      message:
-        'Alice verified your PC Report for Bloodborne on Ryzen 7 7800X3D / RTX 4070 with shadPS4.',
+  it.each([
+    [NotificationType.LISTING_VOTE_UP, 'New upvote on your PC Report', 'Alice upvoted your'],
+    [NotificationType.LISTING_APPROVED, 'Your PC Report was approved', null],
+    [
+      NotificationType.LISTING_DEVELOPER_VERIFIED,
+      'Your PC Report was verified by a developer',
+      'Alice verified your',
+    ],
+  ])('links %s to the PC report', (type, title, start) => {
+    const report = `PC Report for ${pcSetup}`
+    expect(render(type, { kind: 'report', report: pc, commentId: null })).toEqual({
+      title,
+      message: start ? `${start} ${report}.` : `Your ${report} was approved.`,
       actionUrl: '/pc-listings/pc-1',
     })
   })
+})
 
-  it('falls back to "Someone" when no actor still has an account', () => {
-    const result = render(
-      NotificationType.COMMENT_REPLY,
-      { kind: 'report', report: handheld, commentId: 'comment-1' },
-      1,
-      null,
-    )
-    expect(result.message.startsWith('Someone replied to your comment')).toBe(true)
-  })
-
+describe('other notifications', () => {
   it('includes the rejection reason', () => {
     const result = render(NotificationType.LISTING_REJECTED, {
       kind: 'reportRejected',
@@ -189,12 +215,12 @@ describe('renderNotification', () => {
     'counts grouped new reports for a %s and links to them',
     (_kind, target, reason, url) => {
       const params = { kind: 'newReports', reportType: 'handheld', target }
-      expect(render(NotificationType.NEW_DEVICE_LISTING, params, 1, 'Alice', 1)).toEqual({
+      expect(render(NotificationType.NEW_DEVICE_LISTING, params)).toEqual({
         title: `New Handheld Report for ${target.name}`,
         message: `A new Handheld Report was approved for ${target.name}, ${reason}.`,
         actionUrl: url,
       })
-      expect(render(NotificationType.NEW_DEVICE_LISTING, params, 2, 'Alice', 3)).toEqual({
+      expect(render(NotificationType.NEW_DEVICE_LISTING, params, { eventCount: 3 })).toEqual({
         title: `3 new Handheld Reports for ${target.name}`,
         message: `3 new Handheld Reports were approved for ${target.name}, ${reason}.`,
         actionUrl: url,
@@ -204,23 +230,21 @@ describe('renderNotification', () => {
 
   it('links staff to the user flag queue', () => {
     expect(
-      render(NotificationType.REPORT_CREATED, { kind: 'userFlags' }, 2, 'Bob', 3),
+      render(NotificationType.REPORT_CREATED, { kind: 'userFlags' }, { eventCount: 3 }),
     ).toMatchObject({
       title: '3 new user flags',
       actionUrl: '/admin/reports?type=users',
     })
   })
 
-  it('counts new abuse reports for moderators and links to the queue', () => {
-    expect(render(NotificationType.REPORT_CREATED, { kind: 'abuseReports' }, 4, 'Bob', 4)).toEqual({
+  it('counts new abuse reports and links staff to the queue', () => {
+    const params = { kind: 'abuseReports' }
+    expect(render(NotificationType.REPORT_CREATED, params, { eventCount: 4 })).toEqual({
       title: '4 new abuse reports',
       message: '4 new abuse reports are waiting for review.',
       actionUrl: '/admin/reports',
     })
-  })
-
-  it('uses singular wording for a single new abuse report', () => {
-    expect(render(NotificationType.REPORT_CREATED, { kind: 'abuseReports' }, 1, 'Bob', 1)).toEqual({
+    expect(render(NotificationType.REPORT_CREATED, params)).toEqual({
       title: 'New abuse report',
       message: 'A new abuse report is waiting for review.',
       actionUrl: '/admin/reports',
@@ -274,162 +298,14 @@ describe('renderNotification', () => {
     })
   })
 
-  it('titles release notices with the version', () => {
-    const result = render(NotificationType.FEATURE_ANNOUNCEMENT, {
-      kind: 'release',
-      versionName: '1.2.0',
-    })
-    expect(result.title).toBe('New Stable Release Available: v1.2.0')
-    expect(result.message).toBe('A new stable version (v1.2.0) is now available for download.')
-  })
-
-  it('groups replies from several people', () => {
-    const result = render(
-      NotificationType.COMMENT_REPLY,
-      { kind: 'report', report: handheld, commentId: 'comment-1' },
-      3,
-    )
-    expect(result.title).toBe('3 people replied to your comment')
-    expect(result.message).toBe(
-      'Alice and 2 other people replied to your comment on the Handheld Report for Metroid Prime on Retroid Pocket 5 with Dolphin.',
-    )
-  })
-
-  it('groups downvotes from several people', () => {
-    const result = render(
-      NotificationType.LISTING_VOTE_DOWN,
-      {
-        kind: 'report',
-        report: pc,
-        commentId: null,
-      },
-      2,
-    )
-    expect(result.title).toBe('2 people downvoted your PC Report')
-    expect(result.message).toBe(
-      'Alice and 1 other person downvoted your PC Report for Bloodborne on Ryzen 7 7800X3D / RTX 4070 with shadPS4.',
-    )
-  })
-
-  it('counts repeated comments from one person', () => {
-    const result = render(
-      NotificationType.LISTING_COMMENT,
-      { kind: 'report', report: handheld, commentId: 'comment-1' },
-      1,
-      'Alice',
-      3,
-    )
-    expect(result.title).toBe('3 new comments on your Handheld Report')
-    expect(result.message).toBe(
-      'Alice left 3 comments on your Handheld Report for Metroid Prime on Retroid Pocket 5 with Dolphin.',
-    )
-  })
-
-  it('counts repeated replies from one person', () => {
-    const result = render(
-      NotificationType.COMMENT_REPLY,
-      { kind: 'report', report: pc, commentId: 'comment-1' },
-      1,
-      'Alice',
-      2,
-    )
-    expect(result.title).toBe('2 new replies to your comment')
-    expect(result.message).toBe(
-      'Alice left 2 replies to your comment on the PC Report for Bloodborne on Ryzen 7 7800X3D / RTX 4070 with shadPS4.',
-    )
-  })
-
-  it.each([
-    [
-      NotificationType.LISTING_VOTE_UP,
-      '3 new upvotes on your Handheld Report',
-      'upvoted your Handheld Report for',
-    ],
-    [
-      NotificationType.LISTING_VOTE_DOWN,
-      '3 new downvotes on your Handheld Report',
-      'downvoted your Handheld Report for',
-    ],
-    [
-      NotificationType.COMMENT_UPVOTED,
-      '3 new upvotes on your comment',
-      'upvoted your comment on the Handheld Report for',
-    ],
-    [
-      NotificationType.COMMENT_DOWNVOTED,
-      '3 new downvotes on your comment',
-      'downvoted your comment on the Handheld Report for',
-    ],
-  ])('counts repeated votes from one person on %s', (type, title, messageMiddle) => {
-    const result = render(
-      type,
-      { kind: 'report', report: handheld, commentId: 'comment-1' },
-      1,
-      'Alice',
-      3,
-    )
-    expect(result.title).toBe(title)
-    expect(result.message).toBe(
-      `Alice ${messageMiddle} Metroid Prime on Retroid Pocket 5 with Dolphin 3 times.`,
-    )
-  })
-
-  it('prefers the actor count when several people acted several times', () => {
-    const result = render(
-      NotificationType.LISTING_COMMENT,
-      { kind: 'report', report: handheld, commentId: 'comment-1' },
-      2,
-      'Alice',
-      5,
-    )
-    expect(result.title).toBe('2 people commented on your Handheld Report')
-    expect(result.message.startsWith('Alice and 1 other person commented on')).toBe(true)
-  })
-
-  it('links release notices to the downloads page', () => {
+  it('names the version of a release and links to the downloads', () => {
     expect(
-      render(NotificationType.FEATURE_ANNOUNCEMENT, { kind: 'release', versionName: '1.2.0' })
-        .actionUrl,
-    ).toBe('/downloads')
-  })
-
-  it('never says "listing" in user-facing text', () => {
-    const samples = [
-      render(NotificationType.LISTING_APPROVED, {
-        kind: 'report',
-        report: handheld,
-        commentId: null,
-      }),
-      render(NotificationType.FOLLOWED_GAME_NEW_PC_LISTING, {
-        kind: 'newReports',
-        reportType: 'pc',
-        target: { kind: 'game', id: 'game-1', name: 'Bloodborne' },
-      }),
-      render(
-        NotificationType.NEW_SOC_LISTING,
-        {
-          kind: 'newReports',
-          reportType: 'handheld',
-          target: { kind: 'soc', id: 'soc-1', name: 'Qualcomm Snapdragon 865' },
-        },
-        1,
-        'Alice',
-        2,
-      ),
-      render(NotificationType.REPORT_STATUS_CHANGED, {
-        kind: 'abuseReport',
-        report: handheld,
-        status: ReportStatus.RESOLVED,
-      }),
-      render(NotificationType.LISTING_DEVELOPER_VERIFIED, {
-        kind: 'report',
-        report: pc,
-        commentId: null,
-      }),
-    ]
-    for (const sample of samples) {
-      expect(`${sample.title} ${sample.message}`.toLowerCase()).not.toContain('listing')
-    }
+      render(NotificationType.FEATURE_ANNOUNCEMENT, { kind: 'release', versionName: '1.2.0' }),
+    ).toEqual({
+      title: 'New Stable Release Available: v1.2.0',
+      message: 'A new stable version (v1.2.0) is now available for download.',
+      actionUrl: '/downloads',
+    })
   })
 
   it.each([

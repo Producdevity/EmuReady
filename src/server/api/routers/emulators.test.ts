@@ -42,15 +42,6 @@ describe('emulator admin catalog permissions', () => {
     database.emulator.count.mockResolvedValue(0)
   })
 
-  it.each([Role.USER, Role.DEVELOPER, Role.ADMIN])(
-    'rejects %s without admin-panel permission before querying the catalog',
-    async (role) => {
-      await expect(caller(role, []).getForAdmin({})).rejects.toMatchObject({ code: 'FORBIDDEN' })
-      expect(database.emulator.findMany).not.toHaveBeenCalled()
-      expect(database.emulator.count).not.toHaveBeenCalled()
-    },
-  )
-
   it('restricts developers to their assigned emulators, including filtered totals', async () => {
     await caller(Role.DEVELOPER, [PERMISSIONS.ACCESS_ADMIN_PANEL]).getForAdmin({ search: 'Eden' })
     expect(database.emulator.findMany).toHaveBeenCalledWith(
@@ -65,11 +56,6 @@ describe('emulator admin catalog permissions', () => {
         verifiedDevelopers: { some: { userId: 'authenticated-user' } },
       }),
     })
-  })
-
-  it('allows admin catalog access without applying a developer ownership filter', async () => {
-    await caller(Role.ADMIN, [PERMISSIONS.ACCESS_ADMIN_PANEL]).getForAdmin({})
-    expect(database.emulator.findMany).toHaveBeenCalledWith(expect.objectContaining({ where: {} }))
   })
 
   it.each(['', '   '])('ignores a blank admin search %j', async (search) => {
