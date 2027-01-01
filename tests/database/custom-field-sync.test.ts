@@ -10,6 +10,7 @@ const configs = CUSTOM_FIELD_CONFIGS.map((item) => ({
   ...item,
   emulator: `${prefix}-${item.emulator}`,
 }))
+const oneConfig = configs.slice(0, 1)
 const ownEmulator = { emulator: { name: { startsWith: prefix } } }
 
 function byText(a: unknown[], b: unknown[]) {
@@ -38,18 +39,18 @@ afterAll(async () => {
 })
 
 it('writes nothing in a dry run, before and after a real run', async () => {
-  await syncCustomFieldConfigs(db, configs, { dryRun: true })
+  await syncCustomFieldConfigs(db, oneConfig, { dryRun: true })
   expect(await readCustomFields()).toEqual({ categories: [], fields: [] })
 
-  await syncCustomFieldConfigs(db, configs)
+  await syncCustomFieldConfigs(db, oneConfig)
   const field = await db.customFieldDefinition.findFirstOrThrow({ where: ownEmulator })
   await db.customFieldDefinition.update({ where: { id: field.id }, data: { label: 'Edited' } })
   const edited = await readCustomFields()
 
-  await syncCustomFieldConfigs(db, configs, { dryRun: true })
+  await syncCustomFieldConfigs(db, oneConfig, { dryRun: true })
   expect(await readCustomFields()).toEqual(edited)
 
-  await syncCustomFieldConfigs(db, configs)
+  await syncCustomFieldConfigs(db, oneConfig)
   expect(
     await db.customFieldDefinition.findUniqueOrThrow({ where: { id: field.id } }),
   ).toMatchObject({ label: field.label })

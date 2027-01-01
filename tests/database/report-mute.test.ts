@@ -30,6 +30,7 @@ const fixtures = createRepositoryFixtures('report-mute')
 const db = fixtures.db
 const reportMuteRouter = createReportMuteRouter(reportMutes)
 const worker = new NotificationWorker(db)
+const startedAt = new Date()
 
 let catalog: Awaited<ReturnType<typeof fixtures.createReportCatalog>>
 
@@ -59,8 +60,11 @@ async function notify(record: (tx: Prisma.TransactionClient) => Promise<void>) {
   await db.$transaction(record)
   while ((await worker.runOnce()) > 0) {}
   expect(
-    await db.notificationEvent.count({ where: { status: { not: NotificationEventStatus.DONE } } }),
-  ).toBe(0)
+    await db.notificationEvent.findMany({
+      where: { status: { not: NotificationEventStatus.DONE }, createdAt: { gte: startedAt } },
+      select: { type: true, status: true, lastError: true },
+    }),
+  ).toEqual([])
 }
 
 async function receivedTypes(user: User) {

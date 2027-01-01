@@ -1,4 +1,4 @@
-import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
+import { beforeEach, describe, expect, it, vi } from 'vitest'
 import {
   ApplyCustomFieldTemplateSchema,
   CreateCustomFieldTemplateSchema,
@@ -92,14 +92,6 @@ beforeEach(() => {
   })
   transaction.customFieldCategory.create.mockResolvedValue({ id: CATEGORY_ID })
   transaction.customFieldDefinition.create.mockResolvedValue({ id: TEMPLATE_ID })
-})
-
-afterEach(() => {
-  expect(database.customFieldTemplate.findUnique).not.toHaveBeenCalled()
-  expect(database.customFieldTemplate.findMany).not.toHaveBeenCalled()
-  expect(database.emulator.findUnique).not.toHaveBeenCalled()
-  expect(database.customFieldCategory.create).not.toHaveBeenCalled()
-  expect(database.customFieldDefinition.create).not.toHaveBeenCalled()
 })
 
 describe('template attribute persistence', () => {
@@ -432,14 +424,27 @@ describe('template attribute persistence', () => {
 })
 
 describe('template authorization', () => {
-  it.each([Role.USER, Role.AUTHOR, Role.DEVELOPER, Role.MODERATOR, Role.ADMIN])(
-    'rejects writes by %s before persistence',
-    async (role) => {
-      const user = { ...actor, role }
-      await expect(service().duplicate(user, TEMPLATE_ID)).rejects.toThrow()
-      await expect(service().apply(user, applyInput)).rejects.toThrow()
-      expect(transaction.customFieldTemplate.findUnique).not.toHaveBeenCalled()
-      expect(database.$transaction).not.toHaveBeenCalled()
-    },
-  )
+  const admin = { ...actor, role: Role.ADMIN }
+  const input = { name: 'Graphics', fields: [rangeInput] }
+
+  it.each([
+    ['create', () => service().create(admin, CreateCustomFieldTemplateSchema.parse(input))],
+    [
+      'update',
+      () =>
+        service().update(
+          admin,
+          UpdateCustomFieldTemplateSchema.parse({ ...input, id: TEMPLATE_ID }),
+        ),
+    ],
+    ['delete', () => service().delete(admin, TEMPLATE_ID)],
+    ['duplicate', () => service().duplicate(admin, TEMPLATE_ID)],
+    ['apply', () => service().apply(admin, applyInput)],
+  ] as const)('leaves %s to super admins', async (_operation, write) => {
+    await expect(write()).rejects.toMatchObject({ kind: 'FORBIDDEN' })
+    expect(database.customFieldTemplate.create).not.toHaveBeenCalled()
+    expect(database.customFieldTemplate.update).not.toHaveBeenCalled()
+    expect(database.customFieldTemplate.delete).not.toHaveBeenCalled()
+    expect(database.$transaction).not.toHaveBeenCalled()
+  })
 })

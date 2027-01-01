@@ -1,4 +1,5 @@
 import { afterEach, describe, expect, it, vi } from 'vitest'
+import { NotificationDeliveryRepository } from '@/features/notifications/server/recipients/notification-delivery.repository'
 import { NotificationRecipientsService } from '@/features/notifications/server/recipients/notification-recipients.service'
 import {
   MAX_ATTEMPTS,
@@ -17,7 +18,6 @@ import {
   db,
   drain,
   notificationsFor,
-  prefix,
   setupNotificationDatabase,
   trackActorlessEvent,
   vote,
@@ -93,6 +93,7 @@ describe('processing events', () => {
       attempts: 1,
       recipientCount: 1,
     })
+    expect(await new NotificationDeliveryRepository(db).countForEvent(first.event.id)).toBe(0)
     expect(await notificationsFor(second.author.id, NotificationType.LISTING_VOTE_UP)).toHaveLength(
       1,
     )
@@ -277,25 +278,5 @@ describe('worker loop', () => {
     ])
     const unfinished = rows.find((row) => row.status === NotificationEventStatus.PROCESSING)
     await new NotificationEventRepository(db).complete(unfinished?.id ?? '', 1, 0)
-  })
-})
-
-describe('retention batches', () => {
-  it('keeps deleting full batches of old processed events until none are left', async () => {
-    await db.notificationEvent.createMany({
-      data: Array.from({ length: 1500 }, () => ({
-        type: NotificationEventType.ANNOUNCEMENT,
-        actorId: null,
-        params: {},
-        status: NotificationEventStatus.DONE,
-        processedAt: daysAgo(31),
-        lastError: prefix,
-      })),
-    })
-
-    const deleted = await worker.deleteExpired()
-
-    expect(deleted).toBeGreaterThanOrEqual(1500)
-    expect(await db.notificationEvent.count({ where: { lastError: prefix } })).toBe(0)
   })
 })

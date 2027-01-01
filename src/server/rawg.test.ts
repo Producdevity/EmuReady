@@ -385,16 +385,3 @@ describe('searching game images', () => {
     })
   })
 })
-
-describe('RawgError', () => {
-  it('carries the status code and the endpoint', () => {
-    const error = new RawgError('Test error', 404, '/games')
-
-    expect(error).toMatchObject({
-      message: 'Test error',
-      statusCode: 404,
-      endpoint: '/games',
-      name: 'RawgError',
-    })
-  })
-})

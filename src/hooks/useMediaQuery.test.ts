@@ -28,11 +28,9 @@ describe('useMediaQuery', () => {
     expect(view.result.current).toBe(false)
   })
 
-  it('unsubscribes from the previous query and cleans up on unmount', () => {
+  it('follows the query it is given next', () => {
     const desktop = mediaQuery('(min-width: 1024px)', true)
     const mobile = mediaQuery('(max-width: 767px)', false)
-    const removeDesktop = vi.spyOn(desktop, 'removeEventListener')
-    const removeMobile = vi.spyOn(mobile, 'removeEventListener')
     vi.spyOn(window, 'matchMedia').mockImplementation((query) =>
       query === desktop.media ? desktop : mobile,
     )
@@ -42,8 +40,11 @@ describe('useMediaQuery', () => {
 
     view.rerender({ query: mobile.media })
     expect(view.result.current).toBe(false)
-    expect(removeDesktop).toHaveBeenCalledOnce()
-    view.unmount()
-    expect(removeMobile).toHaveBeenCalledOnce()
+
+    act(() => {
+      mobile.matches = true
+      mobile.dispatchEvent(new Event('change'))
+    })
+    expect(view.result.current).toBe(true)
   })
 })

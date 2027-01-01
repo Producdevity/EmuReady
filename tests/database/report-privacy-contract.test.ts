@@ -190,52 +190,39 @@ afterAll(async () => {
 
 describe.each(['web', 'app'] as const)('%s report responses', (transport) => {
   describe.each(['handheld', 'pc'] as const)('%s', (reportType) => {
-    it('show signed-out visitors approved reports without private fields', async () => {
-      const client = reportClient(transport, reportType, null)
-      const ids = reports[reportType]
-
-      const list = await client.list()
-      expect(list.map((report) => report.id)).toEqual([ids.approved])
-      expectNoPrivateData(list)
-
-      const detail = await client.byId(ids.approved)
-      expect(detail.id).toBe(ids.approved)
-      expectNoPrivateData(detail)
-    })
-
-    it("open another user's pending report by link but keep it out of their lists", async () => {
+    it('show visitors and members only approved reports of authors who are not banned', async () => {
       const ids = reports[reportType]
       for (const viewer of [null, otherUser]) {
+        const client = reportClient(transport, reportType, viewer)
+        const list = await client.list()
+        expect(list.map((report) => report.id)).toEqual([ids.approved])
+        expectNoPrivateData(list)
+
+        const detail = await client.byId(ids.approved)
+        expect(detail.id).toBe(ids.approved)
+        expectNoPrivateData(detail)
+      }
+    })
+
+    it('open a pending report by link, for visitors, members and its author', async () => {
+      const ids = reports[reportType]
+      for (const viewer of [null, otherUser, author]) {
         const client = reportClient(transport, reportType, viewer)
         const detail = await client.byId(ids.pending)
         expect(detail.id).toBe(ids.pending)
         expectNoPrivateData(detail)
-        expect((await client.list()).map((report) => report.id)).not.toContain(ids.pending)
       }
     })
 
-    it("keep another user's rejected report out of reach", async () => {
+    it('keep a rejected report out of reach, also for its author', async () => {
       const ids = reports[reportType]
-      for (const viewer of [null, otherUser]) {
+      for (const viewer of [null, otherUser, author]) {
         await expect(
           reportClient(transport, reportType, viewer).byId(ids.rejected),
         ).rejects.toMatchObject({
           code: 'NOT_FOUND',
         })
       }
-    })
-
-    it('let authors open their own pending report', async () => {
-      const ids = reports[reportType]
-      const detail = await reportClient(transport, reportType, author).byId(ids.pending)
-      expect(detail.id).toBe(ids.pending)
-      expectNoPrivateData(detail)
-    })
-
-    it('hide reports of banned authors from everyone but moderators', async () => {
-      const ids = reports[reportType]
-      const visitor = reportClient(transport, reportType, otherUser)
-      expect((await visitor.list()).map((report) => report.id)).not.toContain(ids.bannedAuthor)
     })
   })
 })

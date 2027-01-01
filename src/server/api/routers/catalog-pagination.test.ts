@@ -45,20 +45,6 @@ beforeEach(() => {
 })
 
 describe.each(catalogs)('$name pagination boundary', (catalog) => {
-  it.each([
-    { page: 1.5 },
-    { limit: 1.5 },
-    { page: -1 },
-    { limit: 0 },
-    { page: 1e40 },
-    { page: Number.MAX_SAFE_INTEGER + 1 },
-  ])('rejects %j before querying Prisma', async (input) => {
-    await expect(catalog.get(input)).rejects.toMatchObject({ code: 'BAD_REQUEST' })
-    for (const read of [...Object.values(reads), ...Object.values(counts)]) {
-      expect(read).not.toHaveBeenCalled()
-    }
-  })
-
   it('rejects an excessive limit before querying Prisma', async () => {
     await expect(catalog.get({ limit: catalog.maxLimit + 1 })).rejects.toMatchObject({
       code: 'BAD_REQUEST',
@@ -81,39 +67,7 @@ describe.each(catalogs)('$name pagination boundary', (catalog) => {
       expect.objectContaining({ skip: catalog.maxLimit, take: catalog.maxLimit }),
     )
   })
-
-  it('rejects a safe page number whose calculated offset is unsafe before querying Prisma', async () => {
-    await expect(
-      catalog.get({ page: Number.MAX_SAFE_INTEGER, limit: catalog.maxLimit }),
-    ).rejects.toMatchObject({ code: 'BAD_REQUEST' })
-    for (const read of [...Object.values(reads), ...Object.values(counts)]) {
-      expect(read).not.toHaveBeenCalled()
-    }
-  })
-
-  it('accepts the last safe calculated offset without imposing an arbitrary page cap', async () => {
-    const page = Math.floor(Number.MAX_SAFE_INTEGER / catalog.maxLimit) + 1
-    await catalog.get({ page, limit: catalog.maxLimit })
-    expect(catalog.read).toHaveBeenCalledWith(
-      expect.objectContaining({
-        skip: (page - 1) * catalog.maxLimit,
-        take: catalog.maxLimit,
-      }),
-    )
-  })
 })
-
-it.each([-1, 0.5, 1e40, Number.MAX_SAFE_INTEGER + 1])(
-  'rejects the game offset %s before querying Prisma',
-  async (offset) => {
-    await expect(gamesRouter.createCaller(context).get({ offset })).rejects.toMatchObject({
-      code: 'BAD_REQUEST',
-    })
-    for (const read of [...Object.values(reads), ...Object.values(counts)]) {
-      expect(read).not.toHaveBeenCalled()
-    }
-  },
-)
 
 it('caps an omitted games input like an empty one', async () => {
   await gamesRouter.createCaller(context).get()

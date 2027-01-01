@@ -9,7 +9,6 @@ import { pageByReports } from '@/server/utils/report-ranking'
 import { normalizeGameTitle } from '@/server/utils/steamGameBatcher'
 import { andWhere, hiddenAuthorsWhere } from '@/server/utils/user-block-filters'
 import { roleIncludesRole } from '@/utils/permission-system'
-import { normalizeString } from '@/utils/text'
 import { Prisma, ApprovalStatus, Role } from '@orm/client'
 import { findGameIdsBySteamLookup } from '@orm/sql'
 import { BaseRepository } from './base.repository'
@@ -61,12 +60,6 @@ const GAME_FIELDS = {
 } satisfies Prisma.GameSelect
 
 export class GamesRepository extends BaseRepository {
-  static readonly includes = {
-    minimal: {
-      system: { select: { id: true, name: true } },
-    } satisfies Prisma.GameInclude,
-  } as const
-
   static readonly selects = {
     withCounts: {
       ...GAME_FIELDS,
@@ -151,46 +144,6 @@ export class GamesRepository extends BaseRepository {
     id: string,
   ): Promise<Prisma.GameGetPayload<{ select: typeof GamesRepository.selects.details }> | null> {
     return this.prisma.game.findUnique({ where: { id }, select: GamesRepository.selects.details })
-  }
-
-  async exists(title: string, systemId: string): Promise<boolean> {
-    const game = await this.prisma.game.findFirst({ where: { title, systemId } })
-    return !!game
-  }
-
-  async create(
-    data: Prisma.GameCreateInput,
-  ): Promise<Prisma.GameGetPayload<{ include: typeof GamesRepository.includes.minimal }>> {
-    return this.handleDatabaseOperation(
-      () =>
-        this.prisma.game.create({
-          data: { ...data, normalizedTitle: normalizeString(data.title) },
-          include: GamesRepository.includes.minimal,
-        }),
-      'Game',
-    )
-  }
-
-  async update(
-    id: string,
-    data: Prisma.GameUpdateInput,
-  ): Promise<Prisma.GameGetPayload<{ include: typeof GamesRepository.includes.minimal }>> {
-    return this.handleDatabaseOperation(
-      () =>
-        this.prisma.game.update({
-          where: { id },
-          data: {
-            ...data,
-            ...(typeof data.title === 'string' && { normalizedTitle: normalizeString(data.title) }),
-          },
-          include: GamesRepository.includes.minimal,
-        }),
-      'Game',
-    )
-  }
-
-  async delete(id: string): Promise<void> {
-    await this.handleDatabaseOperation(() => this.prisma.game.delete({ where: { id } }), 'Game')
   }
 
   private buildWhereClause(

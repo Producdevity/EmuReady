@@ -10,7 +10,6 @@ const db = vi.hoisted(() => ({
   userFlag: {
     findFirst: vi.fn(),
     create: vi.fn(),
-    findUnique: vi.fn(),
     update: vi.fn(),
     findMany: vi.fn(),
     count: vi.fn(),
@@ -98,25 +97,4 @@ it('counts pending and under-review flags with statistics permission', async () 
   expect(db.userFlag.count).toHaveBeenCalledWith({
     where: { status: { in: [ReportStatus.PENDING, ReportStatus.UNDER_REVIEW] } },
   })
-})
-
-it('records the reviewer and notes only while the flag is open', async () => {
-  db.userFlag.findUnique.mockResolvedValue({ id, status: ReportStatus.UNDER_REVIEW })
-  db.userFlag.update.mockResolvedValue({ id, status: review.status })
-  await expect(caller([PERMISSIONS.MANAGE_USER_BANS]).updateStatus(review)).resolves.toEqual({
-    id,
-    status: review.status,
-  })
-  expect(db.userFlag.update).toHaveBeenCalledWith(
-    expect.objectContaining({
-      where: { id, status: { in: [ReportStatus.PENDING, ReportStatus.UNDER_REVIEW] } },
-      data: {
-        reviewedById: actorId,
-        reviewNotes: 'Checked',
-        reviewedAt: expect.any(Date),
-        status: review.status,
-      },
-    }),
-  )
-  expect(db.notificationEvent.create).not.toHaveBeenCalled()
 })

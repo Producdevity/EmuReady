@@ -41,31 +41,6 @@ export abstract class BasePage {
     return this.page.getByRole('dialog', { name: 'Menu' })
   }
 
-  async navigateToHome() {
-    await this.page.goto('/')
-    await expect(this.page).toHaveURL('/')
-  }
-
-  async navigateToHandheld() {
-    await this.page.goto('/listings')
-    await expect(this.page).toHaveURL('/listings')
-  }
-
-  async navigateToPC() {
-    await this.page.goto('/pc-listings')
-    await expect(this.page).toHaveURL('/pc-listings')
-  }
-
-  async navigateToGames() {
-    await this.page.goto('/games')
-    await expect(this.page).toHaveURL(/\/games/)
-  }
-
-  async clickLogo() {
-    await this.logo.click()
-    await expect(this.page).toHaveURL('/')
-  }
-
   async openMobileMenu() {
     // The button does nothing until the page has hydrated.
     await expect(async () => {
@@ -76,15 +51,5 @@ export abstract class BasePage {
 
   async waitForPageLoad() {
     await waitForPageStability(this.page)
-  }
-
-  async waitForOverlaysToDisappear() {
-    const clerkModal = this.page.locator('.cl-modal, .cl-modalContent')
-    const count = await clerkModal.count()
-    if (count > 0) {
-      for (let i = 0; i < count; i++) {
-        await expect(clerkModal.nth(i)).toBeHidden()
-      }
-    }
   }
 }

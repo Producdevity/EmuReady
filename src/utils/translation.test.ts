@@ -1,32 +1,24 @@
-import { beforeEach, describe, expect, it, vi } from 'vitest'
+import { afterAll, beforeEach, describe, expect, it, vi } from 'vitest'
 import { detectLanguage, shouldShowTranslation, translateText } from './translation'
 
 const fetchMock = vi.fn<typeof fetch>()
-vi.stubGlobal('fetch', fetchMock)
 
 function setNavigatorLanguage(language: string) {
-  Object.defineProperty(window, 'navigator', {
-    configurable: true,
-    writable: true,
-    value: { language },
-  })
+  vi.stubGlobal('navigator', { language })
 }
 
 describe('translation utilities', () => {
   beforeEach(() => {
-    vi.clearAllMocks()
+    fetchMock.mockReset()
+    vi.stubGlobal('fetch', fetchMock)
     setNavigatorLanguage('en-US')
   })
 
+  afterAll(() => {
+    vi.unstubAllGlobals()
+  })
+
   describe('detectLanguage', () => {
-    it('detects English text', async () => {
-      const result = await detectLanguage('This is a test message in English that is long enough.')
-
-      expect(result.isEnglish).toBe(true)
-      expect(result.detectedLanguage).toBe('en')
-      expect(result.confidence).toBeGreaterThanOrEqual(0.8)
-    })
-
     it('detects Portuguese-like text', async () => {
       const result = await detectLanguage(
         'Ele e perfeito mas nao consigo jogar porque quando abro o arquivo do jogo ele vai mas n entra no jogo porque n tenho conta steam pra jogar normalmente o jogo poroso eu intalo o arquivo do game mas nao abre',
@@ -79,40 +71,17 @@ describe('translation utilities', () => {
   describe('translateText', () => {
     it('falls back to segment translations when bulk translation returns original text', async () => {
       const text = `Filtragem Trilinear: Habilitado (PS2)\nTrilinear Filtering: Enabled (PS2)`
-
-      fetchMock.mockResolvedValueOnce(
-        Response.json({
-          responseStatus: 200,
-          responseData: {
-            translatedText: text,
-          },
-        }),
-      )
-
-      fetchMock.mockResolvedValueOnce(
-        Response.json({
-          responseStatus: 200,
-          responseData: {
-            translatedText: 'Trilinear Filtering: Enabled (PS2)',
-          },
-        }),
-      )
-
-      fetchMock.mockResolvedValueOnce(
-        Response.json({
-          responseStatus: 200,
-          responseData: {
-            translatedText: 'Trilinear Filtering: Enabled (PS2)',
-          },
-        }),
-      )
+      const answer = (translatedText: string) =>
+        Response.json({ responseStatus: 200, responseData: { translatedText } })
+      fetchMock.mockResolvedValueOnce(answer(text))
+      fetchMock.mockImplementation(async () => answer('Trilinear Filtering: Enabled (PS2)'))
 
       const result = await translateText(text)
 
-      expect(result.translatedText).not.toContain('Filtragem')
-      expect(result.translatedText).toContain('Trilinear Filtering: Enabled (PS2)')
+      expect(result.translatedText).toBe(
+        'Trilinear Filtering: Enabled (PS2)\nTrilinear Filtering: Enabled (PS2)',
+      )
       expect(result.targetLanguage).toBe('en')
-      expect(fetchMock.mock.calls.length).toBeGreaterThanOrEqual(2)
     })
   })
 })

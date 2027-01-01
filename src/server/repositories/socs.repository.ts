@@ -1,6 +1,6 @@
 import { ResourceError } from '@/lib/errors'
 import { paginationResult, resolvePagination } from '@/server/utils/pagination'
-import { Prisma, type SoC } from '@orm/client'
+import { type Prisma, type SoC } from '@orm/client'
 import { BaseRepository } from './base.repository'
 import type { PaginationResult } from '@/schemas/pagination'
 import type {
@@ -14,9 +14,6 @@ export class SoCsRepository extends BaseRepository {
   static readonly includes = {
     default: {} satisfies Prisma.SoCInclude,
     withCounts: { _count: { select: { devices: true } } } satisfies Prisma.SoCInclude,
-    withDevices: {
-      devices: { select: { id: true, modelName: true, brand: { select: { name: true } } } },
-    } satisfies Prisma.SoCInclude,
   } as const
 
   async list(filters: GetSoCsInput): Promise<{
@@ -154,31 +151,6 @@ export class SoCsRepository extends BaseRepository {
       },
     })
     return !!soc
-  }
-
-  async listWithCounts(): Promise<
-    Prisma.SoCGetPayload<{ include: typeof SoCsRepository.includes.withCounts }>[]
-  > {
-    return this.prisma.soC.findMany({
-      include: SoCsRepository.includes.withCounts,
-      orderBy: { devices: { _count: Prisma.SortOrder.desc } },
-    })
-  }
-
-  async listByManufacturer(manufacturer: string): Promise<SoC[]> {
-    return this.prisma.soC.findMany({
-      where: { manufacturer: { equals: manufacturer, mode: this.mode } },
-      orderBy: { name: this.sortOrder },
-    })
-  }
-
-  async byIdWithDevices(
-    socId: string,
-  ): Promise<Prisma.SoCGetPayload<{ include: typeof SoCsRepository.includes.withDevices }> | null> {
-    return this.prisma.soC.findUnique({
-      where: { id: socId },
-      include: SoCsRepository.includes.withDevices,
-    })
   }
 
   async listManufacturers(): Promise<string[]> {

@@ -50,7 +50,7 @@ const performance = [{ id: 1, label: 'Perfect', rank: 5, description: null }]
 
 const update = vi.fn()
 
-describe.each([
+const kinds = [
   {
     reportType: 'handheld',
     label: 'Handheld Report',
@@ -65,35 +65,42 @@ describe.each([
     href: `/pc-listings/${report.id}`,
     hardware: { memorySize: 16, os: PcOs.WINDOWS, osVersion: '11' },
   },
-] as const)('Edit $label', ({ reportType, label, router, href, hardware }) => {
-  const page = <EditReport reportType={reportType} reportId={report.id} />
-  const load = vi.fn()
-  const canEdit = vi.fn()
+] as const
 
-  function open() {
-    return render(page, {
-      wrapper: createApiWrapper({
-        [`${router}.getForUserEdit`]: load,
-        [`${router}.canEdit`]: canEdit,
-        [`${router}.update`]: update,
-        [`${router}.byId`]: () => ({ game: { ...report.game, imageUrl: null } }),
-        'performanceScales.get': () => performance,
-        'listings.performanceScales': () => performance,
-      }),
-    })
-  }
+type Kind = (typeof kinds)[number]
 
-  beforeEach(() => {
-    vi.clearAllMocks()
-    clerk.user = { id: 'user' }
-    load.mockReturnValue(report)
-    canEdit.mockReturnValue(access)
-    update.mockReturnValue({ id: report.id })
+const load = vi.fn()
+const canEdit = vi.fn()
+
+function getPage(kind: Kind) {
+  return <EditReport reportType={kind.reportType} reportId={report.id} />
+}
+
+function open(kind: Kind) {
+  return render(getPage(kind), {
+    wrapper: createApiWrapper({
+      [`${kind.router}.getForUserEdit`]: load,
+      [`${kind.router}.canEdit`]: canEdit,
+      [`${kind.router}.update`]: update,
+      [`${kind.router}.byId`]: () => ({ game: { ...report.game, imageUrl: null } }),
+      'performanceScales.get': () => performance,
+      'listings.performanceScales': () => performance,
+    }),
   })
+}
 
+beforeEach(() => {
+  vi.clearAllMocks()
+  clerk.user = { id: 'user' }
+  load.mockReturnValue(report)
+  canEdit.mockReturnValue(access)
+  update.mockReturnValue({ id: report.id })
+})
+
+describe.each(kinds)('Edit $label', (kind) => {
   it('marks every missing required setting at once, then saves', async () => {
     const user = userEvent.setup()
-    open()
+    open(kind)
     await user.click(await screen.findByRole('button', { name: 'Save changes' }))
 
     const versionField = screen.getByRole('textbox', { name: 'Version (required)' })
@@ -108,13 +115,13 @@ describe.each([
     await user.click(screen.getByRole('radio', { name: 'Off' }))
     await user.click(screen.getByRole('button', { name: 'Save changes' }))
 
-    await waitFor(() => expect(push).toHaveBeenCalledExactlyOnceWith(href))
-    expect(toast.success).toHaveBeenCalledExactlyOnceWith(`${label} updated`)
+    await waitFor(() => expect(push).toHaveBeenCalledExactlyOnceWith(kind.href))
+    expect(toast.success).toHaveBeenCalledExactlyOnceWith(`${kind.label} updated`)
     expect(update).toHaveBeenCalledWith({
       id: report.id,
       performanceId: 1,
       notes: 'Runs well',
-      ...hardware,
+      ...kind.hardware,
       customFieldValues: [
         { customFieldDefinitionId: version.id, value: '1.2' },
         { customFieldDefinitionId: cache.id, value: false },
@@ -124,36 +131,17 @@ describe.each([
     await waitFor(() => expect(versionField).toBeEnabled())
   })
 
-  it('starts every opening from the saved report', async () => {
-    const view = open()
-    expect(await screen.findByDisplayValue('Runs well')).toBeInTheDocument()
-    view.rerender(null)
-    await new Promise((resolve) => setTimeout(resolve))
-
-    load.mockReturnValue({ ...report, notes: 'Saved in the meantime' })
-    view.rerender(page)
-    expect(await screen.findByDisplayValue('Saved in the meantime')).toBeInTheDocument()
-  })
-
-  it('locks the form while it saves and keeps the changes when saving fails', async () => {
-    const user = userEvent.setup()
-    load.mockReturnValue({
-      ...report,
-      emulator: { ...report.emulator, customFieldDefinitions: [scale] },
+  it('says why a report could not be loaded', async () => {
+    load.mockImplementation(() => {
+      throw TRPCClientError.from({ error: { code: -32603, message: 'Not allowed', data: {} } })
     })
-    let refuse = (_error: Error) => {}
-    update.mockReturnValue(new Promise((_resolve, reject) => (refuse = reject)))
-    open()
-
-    const notes = await screen.findByDisplayValue('Runs well')
-    await user.type(notes, ' now')
-    await user.click(screen.getByRole('button', { name: 'Save changes' }))
-    await waitFor(() => expect(notes).toBeDisabled())
-
-    refuse(new Error('Refused'))
-    await waitFor(() => expect(notes).toBeEnabled())
-    expect(notes).toHaveValue('Runs well now')
-    expect(push).not.toHaveBeenCalled()
+    open(kind)
+    expect(await screen.findByRole('alert')).toHaveTextContent('Not allowed')
+    expect(screen.getByRole('link', { name: 'Back to the report' })).toHaveAttribute(
+      'href',
+      kind.href,
+    )
+    expect(screen.queryByRole('button', { name: 'Save changes' })).toBeNull()
   })
 
   it('says that the report can no longer be edited once saving is refused', async () => {
@@ -166,7 +154,7 @@ describe.each([
       canEdit.mockReturnValue({ canEdit: false, refusal: 'rejected' })
       throw new Error('Rejected reports cannot be edited')
     })
-    open()
+    open(kind)
     const notes = await screen.findByDisplayValue('Runs well')
     await user.type(notes, ' now')
     expect(screen.getByRole('status')).toHaveTextContent('until a moderator has reviewed it')
@@ -177,28 +165,54 @@ describe.each([
     )
     expect(notes).toHaveValue('Runs well now')
   })
+})
 
-  it('says why a report could not be loaded', async () => {
-    load.mockImplementation(() => {
-      throw TRPCClientError.from({ error: { code: -32603, message: 'Not allowed', data: {} } })
+describe('Edit a report', () => {
+  const [kind] = kinds
+
+  it('starts every opening from the saved report', async () => {
+    const view = open(kind)
+    expect(await screen.findByDisplayValue('Runs well')).toBeInTheDocument()
+    view.rerender(null)
+    await new Promise((resolve) => setTimeout(resolve))
+
+    load.mockReturnValue({ ...report, notes: 'Saved in the meantime' })
+    view.rerender(getPage(kind))
+    expect(await screen.findByDisplayValue('Saved in the meantime')).toBeInTheDocument()
+  })
+
+  it('locks the form while it saves and keeps the changes when saving fails', async () => {
+    const user = userEvent.setup()
+    load.mockReturnValue({
+      ...report,
+      emulator: { ...report.emulator, customFieldDefinitions: [scale] },
     })
-    open()
-    expect(await screen.findByRole('alert')).toHaveTextContent('Not allowed')
-    expect(screen.getByRole('link', { name: 'Back to the report' })).toHaveAttribute('href', href)
-    expect(screen.queryByRole('button', { name: 'Save changes' })).toBeNull()
+    let refuse = (_error: Error) => {}
+    update.mockReturnValue(new Promise((_resolve, reject) => (refuse = reject)))
+    open(kind)
+
+    const notes = await screen.findByDisplayValue('Runs well')
+    await user.type(notes, ' now')
+    await user.click(screen.getByRole('button', { name: 'Save changes' }))
+    await waitFor(() => expect(notes).toBeDisabled())
+
+    refuse(new Error('Refused'))
+    await waitFor(() => expect(notes).toBeEnabled())
+    expect(notes).toHaveValue('Runs well now')
+    expect(push).not.toHaveBeenCalled()
   })
 
   it('asks a signed-out visitor to sign in', () => {
     clerk.user = null
-    open()
+    open(kind)
     expect(screen.getByText('Sign in to edit a report')).toBeInTheDocument()
     expect(load).not.toHaveBeenCalled()
   })
 
   it('names the parts that cannot change and leads back without saving', async () => {
-    open()
+    open(kind)
     expect(await screen.findByRole('heading', { name: 'Test game' })).toBeInTheDocument()
-    expect(screen.getByRole('link', { name: 'Cancel' })).toHaveAttribute('href', href)
+    expect(screen.getByRole('link', { name: 'Cancel' })).toHaveAttribute('href', kind.href)
     expect(screen.queryByRole('combobox', { name: 'Game' })).toBeNull()
   })
 })

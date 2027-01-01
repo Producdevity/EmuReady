@@ -1,78 +1,46 @@
-import { render, screen, fireEvent } from '@testing-library/react'
-import { describe, it, expect, vi, beforeEach } from 'vitest'
+import { fireEvent, render, screen } from '@testing-library/react'
+import { renderToString } from 'react-dom/server'
+import { beforeEach, describe, expect, it, vi } from 'vitest'
+import storageKeys from '@/data/storageKeys'
+import { trackEvent } from '@/lib/analytics'
 import CommunitySupportBanner from './CommunitySupportBanner'
 
-const mockDismiss = vi.fn()
-const mockHandleCTAClick = vi.fn()
-
-vi.mock('@/hooks/useCommunitySupportBanner', () => ({
-  useCommunitySupportBanner: vi.fn(() => ({
-    isVisible: true,
-    dismiss: mockDismiss,
-    handleCTAClick: mockHandleCTAClick,
-  })),
-}))
-
-vi.mock('@/hooks/useMediaQuery', () => ({
-  useMediaQuery: vi.fn(() => false),
-}))
-
-vi.mock('@/lib/env', () => ({
-  env: {
-    PATREON_URL: 'https://www.patreon.com/Producdevity',
-  },
-}))
+vi.mock('@/lib/analytics', () => ({ trackEvent: vi.fn() }))
+vi.mock('@/lib/env', () => ({ env: { PATREON_URL: 'https://www.patreon.com/Producdevity' } }))
 
 describe('CommunitySupportBanner', () => {
-  beforeEach(async () => {
-    vi.clearAllMocks()
-    const { useCommunitySupportBanner } = await import('@/hooks/useCommunitySupportBanner')
-    vi.mocked(useCommunitySupportBanner).mockReturnValue({
-      isVisible: true,
-      dismiss: mockDismiss,
-      handleCTAClick: mockHandleCTAClick,
-    })
-  })
+  beforeEach(() => localStorage.clear())
 
-  it('renders CTA link pointing to Patreon', () => {
+  it('is part of the page from the server, and counts as seen only in the browser', () => {
+    expect(renderToString(<CommunitySupportBanner variant="home" />)).toContain('Support Us')
+    expect(trackEvent).not.toHaveBeenCalled()
+
     render(<CommunitySupportBanner variant="home" />)
-
-    const ctaLink = screen.getByRole('link')
-    expect(ctaLink).toHaveAttribute('href', 'https://www.patreon.com/Producdevity')
-    expect(ctaLink).toHaveAttribute('target', '_blank')
-    expect(ctaLink).toHaveAttribute('rel', 'noopener noreferrer')
+    expect(trackEvent).toHaveBeenCalledExactlyOnceWith('support_banner_view', { variant: 'home' })
   })
 
-  it('calls dismiss when dismiss button is clicked', () => {
-    render(<CommunitySupportBanner variant="home" />)
-
-    const dismissButton = screen.getByRole('button', {
-      name: 'Dismiss community support banner',
-    })
-    fireEvent.click(dismissButton)
-
-    expect(mockDismiss).toHaveBeenCalledOnce()
-  })
-
-  it('calls handleCTAClick when CTA link is clicked', () => {
+  it('leads to Patreon and counts the click', () => {
     render(<CommunitySupportBanner variant="list" />)
 
-    const ctaLink = screen.getByRole('link')
-    fireEvent.click(ctaLink)
+    const link = screen.getByRole('link', { name: 'Support Us' })
+    expect(link).toHaveAttribute('href', 'https://www.patreon.com/Producdevity')
+    fireEvent.click(link)
 
-    expect(mockHandleCTAClick).toHaveBeenCalledOnce()
+    expect(trackEvent).toHaveBeenCalledWith('support_banner_click', { variant: 'list' })
   })
 
-  it('does not render when isVisible is false', async () => {
-    const { useCommunitySupportBanner } = await import('@/hooks/useCommunitySupportBanner')
-    vi.mocked(useCommunitySupportBanner).mockReturnValue({
-      isVisible: false,
-      dismiss: mockDismiss,
-      handleCTAClick: mockHandleCTAClick,
-    })
+  it('stays away once it is dismissed', () => {
+    const view = render(<CommunitySupportBanner variant="detail" />)
 
-    render(<CommunitySupportBanner variant="detail" />)
-
+    fireEvent.click(screen.getByRole('button', { name: 'Dismiss community support banner' }))
     expect(screen.queryByRole('complementary')).not.toBeInTheDocument()
+    expect(trackEvent).toHaveBeenCalledWith('support_banner_dismiss', { variant: 'detail' })
+    expect(localStorage.getItem(storageKeys.popups.supportBannerDismissed)).toBe('true')
+
+    view.unmount()
+    vi.mocked(trackEvent).mockClear()
+    render(<CommunitySupportBanner variant="detail" />)
+    expect(screen.queryByRole('complementary')).not.toBeInTheDocument()
+    expect(trackEvent).not.toHaveBeenCalled()
   })
 })

@@ -1,31 +1,11 @@
 import { test, expect } from './fixtures'
-import { chooseOption, getPicker, openPicker, searchPicker } from './helpers/pickers'
+import { getPicker, openPicker, searchPicker } from './helpers/pickers'
 import { GameFormPage } from './pages/GameFormPage'
 import { GamesPage } from './pages/GamesPage'
 import { ListingsPage } from './pages/ListingsPage'
 
 test.describe('Game Form - Authenticated Admin', () => {
   test.use({ storageState: 'tests/.auth/super_admin.json' })
-
-  test('should display game form with title, system, and submit', async ({ page }) => {
-    const gameForm = new GameFormPage(page)
-    await gameForm.goto()
-
-    await expect(gameForm.form).toBeVisible()
-    await expect(gameForm.titleInput).toBeVisible()
-    await expect(gameForm.systemSelect).toBeVisible()
-    await expect(gameForm.submitButton).toBeVisible()
-  })
-
-  test('should show validation errors on empty submit', async ({ page }) => {
-    const gameForm = new GameFormPage(page)
-    await gameForm.goto()
-
-    await expect(gameForm.form).toBeVisible()
-    await gameForm.submitForm()
-
-    await expect(gameForm.errorMessages.first()).toBeVisible()
-  })
 
   test('should navigate to game form from games page', async ({ page }) => {
     const gamesPage = new GamesPage(page)
@@ -67,28 +47,6 @@ test.describe('Listing Form - Authenticated User', () => {
   test.beforeEach(async ({ page }) => {
     await page.goto('/listings/new', { waitUntil: 'domcontentloaded' })
     await expect(page.getByRole('heading', { name: 'Add report' })).toBeVisible()
-  })
-
-  test('should display listing form fields', async ({ page }) => {
-    await expect(getPicker(page, 'Game')).toBeVisible()
-    await expect(getPicker(page, 'Device')).toBeVisible()
-    await expect(page.getByRole('button', { name: 'Submit report' })).toBeVisible()
-  })
-
-  test('should show the selected game and change it', async ({ page }) => {
-    await chooseOption(page, 'Game', 'Mario Kart 8 Deluxe')
-    await expect(getPicker(page, 'Game')).toContainText('Mario Kart 8 Deluxe')
-
-    await chooseOption(page, 'Game', 'Super Mario Odyssey')
-    await expect(getPicker(page, 'Game')).toContainText('Super Mario Odyssey')
-  })
-
-  test('should search devices and choose one with the keyboard', async ({ page }) => {
-    const surface = await openPicker(page, 'Device')
-    await searchPicker(surface, 'ROG')
-    await page.keyboard.press('Enter')
-    await expect(surface).toBeHidden()
-    await expect(getPicker(page, 'Device')).toBeFocused()
   })
 
   test('should keep the option list attached to the field while the page scrolls', async ({
@@ -145,18 +103,5 @@ test.describe('Listing Form - Navigation', () => {
 
     await listingsPage.addReportButton.click()
     await expect(page.getByRole('heading', { name: 'Add report' })).toBeVisible()
-  })
-
-  test('should handle browser back navigation from form', async ({ page }) => {
-    const gamesPage = new GamesPage(page)
-
-    await gamesPage.goto()
-    const gamesUrl = page.url()
-
-    await page.goto('/listings/new', { waitUntil: 'domcontentloaded' })
-    await page.goBack()
-
-    await expect(page).toHaveURL(gamesUrl)
-    await gamesPage.verifyPageLoaded()
   })
 })

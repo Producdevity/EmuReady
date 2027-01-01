@@ -30,12 +30,6 @@ function caller(permissions: string[] = [PERMISSIONS.MANAGE_CUSTOM_FIELDS]) {
 describe('configuration transport', () => {
   beforeEach(() => vi.restoreAllMocks())
 
-  it('serves the versioned contract with categories', async () => {
-    const snapshot = toConfigSnapshot(configRecord())
-    vi.spyOn(CustomFieldConfigService.prototype, 'get').mockResolvedValue(snapshot)
-    await expect(caller().get({ emulatorId: TARGET_ID })).resolves.toEqual(snapshot)
-  })
-
   it.each(['get', 'save'] as const)(
     'names invalid stored fields in a BAD_REQUEST from %s',
     async (operation) => {

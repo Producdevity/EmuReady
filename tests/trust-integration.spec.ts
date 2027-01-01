@@ -1,204 +1,70 @@
+import { TrustAction } from '@orm'
 import { test, expect } from './fixtures'
 import {
   approvePendingPcListingByUrl,
-  ensureApprovedPcListing,
   createPcListing,
+  createPendingPcListingFixture,
+  readTrustActions,
   rejectPendingPcListingByUrl,
-  resetUserTrustScore,
   withContext,
 } from './helpers/data-factory'
 import { openReportToVoteOn, sendVote } from './helpers/votes'
-import type { Locator, Page } from '@playwright/test'
 
 const ACTOR_EMAIL = 'user@emuready.com'
 
-async function openTrustLog(page: Page, search?: string) {
-  const query = search ? `?search=${encodeURIComponent(search)}` : ''
-  await page.goto(`/admin/trust-logs${query}`, { waitUntil: 'domcontentloaded' })
-  await expect(page.getByRole('heading', { level: 1, name: 'Trust log' })).toBeVisible()
-  return page.getByRole('list', { name: 'Trust log' }).getByRole('listitem')
+async function expectTrustActions(since: Date, actions: TrustAction[]) {
+  await expect.poll(() => readTrustActions(ACTOR_EMAIL, since)).toEqual(actions.toSorted())
 }
 
-async function expectLatestTrustActions(page: Page, actions: string[]) {
-  const entries = await openTrustLog(page, ACTOR_EMAIL)
-
-  await expect
-    .poll(async () => {
-      const latest = (await entries.allInnerTexts()).slice(0, actions.length)
-      return actions.every((action) => latest.some((entry) => entry.includes(action)))
-    })
-    .toBe(true)
-}
-
-async function ensureVoteButtonPressed(button: Locator) {
-  await expect(button).toBeEnabled()
-  if ((await button.getAttribute('aria-pressed')) === 'true') return
-
-  await sendVote(button)
-  await expect(button).toHaveAttribute('aria-pressed', 'true')
-}
-
-async function ensureVoteButtonReleased(button: Locator) {
-  await expect(button).toBeEnabled()
-  if ((await button.getAttribute('aria-pressed')) !== 'true') return
-
-  await sendVote(button)
-  await expect(button).toHaveAttribute('aria-pressed', 'false')
-}
-
-test.describe('Trust Effects E2E — Self-Contained', () => {
-  test.setTimeout(60000)
-
-  test('listing creation records LISTING_CREATED trust action', async ({ browser }) => {
-    await withContext(browser, 'tests/.auth/user.json', async (page) => {
-      await createPcListing(page)
-    })
-
-    await withContext(browser, 'tests/.auth/super_admin.json', async (page) => {
-      await expectLatestTrustActions(page, ['Created a report'])
-    })
-  })
-
-  test('approving a listing records LISTING_APPROVED trust action', async ({ browser }) => {
-    let pcListingUrl = ''
+test.describe('Trust of a user', () => {
+  test('follows a report from the form to the approval', async ({ browser }) => {
+    const start = new Date()
+    let path = ''
 
     await withContext(browser, 'tests/.auth/user.json', async (page) => {
-      pcListingUrl = await createPcListing(page)
+      path = await createPcListing(page)
     })
+    await expectTrustActions(start, [TrustAction.LISTING_CREATED])
 
-    await withContext(browser, 'tests/.auth/super_admin.json', async (page) => {
-      await approvePendingPcListingByUrl(page, pcListingUrl)
-    })
-
-    await withContext(browser, 'tests/.auth/super_admin.json', async (page) => {
-      await expectLatestTrustActions(page, ['Report was approved'])
-    })
+    await withContext(browser, 'tests/.auth/super_admin.json', (page) =>
+      approvePendingPcListingByUrl(page, path),
+    )
+    await expectTrustActions(start, [TrustAction.LISTING_CREATED, TrustAction.LISTING_APPROVED])
   })
 
-  test('admin trust adjustment resets score, user listing stays pending, admin approval triggers LISTING_APPROVED', async ({
-    browser,
-  }) => {
-    let pcListingUrl = ''
+  test('falls when a report is rejected', async ({ browser }) => {
+    const { path } = await createPendingPcListingFixture(ACTOR_EMAIL)
+    const start = new Date()
 
-    await withContext(browser, 'tests/.auth/super_admin.json', async (page) => {
-      await resetUserTrustScore(page, ACTOR_EMAIL)
-    })
-
-    await withContext(browser, 'tests/.auth/user.json', async (page) => {
-      pcListingUrl = await createPcListing(page)
-    })
-
-    await withContext(browser, 'tests/.auth/super_admin.json', async (page) => {
-      await approvePendingPcListingByUrl(page, pcListingUrl)
-    })
-
-    await withContext(browser, 'tests/.auth/super_admin.json', async (page) => {
-      await expectLatestTrustActions(page, ['Report was approved'])
-    })
+    await withContext(browser, 'tests/.auth/super_admin.json', (page) =>
+      rejectPendingPcListingByUrl(page, path),
+    )
+    await expectTrustActions(start, [TrustAction.LISTING_REJECTED])
   })
 
-  test('rejecting a listing records LISTING_REJECTED trust action', async ({ browser }) => {
-    let pcListingUrl = ''
-
-    await withContext(browser, 'tests/.auth/user.json', async (page) => {
-      pcListingUrl = await createPcListing(page)
-    })
-
-    await withContext(browser, 'tests/.auth/super_admin.json', async (page) => {
-      await rejectPendingPcListingByUrl(page, pcListingUrl)
-    })
-
-    await withContext(browser, 'tests/.auth/super_admin.json', async (page) => {
-      await expectLatestTrustActions(page, ['Report was rejected'])
-    })
-  })
-
-  test('voting on a PC listing records UPVOTE trust action', async ({ browser }) => {
-    const pcListingUrl = await ensureApprovedPcListing()
-
-    await withContext(browser, 'tests/.auth/user.json', async (page) => {
-      await page.goto(pcListingUrl)
-      await page.waitForLoadState('domcontentloaded')
-
-      const yesButton = page.getByRole('button', { name: 'Yes', exact: true })
-      await expect(yesButton).toBeVisible()
-
-      await ensureVoteButtonReleased(yesButton)
-      await ensureVoteButtonPressed(yesButton)
-    })
-
-    await withContext(browser, 'tests/.auth/super_admin.json', async (page) => {
-      await expectLatestTrustActions(page, ['Upvoted a report'])
-    })
-  })
-
-  test('voting on a handheld listing records UPVOTE trust action', async ({ browser }) => {
+  test('follows a vote that is given, changed and taken back', async ({ browser }) => {
     await withContext(browser, 'tests/.auth/user.json', async (page) => {
       await openReportToVoteOn(page, '/listings')
+      const yes = page.getByRole('button', { name: 'Yes', exact: true })
+      const no = page.getByRole('button', { name: 'No', exact: true })
+      for (const button of [yes, no]) {
+        if ((await button.getAttribute('aria-pressed')) === 'true') await sendVote(button)
+      }
+      const start = new Date()
 
-      const yesButton = page.getByRole('button', { name: 'Yes', exact: true })
-      await expect(yesButton).toBeVisible()
+      await sendVote(yes)
+      await expect(yes).toHaveAttribute('aria-pressed', 'true')
+      await sendVote(no)
+      await expect(no).toHaveAttribute('aria-pressed', 'true')
+      await sendVote(no)
+      await expect(no).toHaveAttribute('aria-pressed', 'false')
 
-      await ensureVoteButtonReleased(yesButton)
-      await ensureVoteButtonPressed(yesButton)
-    })
-
-    await withContext(browser, 'tests/.auth/super_admin.json', async (page) => {
-      await expectLatestTrustActions(page, ['Upvoted a report'])
-    })
-  })
-
-  test('changing a vote (upvote → downvote) reverses previous then applies new trust', async ({
-    browser,
-  }) => {
-    await withContext(browser, 'tests/.auth/user.json', async (page) => {
-      await openReportToVoteOn(page, '/listings')
-
-      const yesButton = page.getByRole('button', { name: 'Yes', exact: true })
-      const noButton = page.getByRole('button', { name: 'No', exact: true })
-      await expect(yesButton).toBeVisible()
-      await expect(noButton).toBeVisible()
-
-      await ensureVoteButtonPressed(yesButton)
-
-      await sendVote(noButton)
-      await expect(noButton).toHaveAttribute('aria-pressed', 'true')
-      await expect(yesButton).toHaveAttribute('aria-pressed', 'false')
-    })
-
-    await withContext(browser, 'tests/.auth/super_admin.json', async (page) => {
-      await expectLatestTrustActions(page, [
-        'Trust reversal due to vote change or removal',
-        'Downvoted a report',
+      await expectTrustActions(start, [
+        TrustAction.UPVOTE,
+        TrustAction.VOTE_CHANGE_REVERSAL,
+        TrustAction.DOWNVOTE,
+        TrustAction.VOTE_CHANGE_REVERSAL,
       ])
-    })
-  })
-
-  test('toggling off an upvote reverses the trust award', async ({ browser }) => {
-    await withContext(browser, 'tests/.auth/user.json', async (page) => {
-      await openReportToVoteOn(page, '/listings')
-
-      const yesButton = page.getByRole('button', { name: 'Yes', exact: true })
-      await expect(yesButton).toBeVisible()
-
-      await ensureVoteButtonPressed(yesButton)
-
-      await sendVote(yesButton)
-      await expect(yesButton).toHaveAttribute('aria-pressed', 'false')
-    })
-
-    await withContext(browser, 'tests/.auth/super_admin.json', async (page) => {
-      await expectLatestTrustActions(page, ['Trust reversal due to vote change or removal'])
-    })
-  })
-
-  test('the trust log shows the points and the user of an entry', async ({ browser }) => {
-    await withContext(browser, 'tests/.auth/super_admin.json', async (page) => {
-      const entry = (await openTrustLog(page)).first()
-      await expect(entry).toContainText(/[+-]\d+/)
-
-      await entry.getByRole('button').click()
-      await expect(entry.getByRole('term').filter({ hasText: 'Trust now' })).toBeVisible()
     })
   })
 })

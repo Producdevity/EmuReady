@@ -65,31 +65,7 @@ beforeEach(() => {
   mocks.pc.mockReset().mockImplementation(() => queryResult(pcResponse))
 })
 
-it.each([
-  { variant: 'handheld', page: 2, lastPage: 1 },
-  { variant: 'pc', page: 3, lastPage: 2 },
-] as const)(
-  'returns an empty $variant page to the last remaining page',
-  async ({ variant, page, lastPage }) => {
-    const onPageChange = vi.fn()
-    render(
-      <BookmarkList
-        variant={variant}
-        userId="00000000-0000-4000-a000-000000000001"
-        page={page}
-        limit={1}
-        search=""
-        filters={BookmarkFiltersSchema.parse({})}
-        hasFilters={false}
-        onPageChange={onPageChange}
-        emptyContent={null}
-      />,
-    )
-    await waitFor(() => expect(onPageChange).toHaveBeenCalledWith(lastPage))
-  },
-)
-
-it('waits for the current page result before correcting pagination', async () => {
+it('goes from an empty page to the last one once the result of that page is in', async () => {
   mocks.placeholder = true
   const onPageChange = vi.fn()
   const props = {
