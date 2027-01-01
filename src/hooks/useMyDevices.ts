@@ -50,8 +50,8 @@ export function useMyDevices() {
       ),
     onError: (error) => {
       toast.error(getErrorMessage(error))
-      return utils.userPreferences.get.invalidate()
     },
+    onSettled: () => utils.userPreferences.get.invalidate(),
   })
 
   const preferences = preferencesQuery.data
@@ -133,8 +133,8 @@ export function useMyDevices() {
         devices.filter(({ id }) => id !== deviceId),
         chosenDevice?.id ?? null,
         async () => {
-          if (isSignedIn) await accountDevices.remove(deviceId)
           if (!isSignedIn || waiting.length > 0) browser.remove([deviceId])
+          if (isSignedIn) await accountDevices.remove(deviceId)
         },
       ),
   }

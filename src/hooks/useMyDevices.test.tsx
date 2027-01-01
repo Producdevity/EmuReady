@@ -3,7 +3,11 @@ import { TRPCClientError } from '@trpc/client'
 import { beforeEach, expect, it, vi } from 'vitest'
 import storageKeys from '@/data/storageKeys'
 import toast from '@/lib/toast'
-import { AddDevicePreferencesSchema, RemoveDevicePreferenceSchema } from '@/schemas/userPreferences'
+import {
+  AddDevicePreferencesSchema,
+  RemoveDevicePreferenceSchema,
+  UpdateUserPreferencesSchema,
+} from '@/schemas/userPreferences'
 import { createApiWrapper } from '@/test/api'
 import { useMyDevices } from './useMyDevices'
 import type * as Clerk from '@clerk/nextjs'
@@ -21,8 +25,10 @@ const pocket = { id: '00000000-0000-4000-a000-000000000003', name: 'Retroid Pock
 const thor = { id: '00000000-0000-4000-a000-000000000004', name: 'AYN Thor' }
 
 let accountDevices = [deck, odin]
+let startsWithDevices = false
 const readPreferences = vi.fn<() => Promise<void> | void>()
 const startSaving = vi.fn<() => Promise<void> | void>()
+const startSavingSettings = vi.fn<() => Promise<void> | void>()
 
 function toPreferences() {
   return accountDevices.map(({ id, name }) => {
@@ -36,16 +42,20 @@ function renderDevices() {
     wrapper: createApiWrapper({
       'userPreferences.get': async () => {
         await readPreferences()
-        return { devicePreferences: toPreferences() }
+        return { devicePreferences: toPreferences(), defaultToUserDevices: startsWithDevices }
       },
-      'userPreferences.update': () => ({}),
+      'userPreferences.update': async (input) => {
+        await startSavingSettings()
+        startsWithDevices = UpdateUserPreferencesSchema.parse(input).defaultToUserDevices === true
+        return {}
+      },
       'userPreferences.addDevices': async (input) => {
         await startSaving()
         const { deviceIds } = AddDevicePreferencesSchema.parse(input)
         accountDevices = [deck, odin, pocket, thor].filter(
           (device) => deviceIds.includes(device.id) || accountDevices.includes(device),
         )
-        return { devicePreferences: toPreferences(), defaultToUserDevices: false }
+        return { devicePreferences: toPreferences(), defaultToUserDevices: startsWithDevices }
       },
       'userPreferences.removeDevice': async (input) => {
         await startSaving()
@@ -66,8 +76,10 @@ beforeEach(() => {
   window.localStorage.clear()
   user.isSignedIn = false
   accountDevices = [deck, odin]
+  startsWithDevices = false
   readPreferences.mockReset()
   startSaving.mockReset()
+  startSavingSettings.mockReset()
   vi.mocked(toast.error).mockReset()
 })
 
@@ -195,6 +207,24 @@ it('keeps a device chosen while the list is being saved', async () => {
     await saved
   })
   expect(result.current.chosenDevice).toEqual(deck)
+})
+
+it('keeps a start setting changed while a device is being saved', async () => {
+  user.isSignedIn = true
+  startsWithDevices = true
+  const savingSettings = Promise.withResolvers<void>()
+  startSavingSettings.mockReturnValueOnce(savingSettings.promise)
+  const { result } = renderDevices()
+  await waitFor(() => expect(result.current.isStart).toBe(true))
+
+  await act(async () => {
+    const saved = result.current.add(pocket)
+    result.current.setIsStart(false)
+    await saved
+  })
+  await waitFor(() => expect(readPreferences).toHaveBeenCalledTimes(2))
+  await act(async () => savingSettings.resolve())
+  await waitFor(() => expect(result.current.isStart).toBe(false))
 })
 
 it.each([

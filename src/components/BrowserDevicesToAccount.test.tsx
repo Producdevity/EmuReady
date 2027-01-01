@@ -1,6 +1,7 @@
 import { act, renderHook, waitFor } from '@testing-library/react'
 import { type PropsWithChildren } from 'react'
 import { beforeEach, expect, it, vi } from 'vitest'
+import * as z from 'zod'
 import storageKeys from '@/data/storageKeys'
 import { useMyDevices } from '@/hooks/useMyDevices'
 import { AddDevicePreferencesSchema, RemoveDevicePreferenceSchema } from '@/schemas/userPreferences'
@@ -24,7 +25,7 @@ const pocket = { id: '00000000-0000-4000-a000-000000000003', name: 'Retroid Pock
 
 const accounts = new Map<string, string[]>()
 const addDevices = vi.fn<(input: unknown) => void>()
-const removeDevice = vi.fn<() => void>()
+const removeDevice = vi.fn<() => Promise<void> | void>()
 const readPreferences = vi.fn<() => void>()
 
 function toPreferences() {
@@ -46,7 +47,7 @@ function readIds(input: unknown) {
   return AddDevicePreferencesSchema.parse(input).deviceIds
 }
 
-function visit(userId: string | null) {
+function openPage(userId: string | null) {
   session.user = userId ? { id: userId } : null
   session.isSignedIn = userId !== null
   const Api = createApiWrapper({
@@ -60,14 +61,14 @@ function visit(userId: string | null) {
       const devicePreferences = save([...new Set([...saved, ...readIds(input)])])
       return { devicePreferences, defaultToUserDevices: saved.length === 0 }
     },
-    'userPreferences.removeDevice': (input) => {
-      removeDevice()
+    'userPreferences.removeDevice': async (input) => {
+      await removeDevice()
       const { deviceId } = RemoveDevicePreferenceSchema.parse(input)
       save((accounts.get(session.user?.id ?? '') ?? []).filter((id) => id !== deviceId))
       return { success: true }
     },
   })
-  function Page(props: PropsWithChildren) {
+  return function Page(props: PropsWithChildren) {
     return (
       <Api>
         <BrowserDevicesToAccount />
@@ -75,7 +76,10 @@ function visit(userId: string | null) {
       </Api>
     )
   }
-  return renderHook(() => useMyDevices(), { wrapper: Page })
+}
+
+function visit(userId: string | null) {
+  return renderHook(() => useMyDevices(), { wrapper: openPage(userId) })
 }
 
 function readStored(key: string): unknown {
@@ -191,8 +195,9 @@ it.each([
   { change: 'removing one', removed: [deck.id, pocket.id] },
 ])('keeps a device another page adds to the browser while $change', async ({ removed }) => {
   function addOnAnotherPage() {
-    const waiting = removed.length > 0 ? [pocket, odin] : [deck, pocket, odin]
-    window.localStorage.setItem(storageKeys.reportFilters.myDevices, JSON.stringify(waiting))
+    const key = storageKeys.reportFilters.myDevices
+    const waiting = z.array(z.unknown()).parse(readStored(key))
+    window.localStorage.setItem(key, JSON.stringify([...waiting, odin]))
   }
   await chooseSignedOut()
   if (removed.length > 0) failOnce()
@@ -201,11 +206,31 @@ it.each([
   await waitFor(() => expect(addDevices).toHaveBeenCalled())
 
   for (const [index, id] of removed.entries()) {
-    if (index > 0) removeDevice.mockImplementationOnce(addOnAnotherPage)
+    if (index > 0) addOnAnotherPage()
     await act(() => result.current.remove(id))
   }
   await waitFor(() => expect(readStored(storageKeys.reportFilters.myDevices)).toEqual([odin]))
   expect(readStored(storageKeys.reportFilters.myDevicesAccount)).toBe('first')
+})
+
+it('does not add a waiting device again while it is being removed', async () => {
+  await chooseSignedOut()
+  failOnce()
+  const removing = Promise.withResolvers<void>()
+  removeDevice.mockReturnValueOnce(removing.promise)
+  const { result } = renderHook(() => ({ list: useMyDevices(), button: useMyDevices() }), {
+    wrapper: openPage('first'),
+  })
+  await waitFor(() => expect(addDevices).toHaveBeenCalledOnce())
+
+  await act(async () => {
+    const removed = result.current.list.remove(deck.id)
+    await vi.waitFor(() => expect(removeDevice).toHaveBeenCalled())
+    const added = result.current.button.add(odin)
+    removing.resolve()
+    await Promise.all([removed, added])
+  })
+  expect(accounts.get('first')).toEqual([pocket.id, odin.id])
 })
 
 it('saves the waiting devices together with the next one', async () => {
