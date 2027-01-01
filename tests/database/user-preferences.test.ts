@@ -279,6 +279,37 @@ describe('device preferences', () => {
 })
 
 describe('SoC preferences', () => {
+  it('adds one SoC without removing or repeating any', async () => {
+    const user = await fixtures.createUser()
+    const saved = await fixtures.createSoc()
+    const added = await fixtures.createSoc()
+    await repository.bulkUpdateSocs(user.id, [saved.id])
+
+    await repository.addSoc(user.id, added.id)
+    const result = await repository.addSoc(user.id, added.id)
+
+    expect(result.map((entry) => entry.soc.id).sort()).toEqual([saved.id, added.id].sort())
+    await expect(repository.addSoc(user.id, crypto.randomUUID())).rejects.toMatchObject({
+      kind: 'NOT_FOUND',
+      message: 'SoC not found',
+    })
+  })
+
+  it('removes one SoC of the given user, also when it is already gone', async () => {
+    const user = await fixtures.createUser()
+    const other = await fixtures.createUser()
+    const kept = await fixtures.createSoc()
+    const removed = await fixtures.createSoc()
+    await repository.bulkUpdateSocs(user.id, [kept.id, removed.id])
+    await repository.bulkUpdateSocs(other.id, [removed.id])
+
+    await repository.removeSoc(user.id, removed.id)
+    const result = await repository.removeSoc(user.id, removed.id)
+
+    expect(result.map((entry) => entry.socId)).toEqual([kept.id])
+    expect(await db.userSocPreference.count({ where: { userId: other.id } })).toBe(1)
+  })
+
   it('replaces the whole list with the given SoCs and returns them with details', async () => {
     const user = await fixtures.createUser()
     const first = await fixtures.createSoc()

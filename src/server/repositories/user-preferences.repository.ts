@@ -302,6 +302,27 @@ export class UserPreferencesRepository extends BaseRepository {
     })
   }
 
+  async addSoc(userId: string, socId: string) {
+    return this.handleDatabaseOperation(async () => {
+      const soc = await this.prisma.soC.findUnique({ where: { id: socId }, select: { id: true } })
+      if (!soc) throw ResourceError.soc.notFound()
+
+      await this.prisma.userSocPreference.createMany({
+        data: [{ userId, socId }],
+        skipDuplicates: true,
+      })
+      return this.listSocs(this.prisma, userId)
+    }, 'UserSocPreference')
+  }
+
+  /** Also succeeds when the SoC was already removed elsewhere. */
+  async removeSoc(userId: string, socId: string) {
+    return this.handleDatabaseOperation(async () => {
+      await this.prisma.userSocPreference.deleteMany({ where: { userId, socId } })
+      return this.listSocs(this.prisma, userId)
+    }, 'UserSocPreference')
+  }
+
   async bulkUpdateSocs(userId: string, requestedSocIds: string[]) {
     const socIds = [...new Set(requestedSocIds)]
     return this.handleDatabaseOperation(async () => {
@@ -332,12 +353,16 @@ export class UserPreferencesRepository extends BaseRepository {
           })
         }
 
-        return tx.userSocPreference.findMany({
-          where: { userId },
-          include: UserPreferencesRepository.includes.socWithRelations,
-        })
+        return this.listSocs(tx, userId)
       })
     }, 'UserSocPreference')
+  }
+
+  private listSocs(client: Prisma.TransactionClient, userId: string) {
+    return client.userSocPreference.findMany({
+      where: { userId },
+      include: UserPreferencesRepository.includes.socWithRelations,
+    })
   }
 
   defaultSettings() {

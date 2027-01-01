@@ -21,33 +21,29 @@ interface Props {
   saved: SelectOption[]
   options: RemoteOptions<SelectOption>
   /** Both resolve when the saved list is up to date again, also after an error. */
-  onAdd: (id: string, nextIds: string[]) => Promise<void>
-  onRemove: (id: string, nextIds: string[]) => Promise<void>
+  onAdd: (id: string) => Promise<void>
+  onRemove: (id: string) => Promise<void>
 }
 
 export function HardwareList(props: Props) {
   const [draft, setDraft] = useState<SelectOption[] | null>(null)
   const items = draft ?? props.saved
 
-  async function change(id: string, next: SelectOption[], save: Props['onAdd']) {
+  async function change(next: SelectOption[], saving: Promise<void>) {
     setDraft(next)
-    await save(
-      id,
-      next.map((item) => item.id),
-    )
+    await saving
     setDraft((current) => (current === next ? null : current))
   }
 
   function add(option: SelectOption) {
     if (items.some((item) => item.id === option.id)) return
-    void change(option.id, [...items, option], props.onAdd)
+    void change([...items, option], props.onAdd(option.id))
   }
 
   function remove(id: string) {
     void change(
-      id,
       items.filter((item) => item.id !== id),
-      props.onRemove,
+      props.onRemove(id),
     )
   }
 
