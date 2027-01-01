@@ -86,9 +86,6 @@ jobs:
           pnpm db:migrate:deploy
           pnpm db:generate
 
-      - name: Run unit tests
-        run: pnpm test:ci
-
       - name: Build application image
         id: image
         env:

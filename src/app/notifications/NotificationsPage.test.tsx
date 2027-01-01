@@ -205,6 +205,7 @@ it('brings a deleted notification back without telling the server', async () => 
   fireEvent.click(await screen.findByRole('button', { name: 'Undo' }))
 
   expect(await screen.findByText('Your report was approved')).toBeInTheDocument()
+  await waitFor(() => expect(screen.queryByRole('button', { name: 'Undo' })).toBeNull())
   page.unmount()
   expect(mocks.remove).not.toHaveBeenCalled()
 })
