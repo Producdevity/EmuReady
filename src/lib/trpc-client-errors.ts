@@ -15,8 +15,8 @@ export function isRefusedTRPCError(error: unknown): boolean {
   return isTRPCClientError<AppRouter>(error) && REFUSED_ERROR_CODES.has(error.data?.code ?? '')
 }
 
-/** The proxy refuses with a plain answer, so only the HTTP status tells. */
-function isRefusedByProxy(error: unknown): boolean {
+/** The request limit refuses with a plain answer, so only the HTTP status tells. */
+function isOverRequestLimit(error: unknown): boolean {
   if (!isTRPCClientError<AppRouter>(error) || error.data) return false
   const response = error.meta?.response
   return response instanceof Response && response.status === TOO_MANY_REQUESTS_STATUS
@@ -24,7 +24,7 @@ function isRefusedByProxy(error: unknown): boolean {
 
 /** Asking again would not help, or would only add to too many requests. */
 function isFinalError(error: unknown): boolean {
-  return isRefusedTRPCError(error) || isRefusedByProxy(error)
+  return isRefusedTRPCError(error) || isOverRequestLimit(error)
 }
 
 export function shouldRetryTRPCQuery(failureCount: number, error: Error): boolean {
@@ -43,7 +43,7 @@ export function getServerAnswer(error: unknown): string | null {
 
 export function getLoadErrorReason(error: unknown): string {
   if (!navigator.onLine) return 'There is no internet connection.'
-  if (isRefusedByProxy(error)) {
+  if (isOverRequestLimit(error)) {
     return 'Too many requests came from your connection. Wait 3 minutes, then try again.'
   }
   return 'The server did not respond.'

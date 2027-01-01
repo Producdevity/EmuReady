@@ -1,8 +1,12 @@
 import { fetchRequestHandler } from '@trpc/server/adapters/fetch'
 import { connection, type NextRequest, NextResponse } from 'next/server'
+import { getLimitHeaders } from '@/features/api-access/request-limits/server/limit-headers'
+import { refuseRequest } from '@/features/api-access/request-limits/server/refuse-request'
+import { RequestRefusedError } from '@/features/api-access/request-limits/server/request-refused-error'
 import { getCORSHeaders } from '@/lib/cors'
 import { logger } from '@/lib/logger'
 import { recordTRPCCalls } from '@/server/api/client-usage'
+import { admitMobileRequest } from '@/server/api/mobile-client'
 import { createMobileTRPCFetchContext } from '@/server/api/mobileContext'
 import { mobileRouter } from '@/server/api/routers/mobile'
 import { getTRPCResponseCacheHeaders, TRPC_PRIVATE_CACHE_CONTROL } from '@/server/api/trpc-cache'
@@ -54,6 +58,7 @@ async function handler(req: NextRequest) {
   const corsHeaders = getTRPCCorsHeaders(req)
 
   try {
+    const { client, limit } = await admitMobileRequest(req.headers)
     const response = await fetchRequestHandler({
       endpoint: ENDPOINT,
       req,
@@ -61,7 +66,7 @@ async function handler(req: NextRequest) {
       allowMethodOverride: true,
       createContext(options) {
         recordTRPCCalls({ endpoint: ENDPOINT, router: mobileRouter }, options)
-        return createMobileTRPCFetchContext(options)
+        return createMobileTRPCFetchContext(options, client)
       },
       onError: (options) => reportTRPCError(options.error, options.path),
       responseMeta(opts) {
@@ -84,12 +89,16 @@ async function handler(req: NextRequest) {
       },
     })
 
-    Object.entries(corsHeaders).forEach(([key, value]) => {
-      setResponseHeader(response, key, value)
-    })
+    Object.entries({ ...corsHeaders, ...(limit && getLimitHeaders(limit)) }).forEach(
+      ([key, value]) => {
+        setResponseHeader(response, key, value)
+      },
+    )
 
     return response
   } catch (error) {
+    if (error instanceof RequestRefusedError) return refuseRequest(req, error, corsHeaders)
+
     logger.error('[Mobile tRPC] Handler error', error)
 
     const errorMessage =

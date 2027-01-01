@@ -16,6 +16,7 @@ vi.mock('next/server', async (importOriginal) => ({
   ...(await importOriginal<typeof NextServer>()),
   connection: mocks.connection,
 }))
+vi.mock('@clerk/nextjs/server', () => ({ auth: async () => ({ userId: null }) }))
 vi.mock('@/server/db', () => ({ prisma: {} }))
 vi.mock('@/lib/logger', () => ({ logger: { error: mocks.loggerError } }))
 vi.mock('@/server/api/trpc', () => ({ createAppRouterTRPCContext: () => ({}) }))

@@ -3,7 +3,6 @@ import { NextRequest } from 'next/server'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import { GET } from '@/app/api/mobile/trpc/[trpc]/route'
 import { ClientUsageRecorder } from '@/features/api-access/client-usage/server/client-usage.recorder'
-import { AppError } from '@/lib/errors'
 import { logger } from '@/lib/logger'
 import { prisma } from '@/server/db'
 import { ms } from '@/utils/time'
@@ -16,6 +15,7 @@ vi.mock('next/server', async (importOriginal) => ({
   connection: vi.fn(),
 }))
 vi.mock('@/server/services/api-access.service', () => ({
+  hasOwnQuota: () => true,
   createApiAccessService: () => ({ authorize: async () => ({ id: 'key' }), consumeRequest }),
 }))
 vi.mock('@/server/db', () => ({ prisma: {} }))
@@ -88,8 +88,13 @@ describe('githubReleases.get', () => {
     expect(await success.json()).toMatchObject({
       result: { data: { json: { checkedAt: start, releases: [{ tag_name: 'v1' }] } } },
     })
-    consumeRequest.mockImplementationOnce(() => AppError.tooManyRequests())
-    const denied = await GET(new NextRequest(url, { headers: { 'x-api-key': 'test-key' } }))
+    consumeRequest.mockResolvedValueOnce({
+      isAllowed: false,
+      max: 1,
+      windowMs: 1,
+      retryAfterMs: 1,
+    })
+    const denied = await GET(new NextRequest(url, { headers: { 'x-api-key': 'ERK.test.key' } }))
     expect(denied.status).toBe(429)
     expect(record).toHaveBeenCalledTimes(2)
     expect(record).toHaveBeenLastCalledWith(expect.any(Headers), [path])

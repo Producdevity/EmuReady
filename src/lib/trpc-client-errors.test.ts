@@ -33,7 +33,7 @@ function createTRPCError(code: keyof typeof ERRORS): TRPCClientError<AppRouter> 
   })
 }
 
-/** What the client makes of the plain answer the proxy gives to too many requests. */
+/** What the client makes of the plain answer the request limit gives. */
 function createRefusalByProxy() {
   return new TRPCClientError<AppRouter>('Unknown error', {
     meta: { response: new Response(null, { status: 429 }) },

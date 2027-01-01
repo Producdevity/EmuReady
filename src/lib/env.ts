@@ -27,6 +27,7 @@ interface Env {
   IS_PRODUCTION_BUILD: boolean
   IS_DEVELOPMENT_BUILD: boolean
   IS_TEST_BUILD: boolean
+  IS_AUTOMATED_TEST: boolean
   ENABLE_ANALYTICS: boolean
   ENABLE_KOFI_WIDGET: boolean
   ENABLE_SENTRY: boolean
@@ -91,6 +92,7 @@ export const env = {
   IS_PRODUCTION_BUILD: process.env.NODE_ENV === 'production',
   IS_DEVELOPMENT_BUILD: process.env.NODE_ENV === 'development',
   IS_TEST_BUILD: process.env.NODE_ENV === 'test',
+  IS_AUTOMATED_TEST: APP_ENV === 'test' || process.env.PLAYWRIGHT_TEST === 'true',
   ENABLE_ANALYTICS: process.env.NEXT_PUBLIC_ENABLE_ANALYTICS === 'true',
   ENABLE_KOFI_WIDGET: process.env.NEXT_PUBLIC_ENABLE_KOFI_WIDGET === 'true',
   ENABLE_SENTRY: process.env.NEXT_PUBLIC_ENABLE_SENTRY === 'true',

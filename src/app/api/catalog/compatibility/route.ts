@@ -1,5 +1,7 @@
 import { connection, type NextRequest, NextResponse } from 'next/server'
 import { ZodError } from 'zod'
+import { getLimitHeaders } from '@/features/api-access/request-limits/server/limit-headers'
+import { RequestRefusedError } from '@/features/api-access/request-limits/server/request-refused-error'
 import { validateAndConsumeApiKey } from '@/lib/api/validateApiKey'
 import { DomainError, ERROR_CODES, ERROR_HTTP_STATUS } from '@/lib/errors'
 import { logger } from '@/lib/logger'
@@ -13,7 +15,7 @@ export async function GET(request: NextRequest) {
   recordApiCall(request.headers, '/api/catalog/compatibility')
 
   try {
-    await validateAndConsumeApiKey(request)
+    const limit = await validateAndConsumeApiKey(request)
 
     const searchParams = request.nextUrl.searchParams
 
@@ -46,9 +48,17 @@ export async function GET(request: NextRequest) {
       headers: {
         // Every request consumes API-key quota, so intermediary caches must not answer it.
         'Cache-Control': 'private, no-store',
+        ...(limit && getLimitHeaders(limit)),
       },
     })
   } catch (error) {
+    if (error instanceof RequestRefusedError) {
+      return NextResponse.json(
+        { error: { code: ERROR_CODES.TOO_MANY_REQUESTS, message: error.message } },
+        { status: ERROR_HTTP_STATUS.TOO_MANY_REQUESTS, headers: getLimitHeaders(error.decision) },
+      )
+    }
+
     if (error instanceof DomainError) {
       return NextResponse.json(
         {
