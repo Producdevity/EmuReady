@@ -72,6 +72,35 @@ describe('requested mobile and fantasy-console platforms', () => {
   })
 })
 
+describe('older consoles', () => {
+  it.each([
+    ['Nintendo Entertainment System', 'nintendo_nes', 18, 7],
+    ['Super Nintendo Entertainment System', 'nintendo_snes', 19, 6],
+    ['Nintendo Game Boy', 'nintendo_gameboy', 33, 4],
+    ['Nintendo Game Boy Color', 'nintendo_gameboy_color', 22, 41],
+    ['Nintendo Game Boy Advance', 'nintendo_gameboy_advance', 24, 5],
+    ['Sega Genesis', 'sega_genesis', 29, 18],
+    ['Sega Master System', 'sega_master_system', 64, 35],
+    ['Sega Game Gear', 'sega_game_gear', 35, 20],
+    ['Sega CD', 'sega_cd', 78, 21],
+    ['Sega 32X', 'sega_32x', 30, 33],
+    ['NEC TurboGrafx-16', 'nec_turbografx_16', 86, 34],
+    ['SNK Neo Geo', 'snk_neo_geo', 80, 24],
+  ])('searches %s on its own platform', (name, key, igdb, tgdb) => {
+    expect(systemNameToPlatformKey(name)).toBe(key)
+    expect(getIGDBPlatformId({ key, name })).toBe(igdb)
+    expect(getPlatformId('tgdb', key)).toBe(tgdb)
+  })
+
+  it('does not take the PC Engine for a PC', () => {
+    expect(systemNameToPlatformKey('PC Engine')).toBe('nec_turbografx_16')
+  })
+
+  it.each(['Neo Geo Pocket Color', 'Neo Geo CD'])('keeps %s apart from the Neo Geo', (name) => {
+    expect(systemNameToPlatformKey(name)).toBeNull()
+  })
+})
+
 it.each([null, undefined, '', 'unknown_system', 'toString'])(
   'has no provider platform for the system key %j',
   (key) => {

@@ -24,6 +24,10 @@ export function systemNameToPlatformKey(systemName: string): PlatformKey | null 
     return 'pico_8'
   }
 
+  if (normalized.includes('turbografx-16') || normalized === 'pc engine') {
+    return 'nec_turbografx_16'
+  }
+
   if (normalized.includes('windows') || normalized.includes('pc') || normalized === 'win') {
     return 'microsoft_windows'
   }
@@ -84,13 +88,13 @@ export function systemNameToPlatformKey(systemName: string): PlatformKey | null 
     return 'nintendo_nes'
   }
   if (normalized.includes('game boy advance') || normalized === 'gba') {
-    return 'nintendo_gba'
+    return 'nintendo_gameboy_advance'
   }
   if (normalized.includes('game boy color') || normalized === 'gbc') {
-    return 'nintendo_gbc'
+    return 'nintendo_gameboy_color'
   }
   if (normalized.includes('game boy') || normalized === 'gb' || normalized === 'gameboy') {
-    return 'nintendo_gb'
+    return 'nintendo_gameboy'
   }
 
   if (normalized.includes('playstation 5') || normalized.includes('ps5')) {
@@ -134,7 +138,20 @@ export function systemNameToPlatformKey(systemName: string): PlatformKey | null 
     return 'sega_genesis'
   }
   if (normalized.includes('game gear') || normalized === 'gg') {
-    return 'sega_gamegear'
+    return 'sega_game_gear'
+  }
+  if (normalized.includes('master system')) {
+    return 'sega_master_system'
+  }
+  if (normalized === 'sega cd' || normalized === 'mega-cd' || normalized === 'sega mega-cd') {
+    return 'sega_cd'
+  }
+  if (normalized.includes('32x')) {
+    return 'sega_32x'
+  }
+
+  if (normalized === 'neo geo' || normalized === 'snk neo geo') {
+    return 'snk_neo_geo'
   }
 
   return null
