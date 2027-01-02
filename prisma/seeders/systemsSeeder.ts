@@ -33,6 +33,11 @@ const systems: SystemData[] = [
     tgdbPlatformId: PLATFORM_MAPPINGS.tgdb.microsoft_xbox ?? undefined,
   },
   {
+    name: 'NEC TurboGrafx-16',
+    key: 'nec_turbografx_16',
+    tgdbPlatformId: PLATFORM_MAPPINGS.tgdb.nec_turbografx_16 ?? undefined,
+  },
+  {
     name: 'Nintendo 3DS',
     key: 'nintendo_3ds',
     tgdbPlatformId: PLATFORM_MAPPINGS.tgdb.nintendo_3ds ?? undefined,
@@ -46,6 +51,26 @@ const systems: SystemData[] = [
     name: 'Nintendo DS',
     key: 'nintendo_ds',
     tgdbPlatformId: PLATFORM_MAPPINGS.tgdb.nintendo_ds ?? undefined,
+  },
+  {
+    name: 'Nintendo Entertainment System',
+    key: 'nintendo_nes',
+    tgdbPlatformId: PLATFORM_MAPPINGS.tgdb.nintendo_nes ?? undefined,
+  },
+  {
+    name: 'Nintendo Game Boy',
+    key: 'nintendo_gameboy',
+    tgdbPlatformId: PLATFORM_MAPPINGS.tgdb.nintendo_gameboy ?? undefined,
+  },
+  {
+    name: 'Nintendo Game Boy Advance',
+    key: 'nintendo_gameboy_advance',
+    tgdbPlatformId: PLATFORM_MAPPINGS.tgdb.nintendo_gameboy_advance ?? undefined,
+  },
+  {
+    name: 'Nintendo Game Boy Color',
+    key: 'nintendo_gameboy_color',
+    tgdbPlatformId: PLATFORM_MAPPINGS.tgdb.nintendo_gameboy_color ?? undefined,
   },
   {
     name: 'Nintendo GameCube',
@@ -77,14 +102,44 @@ const systems: SystemData[] = [
     key: 'pico_8',
   },
   {
+    name: 'Sega 32X',
+    key: 'sega_32x',
+    tgdbPlatformId: PLATFORM_MAPPINGS.tgdb.sega_32x ?? undefined,
+  },
+  {
+    name: 'Sega CD',
+    key: 'sega_cd',
+    tgdbPlatformId: PLATFORM_MAPPINGS.tgdb.sega_cd ?? undefined,
+  },
+  {
     name: 'Sega Dreamcast',
     key: 'sega_dreamcast',
     tgdbPlatformId: PLATFORM_MAPPINGS.tgdb.sega_dreamcast ?? undefined,
   },
   {
+    name: 'Sega Game Gear',
+    key: 'sega_game_gear',
+    tgdbPlatformId: PLATFORM_MAPPINGS.tgdb.sega_game_gear ?? undefined,
+  },
+  {
+    name: 'Sega Genesis',
+    key: 'sega_genesis',
+    tgdbPlatformId: PLATFORM_MAPPINGS.tgdb.sega_genesis ?? undefined,
+  },
+  {
+    name: 'Sega Master System',
+    key: 'sega_master_system',
+    tgdbPlatformId: PLATFORM_MAPPINGS.tgdb.sega_master_system ?? undefined,
+  },
+  {
     name: 'Sega Saturn',
     key: 'sega_saturn',
     tgdbPlatformId: PLATFORM_MAPPINGS.tgdb.sega_saturn ?? undefined,
+  },
+  {
+    name: 'SNK Neo Geo',
+    key: 'snk_neo_geo',
+    tgdbPlatformId: PLATFORM_MAPPINGS.tgdb.snk_neo_geo ?? undefined,
   },
   {
     name: 'Sony PlayStation 2',
@@ -120,6 +175,11 @@ const systems: SystemData[] = [
     name: 'Sony PlayStation',
     key: 'sony_playstation',
     tgdbPlatformId: PLATFORM_MAPPINGS.tgdb.sony_playstation ?? undefined,
+  },
+  {
+    name: 'Super Nintendo Entertainment System',
+    key: 'nintendo_snes',
+    tgdbPlatformId: PLATFORM_MAPPINGS.tgdb.nintendo_snes ?? undefined,
   },
 ]
 
